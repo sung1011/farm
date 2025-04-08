@@ -132,18 +132,18 @@ export class Farm {
                 quantity: 1,
                 type: ['兔子', '猎狗', '小鸟'][Math.floor(Math.random() * 3)]
             };
-        } else if (random < 0.112) { // 1% 概率预设炸弹
+        } else if (random < 0.202) { // 10% 概率预设炸弹
             this.tiles[index].item = {
                 name: '炸弹',
                 quantity: 1
             };
-        } else if (random < 0.262) { // 15% 概率预设陷阱
+        } else if (random < 0.352) { // 15% 概率预设陷阱
             this.tiles[index].item = {
                 name: '陷阱',
                 quantity: 1,
                 uses: 3
             };
-        } else if (random < 0.462) { // 20% 概率预设水壶
+        } else if (random < 0.552) { // 20% 概率预设水壶
             this.tiles[index].item = {
                 name: '水壶',
                 quantity: 1,

@@ -75,8 +75,6 @@ export class Game {
                         quality = `(${itemTile.item.type})`;
                     }
                     this.showMessage(`发现${itemName}${quality}！`);
-                } else {
-                    this.showMessage('清理成功！发现了空地');
                 }
                 this.updateTileVisual(index);
             }
@@ -200,7 +198,8 @@ export class Game {
             for (let i = 0; i < gridSize; i++) {
                 const targetIndex = row * gridSize + i;
                 if (targetIndex !== index && this.farm.tiles[targetIndex].type === 'weed') {
-                    this.farm.tiles[targetIndex].type = 'empty';
+                    // 正确地清理杂草，保留可能的物品
+                    this.farm.clearTile(targetIndex);
                     this.updateTileVisual(targetIndex);
                 }
             }
@@ -209,7 +208,8 @@ export class Game {
             for (let i = 0; i < gridSize; i++) {
                 const targetIndex = i * gridSize + col;
                 if (targetIndex !== index && this.farm.tiles[targetIndex].type === 'weed') {
-                    this.farm.tiles[targetIndex].type = 'empty';
+                    // 正确地清理杂草，保留可能的物品
+                    this.farm.clearTile(targetIndex);
                     this.updateTileVisual(targetIndex);
                 }
             }
