@@ -79,6 +79,7 @@ export class Farm {
             growth: 0,
             item: null
         }));
+        this.uncollectedItems = [];
         this.initWeeds();
     }
 
@@ -89,48 +90,77 @@ export class Farm {
             growth: 0,
             item: null
         }));
+        
+        // 先生成遗物
+        this.generateRelic();
+        
+        // 然后生成其他物品
+        this.generateHiddenItems();
+    }
+    
+    generateRelic() {
+        // 在随机位置生成一个遗物
+        const relicIndex = Math.floor(Math.random() * 100);
+        this.tiles[relicIndex].item = {
+            name: '遗物',
+            quantity: 1,
+            size: Math.floor(Math.random() * 4) + 1 // 1-4格大小
+        };
+    }
+    
+    generateHiddenItems() {
+        // 在除了遗物之外的杂草下，随机生成隐藏物品
+        for (let i = 0; i < this.tiles.length; i++) {
+            if (this.tiles[i].type === 'weed' && (!this.tiles[i].item || this.tiles[i].item.name !== '遗物')) {
+                this.generateRandomItem(i);
+            }
+        }
+    }
+    
+    generateRandomItem(index) {
+        const random = Math.random();
+        
+        if (random < 0.1) { // 10% 概率预设种子
+            this.tiles[index].item = {
+                name: '种子',
+                quantity: 1,
+                quality: Math.floor(Math.random() * 10) + 1 // 1-10级品质
+            };
+        } else if (random < 0.102) { // 0.2% 概率预设小动物
+            this.tiles[index].item = {
+                name: '小动物',
+                quantity: 1,
+                type: ['兔子', '猎狗', '小鸟'][Math.floor(Math.random() * 3)]
+            };
+        } else if (random < 0.112) { // 1% 概率预设炸弹
+            this.tiles[index].item = {
+                name: '炸弹',
+                quantity: 1
+            };
+        } else if (random < 0.262) { // 15% 概率预设陷阱
+            this.tiles[index].item = {
+                name: '陷阱',
+                quantity: 1,
+                uses: 3
+            };
+        } else if (random < 0.462) { // 20% 概率预设水壶
+            this.tiles[index].item = {
+                name: '水壶',
+                quantity: 1,
+                type: ['普通水壶', '大水壶', '超级水壶'][Math.floor(Math.random() * 3)]
+            };
+        }
     }
 
     clearTile(index) {
         if (this.tiles[index].type === 'weed') {
-            const random = Math.random();
-            
-            if (random < 0.1) { // 10% 概率获得种子
+            // 如果杂草下有隐藏物品
+            if (this.tiles[index].item) {
+                const item = this.tiles[index].item;
                 this.tiles[index].type = 'item';
-                this.tiles[index].item = {
-                    name: '种子',
-                    quantity: 1,
-                    quality: Math.floor(Math.random() * 10) + 1 // 1-10级品质
-                };
-            } else if (random < 0.102) { // 0.2% 概率获得小动物
-                this.tiles[index].type = 'item';
-                this.tiles[index].item = {
-                    name: '小动物',
-                    quantity: 1,
-                    type: ['兔子', '猎狗', '小鸟'][Math.floor(Math.random() * 3)]
-                };
-            } else if (random < 0.112) { // 1% 概率获得炸弹
-                this.tiles[index].type = 'item';
-                this.tiles[index].item = {
-                    name: '炸弹',
-                    quantity: 1
-                };
-            } else if (random < 0.262) { // 15% 概率获得陷阱
-                this.tiles[index].type = 'item';
-                this.tiles[index].item = {
-                    name: '陷阱',
-                    quantity: 1,
-                    uses: 3
-                };
-            } else if (random < 0.462) { // 20% 概率获得水壶
-                this.tiles[index].type = 'item';
-                this.tiles[index].item = {
-                    name: '水壶',
-                    quantity: 1,
-                    type: ['普通水壶', '大水壶', '超级水壶'][Math.floor(Math.random() * 3)]
-                };
+                // 保持物品不变
             } else {
-                // 剩余概率为空白地块
+                // 没有隐藏物品，变为空地
                 this.tiles[index].type = 'empty';
             }
             
@@ -142,11 +172,74 @@ export class Farm {
     collectItem(index) {
         if (this.tiles[index].type === 'item' && this.tiles[index].item) {
             const item = this.tiles[index].item;
+            
+            // 如果是遗物，触发特殊效果
+            if (item.name === '遗物') {
+                this.handleRelicCollection();
+                // 遗物被收集后变为空地
+                this.tiles[index].type = 'empty';
+                this.tiles[index].item = null;
+                return item;
+            }
+            
+            // 记录未收集的物品
+            this.uncollectedItems.push(item);
+            
             this.tiles[index].type = 'empty';
             this.tiles[index].item = null;
             return item;
         }
         return null;
+    }
+    
+    handleRelicCollection() {
+        // 1. 收集所有已清理杂草但未收集的物品（stored in uncollectedItems）
+        
+        // 2. 重置所有格子为杂草
+        for (let i = 0; i < this.tiles.length; i++) {
+            this.tiles[i].type = 'weed';
+            this.tiles[i].item = null;
+        }
+        
+        // 3. 生成新的遗物
+        this.generateRelic();
+        
+        // 4. 生成其他隐藏物品
+        this.generateHiddenItems();
+        
+        return {
+            // 返回收集到的物品列表和随机奖励
+            items: this.uncollectedItems,
+            reward: this.generateRandomReward()
+        };
+    }
+    
+    generateRandomReward() {
+        // 生成随机奖励
+        const random = Math.random();
+        
+        if (random < 0.3) {
+            // 30% 概率获得金币
+            return {
+                type: 'gold',
+                quantity: Math.floor(Math.random() * 100) + 50 // 50-149金币
+            };
+        } else if (random < 0.6) {
+            // 30% 概率获得高级种子
+            return {
+                type: 'seed',
+                quality: Math.floor(Math.random() * 3) + 8, // 8-10级种子
+                quantity: 1
+            };
+        } else {
+            // 40% 概率获得稀有道具
+            const items = ['超级水壶', '高级陷阱', '黄金炸弹'];
+            return {
+                type: 'item',
+                name: items[Math.floor(Math.random() * items.length)],
+                quantity: 1
+            };
+        }
     }
     
     plantCrop(index) {

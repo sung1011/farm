@@ -6,8 +6,8 @@ export class Game {
         this.inventory = new Inventory();
         this.market = new Market();
         this.messageContainer = document.getElementById('message-container');
-        this.stamina = 1000;
-        this.maxStamina = 1000;
+        this.stamina = 100000;
+        this.maxStamina = 100000;
         this.gold = 0;
         this.mode = null;
         
@@ -105,6 +105,9 @@ export class Game {
             case '炸弹':
                 this.useExplosive(index);
                 break;
+            case '遗物':
+                this.collectRelic(index);
+                break;
             case '种子':
             case '小动物':
             case '陷阱':
@@ -121,8 +124,62 @@ export class Game {
         }
     }
 
+    collectRelic(index) {
+        // 显示动画效果
+        const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
+        tileElement.classList.add('relic-collection');
+        
+        this.showMessage('发现遗物！正在收集...');
+        
+        // 延迟处理，展示动画效果
+        setTimeout(() => {
+            // 处理遗物收集
+            const result = this.farm.handleRelicCollection();
+            
+            // 处理随机奖励
+            if (result.reward) {
+                if (result.reward.type === 'gold') {
+                    this.gold += result.reward.quantity;
+                    this.showMessage(`获得${result.reward.quantity}金币！`);
+                } else if (result.reward.type === 'seed') {
+                    this.inventory.addItem('种子', result.reward.quantity);
+                    this.showMessage(`获得${result.reward.quality}级种子 x${result.reward.quantity}！`);
+                } else if (result.reward.type === 'item') {
+                    this.inventory.addItem(result.reward.name, result.reward.quantity);
+                    this.showMessage(`获得${result.reward.name} x${result.reward.quantity}！`);
+                }
+            }
+            
+            // 处理之前未收集的物品
+            if (result.items && result.items.length > 0) {
+                let message = '同时获得：';
+                result.items.forEach(item => {
+                    this.inventory.addItem(item.name, item.quantity);
+                    message += `${item.name} x${item.quantity}，`;
+                });
+                this.showMessage(message.slice(0, -1));
+                
+                // 清空未收集物品列表
+                this.farm.uncollectedItems = [];
+            }
+            
+            // 刷新农场显示
+            this.refreshFarmDisplay();
+            this.updateUI();
+            
+            this.showMessage('农场已重置，新的遗物已生成！');
+        }, 1000);
+    }
+    
+    refreshFarmDisplay() {
+        // 更新所有地块的视觉显示
+        for (let i = 0; i < this.farm.tiles.length; i++) {
+            this.updateTileVisual(i);
+        }
+    }
+
     useExplosive(index) {
-        // 炸弹会清理十字形范围内的杂草
+        // 炸弹会清理整行和整列的杂草
         const gridSize = 10; // 假设农场是10x10的网格
         const row = Math.floor(index / gridSize);
         const col = index % gridSize;
@@ -139,51 +196,21 @@ export class Game {
             this.farm.tiles[index].item = null;
             this.updateTileVisual(index);
             
-            // 清理上方
-            for (let i = 1; i <= 3; i++) {
-                const targetRow = row - i;
-                if (targetRow >= 0) {
-                    const targetIndex = targetRow * gridSize + col;
-                    if (this.farm.tiles[targetIndex].type === 'weed') {
-                        this.farm.tiles[targetIndex].type = 'empty';
-                        this.updateTileVisual(targetIndex);
-                    }
+            // 清理整行
+            for (let i = 0; i < gridSize; i++) {
+                const targetIndex = row * gridSize + i;
+                if (targetIndex !== index && this.farm.tiles[targetIndex].type === 'weed') {
+                    this.farm.tiles[targetIndex].type = 'empty';
+                    this.updateTileVisual(targetIndex);
                 }
             }
             
-            // 清理下方
-            for (let i = 1; i <= 3; i++) {
-                const targetRow = row + i;
-                if (targetRow < gridSize) {
-                    const targetIndex = targetRow * gridSize + col;
-                    if (this.farm.tiles[targetIndex].type === 'weed') {
-                        this.farm.tiles[targetIndex].type = 'empty';
-                        this.updateTileVisual(targetIndex);
-                    }
-                }
-            }
-            
-            // 清理左方
-            for (let i = 1; i <= 3; i++) {
-                const targetCol = col - i;
-                if (targetCol >= 0) {
-                    const targetIndex = row * gridSize + targetCol;
-                    if (this.farm.tiles[targetIndex].type === 'weed') {
-                        this.farm.tiles[targetIndex].type = 'empty';
-                        this.updateTileVisual(targetIndex);
-                    }
-                }
-            }
-            
-            // 清理右方
-            for (let i = 1; i <= 3; i++) {
-                const targetCol = col + i;
-                if (targetCol < gridSize) {
-                    const targetIndex = row * gridSize + targetCol;
-                    if (this.farm.tiles[targetIndex].type === 'weed') {
-                        this.farm.tiles[targetIndex].type = 'empty';
-                        this.updateTileVisual(targetIndex);
-                    }
+            // 清理整列
+            for (let i = 0; i < gridSize; i++) {
+                const targetIndex = i * gridSize + col;
+                if (targetIndex !== index && this.farm.tiles[targetIndex].type === 'weed') {
+                    this.farm.tiles[targetIndex].type = 'empty';
+                    this.updateTileVisual(targetIndex);
                 }
             }
         }, 500);
@@ -215,6 +242,7 @@ export class Game {
             if (tile.item) {
                 const preview = document.createElement('div');
                 preview.className = 'item-preview';
+                preview.dataset.itemName = tile.item.name;
                 // 根据物品类型显示不同的图标
                 switch(tile.item.name) {
                     case '种子':
@@ -231,6 +259,9 @@ export class Game {
                         break;
                     case '水壶':
                         preview.innerHTML = '🚰';
+                        break;
+                    case '遗物':
+                        preview.innerHTML = '🏺';
                         break;
                     default:
                         preview.innerHTML = '❓';
