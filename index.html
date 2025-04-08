@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>农场主</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div id="game-container">
+        <div id="header">
+            <div id="player-info">
+                <span id="player-name">农场主</span>
+                <span id="player-level">Lv.1</span>
+            </div>
+            <div id="resources">
+                <div id="stamina">
+                    <span>体力:</span>
+                    <div class="progress-bar">
+                        <div class="progress" id="stamina-bar"></div>
+                    </div>
+                    <span id="stamina-value">1000/1000</span>
+                </div>
+                <div id="gold">
+                    <span>金币:</span>
+                    <span id="gold-value">0</span>
+                </div>
+            </div>
+        </div>
+        
+        <div id="farm-container">
+            <div id="farm-grid"></div>
+        </div>
+        
+        <div id="toolbar">
+            <button id="plant-btn">种植</button>
+            <button id="water-btn">浇水</button>
+            <button id="market-btn">黑市</button>
+            <button id="backpack-btn">背包</button>
+        </div>
+
+        <div id="message-container"></div>
+    </div>
+
+    <div id="inventory-panel" class="panel">
+        <h3>道具栏</h3>
+        <div id="inventory-items"></div>
+    </div>
+
+    <div id="market-panel" class="panel">
+        <h3>黑市</h3>
+        <div id="market-items"></div>
+    </div>
+
+    <div id="backpack-panel" class="panel">
+        <h3>背包</h3>
+        <div id="backpack-items"></div>
+    </div>
+
+    <script type="module" src="/js/classes.js"></script>
+    <script type="module" src="/js/game.js"></script>
+</body>
+</html> 
