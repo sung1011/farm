@@ -165,9 +165,20 @@ export class Farm {
     }
     
     generateRelic() {
-        // 在随机位置生成一个遗物
-        const relicIndex = Math.floor(Math.random() * 100);
-        this.tiles[relicIndex].item = {
+        // 在随机位置生成一个遗物（必须是杂草地块）
+        // 找出所有杂草地块
+        const weedTiles = this.tiles
+            .map((tile, index) => ({ tile, index }))
+            .filter(item => item.tile.type === 'weed');
+        
+        if (weedTiles.length === 0) {
+            // 如果没有杂草地块，就不生成遗物
+            return;
+        }
+        
+        // 随机选择一个杂草地块
+        const randomWeedTile = weedTiles[Math.floor(Math.random() * weedTiles.length)];
+        this.tiles[randomWeedTile.index].item = {
             name: '遗物',
             quantity: 1,
             size: Math.floor(Math.random() * 4) + 1 // 1-4格大小
@@ -177,6 +188,7 @@ export class Farm {
     generateHiddenItems() {
         // 在除了遗物之外的杂草下，随机生成隐藏物品
         for (let i = 0; i < this.tiles.length; i++) {
+            // 只在杂草地块生成物品，且该地块没有遗物
             if (this.tiles[i].type === 'weed' && (!this.tiles[i].item || this.tiles[i].item.name !== '遗物')) {
                 this.generateRandomItem(i);
             }
@@ -261,10 +273,13 @@ export class Farm {
     handleRelicCollection() {
         // 1. 收集所有已清理杂草但未收集的物品（stored in uncollectedItems）
         
-        // 2. 重置所有格子为杂草
+        // 2. 重置非作物地块为杂草
         for (let i = 0; i < this.tiles.length; i++) {
-            this.tiles[i].type = 'weed';
-            this.tiles[i].item = null;
+            // 保留作物地块，只重置非作物地块
+            if (this.tiles[i].type !== 'crop') {
+                this.tiles[i].type = 'weed';
+                this.tiles[i].item = null;
+            }
         }
         
         // 3. 生成新的遗物

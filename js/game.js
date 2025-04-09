@@ -272,7 +272,7 @@ export class Game {
             this.refreshFarmDisplay();
             this.updateUI();
             
-            this.showMessage('农场已重置，新的遗物已生成！', 'info');
+            this.showMessage('非作物地块已重置，新的遗物已生成！', 'info');
         }, 1000);
     }
     
