@@ -7,6 +7,21 @@ export const TILE_TYPES = {
     MATURE_CROP: 'mature_crop', // 果实
 };
 
+// 定义物品图标常量
+export const ITEM_ICONS = {
+    EMPTY: '⬜',
+    WEED: '🌿',
+    GROWING_CROP: '🌱',
+    MATURE_CROP: '🌾',
+    SEED: '🌰',
+    ANIMAL: '🐰',
+    BOMB: '🎆',
+    TRAP: '🪤',
+    WATER: '🚰',
+    RELIC: '🏺',
+    UNKNOWN: '❓'
+};
+
 export class Inventory {
     constructor() {
         this.items = {};

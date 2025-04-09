@@ -1,4 +1,4 @@
-import { Farm, Inventory, Market, TILE_TYPES } from './classes.js';
+import { Farm, Inventory, Market, TILE_TYPES, ITEM_ICONS } from './classes.js';
 
 export class Game {
     constructor() {
@@ -362,12 +362,12 @@ export class Game {
         } else if (tile.type === TILE_TYPES.GROWING_CROP) {
             tileElement.classList.add('growing-crop');
             if (tile.crop) {
-                tileElement.innerHTML = '🌱'; // 生长中作物
+                tileElement.innerHTML = ITEM_ICONS.GROWING_CROP; // 生长中作物
             }
         } else if (tile.type === TILE_TYPES.MATURE_CROP) {
             tileElement.classList.add('mature-crop');
             if (tile.crop) {
-                tileElement.innerHTML = '🌾'; // 成熟作物
+                tileElement.innerHTML = ITEM_ICONS.MATURE_CROP; // 成熟作物
             }
         } else if (tile.type === TILE_TYPES.ITEM) {
             tileElement.classList.add('item');
@@ -377,32 +377,32 @@ export class Game {
                 preview.dataset.itemName = tile.item.name;
                 switch(tile.item.name) {
                     case '种子':
-                        preview.innerHTML = '🌰';
+                        preview.innerHTML = ITEM_ICONS.SEED;
                         break;
                     case '小动物':
-                        preview.innerHTML = '🐰';
+                        preview.innerHTML = ITEM_ICONS.ANIMAL;
                         break;
                     case '炸弹':
-                        preview.innerHTML = '🎆';
+                        preview.innerHTML = ITEM_ICONS.BOMB;
                         break;
                     case '陷阱':
-                        preview.innerHTML = '🪤';
+                        preview.innerHTML = ITEM_ICONS.TRAP;
                         break;
                     case '水壶':
-                        preview.innerHTML = '🚰';
+                        preview.innerHTML = ITEM_ICONS.WATER;
                         break;
                     case '遗物':
-                        preview.innerHTML = '🏺';
+                        preview.innerHTML = ITEM_ICONS.RELIC;
                         break;
                     default:
-                        preview.innerHTML = '❓';
+                        preview.innerHTML = ITEM_ICONS.UNKNOWN;
                 }
                 preview.innerHTML += ` x${tile.item.quantity}`;
                 tileElement.appendChild(preview);
             }
         } else if (tile.type === TILE_TYPES.EMPTY) {
             tileElement.classList.add('empty');
-            tileElement.innerHTML = '⬜'; // 使用白色方块表示空白地块
+            tileElement.innerHTML = ITEM_ICONS.EMPTY; // 使用白色方块表示空白地块
         }
     }
 
