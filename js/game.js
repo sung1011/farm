@@ -405,7 +405,10 @@ export class Game {
     updateBackpackButton() {
         const backpackBtn = document.getElementById('backpack-btn');
         const totalItems = this.inventory.getTotalItems();
-        backpackBtn.textContent = `背包 (${totalItems})`;
+        backpackBtn.innerHTML = `
+            <span>背包</span>
+            <small>(${totalItems})</small>
+        `;
     }
 
     showBackpack() {
