@@ -9,7 +9,8 @@ export class Game {
         this.stamina = 100000;
         this.maxStamina = 100000;
         this.gold = 0;
-        this.mode = null;
+        this.mode = 'plant';
+        this.score = 0;
         
         this.init();
     }
@@ -19,14 +20,10 @@ export class Game {
         this.createFarmGrid();
         this.updateUI();
         this.startStaminaRegeneration();
+        this.startCropGrowth();
     }
 
     initEventListeners() {
-        document.getElementById('plant-btn').addEventListener('click', () => {
-            this.setMode('plant');
-            this.showMessage('已切换到种植模式');
-        });
-
         document.getElementById('water-btn').addEventListener('click', () => {
             this.setMode('water');
             this.showMessage('已切换到浇水模式');
@@ -82,14 +79,51 @@ export class Game {
         } else if (tile.type === 'item') {
             this.collectAndUseItem(index);
         } else if (this.mode === 'plant') {
-            if (this.farm.plantCrop(index)) {
+            const seeds = this.inventory.getItems().filter(item => item.name === '种子');
+            if (seeds.length === 0) {
+                this.showMessage('背包中没有种子！', 'error');
+                return;
+            }
+            
+            const seed = seeds[0];
+            const result = this.farm.plantCrop(index, seed.quality);
+            if (result.success) {
+                this.inventory.items['种子']--;
+                if (this.inventory.items['种子'] === 0) {
+                    delete this.inventory.items['种子'];
+                }
                 this.showMessage('种植成功！', 'success');
                 this.updateTileVisual(index);
+                this.updateBackpackButton();
+            } else {
+                this.showMessage(result.message, 'error');
             }
         } else if (this.mode === 'water') {
-            if (this.farm.waterCrop(index)) {
+            const waterPots = this.inventory.getItems().filter(item => item.name === '水壶');
+            if (waterPots.length === 0) {
+                this.showMessage('背包中没有水壶！', 'error');
+                return;
+            }
+            
+            const waterPot = waterPots[0];
+            if (this.farm.waterCrop(index, waterPot.type)) {
+                this.inventory.items['水壶']--;
+                if (this.inventory.items['水壶'] === 0) {
+                    delete this.inventory.items['水壶'];
+                }
                 this.showMessage('浇水成功！', 'success');
                 this.updateTileVisual(index);
+                this.updateBackpackButton();
+            }
+        } else if (tile.type === 'crop' && tile.crop && tile.crop.isMature) {
+            const result = this.farm.harvestCrop(index);
+            if (result.success) {
+                this.score += result.score;
+                this.showMessage(`收获成功！获得${result.score}积分`, 'success');
+                this.updateTileVisual(index);
+                this.updateUI();
+            } else {
+                this.showMessage(result.message, 'error');
             }
         }
     }
@@ -102,9 +136,7 @@ export class Game {
         
         switch(item.name) {
             case '炸弹':
-                // 直接使用炸弹，不进入背包
                 this.useExplosive(index);
-                // 清空该地块
                 this.farm.tiles[index].type = 'empty';
                 this.farm.tiles[index].item = null;
                 this.updateTileVisual(index);
@@ -117,7 +149,6 @@ export class Game {
             case '陷阱':
             case '水壶':
             default:
-                // 收集物品到背包
                 this.inventory.addItem(item.name, item.quantity);
                 this.showMessage(`获得${item.name} x${item.quantity}`);
                 this.farm.tiles[index].type = 'empty';
@@ -129,36 +160,29 @@ export class Game {
     }
 
     collectRelic(index) {
-        // 显示动画效果
         const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
         tileElement.classList.add('relic-collection');
         
         this.showMessage('发现遗物！正在收集...', 'warning');
         
-        // 先收集场上所有可收集的物品
         for (let i = 0; i < this.farm.tiles.length; i++) {
             const tile = this.farm.tiles[i];
             if (tile.type === 'item' && tile.item && tile.item.name !== '遗物') {
-                // 将物品添加到未收集列表中
                 this.farm.uncollectedItems.push({
                     name: tile.item.name,
                     quantity: tile.item.quantity,
                     quality: tile.item.quality,
                     type: tile.item.type
                 });
-                // 清空该地块
                 tile.type = 'empty';
                 tile.item = null;
                 this.updateTileVisual(i);
             }
         }
         
-        // 延迟处理，展示动画效果
         setTimeout(() => {
-            // 处理遗物收集
             const result = this.farm.handleRelicCollection();
             
-            // 处理随机奖励
             if (result.reward) {
                 if (result.reward.type === 'gold') {
                     this.gold += result.reward.quantity;
@@ -172,29 +196,23 @@ export class Game {
                 }
             }
             
-            // 处理之前未收集的物品
             if (result.items && result.items.length > 0) {
-                // 合并相同类型的物品
                 const mergedItems = {};
                 
                 result.items.forEach(item => {
-                    // 为物品创建唯一标识符，包括名称和品质/类型
                     const key = item.name + 
                                (item.quality ? `-quality-${item.quality}` : '') + 
                                (item.type ? `-type-${item.type}` : '');
                     
-                    // 如果该类型物品已存在，增加其数量，否则创建新条目
                     if (mergedItems[key]) {
                         mergedItems[key].quantity += item.quantity;
                     } else {
                         mergedItems[key] = { ...item };
                     }
                     
-                    // 添加到玩家背包
                     this.inventory.addItem(item.name, item.quantity);
                 });
                 
-                // 构建显示消息
                 let message = '同时获得：';
                 Object.values(mergedItems).forEach(item => {
                     message += `${item.name}${item.quality ? `(${item.quality}级)` : ''}${item.type ? `(${item.type})` : ''} x${item.quantity}，`;
@@ -202,11 +220,9 @@ export class Game {
                 
                 this.showMessage(message.slice(0, -1), 'success');
                 
-                // 清空未收集物品列表
                 this.farm.uncollectedItems = [];
             }
             
-            // 刷新农场显示
             this.refreshFarmDisplay();
             this.updateUI();
             
@@ -215,45 +231,36 @@ export class Game {
     }
     
     refreshFarmDisplay() {
-        // 更新所有地块的视觉显示
         for (let i = 0; i < this.farm.tiles.length; i++) {
             this.updateTileVisual(i);
         }
     }
 
     useExplosive(index) {
-        // 炸弹会清理整行和整列的杂草
-        const gridSize = 10; // 假设农场是10x10的网格
+        const gridSize = 10;
         const row = Math.floor(index / gridSize);
         const col = index % gridSize;
         
-        // 爆炸动画
         const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
         tileElement.classList.add('explosion');
         this.showMessage('炸弹爆炸了！', 'warning');
         
-        // 延迟清理，先展示爆炸动画
         setTimeout(() => {
-            // 清理中心点
             this.farm.tiles[index].type = 'empty';
             this.farm.tiles[index].item = null;
             this.updateTileVisual(index);
             
-            // 清理整行
             for (let i = 0; i < gridSize; i++) {
                 const targetIndex = row * gridSize + i;
                 if (targetIndex !== index && this.farm.tiles[targetIndex].type === 'weed') {
-                    // 正确地清理杂草，保留可能的物品
                     this.farm.clearTile(targetIndex);
                     this.updateTileVisual(targetIndex);
                 }
             }
             
-            // 清理整列
             for (let i = 0; i < gridSize; i++) {
                 const targetIndex = i * gridSize + col;
                 if (targetIndex !== index && this.farm.tiles[targetIndex].type === 'weed') {
-                    // 正确地清理杂草，保留可能的物品
                     this.farm.clearTile(targetIndex);
                     this.updateTileVisual(targetIndex);
                 }
@@ -278,17 +285,22 @@ export class Game {
         tileElement.className = 'farm-tile';
         if (tile.type === 'weed') {
             tileElement.classList.add('weed');
-            tileElement.innerHTML = ''; // 杂草图标
+            tileElement.innerHTML = '';
         } else if (tile.type === 'crop') {
             tileElement.classList.add('crop');
-            tileElement.innerHTML = '🌱'; // 作物图标
+            if (tile.crop) {
+                if (tile.crop.isMature) {
+                    tileElement.innerHTML = '🌾'; // 成熟作物
+                } else {
+                    tileElement.innerHTML = '🌱'; // 生长中作物
+                }
+            }
         } else if (tile.type === 'item') {
             tileElement.classList.add('item');
             if (tile.item) {
                 const preview = document.createElement('div');
                 preview.className = 'item-preview';
                 preview.dataset.itemName = tile.item.name;
-                // 根据物品类型显示不同的图标
                 switch(tile.item.name) {
                     case '种子':
                         preview.innerHTML = '🌰';
@@ -316,7 +328,7 @@ export class Game {
             }
         } else if (tile.type === 'empty') {
             tileElement.classList.add('empty');
-            tileElement.innerHTML = '🟫'; // 空白地块图标
+            tileElement.innerHTML = '⬜'; // 使用白色方块表示空白地块
         }
     }
 
@@ -324,6 +336,8 @@ export class Game {
         document.getElementById('stamina-bar').style.width = `${(this.stamina / this.maxStamina) * 100}%`;
         document.getElementById('stamina-value').textContent = `${this.stamina}/${this.maxStamina}`;
         document.getElementById('gold-value').textContent = this.gold;
+        document.getElementById('score-value').textContent = this.score;
+        document.getElementById('crop-count').textContent = `${this.farm.activeCrops}/${this.farm.maxCrops}`;
         this.updateBackpackButton();
     }
 
@@ -333,10 +347,8 @@ export class Game {
         messageElement.textContent = message;
         this.messageContainer.appendChild(messageElement);
         
-        // 自动滚动到最新消息
         this.messageContainer.scrollTop = this.messageContainer.scrollHeight;
         
-        // 30秒后消失
         setTimeout(() => {
             messageElement.remove();
         }, 30000);
@@ -367,7 +379,6 @@ export class Game {
         
         panel.classList.add('active');
         
-        // 添加关闭按钮
         const closeButton = document.createElement('button');
         closeButton.textContent = '关闭';
         closeButton.className = 'close-btn';
@@ -378,7 +389,6 @@ export class Game {
     }
 
     useItem(name) {
-        // 实现物品使用逻辑
         this.showMessage(`使用了 ${name}`);
     }
 
@@ -388,7 +398,7 @@ export class Game {
                 this.stamina = Math.min(this.stamina + 1, this.maxStamina);
                 this.updateUI();
             }
-        }, 60000); // 每分钟恢复1点体力
+        }, 60000);
     }
 
     buyFromMarket(itemName) {
@@ -404,7 +414,33 @@ export class Game {
             }
         }
     }
+
+    startCropGrowth() {
+        setInterval(() => {
+            this.farm.updateCrops();
+            this.updateCropProgressDisplay();
+            this.updateUI();
+        }, 1000);
+    }
+
+    updateCropProgressDisplay() {
+        const progresses = this.farm.getCropProgresses();
+        const progressContainer = document.getElementById('crop-progress-container');
+        if (!progressContainer) return;
+
+        progressContainer.innerHTML = '';
+        progresses.forEach(({ index, progress, isMature }) => {
+            const progressBar = document.createElement('div');
+            progressBar.className = 'crop-progress';
+            progressBar.innerHTML = `
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: ${Math.round(progress)}%"></div>
+                </div>
+                <span class="progress-text">${isMature ? '已成熟' : `${Math.round(progress)}%`}</span>
+            `;
+            progressContainer.appendChild(progressBar);
+        });
+    }
 }
 
-// 初始化游戏
 window.game = new Game(); 

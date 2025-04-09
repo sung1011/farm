@@ -3,21 +3,25 @@ export class Inventory {
         this.items = {};
     }
 
-    addItem(name, quantity = 1) {
+    addItem(name, quantity = 1, quality = null) {
         if (!this.items[name]) {
-            this.items[name] = 0;
+            this.items[name] = {
+                quantity: 0,
+                quality: quality
+            };
         }
-        this.items[name] += quantity;
+        this.items[name].quantity += quantity;
     }
 
     getTotalItems() {
-        return Object.values(this.items).reduce((sum, quantity) => sum + quantity, 0);
+        return Object.values(this.items).reduce((sum, item) => sum + item.quantity, 0);
     }
 
     getItems() {
-        return Object.entries(this.items).map(([name, quantity]) => ({
+        return Object.entries(this.items).map(([name, item]) => ({
             name,
-            quantity
+            quantity: item.quantity,
+            quality: item.quality
         }));
     }
 }
@@ -77,9 +81,12 @@ export class Farm {
         this.tiles = Array(100).fill().map(() => ({
             type: 'empty',
             growth: 0,
-            item: null
+            item: null,
+            crop: null // 添加作物属性
         }));
         this.uncollectedItems = [];
+        this.maxCrops = 10; // 最大同时种植作物数量
+        this.activeCrops = 0; // 当前活跃作物数量
         this.initWeeds();
     }
 
@@ -242,25 +249,125 @@ export class Farm {
         }
     }
     
-    plantCrop(index) {
+    plantCrop(index, seedQuality) {
+        // 检查是否达到最大作物数量
+        if (this.activeCrops >= this.maxCrops) {
+            return { success: false, message: '已达到最大作物数量限制' };
+        }
+
         // 只能在空地上种植
         if (this.tiles[index].type === 'empty') {
             this.tiles[index].type = 'crop';
-            this.tiles[index].growth = 0;
+            this.tiles[index].crop = new Crop(seedQuality);
+            this.activeCrops++;
+            return { success: true };
+        }
+        return { success: false, message: '无法在此地块种植' };
+    }
+
+    // 更新所有作物生长状态
+    updateCrops() {
+        this.activeCrops = 0;
+        this.tiles.forEach(tile => {
+            if (tile.type === 'crop' && tile.crop) {
+                tile.crop.update();
+                if (!tile.crop.isMature) {
+                    this.activeCrops++;
+                }
+            }
+        });
+    }
+
+    // 收获作物
+    harvestCrop(index) {
+        if (this.tiles[index].type === 'crop' && this.tiles[index].crop) {
+            const crop = this.tiles[index].crop;
+            if (crop.isMature) {
+                const score = crop.getScore();
+                this.tiles[index].type = 'empty';
+                this.tiles[index].crop = null;
+                return { success: true, score };
+            }
+            return { success: false, message: '作物尚未成熟' };
+        }
+        return { success: false, message: '无法收获' };
+    }
+
+    // 浇水
+    waterCrop(index, waterType) {
+        if (this.tiles[index].type === 'crop' && this.tiles[index].crop) {
+            this.tiles[index].crop.water(waterType);
             return true;
         }
         return false;
     }
-    
-    waterCrop(index) {
-        // 只能浇水作物
-        if (this.tiles[index].type === 'crop') {
-            this.tiles[index].growth += 10;
-            if (this.tiles[index].growth >= 100) {
-                // 作物成熟逻辑可以在这里添加
-            }
-            return true;
+
+    // 获取所有作物的生长进度
+    getCropProgresses() {
+        return this.tiles
+            .filter(tile => tile.type === 'crop' && tile.crop)
+            .map(tile => ({
+                index: this.tiles.indexOf(tile),
+                progress: tile.crop.getGrowthProgress(),
+                isMature: tile.crop.isMature
+            }));
+    }
+}
+
+export class Crop {
+    constructor(quality) {
+        this.quality = quality; // 种子品质 1-10
+        this.totalHealth = quality * 10; // 总血量 = 品质 * 10
+        this.currentHealth = 0; // 当前血量
+        this.isMature = false; // 是否成熟
+        this.plantTime = Date.now(); // 种植时间
+        this.growthRate = 1; // 每秒生长点数
+    }
+
+    // 更新作物生长状态
+    update() {
+        if (this.isMature) return;
+
+        const now = Date.now();
+        const elapsedSeconds = (now - this.plantTime) / 1000;
+        this.currentHealth = Math.min(this.totalHealth, Math.floor(elapsedSeconds * this.growthRate));
+
+        // 检查是否成熟
+        if (this.currentHealth >= this.totalHealth) {
+            this.isMature = true;
+            this.currentHealth = this.totalHealth; // 确保不会超过总血量
         }
-        return false;
+    }
+
+    // 获取生长进度百分比
+    getGrowthProgress() {
+        if (this.totalHealth === 0) return 0;
+        return (this.currentHealth / this.totalHealth) * 100;
+    }
+
+    // 获取积分
+    getScore() {
+        return this.quality;
+    }
+
+    // 浇水效果
+    water(waterType) {
+        let timeReduction = 0;
+        switch (waterType) {
+            case '普通水壶':
+                timeReduction = 0.05; // 减少5%成熟时间
+                break;
+            case '大水壶':
+                timeReduction = 0.10; // 减少10%成熟时间
+                break;
+            case '超级水壶':
+                timeReduction = 0.15; // 减少15%成熟时间
+                break;
+        }
+        
+        // 通过调整种植时间来实现时间减少效果
+        const remainingTime = (this.totalHealth - this.currentHealth) / this.growthRate;
+        const newRemainingTime = remainingTime * (1 - timeReduction);
+        this.plantTime = Date.now() - ((this.totalHealth - newRemainingTime * this.growthRate) / this.growthRate * 1000);
     }
 } 
