@@ -13,7 +13,7 @@ export class Game {
         this.score = 0;
         
         // 初始化10个3级种子
-        this.inventory.addItem('种子', 10, 3);
+        this.inventory.addItem('种子', 10, 1);
         
         this.init();
     }
@@ -149,6 +149,13 @@ export class Game {
                 this.collectRelic(index);
                 break;
             case '种子':
+                this.inventory.addItem(item.name, item.quantity, item.quality);
+                this.showMessage(`获得${item.name} (${item.quality}级) x${item.quantity}`);
+                this.farm.tiles[index].type = 'empty';
+                this.farm.tiles[index].item = null;
+                this.updateTileVisual(index);
+                this.updateBackpackButton();
+                break;
             case '小动物':
             case '陷阱':
             case '水壶':
@@ -192,7 +199,7 @@ export class Game {
                     this.gold += result.reward.quantity;
                     this.showMessage(`获得${result.reward.quantity}金币！`, 'success');
                 } else if (result.reward.type === 'seed') {
-                    this.inventory.addItem('种子', result.reward.quantity);
+                    this.inventory.addItem('种子', result.reward.quantity, result.reward.quality);
                     this.showMessage(`获得${result.reward.quality}级种子 x${result.reward.quantity}！`, 'success');
                 } else if (result.reward.type === 'item') {
                     this.inventory.addItem(result.reward.name, result.reward.quantity);
@@ -214,7 +221,11 @@ export class Game {
                         mergedItems[key] = { ...item };
                     }
                     
-                    this.inventory.addItem(item.name, item.quantity);
+                    if (item.name === '种子' && item.quality) {
+                        this.inventory.addItem(item.name, item.quantity, item.quality);
+                    } else {
+                        this.inventory.addItem(item.name, item.quantity);
+                    }
                 });
                 
                 let message = '同时获得：';
@@ -459,8 +470,16 @@ export class Game {
 
     startCropGrowth() {
         setInterval(() => {
+            // 更新作物生长状态
             this.farm.updateCrops();
+            
+            // 更新进度条显示
             this.updateCropProgressDisplay();
+            
+            // 更新所有作物的图标显示
+            this.refreshCropTiles();
+            
+            // 更新其他UI
             this.updateUI();
         }, 100);
     }
@@ -490,6 +509,15 @@ export class Game {
                 </span>
             `;
             progressContainer.appendChild(progressBar);
+        });
+    }
+
+    // 刷新所有作物的图标显示
+    refreshCropTiles() {
+        this.farm.tiles.forEach((tile, index) => {
+            if (tile.type === 'crop' && tile.crop) {
+                this.updateTileVisual(index);
+            }
         });
     }
 }
