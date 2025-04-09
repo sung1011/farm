@@ -3,15 +3,24 @@ export class Inventory {
         this.items = {};
     }
 
-    addItem(name, quantity = 1, quality = null) {
+    addItem(name, quantity = 1, quality = null, type = null) {
         if (!this.items[name]) {
             this.items[name] = {};
         }
-        if (quality !== null) {
+        
+        if (name === '种子' && quality !== null) {
             if (!this.items[name][quality]) {
                 this.items[name][quality] = 0;
             }
             this.items[name][quality] += quantity;
+        } else if (name === '水壶' && type !== null) {
+            if (!this.items[name].types) {
+                this.items[name].types = {};
+            }
+            if (!this.items[name].types[type]) {
+                this.items[name].types[type] = 0;
+            }
+            this.items[name].types[type] += quantity;
         } else {
             if (!this.items[name].quantity) {
                 this.items[name].quantity = 0;
@@ -45,6 +54,24 @@ export class Inventory {
                         name: itemName,
                         quantity: this.items[itemName][quality],
                         quality: parseInt(quality)
+                    });
+                }
+            } else if (itemName === '水壶') {
+                // 水壶按类型分组
+                if (this.items[itemName].types) {
+                    for (const type in this.items[itemName].types) {
+                        items.push({
+                            name: itemName,
+                            quantity: this.items[itemName].types[type],
+                            type: type
+                        });
+                    }
+                } else if (this.items[itemName].quantity) {
+                    // 兼容旧数据，如果没有类型信息，就当作是普通水壶
+                    items.push({
+                        name: itemName,
+                        quantity: this.items[itemName].quantity,
+                        type: '普通水壶'
                     });
                 }
             } else {

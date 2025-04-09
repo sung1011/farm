@@ -31,8 +31,15 @@ export class Game {
 
     initEventListeners() {
         document.getElementById('water-btn').addEventListener('click', () => {
+            // 检查是否有水壶
+            const waterPots = this.inventory.getItems().filter(item => item.name === '水壶');
+            if (waterPots.length === 0) {
+                this.showMessage('背包中没有水壶！', 'error');
+                return;
+            }
+            
             this.setMode('water');
-            this.showMessage('已切换到浇水模式');
+            this.showMessage('已切换到浇水模式，点击作物进行浇水');
         });
 
         document.getElementById('seed-btn').addEventListener('click', () => {
@@ -126,12 +133,14 @@ export class Game {
                 return;
             }
             
+            // 选择第一个水壶使用
             const waterPot = waterPots[0];
             if (this.farm.waterCrop(index, waterPot.type)) {
-                this.inventory.addItem('水壶', -1);
-                this.showMessage('浇水成功！', 'success');
+                // 减少对应类型的水壶数量
+                this.inventory.addItem('水壶', -1, null, waterPot.type);
+                this.showMessage(`浇水成功！使用了${waterPot.type}`, 'success');
                 this.updateTileVisual(index);
-                this.updateBackpackButton();
+                this.updateWaterButton();
             }
         } else if (tile.type === 'crop' && tile.crop && tile.crop.isMature) {
             const result = this.farm.harvestCrop(index);
@@ -170,9 +179,17 @@ export class Game {
                 this.updateTileVisual(index);
                 this.updateBackpackButton();
                 break;
+            case '水壶':
+                this.inventory.addItem(item.name, item.quantity, null, item.type);
+                this.showMessage(`获得${item.name} (${item.type}) x${item.quantity}`);
+                this.farm.tiles[index].type = 'empty';
+                this.farm.tiles[index].item = null;
+                this.updateTileVisual(index);
+                this.updateBackpackButton();
+                this.updateWaterButton();
+                break;
             case '小动物':
             case '陷阱':
-            case '水壶':
             default:
                 this.inventory.addItem(item.name, item.quantity);
                 this.showMessage(`获得${item.name} x${item.quantity}`);
@@ -369,6 +386,7 @@ export class Game {
         document.getElementById('crop-count').textContent = `${this.farm.activeCrops}/${this.farm.maxCrops}`;
         this.updateBackpackButton();
         this.updateSeedButton();
+        this.updateWaterButton();
     }
 
     showMessage(message, type = 'info') {
@@ -400,13 +418,26 @@ export class Game {
             const itemElement = document.createElement('div');
             itemElement.className = 'backpack-item';
             let itemName = item.name;
+            
             if (item.quality) {
                 itemName += ` (${item.quality}级)`;
+            } else if (item.type && item.name === '水壶') {
+                itemName += ` (${item.type})`;
             }
+            
+            let useButtonHtml = '';
+            if (item.name === '种子') {
+                useButtonHtml = `<button onclick="window.game.useItem('${item.name}', ${item.quality || null})">使用</button>`;
+            } else if (item.name === '水壶') {
+                useButtonHtml = `<button onclick="window.game.useItem('${item.name}', null, '${item.type}')">使用</button>`;
+            } else {
+                useButtonHtml = `<button onclick="window.game.useItem('${item.name}')">使用</button>`;
+            }
+            
             itemElement.innerHTML = `
                 <span>${itemName}</span>
                 <span>数量: ${item.quantity}</span>
-                <button onclick="window.game.useItem('${item.name}', ${item.quality || null})">使用</button>
+                ${useButtonHtml}
             `;
             itemsContainer.appendChild(itemElement);
         });
@@ -422,11 +453,17 @@ export class Game {
         panel.appendChild(closeButton);
     }
 
-    useItem(name, quality = null) {
+    useItem(name, quality = null, type = null) {
         if (name === '种子') {
             this.showSeedSelection(quality);
+        } else if (name === '水壶') {
+            this.setMode('water');
+            this.selectedWaterType = type;
+            this.showMessage(`已切换到浇水模式，使用${type}`);
+            document.getElementById('backpack-panel').classList.remove('active');
         } else {
-            this.showMessage(`使用了 ${name}`);
+            this.showMessage(`使用了${name}`);
+            document.getElementById('backpack-panel').classList.remove('active');
         }
     }
 
@@ -558,9 +595,53 @@ export class Game {
                 item.name === '种子' && item.quality === this.selectedSeedQuality
             );
             const quantity = seeds.length > 0 ? seeds[0].quantity : 0;
-            seedBtn.textContent = `${this.selectedSeedQuality}级种子 (${quantity})`;
+            seedBtn.innerHTML = `
+                <span>种子</span>
+                <small>(${this.selectedSeedQuality}级*${quantity})</small>
+            `;
         } else {
-            seedBtn.textContent = '种子';
+            seedBtn.innerHTML = `<span>种子</span>`;
+        }
+    }
+
+    updateWaterButton() {
+        const waterBtn = document.getElementById('water-btn');
+        const waterPots = this.inventory.getItems().filter(item => item.name === '水壶');
+        
+        if (waterPots.length > 0) {
+            // 假设每种水壶都有不同的type属性，如'普通水壶'、'大水壶'等
+            const waterPotsByType = {};
+            
+            waterPots.forEach(pot => {
+                if (!waterPotsByType[pot.type]) {
+                    waterPotsByType[pot.type] = 0;
+                }
+                waterPotsByType[pot.type] += pot.quantity;
+            });
+            
+            // 获取数量最多的水壶类型
+            let maxType = '';
+            let maxQuantity = 0;
+            
+            for (const [type, quantity] of Object.entries(waterPotsByType)) {
+                if (quantity > maxQuantity) {
+                    maxType = type;
+                    maxQuantity = quantity;
+                }
+            }
+            
+            if (maxType) {
+                // 简化水壶类型名，只保留前面的形容词
+                const simplifiedType = maxType.replace('水壶', '');
+                waterBtn.innerHTML = `
+                    <span>水壶</span>
+                    <small>(${simplifiedType}*${maxQuantity})</small>
+                `;
+            } else {
+                waterBtn.innerHTML = `<span>浇水</span>`;
+            }
+        } else {
+            waterBtn.innerHTML = `<span>浇水</span>`;
         }
     }
 }

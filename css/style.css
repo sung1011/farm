@@ -121,6 +121,63 @@ body {
     margin-top: 20px;
 }
 
+#toolbar button {
+    padding: 10px 15px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    min-width: 120px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+    height: 60px;
+}
+
+#water-btn {
+    background-color: #2196F3;
+    color: white;
+}
+
+#seed-btn {
+    background-color: #4CAF50;
+    color: white;
+}
+
+#backpack-btn {
+    background-color: #FF9800;
+    color: white;
+}
+
+#toolbar button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+#toolbar button small {
+    font-size: 12px;
+    opacity: 0.9;
+    font-weight: normal;
+    margin-top: 4px;
+    white-space: nowrap;
+}
+
+#toolbar button span {
+    font-size: 16px;
+    font-weight: bold;
+}
+
+/* 按钮动画效果 */
+#toolbar button:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+}
+
 button {
     padding: 10px 20px;
     border: none;
