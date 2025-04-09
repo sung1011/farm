@@ -164,11 +164,13 @@ export class Farm {
             type: TILE_TYPES.EMPTY,
             growth: 0,
             item: null,
-            crop: null // 添加作物属性
+            crop: null, // 添加作物属性
+            animal: null // 添加小动物属性
         }));
         this.uncollectedItems = [];
         this.maxCrops = 10; // 最大同时种植作物数量
         this.activeCrops = 0; // 当前活跃作物数量
+        this.activeAnimals = []; // 存储当前激活的小动物列表
         this.initWeeds();
     }
 
@@ -228,31 +230,32 @@ export class Farm {
         const waterPotProbability = 0.1;   // 10% 水壶
         
         // 使用直观的概率区间判断
-        if (random < seedProbability) { // 10% 概率获得种子
+        if (random < seedProbability) { // 20% 概率获得种子
             this.tiles[index].item = {
                 name: '种子',
                 quantity: 1,
                 quality: Math.floor(Math.random() * 10) + 1 // 1-10级品质
             };
-        } else if (random < seedProbability + animalProbability) { // 0.2% 概率获得小动物
+        } else if (random < seedProbability + animalProbability) { // 2% 概率获得小动物
+            const animalTypes = ['兔子', '看门狗', '小鸡']; // 添加小鸡
             this.tiles[index].item = {
                 name: '小动物',
                 quantity: 1,
-                type: ['兔子', '看门狗', '小鸟'][Math.floor(Math.random() * 3)]
+                type: animalTypes[Math.floor(Math.random() * animalTypes.length)]
             };
         } else if (random < seedProbability + animalProbability + bombProbability) { // 10% 概率获得炸弹
             this.tiles[index].item = {
                 name: '炸弹',
                 quantity: 1
             };
-        } else if (random < seedProbability + animalProbability + bombProbability + waterPotProbability) { // 20% 概率获得水壶
+        } else if (random < seedProbability + animalProbability + bombProbability + waterPotProbability) { // 10% 概率获得水壶
             this.tiles[index].item = {
                 name: '水壶',
                 quantity: 1,
                 type: Math.random() < 0.5 ? '普通水壶' : (Math.random() < 0.7 ? '大水壶' : '超级水壶')
             };
         }
-        // 如果没有匹配到任何物品，则该杂草下没有隐藏物品 (约59.8%的概率)
+        // 如果没有匹配到任何物品，则该杂草下没有隐藏物品 (约58%的概率)
     }
 
     clearTile(index) {
@@ -439,6 +442,79 @@ export class Farm {
                 progress: tile.crop.getGrowthProgress(),
                 isMature: tile.crop.isMature
             }));
+    }
+
+    // 在空地上放置小动物
+    placeAnimal(index, animalType) {
+        if (this.tiles[index].type === TILE_TYPES.EMPTY) {
+            this.tiles[index].type = TILE_TYPES.ITEM;
+            this.tiles[index].item = {
+                name: '小动物',
+                type: animalType,
+                quantity: 1,
+                health: 100, // 小动物健康值
+                placedTime: Date.now() // 放置时间
+            };
+            return true;
+        }
+        return false;
+    }
+
+    updateTileWithAnimals() {
+        // 基于激活的小动物列表应用效果
+        // 兔子 - 自动清理杂草
+        if (this.activeAnimals.includes('兔子')) {
+            const now = Date.now();
+            // 每5分钟清理一块杂草，使用静态时间戳
+            if (!this.lastRabbitActionTime || now - this.lastRabbitActionTime >= 5 * 60 * 1000) {
+                this.lastRabbitActionTime = now;
+                this.clearRandomWeed();
+            }
+        }
+        
+        // 小鸡 - 提高所有作物生长速度
+        if (this.activeAnimals.includes('小鸡')) {
+            this.boostAllCropsGrowth();
+        }
+        
+        // 看门狗 - 战斗相关效果在保卫农场系统中实现
+    }
+    
+    // 随机清理一个杂草（兔子效果）
+    clearRandomWeed() {
+        const weedTiles = this.tiles
+            .map((tile, index) => ({ tile, index }))
+            .filter(item => item.tile.type === TILE_TYPES.WEED);
+            
+        if (weedTiles.length > 0) {
+            const randomWeedTile = weedTiles[Math.floor(Math.random() * weedTiles.length)];
+            this.clearTile(randomWeedTile.index);
+        }
+    }
+    
+    // 提高所有作物生长速度（小鸡效果）
+    boostAllCropsGrowth() {
+        for (let i = 0; i < this.tiles.length; i++) {
+            const tile = this.tiles[i];
+            if (tile.type === TILE_TYPES.GROWING_CROP && tile.crop) {
+                // 增加生长速度（不累加，每次都设置固定的提升值）
+                tile.crop.growthRate = 1.2; // 提高20%的生长速度
+            }
+        }
+    }
+
+    // 激活小动物的辅助能力
+    activateAnimal(animalType) {
+        // 检查该类型小动物是否已激活
+        if (!this.activeAnimals.includes(animalType)) {
+            // 添加到激活列表
+            this.activeAnimals.push(animalType);
+        }
+    }
+    
+    // 获取当前激活的小动物列表
+    getActiveAnimals() {
+        return this.activeAnimals;
     }
 }
 
