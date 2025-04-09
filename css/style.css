@@ -32,6 +32,59 @@ body {
     gap: 20px;
 }
 
+#help-icon {
+    cursor: pointer;
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 5px;
+    transition: transform 0.2s ease;
+}
+
+#help-icon:hover {
+    transform: scale(1.2);
+}
+
+#help-panel {
+    max-width: 90%;
+    min-width: 300px;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+
+.help-item {
+    display: flex;
+    align-items: center;
+    padding: 10px;
+    border-bottom: 1px solid #eee;
+}
+
+.help-item:last-child {
+    border-bottom: none;
+}
+
+.help-item-icon {
+    font-size: 24px;
+    margin-right: 15px;
+    width: 40px;
+    text-align: center;
+}
+
+.help-item-info {
+    flex: 1;
+}
+
+.help-item-name {
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+.help-item-desc {
+    font-size: 14px;
+    color: #666;
+}
+
 .progress-bar {
     width: 150px;
     height: 20px;

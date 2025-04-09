@@ -18,6 +18,46 @@ export class Game {
         // 默认选择3级种子
         this.selectedSeedQuality = 3;
         
+        // 物品图鉴及用途说明
+        this.itemGuide = {
+            '种子': {
+                icon: ITEM_ICONS.SEED,
+                description: '用于种植作物，品质不同积分不同。品质越高，作物总血量越大，获得的积分越多。'
+            },
+            '水壶': {
+                icon: ITEM_ICONS.WATER,
+                description: '用于浇水促进作物生长。不同类型的水壶效果不同，可减少作物成熟时间。'
+            },
+            '小动物': {
+                icon: ITEM_ICONS.ANIMAL,
+                description: '放置在农场提供辅助能力。兔子可自动吃杂草，猎狗可减少野兽伤害。'
+            },
+            '陷阱': {
+                icon: ITEM_ICONS.TRAP,
+                description: '用于捕获野兽，放置在空地块上。每个陷阱可使用3次，对野兽造成持续伤害。'
+            },
+            '炸弹': {
+                icon: ITEM_ICONS.BOMB,
+                description: '点击后可清除十字形区域内的全部杂草。爆炸范围为中心点的十字形，各方向3格。'
+            },
+            '遗物': {
+                icon: ITEM_ICONS.RELIC,
+                description: '获得随机奖励和所有已清理杂草但未领取的物品，并重置农场内所有杂草。'
+            },
+            '作物': {
+                icon: ITEM_ICONS.GROWING_CROP,
+                description: '种植在地块上的植物，会随时间生长。可以浇水促进生长，成熟后可收获获得积分。'
+            },
+            '果实': {
+                icon: ITEM_ICONS.MATURE_CROP,
+                description: '作物成熟后的产物，点击收获可获得积分。积分根据种子品质决定。'
+            },
+            '杂草': {
+                icon: ITEM_ICONS.WEED,
+                description: '阻碍农场种植的植物，需要点击清理。清理后可能发现隐藏物品。'
+            }
+        };
+        
         this.init();
     }
 
@@ -60,6 +100,11 @@ export class Game {
             this.market.show();
         });
         backpackPanel.appendChild(marketBtn);
+        
+        // 添加帮助图标点击事件
+        document.getElementById('help-icon').addEventListener('click', () => {
+            this.showHelpPanel();
+        });
     }
 
     setMode(mode) {
@@ -674,6 +719,42 @@ export class Game {
         } else {
             waterBtn.innerHTML = `<span>浇水</span>`;
         }
+    }
+
+    showHelpPanel() {
+        const panel = document.getElementById('help-panel');
+        const itemsContainer = document.getElementById('help-items');
+        
+        // 清空容器
+        itemsContainer.innerHTML = '';
+        
+        // 添加关闭按钮
+        const closeButton = document.createElement('button');
+        closeButton.textContent = '×';
+        closeButton.className = 'close-btn';
+        closeButton.addEventListener('click', () => {
+            panel.classList.remove('active');
+        });
+        panel.appendChild(closeButton);
+        
+        // 添加所有物品信息
+        for (const [itemName, info] of Object.entries(this.itemGuide)) {
+            const itemElement = document.createElement('div');
+            itemElement.className = 'help-item';
+            
+            itemElement.innerHTML = `
+                <div class="help-item-icon">${info.icon}</div>
+                <div class="help-item-info">
+                    <div class="help-item-name">${itemName}</div>
+                    <div class="help-item-desc">${info.description}</div>
+                </div>
+            `;
+            
+            itemsContainer.appendChild(itemElement);
+        }
+        
+        // 显示面板
+        panel.classList.add('active');
     }
 }
 
