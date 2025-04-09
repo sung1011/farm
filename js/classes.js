@@ -36,7 +36,7 @@ export class Inventory {
                 this.items[name][quality] = 0;
             }
             this.items[name][quality] += quantity;
-        } else if (name === '水壶' && type !== null) {
+        } else if ((name === '水壶' || name === '小动物') && type !== null) {
             if (!this.items[name].types) {
                 this.items[name].types = {};
             }
