@@ -12,6 +12,9 @@ export class Game {
         this.mode = 'plant';
         this.score = 0;
         
+        // 初始化10个3级种子
+        this.inventory.addItem('种子', 10, 3);
+        
         this.init();
     }
 
@@ -79,20 +82,24 @@ export class Game {
         } else if (tile.type === 'item') {
             this.collectAndUseItem(index);
         } else if (this.mode === 'plant') {
-            const seeds = this.inventory.getItems().filter(item => item.name === '种子');
-            if (seeds.length === 0) {
-                this.showMessage('背包中没有种子！', 'error');
+            if (!this.selectedSeedQuality) {
+                this.showSeedSelection();
                 return;
             }
             
-            const seed = seeds[0];
-            const result = this.farm.plantCrop(index, seed.quality);
+            const seeds = this.inventory.getItems().filter(item => 
+                item.name === '种子' && item.quality === this.selectedSeedQuality
+            );
+            
+            if (seeds.length === 0 || seeds[0].quantity <= 0) {
+                this.showMessage(`没有${this.selectedSeedQuality}级种子了！`, 'error');
+                return;
+            }
+            
+            const result = this.farm.plantCrop(index, this.selectedSeedQuality);
             if (result.success) {
-                this.inventory.items['种子']--;
-                if (this.inventory.items['种子'] === 0) {
-                    delete this.inventory.items['种子'];
-                }
-                this.showMessage('种植成功！', 'success');
+                this.inventory.addItem('种子', -1, this.selectedSeedQuality);
+                this.showMessage(`种植成功！使用了${this.selectedSeedQuality}级种子`, 'success');
                 this.updateTileVisual(index);
                 this.updateBackpackButton();
             } else {
@@ -107,10 +114,7 @@ export class Game {
             
             const waterPot = waterPots[0];
             if (this.farm.waterCrop(index, waterPot.type)) {
-                this.inventory.items['水壶']--;
-                if (this.inventory.items['水壶'] === 0) {
-                    delete this.inventory.items['水壶'];
-                }
+                this.inventory.addItem('水壶', -1);
                 this.showMessage('浇水成功！', 'success');
                 this.updateTileVisual(index);
                 this.updateBackpackButton();
@@ -369,10 +373,14 @@ export class Game {
         items.forEach(item => {
             const itemElement = document.createElement('div');
             itemElement.className = 'backpack-item';
+            let itemName = item.name;
+            if (item.quality) {
+                itemName += ` (${item.quality}级)`;
+            }
             itemElement.innerHTML = `
-                <span>${item.name}</span>
+                <span>${itemName}</span>
                 <span>数量: ${item.quantity}</span>
-                <button onclick="window.game.useItem('${item.name}')">使用</button>
+                <button onclick="window.game.useItem('${item.name}', ${item.quality || null})">使用</button>
             `;
             itemsContainer.appendChild(itemElement);
         });
@@ -388,8 +396,42 @@ export class Game {
         panel.appendChild(closeButton);
     }
 
-    useItem(name) {
-        this.showMessage(`使用了 ${name}`);
+    useItem(name, quality = null) {
+        if (name === '种子') {
+            this.showSeedSelection(quality);
+        } else {
+            this.showMessage(`使用了 ${name}`);
+        }
+    }
+
+    showSeedSelection(quality) {
+        const seeds = this.inventory.getItems().filter(item => item.name === '种子');
+        if (seeds.length === 0) {
+            this.showMessage('背包中没有种子！', 'error');
+            return;
+        }
+
+        const selectionPanel = document.createElement('div');
+        selectionPanel.className = 'seed-selection-panel';
+        selectionPanel.innerHTML = `
+            <h3>选择要种植的种子</h3>
+            <div class="seed-list">
+                ${seeds.map(seed => `
+                    <div class="seed-item">
+                        <span>${seed.quality}级种子 (${seed.quantity}个)</span>
+                        <button onclick="window.game.selectSeed(${seed.quality})">选择</button>
+                    </div>
+                `).join('')}
+            </div>
+            <button class="close-btn" onclick="this.parentElement.remove()">取消</button>
+        `;
+        document.body.appendChild(selectionPanel);
+    }
+
+    selectSeed(quality) {
+        this.selectedSeedQuality = quality;
+        this.showMessage(`已选择${quality}级种子，请点击空地种植`);
+        document.querySelector('.seed-selection-panel')?.remove();
     }
 
     startStaminaRegeneration() {
@@ -420,7 +462,7 @@ export class Game {
             this.farm.updateCrops();
             this.updateCropProgressDisplay();
             this.updateUI();
-        }, 1000);
+        }, 100);
     }
 
     updateCropProgressDisplay() {
@@ -432,11 +474,20 @@ export class Game {
         progresses.forEach(({ index, progress, isMature }) => {
             const progressBar = document.createElement('div');
             progressBar.className = 'crop-progress';
+            
+            // 获取当前作物的详细信息
+            const crop = this.farm.tiles[index].crop;
+            const currentHealth = crop ? crop.currentHealth : 0;
+            const totalHealth = crop ? crop.totalHealth : 0;
+            
             progressBar.innerHTML = `
                 <div class="progress-bar">
                     <div class="progress-fill" style="width: ${Math.round(progress)}%"></div>
                 </div>
-                <span class="progress-text">${isMature ? '已成熟' : `${Math.round(progress)}%`}</span>
+                <span class="progress-text">
+                    ${isMature ? '已成熟' : `${Math.round(progress)}%`}<br>
+                    ${!isMature ? `(${Math.round(currentHealth)}/${totalHealth})` : ''}
+                </span>
             `;
             progressContainer.appendChild(progressBar);
         });

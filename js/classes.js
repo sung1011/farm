@@ -5,24 +5,56 @@ export class Inventory {
 
     addItem(name, quantity = 1, quality = null) {
         if (!this.items[name]) {
-            this.items[name] = {
-                quantity: 0,
-                quality: quality
-            };
+            this.items[name] = {};
         }
-        this.items[name].quantity += quantity;
+        if (quality !== null) {
+            if (!this.items[name][quality]) {
+                this.items[name][quality] = 0;
+            }
+            this.items[name][quality] += quantity;
+        } else {
+            if (!this.items[name].quantity) {
+                this.items[name].quantity = 0;
+            }
+            this.items[name].quantity += quantity;
+        }
     }
 
     getTotalItems() {
-        return Object.values(this.items).reduce((sum, item) => sum + item.quantity, 0);
+        let total = 0;
+        for (const itemName in this.items) {
+            if (itemName === '种子') {
+                for (const quality in this.items[itemName]) {
+                    total += this.items[itemName][quality];
+                }
+            } else {
+                total += this.items[itemName].quantity || 0;
+            }
+        }
+        return total;
     }
 
     getItems() {
-        return Object.entries(this.items).map(([name, item]) => ({
-            name,
-            quantity: item.quantity,
-            quality: item.quality
-        }));
+        const items = [];
+        for (const itemName in this.items) {
+            if (itemName === '种子') {
+                // 按品质从高到低排序
+                const qualities = Object.keys(this.items[itemName]).sort((a, b) => b - a);
+                for (const quality of qualities) {
+                    items.push({
+                        name: itemName,
+                        quantity: this.items[itemName][quality],
+                        quality: parseInt(quality)
+                    });
+                }
+            } else {
+                items.push({
+                    name: itemName,
+                    quantity: this.items[itemName].quantity || 0
+                });
+            }
+        }
+        return items;
     }
 }
 
@@ -321,16 +353,20 @@ export class Crop {
         this.currentHealth = 0; // 当前血量
         this.isMature = false; // 是否成熟
         this.plantTime = Date.now(); // 种植时间
-        this.growthRate = 1; // 每秒生长点数
+        this.growthRate = 1.0; // 每秒生长点数，调整为1.0，这样3级种子需要30秒成熟
+        this.lastUpdateTime = Date.now(); // 添加上次更新时间
     }
 
-    // 更新作物生长状态
     update() {
         if (this.isMature) return;
 
         const now = Date.now();
-        const elapsedSeconds = (now - this.plantTime) / 1000;
-        this.currentHealth = Math.min(this.totalHealth, Math.floor(elapsedSeconds * this.growthRate));
+        const elapsedSeconds = (now - this.lastUpdateTime) / 1000;
+        const healthIncrease = elapsedSeconds * this.growthRate;
+        const newHealth = Math.min(this.totalHealth, this.currentHealth + healthIncrease);
+        
+        this.currentHealth = newHealth;
+        this.lastUpdateTime = now;
 
         // 检查是否成熟
         if (this.currentHealth >= this.totalHealth) {
@@ -339,18 +375,15 @@ export class Crop {
         }
     }
 
-    // 获取生长进度百分比
     getGrowthProgress() {
         if (this.totalHealth === 0) return 0;
         return (this.currentHealth / this.totalHealth) * 100;
     }
 
-    // 获取积分
     getScore() {
         return this.quality;
     }
 
-    // 浇水效果
     water(waterType) {
         let timeReduction = 0;
         switch (waterType) {
@@ -365,9 +398,15 @@ export class Crop {
                 break;
         }
         
-        // 通过调整种植时间来实现时间减少效果
-        const remainingTime = (this.totalHealth - this.currentHealth) / this.growthRate;
-        const newRemainingTime = remainingTime * (1 - timeReduction);
-        this.plantTime = Date.now() - ((this.totalHealth - newRemainingTime * this.growthRate) / this.growthRate * 1000);
+        // 直接增加当前健康值，而不是调整种植时间
+        const remainingHealth = this.totalHealth - this.currentHealth;
+        const addedHealth = remainingHealth * timeReduction;
+        this.currentHealth = Math.min(this.totalHealth, this.currentHealth + addedHealth);
+        
+        // 检查是否成熟
+        if (this.currentHealth >= this.totalHealth) {
+            this.isMature = true;
+            this.currentHealth = this.totalHealth;
+        }
     }
 } 
