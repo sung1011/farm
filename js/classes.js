@@ -16,7 +16,6 @@ export const ITEM_ICONS = {
     SEED: '🌰',
     ANIMAL: '🐰',
     BOMB: '🎆',
-    TRAP: '🪤',
     WATER: '🚰',
     RELIC: '🏺',
     UNKNOWN: '❓'
@@ -222,36 +221,38 @@ export class Farm {
     generateRandomItem(index) {
         const random = Math.random();
         
-        if (random < 0.1) { // 10% 概率预设种子
+        // 分别设置各个物品的概率，总和不超过1
+        const seedProbability = 0.1;       // 10% 种子
+        const animalProbability = 0.002;   // 0.2% 小动物
+        const bombProbability = 0.1;       // 10% 炸弹
+        const waterPotProbability = 0.2;   // 20% 水壶
+        
+        // 使用直观的概率区间判断
+        if (random < seedProbability) { // 10% 概率获得种子
             this.tiles[index].item = {
                 name: '种子',
                 quantity: 1,
                 quality: Math.floor(Math.random() * 10) + 1 // 1-10级品质
             };
-        } else if (random < 0.102) { // 0.2% 概率预设小动物
+        } else if (random < seedProbability + animalProbability) { // 0.2% 概率获得小动物
             this.tiles[index].item = {
                 name: '小动物',
                 quantity: 1,
-                type: ['兔子', '猎狗', '小鸟'][Math.floor(Math.random() * 3)]
+                type: ['兔子', '看门狗', '小鸟'][Math.floor(Math.random() * 3)]
             };
-        } else if (random < 0.202) { // 10% 概率预设炸弹
+        } else if (random < seedProbability + animalProbability + bombProbability) { // 10% 概率获得炸弹
             this.tiles[index].item = {
                 name: '炸弹',
                 quantity: 1
             };
-        } else if (random < 0.352) { // 15% 概率预设陷阱
-            this.tiles[index].item = {
-                name: '陷阱',
-                quantity: 1,
-                uses: 3
-            };
-        } else if (random < 0.552) { // 20% 概率预设水壶
+        } else if (random < seedProbability + animalProbability + bombProbability + waterPotProbability) { // 20% 概率获得水壶
             this.tiles[index].item = {
                 name: '水壶',
                 quantity: 1,
-                type: ['普通水壶', '大水壶', '超级水壶'][Math.floor(Math.random() * 3)]
+                type: Math.random() < 0.5 ? '普通水壶' : (Math.random() < 0.7 ? '大水壶' : '超级水壶')
             };
         }
+        // 如果没有匹配到任何物品，则该杂草下没有隐藏物品 (约59.8%的概率)
     }
 
     clearTile(index) {

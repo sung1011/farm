@@ -30,15 +30,11 @@ export class Game {
             },
             '小动物': {
                 icon: ITEM_ICONS.ANIMAL,
-                description: '放置在农场提供辅助能力。兔子可自动吃杂草，猎狗可减少野兽伤害。'
-            },
-            '陷阱': {
-                icon: ITEM_ICONS.TRAP,
-                description: '用于捕获野兽，放置在空地块上。每个陷阱可使用3次，对野兽造成持续伤害。'
+                description: '放置在农场提供辅助能力。兔子可自动吃杂草，看门狗可减少野兽伤害。'
             },
             '炸弹': {
                 icon: ITEM_ICONS.BOMB,
-                description: '点击后可清除十字形区域内的全部杂草。爆炸范围为中心点的十字形，各方向3格。'
+                description: '点击后可清除十字形区域内的全部杂草。爆炸范围为中心点的十字形。'
             },
             '遗物': {
                 icon: ITEM_ICONS.RELIC,
@@ -234,7 +230,6 @@ export class Game {
                 this.updateWaterButton();
                 break;
             case '小动物':
-            case '陷阱':
             default:
                 this.inventory.addItem(item.name, item.quantity);
                 this.showMessage(`获得${item.name} x${item.quantity}`);
@@ -429,9 +424,6 @@ export class Game {
                         break;
                     case '炸弹':
                         preview.innerHTML = ITEM_ICONS.BOMB;
-                        break;
-                    case '陷阱':
-                        preview.innerHTML = ITEM_ICONS.TRAP;
                         break;
                     case '水壶':
                         preview.innerHTML = ITEM_ICONS.WATER;
