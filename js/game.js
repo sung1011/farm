@@ -1,4 +1,4 @@
-import { Farm, Inventory, Market } from './classes.js';
+import { Farm, Inventory, Market, TILE_TYPES } from './classes.js';
 
 export class Game {
     constructor() {
@@ -83,10 +83,10 @@ export class Game {
     handleTileClick(index) {
         const tile = this.farm.tiles[index];
         
-        if (tile.type === 'weed' && this.useStamina(10)) {
+        if (tile.type === TILE_TYPES.WEED && this.useStamina(10)) {
             if (this.farm.clearTile(index)) {
                 const itemTile = this.farm.tiles[index];
-                if (itemTile.type === 'item' && itemTile.item) {
+                if (itemTile.type === TILE_TYPES.ITEM && itemTile.item) {
                     const itemName = itemTile.item.name;
                     let quality = '';
                     if (itemName === '种子' && itemTile.item.quality) {
@@ -100,9 +100,9 @@ export class Game {
                 }
                 this.updateTileVisual(index);
             }
-        } else if (tile.type === 'item') {
+        } else if (tile.type === TILE_TYPES.ITEM) {
             this.collectAndUseItem(index);
-        } else if (tile.type === 'empty') {
+        } else if (tile.type === TILE_TYPES.EMPTY) {
             if (!this.selectedSeedQuality) {
                 this.showSeedSelection();
                 return;
@@ -126,7 +126,7 @@ export class Game {
             } else {
                 this.showMessage(result.message, 'error');
             }
-        } else if (this.mode === 'water' && tile.type === 'crop' && tile.crop && !tile.crop.isMature) {
+        } else if (this.mode === 'water' && tile.type === TILE_TYPES.GROWING_CROP && tile.crop && !tile.crop.isMature) {
             const waterPots = this.inventory.getItems().filter(item => item.name === '水壶');
             if (waterPots.length === 0) {
                 this.showMessage('背包中没有水壶！', 'error');
@@ -142,7 +142,7 @@ export class Game {
                 this.updateTileVisual(index);
                 this.updateWaterButton();
             }
-        } else if (tile.type === 'crop' && tile.crop && tile.crop.isMature) {
+        } else if (tile.type === TILE_TYPES.MATURE_CROP && tile.crop && tile.crop.isMature) {
             const result = this.farm.harvestCrop(index);
             if (result.success) {
                 this.score += result.score;
@@ -157,14 +157,14 @@ export class Game {
 
     collectAndUseItem(index) {
         const tile = this.farm.tiles[index];
-        if (tile.type !== 'item' || !tile.item) return;
+        if (tile.type !== TILE_TYPES.ITEM || !tile.item) return;
         
         const item = tile.item;
         
         switch(item.name) {
             case '炸弹':
                 this.useExplosive(index);
-                this.farm.tiles[index].type = 'empty';
+                this.farm.tiles[index].type = TILE_TYPES.EMPTY;
                 this.farm.tiles[index].item = null;
                 this.updateTileVisual(index);
                 break;
@@ -174,7 +174,7 @@ export class Game {
             case '种子':
                 this.inventory.addItem(item.name, item.quantity, item.quality);
                 this.showMessage(`获得${item.name} (${item.quality}级) x${item.quantity}`);
-                this.farm.tiles[index].type = 'empty';
+                this.farm.tiles[index].type = TILE_TYPES.EMPTY;
                 this.farm.tiles[index].item = null;
                 this.updateTileVisual(index);
                 this.updateBackpackButton();
@@ -182,7 +182,7 @@ export class Game {
             case '水壶':
                 this.inventory.addItem(item.name, item.quantity, null, item.type);
                 this.showMessage(`获得${item.name} (${item.type}) x${item.quantity}`);
-                this.farm.tiles[index].type = 'empty';
+                this.farm.tiles[index].type = TILE_TYPES.EMPTY;
                 this.farm.tiles[index].item = null;
                 this.updateTileVisual(index);
                 this.updateBackpackButton();
@@ -193,7 +193,7 @@ export class Game {
             default:
                 this.inventory.addItem(item.name, item.quantity);
                 this.showMessage(`获得${item.name} x${item.quantity}`);
-                this.farm.tiles[index].type = 'empty';
+                this.farm.tiles[index].type = TILE_TYPES.EMPTY;
                 this.farm.tiles[index].item = null;
                 this.updateTileVisual(index);
                 this.updateBackpackButton();
@@ -209,14 +209,14 @@ export class Game {
         
         for (let i = 0; i < this.farm.tiles.length; i++) {
             const tile = this.farm.tiles[i];
-            if (tile.type === 'item' && tile.item && tile.item.name !== '遗物') {
+            if (tile.type === TILE_TYPES.ITEM && tile.item && tile.item.name !== '遗物') {
                 this.farm.uncollectedItems.push({
                     name: tile.item.name,
                     quantity: tile.item.quantity,
                     quality: tile.item.quality,
                     type: tile.item.type
                 });
-                tile.type = 'empty';
+                tile.type = TILE_TYPES.EMPTY;
                 tile.item = null;
                 this.updateTileVisual(i);
             }
@@ -292,13 +292,13 @@ export class Game {
         this.showMessage('炸弹爆炸了！', 'warning');
         
         setTimeout(() => {
-            this.farm.tiles[index].type = 'empty';
+            this.farm.tiles[index].type = TILE_TYPES.EMPTY;
             this.farm.tiles[index].item = null;
             this.updateTileVisual(index);
             
             for (let i = 0; i < gridSize; i++) {
                 const targetIndex = row * gridSize + i;
-                if (targetIndex !== index && this.farm.tiles[targetIndex].type === 'weed') {
+                if (targetIndex !== index && this.farm.tiles[targetIndex].type === TILE_TYPES.WEED) {
                     this.farm.clearTile(targetIndex);
                     this.updateTileVisual(targetIndex);
                 }
@@ -306,7 +306,7 @@ export class Game {
             
             for (let i = 0; i < gridSize; i++) {
                 const targetIndex = i * gridSize + col;
-                if (targetIndex !== index && this.farm.tiles[targetIndex].type === 'weed') {
+                if (targetIndex !== index && this.farm.tiles[targetIndex].type === TILE_TYPES.WEED) {
                     this.farm.clearTile(targetIndex);
                     this.updateTileVisual(targetIndex);
                 }
@@ -329,19 +329,20 @@ export class Game {
         const tile = this.farm.tiles[index];
         
         tileElement.className = 'farm-tile';
-        if (tile.type === 'weed') {
+        if (tile.type === TILE_TYPES.WEED) {
             tileElement.classList.add('weed');
             tileElement.innerHTML = '';
-        } else if (tile.type === 'crop') {
-            tileElement.classList.add('crop');
+        } else if (tile.type === TILE_TYPES.GROWING_CROP) {
+            tileElement.classList.add('growing-crop');
             if (tile.crop) {
-                if (tile.crop.isMature) {
-                    tileElement.innerHTML = '🌾'; // 成熟作物
-                } else {
-                    tileElement.innerHTML = '🌱'; // 生长中作物
-                }
+                tileElement.innerHTML = '🌱'; // 生长中作物
             }
-        } else if (tile.type === 'item') {
+        } else if (tile.type === TILE_TYPES.MATURE_CROP) {
+            tileElement.classList.add('mature-crop');
+            if (tile.crop) {
+                tileElement.innerHTML = '🌾'; // 成熟作物
+            }
+        } else if (tile.type === TILE_TYPES.ITEM) {
             tileElement.classList.add('item');
             if (tile.item) {
                 const preview = document.createElement('div');
@@ -372,7 +373,7 @@ export class Game {
                 preview.innerHTML += ` x${tile.item.quantity}`;
                 tileElement.appendChild(preview);
             }
-        } else if (tile.type === 'empty') {
+        } else if (tile.type === TILE_TYPES.EMPTY) {
             tileElement.classList.add('empty');
             tileElement.innerHTML = '⬜'; // 使用白色方块表示空白地块
         }
@@ -584,7 +585,7 @@ export class Game {
     // 刷新所有作物的图标显示
     refreshCropTiles() {
         this.farm.tiles.forEach((tile, index) => {
-            if (tile.type === 'crop' && tile.crop) {
+            if ((tile.type === TILE_TYPES.GROWING_CROP || tile.type === TILE_TYPES.MATURE_CROP) && tile.crop) {
                 this.updateTileVisual(index);
             }
         });

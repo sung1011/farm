@@ -91,9 +91,15 @@ body {
     color: #9e9e9e;
 }
 
-.farm-tile.crop {
+.farm-tile.growing-crop {
     background-color: #4caf50;
     color: #1b5e20;
+}
+
+.farm-tile.mature-crop {
+    background-color: #ffeb3b;
+    color: #f57f17;
+    animation: pulse 1.5s infinite;
 }
 
 .farm-tile.item {

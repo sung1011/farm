@@ -1,3 +1,12 @@
+// 定义地块类型常量
+export const TILE_TYPES = {
+    EMPTY: 'empty',
+    WEED: 'weed',
+    ITEM: 'item',
+    GROWING_CROP: 'growing_crop', // 作物
+    MATURE_CROP: 'mature_crop', // 果实
+};
+
 export class Inventory {
     constructor() {
         this.items = {};
@@ -138,7 +147,7 @@ export class Market {
 export class Farm {
     constructor() {
         this.tiles = Array(100).fill().map(() => ({
-            type: 'empty',
+            type: TILE_TYPES.EMPTY,
             growth: 0,
             item: null,
             crop: null // 添加作物属性
@@ -152,7 +161,7 @@ export class Farm {
     initWeeds() {
         // 初始化时，将所有地块都设置为杂草
         this.tiles = this.tiles.map(() => ({
-            type: 'weed',
+            type: TILE_TYPES.WEED,
             growth: 0,
             item: null
         }));
@@ -169,7 +178,7 @@ export class Farm {
         // 找出所有杂草地块
         const weedTiles = this.tiles
             .map((tile, index) => ({ tile, index }))
-            .filter(item => item.tile.type === 'weed');
+            .filter(item => item.tile.type === TILE_TYPES.WEED);
         
         if (weedTiles.length === 0) {
             // 如果没有杂草地块，就不生成遗物
@@ -189,7 +198,7 @@ export class Farm {
         // 在除了遗物之外的杂草下，随机生成隐藏物品
         for (let i = 0; i < this.tiles.length; i++) {
             // 只在杂草地块生成物品，且该地块没有遗物
-            if (this.tiles[i].type === 'weed' && (!this.tiles[i].item || this.tiles[i].item.name !== '遗物')) {
+            if (this.tiles[i].type === TILE_TYPES.WEED && (!this.tiles[i].item || this.tiles[i].item.name !== '遗物')) {
                 this.generateRandomItem(i);
             }
         }
@@ -231,15 +240,15 @@ export class Farm {
     }
 
     clearTile(index) {
-        if (this.tiles[index].type === 'weed') {
+        if (this.tiles[index].type === TILE_TYPES.WEED) {
             // 如果杂草下有隐藏物品
             if (this.tiles[index].item) {
                 const item = this.tiles[index].item;
-                this.tiles[index].type = 'item';
+                this.tiles[index].type = TILE_TYPES.ITEM;
                 // 保持物品不变
             } else {
                 // 没有隐藏物品，变为空地
-                this.tiles[index].type = 'empty';
+                this.tiles[index].type = TILE_TYPES.EMPTY;
             }
             
             return true;
@@ -248,14 +257,14 @@ export class Farm {
     }
 
     collectItem(index) {
-        if (this.tiles[index].type === 'item' && this.tiles[index].item) {
+        if (this.tiles[index].type === TILE_TYPES.ITEM && this.tiles[index].item) {
             const item = this.tiles[index].item;
             
             // 如果是遗物，触发特殊效果
             if (item.name === '遗物') {
                 this.handleRelicCollection();
                 // 遗物被收集后变为空地
-                this.tiles[index].type = 'empty';
+                this.tiles[index].type = TILE_TYPES.EMPTY;
                 this.tiles[index].item = null;
                 return item;
             }
@@ -263,7 +272,7 @@ export class Farm {
             // 记录未收集的物品
             this.uncollectedItems.push(item);
             
-            this.tiles[index].type = 'empty';
+            this.tiles[index].type = TILE_TYPES.EMPTY;
             this.tiles[index].item = null;
             return item;
         }
@@ -275,9 +284,9 @@ export class Farm {
         
         // 2. 重置非作物地块为杂草
         for (let i = 0; i < this.tiles.length; i++) {
-            // 保留作物地块，只重置非作物地块
-            if (this.tiles[i].type !== 'crop') {
-                this.tiles[i].type = 'weed';
+            // 保留生长中作物地块和成熟作物地块，只重置其他地块
+            if (this.tiles[i].type !== TILE_TYPES.GROWING_CROP) {
+                this.tiles[i].type = TILE_TYPES.WEED;
                 this.tiles[i].item = null;
             }
         }
@@ -330,8 +339,8 @@ export class Farm {
         }
 
         // 只能在空地上种植
-        if (this.tiles[index].type === 'empty') {
-            this.tiles[index].type = 'crop';
+        if (this.tiles[index].type === TILE_TYPES.EMPTY) {
+            this.tiles[index].type = TILE_TYPES.GROWING_CROP;
             this.tiles[index].crop = new Crop(seedQuality);
             this.activeCrops++;
             return { success: true };
@@ -343,8 +352,13 @@ export class Farm {
     updateCrops() {
         this.activeCrops = 0;
         this.tiles.forEach(tile => {
-            if (tile.type === 'crop' && tile.crop) {
+            if ((tile.type === TILE_TYPES.GROWING_CROP || tile.type === TILE_TYPES.MATURE_CROP) && tile.crop) {
                 tile.crop.update();
+                // 检查作物是否成熟，如果成熟则将类型改为成熟作物
+                if (tile.crop.isMature && tile.type !== TILE_TYPES.MATURE_CROP) {
+                    tile.type = TILE_TYPES.MATURE_CROP;
+                }
+                
                 if (!tile.crop.isMature) {
                     this.activeCrops++;
                 }
@@ -354,11 +368,11 @@ export class Farm {
 
     // 收获作物
     harvestCrop(index) {
-        if (this.tiles[index].type === 'crop' && this.tiles[index].crop) {
+        if (this.tiles[index].type === TILE_TYPES.MATURE_CROP && this.tiles[index].crop) {
             const crop = this.tiles[index].crop;
             if (crop.isMature) {
                 const score = crop.getScore();
-                this.tiles[index].type = 'empty';
+                this.tiles[index].type = TILE_TYPES.EMPTY;
                 this.tiles[index].crop = null;
                 return { success: true, score };
             }
@@ -369,8 +383,12 @@ export class Farm {
 
     // 浇水
     waterCrop(index, waterType) {
-        if (this.tiles[index].type === 'crop' && this.tiles[index].crop) {
+        if (this.tiles[index].type === TILE_TYPES.GROWING_CROP && this.tiles[index].crop) {
             this.tiles[index].crop.water(waterType);
+            // 检查是否浇水后作物成熟了
+            if (this.tiles[index].crop.isMature) {
+                this.tiles[index].type = TILE_TYPES.MATURE_CROP;
+            }
             return true;
         }
         return false;
@@ -379,7 +397,7 @@ export class Farm {
     // 获取所有作物的生长进度
     getCropProgresses() {
         return this.tiles
-            .filter(tile => tile.type === 'crop' && tile.crop)
+            .filter(tile => (tile.type === TILE_TYPES.GROWING_CROP || tile.type === TILE_TYPES.MATURE_CROP) && tile.crop)
             .map(tile => ({
                 index: this.tiles.indexOf(tile),
                 progress: tile.crop.getGrowthProgress(),
