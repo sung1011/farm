@@ -55,6 +55,7 @@ export class Game {
             tile.dataset.index = i;
             tile.addEventListener('click', () => this.handleTileClick(i));
             grid.appendChild(tile);
+            this.updateTileVisual(i);
         }
     }
 
@@ -233,7 +234,7 @@ export class Game {
         tileElement.className = 'farm-tile';
         if (tile.type === 'weed') {
             tileElement.classList.add('weed');
-            tileElement.innerHTML = '🌿'; // 杂草图标
+            tileElement.innerHTML = ''; // 杂草图标
         } else if (tile.type === 'crop') {
             tileElement.classList.add('crop');
             tileElement.innerHTML = '🌱'; // 作物图标
