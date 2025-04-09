@@ -297,7 +297,7 @@ export class Game {
                         preview.innerHTML = '🐰';
                         break;
                     case '炸弹':
-                        preview.innerHTML = '💣';
+                        preview.innerHTML = '🎆';
                         break;
                     case '陷阱':
                         preview.innerHTML = '🪤';
@@ -316,7 +316,7 @@ export class Game {
             }
         } else if (tile.type === 'empty') {
             tileElement.classList.add('empty');
-            tileElement.innerHTML = '⬜'; // 空白地块图标
+            tileElement.innerHTML = '🟫'; // 空白地块图标
         }
     }
 
