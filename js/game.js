@@ -71,6 +71,14 @@ export class Game {
         this.updateUI();
         this.startStaminaRegeneration();
         this.startCropGrowth();
+        
+        // 检查背包中是否有看门狗，如果有则自动激活它
+        const animals = this.inventory.getItems().filter(item => item.name === '小动物');
+        const watchdog = animals.find(animal => animal.type === '看门狗');
+        if (watchdog) {
+            this.farm.activateAnimal('看门狗');
+            this.updateAnimalButton();
+        }
     }
 
     initEventListeners() {
@@ -248,6 +256,13 @@ export class Game {
                 this.farm.tiles[index].item = null;
                 this.updateTileVisual(index);
                 this.updateBackpackButton();
+                
+                // 如果获得了看门狗，自动激活它
+                if (item.type === '看门狗') {
+                    this.farm.activateAnimal('看门狗');
+                    this.showMessage('看门狗已自动激活！', 'success');
+                }
+                
                 this.updateAnimalButton();
                 break;
             default:
@@ -794,15 +809,13 @@ export class Game {
         
         // 获取当前激活的小动物
         const activeAnimals = this.farm.getActiveAnimals();
-        const currentActiveAnimal = activeAnimals.length > 0 ? activeAnimals[0] : null;
-        
 
         animals.forEach(animal => {
             const animalElement = document.createElement('div');
             animalElement.className = 'animal-item';
             
-            // 检查该动物是否已激活（一次只能激活一个）
-            if (currentActiveAnimal === animal.type) {
+            // 检查该动物是否已激活
+            if (activeAnimals.includes(animal.type)) {
                 animalElement.classList.add('selected');
             }
             
@@ -810,7 +823,7 @@ export class Game {
             let buttonAction = `onclick="window.game.selectAnimal('${animal.type}')"`;
             
             // 如果已经激活，显示"已启用"
-            if (currentActiveAnimal === animal.type) {
+            if (activeAnimals.includes(animal.type)) {
                 buttonText = '已启用';
                 buttonAction = '';
             }
@@ -853,8 +866,26 @@ export class Game {
 
     selectAnimal(type) {
         this.selectedAnimalType = type;
-        this.farm.activateAnimal(type);
-        this.showMessage(`已启用${type}的辅助能力`);
+        
+        // 如果选择的不是看门狗，检查是否有看门狗应该保持激活状态
+        if (type !== '看门狗') {
+            const animals = this.inventory.getItems().filter(item => item.name === '小动物');
+            const hasWatchdog = animals.some(animal => animal.type === '看门狗');
+            
+            if (hasWatchdog) {
+                // 调用Farm类的方法激活多个小动物
+                this.farm.activateMultipleAnimals([type, '看门狗']);
+                this.showMessage(`已启用${type}的辅助能力，看门狗保持激活`);
+            } else {
+                this.farm.activateAnimal(type);
+                this.showMessage(`已启用${type}的辅助能力`);
+            }
+        } else {
+            // 如果选择的是看门狗，直接激活它
+            this.farm.activateAnimal(type);
+            this.showMessage(`已启用${type}的辅助能力`);
+        }
+        
         document.getElementById('animal-panel').classList.remove('active');
         this.updateAnimalButton();
     }
@@ -865,11 +896,20 @@ export class Game {
         // 构建当前活跃小动物列表文本
         const activeAnimals = this.farm.getActiveAnimals();
         if (activeAnimals.length > 0) {
-            const activeAnimalType = activeAnimals[0]; // 显示第一个活跃的小动物
-            animalBtn.innerHTML = `
-                <span>小动物</span>
-                <small>(${activeAnimalType}已启用)</small>
-            `;
+            // 如果有多个激活的小动物，显示多个小动物的名称
+            if (activeAnimals.length > 1) {
+                const animalNames = activeAnimals.join('+');
+                animalBtn.innerHTML = `
+                    <span>小动物</span>
+                    <small>(${animalNames})</small>
+                `;
+            } else {
+                const activeAnimalType = activeAnimals[0]; // 显示第一个活跃的小动物
+                animalBtn.innerHTML = `
+                    <span>小动物</span>
+                    <small>(${activeAnimalType}已启用)</small>
+                `;
+            }
         } else {
             animalBtn.innerHTML = `<span>小动物</span>`;
         }

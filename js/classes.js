@@ -79,8 +79,8 @@ export class Inventory {
                         quality: parseInt(quality)
                     });
                 }
-            } else if (itemName === '水壶') {
-                // 水壶按类型分组
+            } else if (itemName === '水壶' || itemName === '小动物') {
+                // 按类型分组
                 if (this.items[itemName].types) {
                     for (const type in this.items[itemName].types) {
                         items.push({
@@ -90,31 +90,12 @@ export class Inventory {
                         });
                     }
                 } else if (this.items[itemName].quantity) {
-                    // 兼容旧数据，如果没有类型信息，就当作是普通水壶
                     items.push({
                         name: itemName,
                         quantity: this.items[itemName].quantity,
-                        type: '普通水壶'
                     });
                 }
-            } else if (itemName === '小动物') {
-                // 小动物按类型分组
-                if (this.items[itemName].types) {
-                    for (const type in this.items[itemName].types) {
-                        items.push({
-                            name: itemName,
-                            quantity: this.items[itemName].types[type],
-                            type: type
-                        });
-                    }
-                } else if (this.items[itemName].quantity) {
-                    // 若没有类型信息，按数量返回
-                    items.push({
-                        name: itemName,
-                        quantity: this.items[itemName].quantity
-                    });
-                }
-            } else {
+            }  else {
                 items.push({
                     name: itemName,
                     quantity: this.items[itemName].quantity || 0
@@ -495,6 +476,7 @@ export class Farm {
         }
         
         // 看门狗 - 战斗相关效果在保卫农场系统中实现
+        // 看门狗的效果会自动应用，无需在这里特别处理
     }
     
     // 随机清理一个杂草（兔子效果）
@@ -520,10 +502,19 @@ export class Farm {
         }
     }
 
-    // 激活小动物的辅助能力
+    // 激活单个小动物的辅助能力
     activateAnimal(animalType) {
         // 一次只能激活一个小动物，替换现有的激活小动物
         this.activeAnimals = [animalType];
+    }
+    
+    // 激活多个小动物的辅助能力
+    activateMultipleAnimals(animalTypes) {
+        if (!Array.isArray(animalTypes) || animalTypes.length === 0) {
+            return;
+        }
+        // 设置多个小动物同时激活
+        this.activeAnimals = [...animalTypes];
     }
     
     // 获取当前激活的小动物列表
