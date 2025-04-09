@@ -796,12 +796,7 @@ export class Game {
         const activeAnimals = this.farm.getActiveAnimals();
         const currentActiveAnimal = activeAnimals.length > 0 ? activeAnimals[0] : null;
         
-        // 添加一个描述，说明一次只能激活一个小动物
-        const descriptionElement = document.createElement('div');
-        descriptionElement.className = 'animal-panel-description';
-        descriptionElement.textContent = '注意：一次只能激活一个小动物，选择新的小动物将替换当前激活的小动物。';
-        animalItems.appendChild(descriptionElement);
-        
+
         animals.forEach(animal => {
             const animalElement = document.createElement('div');
             animalElement.className = 'animal-item';
