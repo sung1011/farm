@@ -282,25 +282,45 @@ export class Farm {
     handleRelicCollection() {
         // 1. 收集所有已清理杂草但未收集的物品（stored in uncollectedItems）
         
-        // 2. 重置非作物地块为杂草
+        // 2. 计算所有成熟作物的积分
+        let totalScore = 0;
+        let harvestedCrops = [];
+        
         for (let i = 0; i < this.tiles.length; i++) {
-            // 保留生长中作物地块和成熟作物地块，只重置其他地块
-            if (this.tiles[i].type !== TILE_TYPES.GROWING_CROP) {
-                this.tiles[i].type = TILE_TYPES.WEED;
-                this.tiles[i].item = null;
+            // 如果是成熟作物，收获并累计积分
+            if (this.tiles[i].type === TILE_TYPES.MATURE_CROP && this.tiles[i].crop && this.tiles[i].crop.isMature) {
+                const score = this.tiles[i].crop.getScore();
+                totalScore += score;
+                harvestedCrops.push({
+                    index: i,
+                    score: score,
+                    quality: this.tiles[i].crop.quality
+                });
             }
         }
         
-        // 3. 生成新的遗物
+        // 3. 重置非生长中作物地块为杂草（包括成熟作物和空地）
+        for (let i = 0; i < this.tiles.length; i++) {
+            // 保留生长中作物地块，重置其他地块（包括成熟作物）
+            if (this.tiles[i].type !== TILE_TYPES.GROWING_CROP) {
+                this.tiles[i].type = TILE_TYPES.WEED;
+                this.tiles[i].item = null;
+                this.tiles[i].crop = null; // 确保清除成熟作物的引用
+            }
+        }
+        
+        // 4. 生成新的遗物
         this.generateRelic();
         
-        // 4. 生成其他隐藏物品
+        // 5. 生成其他隐藏物品
         this.generateHiddenItems();
         
         return {
             // 返回收集到的物品列表和随机奖励
             items: this.uncollectedItems,
-            reward: this.generateRandomReward()
+            reward: this.generateRandomReward(),
+            harvestedCrops: harvestedCrops,  // 新增：返回收获的作物信息
+            totalScore: totalScore  // 新增：返回总积分
         };
     }
     

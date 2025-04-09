@@ -238,6 +238,33 @@ export class Game {
                 }
             }
             
+            // 处理收获的作物积分
+            if (result.totalScore > 0) {
+                this.score += result.totalScore;
+                
+                let harvestMessage = '';
+                if (result.harvestedCrops.length === 1) {
+                    harvestMessage = `收获了1个${result.harvestedCrops[0].quality}级作物，获得${result.totalScore}积分！`;
+                } else {
+                    const cropsByQuality = {};
+                    result.harvestedCrops.forEach(crop => {
+                        if (!cropsByQuality[crop.quality]) {
+                            cropsByQuality[crop.quality] = 0;
+                        }
+                        cropsByQuality[crop.quality]++;
+                    });
+                    
+                    harvestMessage = '收获了';
+                    for (const [quality, count] of Object.entries(cropsByQuality)) {
+                        harvestMessage += `${count}个${quality}级作物、`;
+                    }
+                    harvestMessage = harvestMessage.slice(0, -1); // 去掉最后的顿号
+                    harvestMessage += `，共获得${result.totalScore}积分！`;
+                }
+                
+                this.showMessage(harvestMessage, 'success');
+            }
+            
             if (result.items && result.items.length > 0) {
                 const mergedItems = {};
                 
@@ -272,7 +299,7 @@ export class Game {
             this.refreshFarmDisplay();
             this.updateUI();
             
-            this.showMessage('非作物地块已重置，新的遗物已生成！', 'info');
+            this.showMessage('非生长中作物地块已重置，新的遗物已生成！', 'info');
         }, 1000);
     }
     
