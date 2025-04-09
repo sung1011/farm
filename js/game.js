@@ -9,11 +9,14 @@ export class Game {
         this.stamina = 100000;
         this.maxStamina = 100000;
         this.gold = 0;
-        this.mode = 'plant';
+        this.mode = 'water';
         this.score = 0;
         
         // 初始化10个3级种子
-        this.inventory.addItem('种子', 10, 1);
+        this.inventory.addItem('种子', 10, 3);
+        
+        // 默认选择3级种子
+        this.selectedSeedQuality = 3;
         
         this.init();
     }
@@ -32,13 +35,24 @@ export class Game {
             this.showMessage('已切换到浇水模式');
         });
 
-        document.getElementById('market-btn').addEventListener('click', () => {
-            this.market.show();
+        document.getElementById('seed-btn').addEventListener('click', () => {
+            this.showSeedSelection();
         });
 
         document.getElementById('backpack-btn').addEventListener('click', () => {
             this.showBackpack();
         });
+        
+        // 添加黑市按钮到背包面板
+        const backpackPanel = document.getElementById('backpack-panel');
+        const marketBtn = document.createElement('button');
+        marketBtn.textContent = '进入黑市';
+        marketBtn.className = 'market-btn';
+        marketBtn.addEventListener('click', () => {
+            document.getElementById('backpack-panel').classList.remove('active');
+            this.market.show();
+        });
+        backpackPanel.appendChild(marketBtn);
     }
 
     setMode(mode) {
@@ -81,7 +95,7 @@ export class Game {
             }
         } else if (tile.type === 'item') {
             this.collectAndUseItem(index);
-        } else if (this.mode === 'plant') {
+        } else if (tile.type === 'empty') {
             if (!this.selectedSeedQuality) {
                 this.showSeedSelection();
                 return;
@@ -105,7 +119,7 @@ export class Game {
             } else {
                 this.showMessage(result.message, 'error');
             }
-        } else if (this.mode === 'water') {
+        } else if (this.mode === 'water' && tile.type === 'crop' && tile.crop && !tile.crop.isMature) {
             const waterPots = this.inventory.getItems().filter(item => item.name === '水壶');
             if (waterPots.length === 0) {
                 this.showMessage('背包中没有水壶！', 'error');
@@ -354,6 +368,7 @@ export class Game {
         document.getElementById('score-value').textContent = this.score;
         document.getElementById('crop-count').textContent = `${this.farm.activeCrops}/${this.farm.maxCrops}`;
         this.updateBackpackButton();
+        this.updateSeedButton();
     }
 
     showMessage(message, type = 'info') {
@@ -422,27 +437,41 @@ export class Game {
             return;
         }
 
-        const selectionPanel = document.createElement('div');
-        selectionPanel.className = 'seed-selection-panel';
-        selectionPanel.innerHTML = `
-            <h3>选择要种植的种子</h3>
-            <div class="seed-list">
-                ${seeds.map(seed => `
-                    <div class="seed-item">
-                        <span>${seed.quality}级种子 (${seed.quantity}个)</span>
-                        <button onclick="window.game.selectSeed(${seed.quality})">选择</button>
-                    </div>
-                `).join('')}
-            </div>
-            <button class="close-btn" onclick="this.parentElement.remove()">取消</button>
-        `;
-        document.body.appendChild(selectionPanel);
+        // 使用面板而不是创建新元素
+        const seedPanel = document.getElementById('seed-panel');
+        const seedItems = document.getElementById('seed-items');
+        seedItems.innerHTML = '';
+        
+        seeds.forEach(seed => {
+            const seedElement = document.createElement('div');
+            seedElement.className = 'seed-item';
+            if (seed.quality === this.selectedSeedQuality) {
+                seedElement.classList.add('selected');
+            }
+            seedElement.innerHTML = `
+                <span>${seed.quality}级种子 (${seed.quantity}个)</span>
+                <button onclick="window.game.selectSeed(${seed.quality})">选择</button>
+            `;
+            seedItems.appendChild(seedElement);
+        });
+        
+        seedPanel.classList.add('active');
+        
+        // 添加关闭按钮
+        const closeButton = document.createElement('button');
+        closeButton.textContent = '关闭';
+        closeButton.className = 'close-btn';
+        closeButton.addEventListener('click', () => {
+            seedPanel.classList.remove('active');
+        });
+        seedPanel.appendChild(closeButton);
     }
 
     selectSeed(quality) {
         this.selectedSeedQuality = quality;
         this.showMessage(`已选择${quality}级种子，请点击空地种植`);
-        document.querySelector('.seed-selection-panel')?.remove();
+        document.getElementById('seed-panel').classList.remove('active');
+        this.updateSeedButton();
     }
 
     startStaminaRegeneration() {
@@ -519,6 +548,20 @@ export class Game {
                 this.updateTileVisual(index);
             }
         });
+    }
+
+    updateSeedButton() {
+        const seedBtn = document.getElementById('seed-btn');
+        if (this.selectedSeedQuality) {
+            // 计算当前等级种子的数量
+            const seeds = this.inventory.getItems().filter(item => 
+                item.name === '种子' && item.quality === this.selectedSeedQuality
+            );
+            const quantity = seeds.length > 0 ? seeds[0].quantity : 0;
+            seedBtn.textContent = `${this.selectedSeedQuality}级种子 (${quantity})`;
+        } else {
+            seedBtn.textContent = '种子';
+        }
     }
 }
 

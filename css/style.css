@@ -422,4 +422,59 @@ button:hover {
 
 .seed-selection-panel .close-btn:hover {
     background: #d32f2f;
+}
+
+#seed-panel {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background-color: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+    z-index: 1000;
+}
+
+.seed-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    margin: 5px 0;
+    border: 1px solid #eee;
+    border-radius: 5px;
+}
+
+.seed-item.selected {
+    background-color: #e3f2fd;
+    border-color: #1976d2;
+}
+
+.seed-item button {
+    padding: 5px 10px;
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.seed-item button:hover {
+    background-color: #45a049;
+}
+
+.market-btn {
+    width: 100%;
+    padding: 10px;
+    margin-top: 15px;
+    background-color: #ff9800;
+    color: white;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.market-btn:hover {
+    background-color: #f57c00;
 } 
