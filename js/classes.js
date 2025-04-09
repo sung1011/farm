@@ -222,10 +222,10 @@ export class Farm {
         const random = Math.random();
         
         // 分别设置各个物品的概率，总和不超过1
-        const seedProbability = 0.1;       // 10% 种子
-        const animalProbability = 0.002;   // 0.2% 小动物
+        const seedProbability = 0.2;       // 20% 种子
+        const animalProbability = 0.02;   // 2% 小动物
         const bombProbability = 0.1;       // 10% 炸弹
-        const waterPotProbability = 0.2;   // 20% 水壶
+        const waterPotProbability = 0.1;   // 10% 水壶
         
         // 使用直观的概率区间判断
         if (random < seedProbability) { // 10% 概率获得种子
