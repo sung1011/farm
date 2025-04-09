@@ -174,11 +174,32 @@ export class Game {
             
             // 处理之前未收集的物品
             if (result.items && result.items.length > 0) {
-                let message = '同时获得：';
+                // 合并相同类型的物品
+                const mergedItems = {};
+                
                 result.items.forEach(item => {
+                    // 为物品创建唯一标识符，包括名称和品质/类型
+                    const key = item.name + 
+                               (item.quality ? `-quality-${item.quality}` : '') + 
+                               (item.type ? `-type-${item.type}` : '');
+                    
+                    // 如果该类型物品已存在，增加其数量，否则创建新条目
+                    if (mergedItems[key]) {
+                        mergedItems[key].quantity += item.quantity;
+                    } else {
+                        mergedItems[key] = { ...item };
+                    }
+                    
+                    // 添加到玩家背包
                     this.inventory.addItem(item.name, item.quantity);
+                });
+                
+                // 构建显示消息
+                let message = '同时获得：';
+                Object.values(mergedItems).forEach(item => {
                     message += `${item.name}${item.quality ? `(${item.quality}级)` : ''}${item.type ? `(${item.type})` : ''} x${item.quantity}，`;
                 });
+                
                 this.showMessage(message.slice(0, -1), 'success');
                 
                 // 清空未收集物品列表
