@@ -661,4 +661,14 @@ button:hover {
     background-color: #cccccc;
     color: #666666;
     cursor: not-allowed;
+}
+
+.animal-panel-description {
+    margin-bottom: 15px;
+    padding: 10px;
+    background-color: #fff3e0;
+    border-left: 4px solid #ff9800;
+    color: #333;
+    font-size: 14px;
+    border-radius: 4px;
 } 

@@ -97,6 +97,23 @@ export class Inventory {
                         type: '普通水壶'
                     });
                 }
+            } else if (itemName === '小动物') {
+                // 小动物按类型分组
+                if (this.items[itemName].types) {
+                    for (const type in this.items[itemName].types) {
+                        items.push({
+                            name: itemName,
+                            quantity: this.items[itemName].types[type],
+                            type: type
+                        });
+                    }
+                } else if (this.items[itemName].quantity) {
+                    // 若没有类型信息，按数量返回
+                    items.push({
+                        name: itemName,
+                        quantity: this.items[itemName].quantity
+                    });
+                }
             } else {
                 items.push({
                     name: itemName,
@@ -505,11 +522,8 @@ export class Farm {
 
     // 激活小动物的辅助能力
     activateAnimal(animalType) {
-        // 检查该类型小动物是否已激活
-        if (!this.activeAnimals.includes(animalType)) {
-            // 添加到激活列表
-            this.activeAnimals.push(animalType);
-        }
+        // 一次只能激活一个小动物，替换现有的激活小动物
+        this.activeAnimals = [animalType];
     }
     
     // 获取当前激活的小动物列表

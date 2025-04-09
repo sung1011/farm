@@ -792,15 +792,22 @@ export class Game {
         const animalItems = document.getElementById('animal-items');
         animalItems.innerHTML = '';
         
-        // 获取当前激活的小动物列表
+        // 获取当前激活的小动物
         const activeAnimals = this.farm.getActiveAnimals();
+        const currentActiveAnimal = activeAnimals.length > 0 ? activeAnimals[0] : null;
+        
+        // 添加一个描述，说明一次只能激活一个小动物
+        const descriptionElement = document.createElement('div');
+        descriptionElement.className = 'animal-panel-description';
+        descriptionElement.textContent = '注意：一次只能激活一个小动物，选择新的小动物将替换当前激活的小动物。';
+        animalItems.appendChild(descriptionElement);
         
         animals.forEach(animal => {
             const animalElement = document.createElement('div');
             animalElement.className = 'animal-item';
             
-            // 检查该动物是否已激活
-            if (activeAnimals.includes(animal.type)) {
+            // 检查该动物是否已激活（一次只能激活一个）
+            if (currentActiveAnimal === animal.type) {
                 animalElement.classList.add('selected');
             }
             
@@ -808,7 +815,7 @@ export class Game {
             let buttonAction = `onclick="window.game.selectAnimal('${animal.type}')"`;
             
             // 如果已经激活，显示"已启用"
-            if (activeAnimals.includes(animal.type)) {
+            if (currentActiveAnimal === animal.type) {
                 buttonText = '已启用';
                 buttonAction = '';
             }
