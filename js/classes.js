@@ -484,10 +484,15 @@ export class Farm {
         // 兔子 - 自动清理杂草
         if (this.activeAnimal === '兔子') {
             const now = Date.now();
-            // 每x分钟清理一块杂草，使用静态时间戳
-            if (!this.lastRabbitActionTime || now - this.lastRabbitActionTime >= 1 * 10 * 1000) {
+            const cleanInterval = 10 * 1000;
+            if (!this.lastRabbitActionTime || now - this.lastRabbitActionTime >= cleanInterval) {
                 this.lastRabbitActionTime = now;
-                this.clearRandomWeed();
+                
+                // 调用清除随机杂草的方法
+                const cleanResult = this.clearRandomWeed();
+                
+                // 如果有调试需要可以返回清理结果
+                return cleanResult;
             }
         }
         

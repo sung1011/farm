@@ -943,7 +943,7 @@ export class Game {
     getAnimalDescription(type) {
         switch(type) {
             case '兔子':
-                return '每x分钟自动清理一块杂草';
+                return '每10秒自动清理一块杂草';
             case '看门狗':
                 return '防御野兽攻击，减少30%的伤害';
             case '小鸡':
