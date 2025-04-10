@@ -29,10 +29,6 @@
                     <span>积分:</span>
                     <span id="score-value">0</span>
                 </div>
-                <div id="crops">
-                    <span>种植:</span>
-                    <span id="crop-count">0/10</span>
-                </div>
                 <div id="help-icon">
                     <span>❓</span>
                 </div>
@@ -47,6 +43,19 @@
         <div id="farm-container">
             <div id="farm-grid"></div>
             <div id="crop-progress-container"></div>
+        </div>
+        
+        <div id="status-bar">
+            <div id="scene-status">
+                <span class="status-label">场景状态:</span>
+                <span id="current-status" class="status-value">种植中</span>
+            </div>
+            <div id="tile-stats">
+                <span class="status-label">地块统计:</span>
+                <span class="tile-stat" id="growing-crop-count">作物:0</span>
+                <span class="tile-stat" id="mature-crop-count">果实:0</span>
+                <span class="tile-stat" id="item-count">物品:0</span>
+            </div>
         </div>
         
         <div id="toolbar">

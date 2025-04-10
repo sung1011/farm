@@ -21,6 +21,7 @@ export class Game {
         // 初始化小动物(看门狗和兔子各1个)
         this.inventory.addItem('小动物', 1, null, '看门狗');
         this.inventory.addItem('小动物', 1, null, '兔子');
+        this.inventory.addItem('小动物', 1, null, '小鸡');
         
         // 默认选择3级种子和看门狗
         this.selectedSeedQuality = 3;
@@ -42,7 +43,7 @@ export class Game {
             },
             '炸弹': {
                 icon: ITEM_ICONS.BOMB,
-                description: '点击后可清除十字形区域内的全部杂草。爆炸范围为中心点的十字形。'
+                description: '点击后可清除中心点周围的杂草。'
             },
             '遗物': {
                 icon: ITEM_ICONS.RELIC,
@@ -160,9 +161,11 @@ export class Game {
                     this.showMessage(`发现${itemName}${quality}！`, 'success');
                 }
                 this.updateTileVisual(index);
+                this.updateStatusBar();
             }
         } else if (tile.type === TILE_TYPES.ITEM) {
             this.collectAndUseItem(index);
+            this.updateStatusBar();
         } else if (tile.type === TILE_TYPES.EMPTY) {
             if (!this.selectedSeedQuality) {
                 this.showSeedSelection();
@@ -184,6 +187,7 @@ export class Game {
                 this.showMessage(`种植成功！使用了${this.selectedSeedQuality}级种子`, 'success');
                 this.updateTileVisual(index);
                 this.updateBackpackButton();
+                this.updateStatusBar();
             } else {
                 this.showMessage(result.message, 'error');
             }
@@ -237,6 +241,7 @@ export class Game {
                 this.updateTileVisual(index);
                 this.updateUI();
                 this.updateBackpackButton();
+                this.updateStatusBar();
             } else {
                 this.showMessage(result.message, 'error');
             }
@@ -245,55 +250,54 @@ export class Game {
 
     collectAndUseItem(index) {
         const tile = this.farm.tiles[index];
-        if (tile.type !== TILE_TYPES.ITEM || !tile.item) return;
+        
+        if (tile.type !== TILE_TYPES.ITEM) {
+            return;
+        }
         
         const item = tile.item;
-        
-        switch(item.name) {
-            case '炸弹':
-                this.useExplosive(index);
-                this.farm.tiles[index].type = TILE_TYPES.EMPTY;
-                this.farm.tiles[index].item = null;
-                this.updateTileVisual(index);
-                break;
-            case '遗物':
-                this.collectRelic(index);
-                break;
-            case '种子':
-                this.inventory.addItem(item.name, item.quantity, item.quality);
-                this.showMessage(`获得${item.name} (${item.quality}级) x${item.quantity}`);
-                this.farm.tiles[index].type = TILE_TYPES.EMPTY;
-                this.farm.tiles[index].item = null;
-                this.updateTileVisual(index);
-                this.updateBackpackButton();
-                break;
-            case '水壶':
-                this.inventory.addItem(item.name, item.quantity, null, item.type);
-                this.showMessage(`获得${item.name} (${item.type}) x${item.quantity}`);
-                this.farm.tiles[index].type = TILE_TYPES.EMPTY;
-                this.farm.tiles[index].item = null;
-                this.updateTileVisual(index);
-                this.updateBackpackButton();
-                this.updateWaterButton();
-                break;
-            case '小动物':
-                this.inventory.addItem(item.name, item.quantity, null, item.type);
-                this.showMessage(`获得${item.name} (${item.type}) x${item.quantity}`);
-                this.farm.tiles[index].type = TILE_TYPES.EMPTY;
-                this.farm.tiles[index].item = null;
-                this.updateTileVisual(index);
-                this.updateBackpackButton();
-                this.updateAnimalButton();
-                break;
-            default:
-                this.inventory.addItem(item.name, item.quantity);
-                this.showMessage(`获得${item.name} x${item.quantity}`);
-                this.farm.tiles[index].type = TILE_TYPES.EMPTY;
-                this.farm.tiles[index].item = null;
-                this.updateTileVisual(index);
-                this.updateBackpackButton();
-                break;
+        if (!item) {
+            return;
         }
+        
+        // 处理不同类型的物品
+        if (item.name === '种子') {
+            this.inventory.addItem('种子', 1, item.quality);
+            this.showMessage(`获得${item.quality}级种子！`, 'success');
+        } else if (item.name === '水壶') {
+            this.inventory.addItem('水壶', 1, null, item.type);
+            this.showMessage(`获得${item.type}！`, 'success');
+        } else if (item.name === '小动物') {
+            this.inventory.addItem('小动物', 1, null, item.type);
+            this.showMessage(`获得${item.type}！`, 'success');
+        } else if (item.name === '炸弹') {
+            this.useExplosive(index);
+            this.updateStatusBar();
+            return; // 直接返回，不清除物品
+        } else if (item.name === '遗物') {
+            this.collectRelic(index);
+            this.updateStatusBar();
+            return; // 直接返回，不清除物品
+        } else if (item.name === '果实') {
+            this.score += item.quality; // 获得积分
+            this.showMessage(`收获果实！获得${item.quality}积分`, 'success');
+            
+            // 收获后更新UI
+            this.updateUI();
+        }
+        
+        this.farm.tiles[index] = {
+            type: TILE_TYPES.EMPTY,
+            growth: 0,
+            item: null,
+            crop: null,
+            level: tile.level || 1,
+            exp: tile.exp || 0
+        };
+        
+        this.updateTileVisual(index);
+        this.updateBackpackButton();
+        this.updateStatusBar();
     }
 
     collectRelic(index) {
@@ -395,6 +399,7 @@ export class Game {
             this.updateUI();
             
             this.showMessage('非生长中作物地块已重置，新的遗物已生成！', 'info');
+            this.updateStatusBar();
         }, 1000);
     }
     
@@ -428,6 +433,9 @@ export class Game {
                     }
                 }
             }
+            
+            // 爆炸效果结束后更新状态栏
+            this.updateStatusBar();
         }, 500);
     }
 
@@ -494,8 +502,8 @@ export class Game {
     }
 
     updateUI() {
-        document.getElementById('stamina-bar').style.width = `${(this.stamina / this.maxStamina) * 100}%`;
         document.getElementById('stamina-value').textContent = `${this.stamina}/${this.maxStamina}`;
+        document.getElementById('stamina-bar').style.width = `${(this.stamina / this.maxStamina) * 100}%`;
         document.getElementById('gold-value').textContent = this.gold;
         document.getElementById('score-value').textContent = this.score;
         document.getElementById('crop-count').textContent = `${this.farm.activeCrops}/${this.farm.maxCrops}`;
@@ -503,6 +511,34 @@ export class Game {
         this.updateSeedButton();
         this.updateWaterButton();
         this.updateAnimalButton();
+        this.updateStatusBar();
+    }
+    
+    // 更新状态栏信息
+    updateStatusBar() {
+        // 计算各类地块数量
+        let growingCropCount = 0;
+        let matureCropCount = 0;
+        let itemCount = 0;
+        
+        this.farm.tiles.forEach(tile => {
+            if (tile.type === TILE_TYPES.GROWING_CROP) {
+                growingCropCount++;
+            } else if (tile.type === TILE_TYPES.MATURE_CROP) {
+                matureCropCount++;
+            } else if (tile.type === TILE_TYPES.ITEM) {
+                itemCount++;
+            }
+        });
+        
+        // 更新地块统计信息
+        document.getElementById('growing-crop-count').textContent = `作物:${growingCropCount}`;
+        document.getElementById('mature-crop-count').textContent = `果实:${matureCropCount}`;
+        document.getElementById('item-count').textContent = `物品:${itemCount}`;
+        
+        // 目前仅显示"种植中"状态，将来可拓展为其他状态
+        // 如：战斗中、守卫中等
+        document.getElementById('current-status').textContent = '种植中';
     }
 
     showMessage(message, type = 'info') {
@@ -789,6 +825,9 @@ export class Game {
                     
                     // 更新其他UI
                     this.updateUI();
+                    
+                    // 确保状态栏与最新状态一致
+                    this.updateStatusBar();
                 });
             } catch (error) {
                 console.error('周期性任务出错:', error);

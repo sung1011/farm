@@ -15,7 +15,7 @@ export const ITEM_ICONS = {
     MATURE_CROP: '🍎',
     SEED: '🌰',
     ANIMAL: '🐰',
-    BOMB: '🎆',
+    BOMB: '💣', // '🎆',
     WATER: '🚰',
     RELIC: '🏺',
     UNKNOWN: '❓'
@@ -395,9 +395,9 @@ export class Farm {
     }
     
     plantCrop(index, seedQuality) {
-        // 检查是否达到最大作物数量
+        // 检查是否达到最大种植数量
         if (this.activeCrops >= this.maxCrops) {
-            return { success: false, message: '已达到最大作物数量限制（包括生长中作物和成熟果实）' };
+            return { success: false, message: '已达到最大种植数量限制' + this.maxCrops };
         }
 
         // 只能在空地上种植
