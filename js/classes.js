@@ -392,7 +392,7 @@ export class Farm {
     plantCrop(index, seedQuality) {
         // 检查是否达到最大作物数量
         if (this.activeCrops >= this.maxCrops) {
-            return { success: false, message: '已达到最大作物数量限制' };
+            return { success: false, message: '已达到最大作物数量限制（包括生长中作物和成熟果实）' };
         }
 
         // 只能在空地上种植
@@ -416,9 +416,8 @@ export class Farm {
                     tile.type = TILE_TYPES.MATURE_CROP;
                 }
                 
-                if (!tile.crop.isMature) {
-                    this.activeCrops++;
-                }
+                // 计数包括所有作物，无论是生长中还是已成熟的
+                this.activeCrops++;
             }
         });
     }
