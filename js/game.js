@@ -1407,9 +1407,12 @@ export class Game {
             currentStatusElement.textContent = `守卫模式 L${this.farm.level} - ${seconds}秒`;
         }
         
-        if (remaining <= 0) {
-            // 时间到，结束守卫
+        // 只有当时间到且还有野兽存活时才算失败
+        if (remaining <= 0 && this.farm.beasts.length > 0) {
             this.endDefending(false);
+        } else if (remaining <= 0) {
+            // 如果时间到但没有野兽，算作成功
+            this.endDefending(true);
         }
     }
     
@@ -1651,6 +1654,17 @@ export class Game {
                         // 执行攻击
                         const attackResult = this.farm.attackBeast(closestBeast.index, attackPower);
                         
+                        // 更新野兽血条显示
+                        const beastElement = document.querySelector(`.beast[data-index="${closestBeast.index}"]`);
+                        if (beastElement) {
+                            const healthBar = beastElement.querySelector('.beast-health');
+                            if (healthBar) {
+                                const beast = this.farm.beasts[closestBeast.index];
+                                const healthPercent = (beast.health / beast.maxHealth) * 100;
+                                healthBar.style.width = `${healthPercent}%`;
+                            }
+                        }
+                        
                         if (attackResult.defeated) {
                             // 野兽被击败，给予经验奖励
                             const expGained = 5; // 基础经验奖励
@@ -1694,6 +1708,7 @@ export class Game {
                             // 检查是否所有野兽都被击败
                             if (this.farm.beasts.length === 0) {
                                 this.endDefending(true);
+                                return; // 立即结束更新
                             }
                         } else {
                             // 野兽受伤但没有被击败
@@ -1755,6 +1770,17 @@ export class Game {
                         
                         // 执行攻击
                         const attackResult = this.farm.attackBeast(closestBeast.index, attackPower);
+                        
+                        // 更新野兽血条显示
+                        const beastElement = document.querySelector(`.beast[data-index="${closestBeast.index}"]`);
+                        if (beastElement) {
+                            const healthBar = beastElement.querySelector('.beast-health');
+                            if (healthBar) {
+                                const beast = this.farm.beasts[closestBeast.index];
+                                const healthPercent = (beast.health / beast.maxHealth) * 100;
+                                healthBar.style.width = `${healthPercent}%`;
+                            }
+                        }
                         
                         if (attackResult.defeated) {
                             // 野兽被击败，给予经验奖励
