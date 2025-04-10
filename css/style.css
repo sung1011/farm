@@ -1014,4 +1014,235 @@ button:hover {
 .help-item-desc {
     font-size: 14px;
     color: #666;
+}
+
+/* 守卫农场样式 */
+.farm-tile.guarding {
+    animation: pulse 1.5s infinite;
+}
+
+.guarding-mode {
+    background-color: rgba(144, 238, 144, 0.2);
+    position: relative;
+}
+
+@keyframes pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.7);
+    }
+    70% {
+        box-shadow: 0 0 0 10px rgba(255, 215, 0, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(255, 215, 0, 0);
+    }
+}
+
+/* 状态栏守卫中样式 */
+.status-value.guarding {
+    color: #ff5722;
+    font-weight: bold;
+    animation: blink 1s infinite;
+}
+
+@keyframes blink {
+    0% { opacity: 1; }
+    50% { opacity: 0.6; }
+    100% { opacity: 1; }
+}
+
+/* 野兽样式 */
+.beast {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.5s ease;
+}
+
+.beast-icon {
+    font-size: 24px;
+    margin-bottom: 2px;
+}
+
+.beast-health-bar {
+    width: 40px;
+    height: 4px;
+    background-color: #ccc;
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.beast-health {
+    height: 100%;
+    background-color: #f44336;
+    transition: width 0.3s ease;
+}
+
+/* 不同野兽类型样式 */
+.小狐狸-beast .beast-icon {
+    color: #ff9800;
+}
+
+.野猪-beast .beast-icon {
+    color: #795548;
+}
+
+.狼-beast .beast-icon {
+    color: #607d8b;
+}
+
+.熊-beast .beast-icon {
+    color: #8b4513;
+}
+
+/* 战斗面板样式 */
+#battle-panel {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    width: 250px;
+    background-color: rgba(255, 255, 255, 0.9);
+    border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    padding: 15px;
+    z-index: 1000;
+}
+
+#battle-panel h3 {
+    margin-top: 0;
+    margin-bottom: 10px;
+    color: #333;
+    text-align: center;
+}
+
+#battle-timer {
+    background-color: #f5f5f5;
+    border-radius: 5px;
+    padding: 8px;
+    margin-bottom: 15px;
+    text-align: center;
+    font-weight: bold;
+    color: #ff5722;
+}
+
+#beasts-container {
+    max-height: 200px;
+    overflow-y: auto;
+    margin-bottom: 15px;
+}
+
+.beast-status {
+    display: flex;
+    align-items: center;
+    padding: 8px;
+    border-bottom: 1px solid #eee;
+}
+
+.beast-status:last-child {
+    border-bottom: none;
+}
+
+.beast-status .beast-icon {
+    font-size: 24px;
+    margin-right: 10px;
+}
+
+.beast-info {
+    flex: 1;
+}
+
+.beast-name {
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+.beast-status .beast-health-bar {
+    width: 100%;
+    height: 6px;
+    margin-bottom: 4px;
+}
+
+.beast-health-text {
+    font-size: 12px;
+    color: #777;
+    text-align: right;
+}
+
+.battle-info {
+    background-color: #f5f5f5;
+    border-radius: 5px;
+    padding: 8px;
+    text-align: center;
+    font-size: 14px;
+    color: #333;
+}
+
+/* 野兽击败效果 */
+.beast.defeated {
+    opacity: 0;
+    transform: scale(0.5);
+}
+
+/* 攻击动画 */
+.attack-animation {
+    position: absolute;
+    width: 30px;
+    height: 2px;
+    background-color: #ffeb3b;
+    z-index: 90;
+    transform-origin: left center;
+    animation: attack-flash 0.5s ease;
+}
+
+@keyframes attack-flash {
+    0% {
+        width: 0;
+        opacity: 0;
+    }
+    20% {
+        opacity: 1;
+    }
+    100% {
+        width: 30px;
+        opacity: 0;
+    }
+}
+
+/* 被攻击的地块 */
+.farm-tile.under-attack {
+    animation: damage-flash 0.5s ease;
+}
+
+@keyframes damage-flash {
+    0% {
+        background-color: rgba(255, 0, 0, 0.2);
+    }
+    50% {
+        background-color: rgba(255, 0, 0, 0.5);
+    }
+    100% {
+        background-color: rgba(255, 0, 0, 0);
+    }
+}
+
+/* 攻击的野兽 */
+.beast.attacking {
+    animation: beast-attack 0.5s ease;
+}
+
+@keyframes beast-attack {
+    0% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.2);
+    }
+    100% {
+        transform: scale(1);
+    }
 } 

@@ -194,6 +194,9 @@ export class Farm {
         this.lastRelicCollection = 0; // 上次收集遗物的时间
         this.lastRabbitActionTime = 0; // 兔子上次行动时间
         this.lastChickenActionTime = 0; // 小鸡上次行动时间
+        this.level = 1; // 当前遗物层级
+        this.guarding = false; // 是否处于守卫状态
+        this.beasts = []; // 野兽数组
         this.initWeeds();
     }
 
@@ -304,10 +307,9 @@ export class Farm {
             
             // 如果是遗物，触发特殊效果
             if (item.name === '遗物') {
-                this.handleRelicCollection();
-                // 遗物被收集后变为空地
-                this.tiles[index].type = TILE_TYPES.EMPTY;
-                this.tiles[index].item = null;
+                // 注意：不再立即清除遗物
+                // 仅启动守卫战斗，遗物保留在原地
+                // 只有当守卫成功时，handleRelicCollection 才会清除并重新生成新的遗物
                 return item;
             }
             
@@ -351,6 +353,9 @@ export class Farm {
             }
         }
         
+        // 增加层级
+        this.level += 1;
+        
         // 4. 生成新的遗物
         this.generateRelic();
         
@@ -362,7 +367,8 @@ export class Farm {
             items: this.uncollectedItems,
             reward: this.generateRandomReward(),
             harvestedCrops: harvestedCrops,  // 新增：返回收获的作物信息
-            totalScore: totalScore  // 新增：返回总积分
+            totalScore: totalScore,  // 新增：返回总积分
+            level: this.level  // 新增：返回当前层级
         };
     }
     
@@ -563,6 +569,239 @@ export class Farm {
     getActiveAnimal() {
         return this.activeAnimal;
     }
+
+    // 开始守卫农场
+    startGuarding() {
+        this.guarding = true;
+        this.createBeasts();
+        return {
+            success: true,
+            beasts: this.beasts
+        };
+    }
+    
+    // 结束守卫农场
+    endGuarding(success) {
+        this.guarding = false;
+        this.beasts = [];
+        
+        // 如果守卫成功，调用handleRelicCollection
+        if (success) {
+            return this.handleRelicCollection();
+        }
+        
+        return {
+            success: false,
+            level: this.level  // 返回当前层级，以便UI可以显示正确的层级
+        };
+    }
+    
+    // 根据当前层级创建野兽
+    createBeasts() {
+        this.beasts = [];
+        
+        // 根据层级创建不同数量和类型的野兽
+        switch(this.level) {
+            case 1:
+                // L1: 1只小狐狸
+                this.beasts.push({
+                    type: '小狐狸',
+                    health: 100,
+                    maxHealth: 100,
+                    attackPower: 10,
+                    moveSpeed: 3,
+                    position: this.getRandomEdgePosition(),
+                    target: null
+                });
+                break;
+            case 2:
+                // L2: 2只野猪
+                for (let i = 0; i < 2; i++) {
+                    this.beasts.push({
+                        type: '野猪',
+                        health: 200,
+                        maxHealth: 200,
+                        attackPower: 15,
+                        moveSpeed: 2,
+                        position: this.getRandomEdgePosition(),
+                        target: null,
+                        specialAbility: 'charge' // 冲撞特殊能力
+                    });
+                }
+                break;
+            case 3:
+                // L3: 3只狼
+                for (let i = 0; i < 3; i++) {
+                    this.beasts.push({
+                        type: '狼',
+                        health: 150,
+                        maxHealth: 150,
+                        attackPower: 20,
+                        moveSpeed: 3,
+                        position: this.getRandomEdgePosition(),
+                        target: null,
+                        specialAbility: 'howl' // 嚎叫特殊能力
+                    });
+                }
+                break;
+            default:
+                // L4及以上: 4只熊
+                for (let i = 0; i < 4; i++) {
+                    this.beasts.push({
+                        type: '熊',
+                        health: 300,
+                        maxHealth: 300,
+                        attackPower: 25,
+                        moveSpeed: 1,
+                        position: this.getRandomEdgePosition(),
+                        target: null,
+                        specialAbility: 'ignore' // 无视部分看门狗伤害
+                    });
+                }
+                break;
+        }
+        
+        return this.beasts;
+    }
+    
+    // 获取随机边缘位置（用于野兽出现的位置）
+    getRandomEdgePosition() {
+        const edge = Math.floor(Math.random() * 4); // 0-3分别代表上、右、下、左四条边
+        const gridSize = 10; // 10x10网格
+        
+        let row, col;
+        
+        switch(edge) {
+            case 0: // 上边
+                row = 0;
+                col = Math.floor(Math.random() * gridSize);
+                break;
+            case 1: // 右边
+                row = Math.floor(Math.random() * gridSize);
+                col = gridSize - 1;
+                break;
+            case 2: // 下边
+                row = gridSize - 1;
+                col = Math.floor(Math.random() * gridSize);
+                break;
+            case 3: // 左边
+                row = Math.floor(Math.random() * gridSize);
+                col = 0;
+                break;
+        }
+        
+        return { row, col };
+    }
+    
+    // 攻击野兽
+    attackBeast(beastIndex, damage) {
+        if (beastIndex >= 0 && beastIndex < this.beasts.length) {
+            // 应用伤害
+            this.beasts[beastIndex].health -= damage;
+            
+            // 检查是否击败
+            if (this.beasts[beastIndex].health <= 0) {
+                this.beasts.splice(beastIndex, 1);
+                return { defeated: true };
+            }
+            
+            return { 
+                defeated: false, 
+                remainingHealth: this.beasts[beastIndex].health,
+                maxHealth: this.beasts[beastIndex].maxHealth
+            };
+        }
+        
+        return { error: '野兽不存在' };
+    }
+    
+    // 野兽攻击地块
+    beastAttackTile(beastIndex, tileIndex) {
+        if (beastIndex >= 0 && beastIndex < this.beasts.length && tileIndex >= 0 && tileIndex < this.tiles.length) {
+            const beast = this.beasts[beastIndex];
+            const tile = this.tiles[tileIndex];
+            
+            // 计算伤害
+            let damage = beast.attackPower;
+            
+            // 如果有看门狗，减少伤害
+            if (this.activeAnimal && this.activeAnimal.type === '看门狗') {
+                damage = Math.floor(damage * 0.7); // 看门狗减少30%的伤害
+            }
+            
+            // 根据不同地块类型处理攻击
+            switch (tile.type) {
+                case TILE_TYPES.WEED:
+                    // 杂草被攻击后销毁，如果有隐藏物品则显示
+                    this.clearTile(tileIndex);
+                    return { success: true, message: '杂草被摧毁' };
+                    
+                case TILE_TYPES.GROWING_CROP:
+                case TILE_TYPES.MATURE_CROP:
+                    // 作物受到伤害
+                    if (tile.crop) {
+                        tile.crop.takeDamage(damage);
+                        
+                        // 如果作物死亡，变为空地
+                        if (tile.crop.health <= 0) {
+                            tile.type = TILE_TYPES.EMPTY;
+                            tile.crop = null;
+                            return { success: true, message: '作物被摧毁' };
+                        }
+                        
+                        return { 
+                            success: true, 
+                            message: '作物受到伤害', 
+                            remainingHealth: tile.crop.health,
+                            maxHealth: tile.crop.totalHealth
+                        };
+                    }
+                    break;
+                    
+                case TILE_TYPES.ITEM:
+                    // 检查是否是遗物，遗物不会被摧毁
+                    if (tile.item && tile.item.name === '遗物') {
+                        return { success: false, message: '遗物不能被摧毁' };
+                    }
+                    
+                    // 其他物品受到伤害并被摧毁
+                    tile.type = TILE_TYPES.EMPTY;
+                    tile.item = null;
+                    return { success: true, message: '物品被摧毁' };
+                    
+                default:
+                    return { success: false, message: '无法攻击空地' };
+            }
+        }
+        
+        return { success: false, message: '无效的攻击' };
+    }
+    
+    // 获取地块的攻击力（基于地块等级）
+    getTileAttackPower(tileIndex) {
+        if (tileIndex >= 0 && tileIndex < this.tiles.length) {
+            const tile = this.tiles[tileIndex];
+            
+            // 空地和杂草没有攻击力
+            if (tile.type === TILE_TYPES.EMPTY || tile.type === TILE_TYPES.WEED) {
+                return 0;
+            }
+            
+            // 基础攻击力取决于地块等级
+            return tile.level * 5;
+        }
+        
+        return 0;
+    }
+    
+    // 获取守卫状态
+    getGuardingStatus() {
+        return {
+            guarding: this.guarding,
+            level: this.level,
+            beasts: this.beasts.length
+        };
+    }
 }
 
 export class Crop {
@@ -626,6 +865,14 @@ export class Crop {
         if (this.currentHealth >= this.totalHealth) {
             this.isMature = true;
             this.currentHealth = this.totalHealth;
+        }
+    }
+
+    takeDamage(damage) {
+        this.currentHealth -= damage;
+        if (this.currentHealth <= 0) {
+            this.isMature = false;
+            this.currentHealth = 0;
         }
     }
 } 

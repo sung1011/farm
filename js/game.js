@@ -250,121 +250,573 @@ export class Game {
 
     collectAndUseItem(index) {
         const tile = this.farm.tiles[index];
-        
-        if (tile.type !== TILE_TYPES.ITEM) {
-            return;
-        }
-        
-        const item = tile.item;
-        if (!item) {
-            return;
-        }
-        
-        // 处理不同类型的物品
-        if (item.name === '种子') {
-            this.inventory.addItem('种子', 1, item.quality);
-            this.showMessage(`获得${item.quality}级种子！`, 'success');
-        } else if (item.name === '水壶') {
-            this.inventory.addItem('水壶', 1, null, item.type);
-            this.showMessage(`获得${item.type}！`, 'success');
-        } else if (item.name === '小动物') {
-            this.inventory.addItem('小动物', 1, null, item.type);
-            this.showMessage(`获得${item.type}！`, 'success');
-        } else if (item.name === '炸弹') {
-            this.useExplosive(index);
-            this.updateStatusBar();
-            return; // 直接返回，不清除物品
-        } else if (item.name === '遗物') {
-            this.collectRelic(index);
-            this.updateStatusBar();
-            return; // 直接返回，不清除物品
-        } else if (item.name === '果实') {
-            this.score += item.quality; // 获得积分
-            this.showMessage(`收获果实！获得${item.quality}积分`, 'success');
-            
-            // 收获后更新UI
-            this.updateUI();
-        }
-        
-        this.farm.tiles[index] = {
-            type: TILE_TYPES.EMPTY,
-            growth: 0,
-            item: null,
-            crop: null,
-            level: tile.level || 1,
-            exp: tile.exp || 0
-        };
-        
-        this.updateTileVisual(index);
-        this.updateBackpackButton();
-        this.updateStatusBar();
-    }
-
-    collectRelic(index) {
-        const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
-        tileElement.classList.add('relic-collection');
-        
-        this.showMessage('发现遗物！正在收集...', 'warning');
-        
-        for (let i = 0; i < this.farm.tiles.length; i++) {
-            const tile = this.farm.tiles[i];
-            if (tile.type === TILE_TYPES.ITEM && tile.item && tile.item.name !== '遗物') {
-                this.farm.uncollectedItems.push({
-                    name: tile.item.name,
-                    quantity: tile.item.quantity,
-                    quality: tile.item.quality,
-                    type: tile.item.type
-                });
-                tile.type = TILE_TYPES.EMPTY;
-                tile.item = null;
-                this.updateTileVisual(i);
+        if (tile.type === TILE_TYPES.ITEM) {
+            if (tile.item.name === '炸弹') {
+                this.useExplosive(index);
+            } else if (tile.item.name === '遗物') {
+                // 只启动守卫，不清除遗物
+                this.startDefending(index);
+                // 不需要调用updateTileVisual(index)，因为遗物仍然存在
+            } else {
+                const collectResult = this.farm.collectItem(index);
+                if (collectResult) {
+                    this.inventory.addItem(
+                        collectResult.name,
+                        collectResult.quantity,
+                        collectResult.quality,
+                        collectResult.type
+                    );
+                    
+                    let message = `收集了${collectResult.name}`;
+                    if (collectResult.quality) {
+                        message += `(${collectResult.quality}级)`;
+                    } else if (collectResult.type) {
+                        message += `(${collectResult.type})`;
+                    }
+                    message += ` x${collectResult.quantity}`;
+                    
+                    this.showMessage(message, 'success');
+                    this.updateTileVisual(index);
+                    this.updateBackpackButton();
+                }
             }
         }
+    }
+    
+    // 开始守卫农场
+    startDefending(index) {
+        const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
         
+        // 显示防御状态但不移除遗物显示
+        tileElement.classList.add('guarding');
+        document.getElementById('farm-grid').classList.add('guarding-mode');
+        
+        // 更新状态栏
+        const currentStatusElement = document.getElementById('current-status');
+        currentStatusElement.textContent = `守卫中 L${this.farm.level}`;
+        currentStatusElement.className = 'status-value guarding';
+        
+        this.showMessage(`正在守卫农场！L${this.farm.level}`, 'warning');
+        
+        // 开始守卫
+        const guardResult = this.farm.startGuarding();
+        
+        if (guardResult.success) {
+            // 创建一个战斗控制面板
+            this.createBattlePanel();
+            
+            // 创建野兽显示
+            this.renderBeasts(guardResult.beasts);
+            
+            // 设置一分钟倒计时
+            this.battleTimer = setTimeout(() => {
+                this.endDefending(false);
+                this.showMessage('守卫失败！时间已用尽！', 'error');
+            }, 60 * 1000);
+            
+            // 设置野兽移动和攻击的间隔
+            this.beastActionInterval = setInterval(() => {
+                this.updateBeastActions();
+            }, 1000);
+            
+            // 监听点击农场地块攻击野兽的事件
+            document.getElementById('farm-grid').addEventListener('click', this.handleBattleClick.bind(this));
+        }
+    }
+    
+    // 创建战斗控制面板
+    createBattlePanel() {
+        // 检查是否已经存在战斗面板
+        if (document.getElementById('battle-panel')) {
+            return;
+        }
+        
+        const battlePanel = document.createElement('div');
+        battlePanel.id = 'battle-panel';
+        battlePanel.className = 'panel active';
+        
+        // 添加标题
+        const title = document.createElement('h3');
+        title.textContent = `守卫农场 - 层级 ${this.farm.level}`;
+        battlePanel.appendChild(title);
+        
+        // 添加计时器
+        const timer = document.createElement('div');
+        timer.id = 'battle-timer';
+        timer.textContent = '剩余时间: 60秒';
+        battlePanel.appendChild(timer);
+        
+        // 添加野兽状态区域
+        const beastsContainer = document.createElement('div');
+        beastsContainer.id = 'beasts-container';
+        battlePanel.appendChild(beastsContainer);
+        
+        // 添加说明文本
+        const infoText = document.createElement('p');
+        infoText.className = 'battle-info';
+        infoText.textContent = '点击地块攻击野兽，保护你的农场！';
+        battlePanel.appendChild(infoText);
+        
+        // 添加到页面
+        document.body.appendChild(battlePanel);
+        
+        // 开始更新计时器
+        this.updateBattleTimer();
+    }
+    
+    // 更新战斗计时器
+    updateBattleTimer() {
+        const battleTimerElement = document.getElementById('battle-timer');
+        if (!battleTimerElement) return;
+        
+        const startTime = Date.now();
+        const duration = 60 * 1000; // 60秒
+        
+        this.battleTimerInterval = setInterval(() => {
+            const elapsed = Date.now() - startTime;
+            const remaining = Math.max(0, duration - elapsed);
+            const seconds = Math.ceil(remaining / 1000);
+            
+            battleTimerElement.textContent = `剩余时间: ${seconds}秒`;
+            
+            if (remaining <= 0) {
+                clearInterval(this.battleTimerInterval);
+            }
+        }, 1000);
+    }
+    
+    // 渲染野兽
+    renderBeasts(beasts) {
+        const farmGrid = document.getElementById('farm-grid');
+        
+        // 清除现有的野兽
+        const existingBeasts = document.querySelectorAll('.beast');
+        existingBeasts.forEach(beast => beast.remove());
+        
+        // 创建新的野兽
+        beasts.forEach((beast, index) => {
+            const beastElement = document.createElement('div');
+            beastElement.className = `beast ${beast.type.toLowerCase()}-beast`;
+            beastElement.dataset.index = index;
+            
+            // 设置野兽图标
+            let beastIcon = '🦊'; // 默认为狐狸
+            switch(beast.type) {
+                case '野猪':
+                    beastIcon = '🐗';
+                    break;
+                case '狼':
+                    beastIcon = '🐺';
+                    break;
+                case '熊':
+                    beastIcon = '🐻';
+                    break;
+            }
+            
+            // 创建野兽内容
+            beastElement.innerHTML = `
+                <div class="beast-icon">${beastIcon}</div>
+                <div class="beast-health-bar">
+                    <div class="beast-health" style="width: 100%"></div>
+                </div>
+            `;
+            
+            // 设置位置
+            const gridSize = 10;
+            const tileSize = 50; // 假设每个地块是50px
+            const left = beast.position.col * tileSize;
+            const top = beast.position.row * tileSize;
+            
+            beastElement.style.left = `${left}px`;
+            beastElement.style.top = `${top}px`;
+            
+            // 添加到农场网格
+            farmGrid.appendChild(beastElement);
+            
+            // 更新野兽状态面板
+            this.updateBeastStatusPanel(beasts);
+        });
+    }
+    
+    // 更新野兽状态面板
+    updateBeastStatusPanel(beasts) {
+        const beastsContainer = document.getElementById('beasts-container');
+        if (!beastsContainer) return;
+        
+        beastsContainer.innerHTML = '';
+        
+        beasts.forEach((beast, index) => {
+            const beastStatus = document.createElement('div');
+            beastStatus.className = 'beast-status';
+            beastStatus.dataset.index = index;
+            
+            let beastIcon = '🦊';
+            switch(beast.type) {
+                case '野猪':
+                    beastIcon = '🐗';
+                    break;
+                case '狼':
+                    beastIcon = '🐺';
+                    break;
+                case '熊':
+                    beastIcon = '🐻';
+                    break;
+            }
+            
+            const healthPercent = (beast.health / beast.maxHealth) * 100;
+            
+            beastStatus.innerHTML = `
+                <div class="beast-icon">${beastIcon}</div>
+                <div class="beast-info">
+                    <div class="beast-name">${beast.type}</div>
+                    <div class="beast-health-bar">
+                        <div class="beast-health" style="width: ${healthPercent}%"></div>
+                    </div>
+                    <div class="beast-health-text">${beast.health}/${beast.maxHealth}</div>
+                </div>
+            `;
+            
+            beastsContainer.appendChild(beastStatus);
+        });
+    }
+    
+    // 处理战斗中点击地块
+    handleBattleClick(event) {
+        if (!this.farm.guarding) return;
+        
+        const tileElement = event.target.closest('.farm-tile');
+        if (!tileElement) return;
+        
+        const tileIndex = parseInt(tileElement.dataset.index);
+        const tile = this.farm.tiles[tileIndex];
+        
+        // 获取地块的攻击力
+        const attackPower = this.farm.getTileAttackPower(tileIndex);
+        
+        // 如果地块没有攻击力，显示提示
+        if (attackPower <= 0) {
+            this.showMessage('此地块无法攻击野兽！', 'error');
+            return;
+        }
+        
+        // 寻找最近的野兽
+        const closestBeast = this.findClosestBeast(tileIndex);
+        
+        if (closestBeast) {
+            const attackResult = this.farm.attackBeast(closestBeast.index, attackPower);
+            
+            if (attackResult.defeated) {
+                // 移除野兽元素
+                const beastElement = document.querySelector(`.beast[data-index="${closestBeast.index}"]`);
+                if (beastElement) {
+                    beastElement.classList.add('defeated');
+                    setTimeout(() => {
+                        if (beastElement.parentNode) {
+                            beastElement.parentNode.removeChild(beastElement);
+                        }
+                    }, 500);
+                }
+                
+                this.showMessage(`成功击败了${this.farm.beasts[closestBeast.index]?.type || '野兽'}！`, 'success');
+                
+                // 移除野兽后更新数组
+                this.farm.beasts.splice(closestBeast.index, 1);
+                
+                // 更新野兽状态面板
+                this.updateBeastStatusPanel(this.farm.beasts);
+                
+                // 检查是否所有野兽都被击败
+                if (this.farm.beasts.length === 0) {
+                    this.endDefending(true);
+                }
+            } else if (attackResult.remainingHealth !== undefined) {
+                // 更新野兽血量显示
+                const beastElement = document.querySelector(`.beast[data-index="${closestBeast.index}"]`);
+                if (beastElement) {
+                    const healthBar = beastElement.querySelector('.beast-health');
+                    if (healthBar) {
+                        const healthPercent = (attackResult.remainingHealth / attackResult.maxHealth) * 100;
+                        healthBar.style.width = `${healthPercent}%`;
+                    }
+                }
+                
+                // 显示攻击动画
+                this.showAttackAnimation(tileIndex, closestBeast.position);
+                
+                // 更新野兽状态面板
+                this.updateBeastStatusPanel(this.farm.beasts);
+                
+                this.showMessage(`对野兽造成了${attackPower}点伤害！`, 'info');
+            } else {
+                this.showMessage(attackResult.error || '攻击失败！', 'error');
+            }
+        } else {
+            this.showMessage('没有可攻击的野兽！', 'error');
+        }
+    }
+    
+    // 显示攻击动画
+    showAttackAnimation(tileIndex, targetPosition) {
+        const gridSize = 10;
+        const tileRow = Math.floor(tileIndex / gridSize);
+        const tileCol = tileIndex % gridSize;
+        
+        const attackElement = document.createElement('div');
+        attackElement.className = 'attack-animation';
+        
+        // 设置攻击动画的起始位置（地块中心）
+        const tileSize = 50; // 假设每个地块是50px
+        const startLeft = tileCol * tileSize + tileSize / 2;
+        const startTop = tileRow * tileSize + tileSize / 2;
+        
+        // 设置目标位置（野兽位置）
+        const targetLeft = targetPosition.col * tileSize + tileSize / 2;
+        const targetTop = targetPosition.row * tileSize + tileSize / 2;
+        
+        // 计算角度
+        const angle = Math.atan2(targetTop - startTop, targetLeft - startLeft) * 180 / Math.PI;
+        
+        // 设置动画元素样式
+        attackElement.style.left = `${startLeft}px`;
+        attackElement.style.top = `${startTop}px`;
+        attackElement.style.transform = `rotate(${angle}deg)`;
+        
+        // 添加到农场网格
+        document.getElementById('farm-grid').appendChild(attackElement);
+        
+        // 动画结束后移除元素
         setTimeout(() => {
-            const result = this.farm.handleRelicCollection();
+            if (attackElement.parentNode) {
+                attackElement.parentNode.removeChild(attackElement);
+            }
+        }, 500);
+    }
+    
+    // 寻找最近的野兽
+    findClosestBeast(tileIndex) {
+        if (this.farm.beasts.length === 0) return null;
+        
+        const gridSize = 10;
+        const tileRow = Math.floor(tileIndex / gridSize);
+        const tileCol = tileIndex % gridSize;
+        
+        let closestBeast = null;
+        let minDistance = Infinity;
+        
+        this.farm.beasts.forEach((beast, index) => {
+            const distance = Math.sqrt(
+                Math.pow(beast.position.row - tileRow, 2) +
+                Math.pow(beast.position.col - tileCol, 2)
+            );
+            
+            if (distance < minDistance) {
+                minDistance = distance;
+                closestBeast = {
+                    index,
+                    position: beast.position,
+                    distance
+                };
+            }
+        });
+        
+        return closestBeast;
+    }
+    
+    // 更新野兽行动
+    updateBeastActions() {
+        if (!this.farm.guarding || this.farm.beasts.length === 0) return;
+        
+        // 为每个野兽选择目标和移动
+        this.farm.beasts.forEach((beast, beastIndex) => {
+            // 选择目标（优先选择作物）
+            if (!beast.target) {
+                beast.target = this.selectBeastTarget();
+            }
+            
+            // 如果有目标，向目标移动
+            if (beast.target) {
+                const { row, col } = beast.position;
+                const targetRow = Math.floor(beast.target / 10);
+                const targetCol = beast.target % 10;
+                
+                // 计算方向
+                const rowDiff = targetRow - row;
+                const colDiff = targetCol - col;
+                
+                // 移动（简化版，每次只移动一格）
+                let newRow = row;
+                let newCol = col;
+                
+                // 优先移动差距较大的方向
+                if (Math.abs(rowDiff) > Math.abs(colDiff)) {
+                    newRow += rowDiff > 0 ? Math.min(1, rowDiff) : Math.max(-1, rowDiff);
+                } else {
+                    newCol += colDiff > 0 ? Math.min(1, colDiff) : Math.max(-1, colDiff);
+                }
+                
+                // 确保不超出边界
+                newRow = Math.max(0, Math.min(9, newRow));
+                newCol = Math.max(0, Math.min(9, newCol));
+                
+                // 更新位置
+                beast.position.row = newRow;
+                beast.position.col = newCol;
+                
+                // 更新野兽元素位置
+                const beastElement = document.querySelector(`.beast[data-index="${beastIndex}"]`);
+                if (beastElement) {
+                    const tileSize = 50; // 假设每个地块是50px
+                    beastElement.style.left = `${newCol * tileSize}px`;
+                    beastElement.style.top = `${newRow * tileSize}px`;
+                }
+                
+                // 检查是否到达目标
+                if (newRow === targetRow && newCol === targetCol) {
+                    // 攻击目标地块
+                    const attackResult = this.farm.beastAttackTile(beastIndex, beast.target);
+                    
+                    if (attackResult.success) {
+                        // 显示攻击动画
+                        this.showBeastAttackAnimation(beastIndex, beast.target);
+                        
+                        // 更新视觉效果
+                        this.updateTileVisual(beast.target);
+                        
+                        // 重置目标
+                        beast.target = null;
+                    }
+                }
+            } else {
+                // 如果没有目标，随机移动
+                const randomDirection = Math.floor(Math.random() * 4); // 0-3分别代表上、右、下、左
+                const { row, col } = beast.position;
+                
+                let newRow = row;
+                let newCol = col;
+                
+                switch(randomDirection) {
+                    case 0: // 上
+                        newRow = Math.max(0, row - 1);
+                        break;
+                    case 1: // 右
+                        newCol = Math.min(9, col + 1);
+                        break;
+                    case 2: // 下
+                        newRow = Math.min(9, row + 1);
+                        break;
+                    case 3: // 左
+                        newCol = Math.max(0, col - 1);
+                        break;
+                }
+                
+                beast.position.row = newRow;
+                beast.position.col = newCol;
+                
+                // 更新野兽元素位置
+                const beastElement = document.querySelector(`.beast[data-index="${beastIndex}"]`);
+                if (beastElement) {
+                    const tileSize = 50; // 假设每个地块是50px
+                    beastElement.style.left = `${newCol * tileSize}px`;
+                    beastElement.style.top = `${newRow * tileSize}px`;
+                }
+            }
+        });
+    }
+    
+    // 选择野兽攻击目标
+    selectBeastTarget() {
+        // 收集所有可能的目标（作物和物品）
+        const targets = [];
+        
+        this.farm.tiles.forEach((tile, index) => {
+            if (tile.type === TILE_TYPES.GROWING_CROP || 
+                tile.type === TILE_TYPES.MATURE_CROP || 
+                tile.type === TILE_TYPES.ITEM) {
+                targets.push(index);
+            }
+        });
+        
+        // 如果没有目标，返回null
+        if (targets.length === 0) return null;
+        
+        // 随机选择一个目标
+        return targets[Math.floor(Math.random() * targets.length)];
+    }
+    
+    // 显示野兽攻击动画
+    showBeastAttackAnimation(beastIndex, targetIndex) {
+        const beastElement = document.querySelector(`.beast[data-index="${beastIndex}"]`);
+        const targetElement = document.querySelector(`.farm-tile[data-index="${targetIndex}"]`);
+        
+        if (beastElement && targetElement) {
+            beastElement.classList.add('attacking');
+            targetElement.classList.add('under-attack');
+            
+            setTimeout(() => {
+                beastElement.classList.remove('attacking');
+                targetElement.classList.remove('under-attack');
+            }, 500);
+        }
+    }
+    
+    // 结束守卫农场
+    endDefending(success) {
+        // 清除计时器
+        clearTimeout(this.battleTimer);
+        clearInterval(this.beastActionInterval);
+        clearInterval(this.battleTimerInterval);
+        
+        // 移除战斗相关元素
+        const battlePanel = document.getElementById('battle-panel');
+        if (battlePanel) {
+            document.body.removeChild(battlePanel);
+        }
+        
+        // 移除野兽元素
+        const beasts = document.querySelectorAll('.beast');
+        beasts.forEach(beast => {
+            if (beast.parentNode) {
+                beast.parentNode.removeChild(beast);
+            }
+        });
+        
+        // 移除事件监听
+        document.getElementById('farm-grid').removeEventListener('click', this.handleBattleClick);
+        
+        // 恢复正常状态
+        document.getElementById('farm-grid').classList.remove('guarding-mode');
+        
+        // 更新状态栏
+        const currentStatusElement = document.getElementById('current-status');
+        currentStatusElement.textContent = '种植中';
+        currentStatusElement.className = 'status-value';
+        
+        if (success) {
+            // 守卫成功，处理奖励
+            const result = this.farm.endGuarding(true);
             
             if (result.reward) {
                 if (result.reward.type === 'gold') {
                     this.gold += result.reward.quantity;
-                    this.showMessage(`获得${result.reward.quantity}金币！`, 'success');
+                    this.showMessage(`守卫成功！获得${result.reward.quantity}金币！`, 'success');
                 } else if (result.reward.type === 'seed') {
                     this.inventory.addItem('种子', result.reward.quantity, result.reward.quality);
-                    this.showMessage(`获得${result.reward.quality}级种子 x${result.reward.quantity}！`, 'success');
+                    this.showMessage(`守卫成功！获得${result.reward.quality}级种子 x${result.reward.quantity}！`, 'success');
                 } else if (result.reward.type === 'item') {
                     this.inventory.addItem(result.reward.name, result.reward.quantity);
-                    this.showMessage(`获得${result.reward.name} x${result.reward.quantity}！`, 'success');
+                    this.showMessage(`守卫成功！获得${result.reward.name} x${result.reward.quantity}！`, 'success');
                 }
             }
             
             // 处理收获的作物积分
             if (result.totalScore > 0) {
                 this.score += result.totalScore;
-                
-                let harvestMessage = '';
-                if (result.harvestedCrops.length === 1) {
-                    harvestMessage = `收获了1个${result.harvestedCrops[0].quality}级作物，获得${result.totalScore}积分！`;
-                } else {
-                    const cropsByQuality = {};
-                    result.harvestedCrops.forEach(crop => {
-                        if (!cropsByQuality[crop.quality]) {
-                            cropsByQuality[crop.quality] = 0;
-                        }
-                        cropsByQuality[crop.quality]++;
-                    });
-                    
-                    harvestMessage = '收获了';
-                    for (const [quality, count] of Object.entries(cropsByQuality)) {
-                        harvestMessage += `${count}个${quality}级作物、`;
-                    }
-                    harvestMessage = harvestMessage.slice(0, -1); // 去掉最后的顿号
-                    harvestMessage += `，共获得${result.totalScore}积分！`;
-                }
-                
-                this.showMessage(harvestMessage, 'success');
+                this.showMessage(`同时收获了果实，获得${result.totalScore}积分！`, 'success');
             }
             
+            // 处理收集的物品
             if (result.items && result.items.length > 0) {
+                let message = '同时获得：';
                 const mergedItems = {};
                 
                 result.items.forEach(item => {
@@ -385,58 +837,30 @@ export class Game {
                     }
                 });
                 
-                let message = '同时获得：';
                 Object.values(mergedItems).forEach(item => {
                     message += `${item.name}${item.quality ? `(${item.quality}级)` : ''}${item.type ? `(${item.type})` : ''} x${item.quantity}，`;
                 });
                 
                 this.showMessage(message.slice(0, -1), 'success');
-                
-                this.farm.uncollectedItems = [];
             }
             
-            this.refreshFarmDisplay();
-            this.updateUI();
+            this.showMessage(`进入L${result.level}层！`, 'info');
+        } else {
+            // 守卫失败
+            const result = this.farm.endGuarding(false);
+            this.showMessage('守卫失败！野兽逃走了...你可以再次尝试守卫遗物。', 'error');
             
-            this.showMessage('非生长中作物地块已重置，新的遗物已生成！', 'info');
-            this.updateStatusBar();
-        }, 1000);
-    }
-    
-    refreshFarmDisplay() {
-        for (let i = 0; i < this.farm.tiles.length; i++) {
-            this.updateTileVisual(i);
+            // 确保更新正确的层级显示
+            const relicLevelElement = document.getElementById('relic-level');
+            if (relicLevelElement) {
+                relicLevelElement.innerHTML = `<span class="status-label">遗物层级:</span><span class="status-value">L${result.level}</span>`;
+            }
         }
-    }
-
-    useExplosive(index) {
-        const gridSize = 10;
-        const row = Math.floor(index / gridSize);
-        const col = index % gridSize;
         
-        const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
-        tileElement.classList.add('explosion');
-        this.showMessage('炸弹爆炸了！', 'warning');
-        
-        setTimeout(() => {
-            this.farm.tiles[index].type = TILE_TYPES.EMPTY;
-            this.farm.tiles[index].item = null;
-            this.updateTileVisual(index);
-            
-            // 3x3区域爆炸范围（中心点周围的9格，包括中心点）
-            for (let r = Math.max(0, row - 1); r <= Math.min(gridSize - 1, row + 1); r++) {
-                for (let c = Math.max(0, col - 1); c <= Math.min(gridSize - 1, col + 1); c++) {
-                    const targetIndex = r * gridSize + c;
-                    if (this.farm.tiles[targetIndex].type === TILE_TYPES.WEED) {
-                        this.farm.clearTile(targetIndex);
-                        this.updateTileVisual(targetIndex);
-                    }
-                }
-            }
-            
-            // 爆炸效果结束后更新状态栏
-            this.updateStatusBar();
-        }, 500);
+        // 刷新农场显示
+        this.refreshFarmDisplay();
+        this.updateUI();
+        this.updateStatusBar();
     }
 
     useStamina(amount) {
@@ -554,7 +978,17 @@ export class Game {
     
     // 更新状态栏信息
     updateStatusBar() {
-        // 计算各类地块数量
+        // 更新场景状态
+        const currentStatusElement = document.getElementById('current-status');
+        if (this.farm.guarding) {
+            currentStatusElement.textContent = `守卫中 L${this.farm.level}`;
+            currentStatusElement.className = 'status-value guarding';
+        } else {
+            currentStatusElement.textContent = '种植中';
+            currentStatusElement.className = 'status-value';
+        }
+        
+        // 统计地块类型数量
         let growingCropCount = 0;
         let matureCropCount = 0;
         let itemCount = 0;
@@ -564,19 +998,29 @@ export class Game {
                 growingCropCount++;
             } else if (tile.type === TILE_TYPES.MATURE_CROP) {
                 matureCropCount++;
-            } else if (tile.type === TILE_TYPES.ITEM) {
+            } else if (tile.type === TILE_TYPES.ITEM && tile.item) {
                 itemCount++;
             }
         });
         
-        // 更新地块统计信息
+        // 更新地块统计
         document.getElementById('growing-crop-count').textContent = `作物:${growingCropCount}`;
         document.getElementById('mature-crop-count').textContent = `果实:${matureCropCount}`;
         document.getElementById('item-count').textContent = `物品:${itemCount}`;
         
-        // 目前仅显示"种植中"状态，将来可拓展为其他状态
-        // 如：战斗中、守卫中等
-        document.getElementById('current-status').textContent = '种植中';
+        // 添加层级显示
+        const statusBar = document.getElementById('status-bar');
+        
+        // 检查是否已存在层级元素
+        let relicLevelElement = document.getElementById('relic-level');
+        if (!relicLevelElement) {
+            relicLevelElement = document.createElement('div');
+            relicLevelElement.id = 'relic-level';
+            relicLevelElement.className = 'status-item';
+            statusBar.appendChild(relicLevelElement);
+        }
+        
+        relicLevelElement.innerHTML = `<span class="status-label">遗物层级:</span><span class="status-value">L${this.farm.level}</span>`;
     }
 
     showMessage(message, type = 'info') {
@@ -1179,6 +1623,44 @@ export class Game {
         } else {
             animalBtn.innerHTML = `<span>小动物</span>`;
         }
+    }
+
+    // 刷新整个农场的显示
+    refreshFarmDisplay() {
+        for (let i = 0; i < this.farm.tiles.length; i++) {
+            this.updateTileVisual(i);
+        }
+    }
+    
+    // 炸弹使用逻辑
+    useExplosive(index) {
+        const gridSize = 10;
+        const row = Math.floor(index / gridSize);
+        const col = index % gridSize;
+        
+        const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
+        tileElement.classList.add('explosion');
+        this.showMessage('炸弹爆炸了！', 'warning');
+        
+        setTimeout(() => {
+            this.farm.tiles[index].type = TILE_TYPES.EMPTY;
+            this.farm.tiles[index].item = null;
+            this.updateTileVisual(index);
+            
+            // 3x3区域爆炸范围（中心点周围的9格，包括中心点）
+            for (let r = Math.max(0, row - 1); r <= Math.min(gridSize - 1, row + 1); r++) {
+                for (let c = Math.max(0, col - 1); c <= Math.min(gridSize - 1, col + 1); c++) {
+                    const targetIndex = r * gridSize + c;
+                    if (this.farm.tiles[targetIndex].type === TILE_TYPES.WEED) {
+                        this.farm.clearTile(targetIndex);
+                        this.updateTileVisual(targetIndex);
+                    }
+                }
+            }
+            
+            // 爆炸效果结束后更新状态栏
+            this.updateStatusBar();
+        }, 500);
     }
 }
 
