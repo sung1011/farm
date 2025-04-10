@@ -418,19 +418,14 @@ export class Game {
             this.farm.tiles[index].item = null;
             this.updateTileVisual(index);
             
-            for (let i = 0; i < gridSize; i++) {
-                const targetIndex = row * gridSize + i;
-                if (targetIndex !== index && this.farm.tiles[targetIndex].type === TILE_TYPES.WEED) {
-                    this.farm.clearTile(targetIndex);
-                    this.updateTileVisual(targetIndex);
-                }
-            }
-            
-            for (let i = 0; i < gridSize; i++) {
-                const targetIndex = i * gridSize + col;
-                if (targetIndex !== index && this.farm.tiles[targetIndex].type === TILE_TYPES.WEED) {
-                    this.farm.clearTile(targetIndex);
-                    this.updateTileVisual(targetIndex);
+            // 3x3区域爆炸范围（中心点周围的9格，包括中心点）
+            for (let r = Math.max(0, row - 1); r <= Math.min(gridSize - 1, row + 1); r++) {
+                for (let c = Math.max(0, col - 1); c <= Math.min(gridSize - 1, col + 1); c++) {
+                    const targetIndex = r * gridSize + c;
+                    if (this.farm.tiles[targetIndex].type === TILE_TYPES.WEED) {
+                        this.farm.clearTile(targetIndex);
+                        this.updateTileVisual(targetIndex);
+                    }
                 }
             }
         }, 500);
@@ -750,47 +745,55 @@ export class Game {
 
     startCropGrowth() {
         setInterval(() => {
-            // 记录更新前的成熟状态
-            const beforeUpdate = this.farm.tiles.map(tile => 
-                (tile.type === TILE_TYPES.MATURE_CROP && tile.crop && tile.crop.isMature)
-            );
-            
-            // 更新作物生长状态
-            this.farm.updateCrops();
-            
-            // 更新后检查新成熟的作物
-            this.farm.tiles.forEach((tile, index) => {
-                // 如果一个作物刚刚成熟（之前不是成熟状态，现在是成熟状态）
-                if (tile.type === TILE_TYPES.MATURE_CROP && tile.crop && tile.crop.isMature && !beforeUpdate[index]) {
-                    this.showMessage(`一个${tile.crop.quality}级作物已成熟，可以收获了！`, 'success');
-                    // 添加一个视觉提示
-                    const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
-                    if (tileElement) {
-                        tileElement.classList.add('new-fruit');
-                        setTimeout(() => {
-                            tileElement.classList.remove('new-fruit');
-                        }, 3000);
+            try {
+                // 降低更新频率，减少性能压力
+                // 记录更新前的成熟状态
+                const beforeUpdate = this.farm.tiles.map(tile => 
+                    (tile.type === TILE_TYPES.MATURE_CROP && tile.crop && tile.crop.isMature)
+                );
+                
+                // 更新作物生长状态
+                this.farm.updateCrops();
+                
+                // 更新后检查新成熟的作物
+                this.farm.tiles.forEach((tile, index) => {
+                    // 如果一个作物刚刚成熟（之前不是成熟状态，现在是成熟状态）
+                    if (tile.type === TILE_TYPES.MATURE_CROP && tile.crop && tile.crop.isMature && !beforeUpdate[index]) {
+                        this.showMessage(`一个${tile.crop.quality}级作物已成熟，可以收获了！`, 'success');
+                        // 添加一个视觉提示
+                        const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
+                        if (tileElement) {
+                            tileElement.classList.add('new-fruit');
+                            setTimeout(() => {
+                                tileElement.classList.remove('new-fruit');
+                            }, 3000);
+                        }
                     }
-                }
-            });
-            
-            // 更新小动物效果并获取兔子清理结果
-            const rabbitResult = this.farm.updateTileWithAnimals();
-            
-            // 如果兔子清理了杂草，显示动画效果
-            if (rabbitResult && this.farm.getActiveAnimal() === '兔子' && rabbitResult.success) {
-                this.showRabbitCleanAnimation(rabbitResult.index);
+                });
+                
+                // 使用requestAnimationFrame来优化动画性能
+                requestAnimationFrame(() => {
+                    // 更新小动物效果并获取兔子清理结果
+                    const rabbitResult = this.farm.updateTileWithAnimals();
+                    
+                    // 如果兔子清理了杂草，显示动画效果
+                    if (rabbitResult && this.farm.getActiveAnimal() === '兔子' && rabbitResult.success) {
+                        this.showRabbitCleanAnimation(rabbitResult.index);
+                    }
+                    
+                    // 更新进度条显示
+                    this.updateCropProgressDisplay();
+                    
+                    // 更新所有作物的图标显示
+                    this.refreshCropTiles();
+                    
+                    // 更新其他UI
+                    this.updateUI();
+                });
+            } catch (error) {
+                console.error('周期性任务出错:', error);
             }
-            
-            // 更新进度条显示
-            this.updateCropProgressDisplay();
-            
-            // 更新所有作物的图标显示
-            this.refreshCropTiles();
-            
-            // 更新其他UI
-            this.updateUI();
-        }, 100);
+        }, 1000); // 增加更新间隔到1秒，减少性能压力
     }
 
     // 显示兔子清理地块的动画效果
@@ -994,9 +997,17 @@ export class Game {
     }
 
     showAnimalSelection() {
+        // 防止频繁点击导致的重复执行
+        if (this.isShowingAnimalPanel) {
+            return;
+        }
+        
+        this.isShowingAnimalPanel = true;
+        
         const animals = this.inventory.getItems().filter(item => item.name === '小动物');
         if (animals.length === 0) {
             this.showMessage('背包中没有小动物！', 'error');
+            this.isShowingAnimalPanel = false;
             return;
         }
 
@@ -1044,8 +1055,14 @@ export class Game {
         closeButton.className = 'close-btn';
         closeButton.addEventListener('click', () => {
             animalPanel.classList.remove('active');
+            this.isShowingAnimalPanel = false;
         });
         animalPanel.appendChild(closeButton);
+        
+        // 设置一个延时，确保panel关闭后才能再次打开
+        setTimeout(() => {
+            this.isShowingAnimalPanel = false;
+        }, 300);
     }
     
     // 获取小动物的描述
@@ -1069,6 +1086,7 @@ export class Game {
         
         document.getElementById('animal-panel').classList.remove('active');
         this.updateAnimalButton();
+        this.isShowingAnimalPanel = false;
     }
 
     updateAnimalButton() {

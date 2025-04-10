@@ -183,12 +183,17 @@ export class Farm {
             growth: 0,
             item: null,
             crop: null, // 添加作物属性
-            animal: null // 添加小动物属性
+            animal: null, // 添加小动物属性
+            level: 1,
+            exp: 0
         }));
         this.uncollectedItems = [];
         this.maxCrops = 10; // 最大同时种植作物数量
         this.activeCrops = 0; // 当前活跃作物数量
         this.activeAnimal = null; // 存储当前激活的小动物
+        this.lastRelicCollection = 0; // 上次收集遗物的时间
+        this.lastRabbitActionTime = 0; // 兔子上次行动时间
+        this.lastChickenActionTime = 0; // 小鸡上次行动时间
         this.initWeeds();
     }
 
@@ -483,7 +488,7 @@ export class Farm {
         // 兔子 - 自动清理杂草
         if (this.activeAnimal === '兔子') {
             const now = Date.now();
-            const cleanInterval = 2 * 1000;
+            const cleanInterval = 5 * 1000; // 增加清理间隔到5秒
             
             if (!this.lastRabbitActionTime || now - this.lastRabbitActionTime >= cleanInterval) {
                 this.lastRabbitActionTime = now;
@@ -498,11 +503,20 @@ export class Farm {
         
         // 小鸡 - 提高所有作物生长速度
         if (this.activeAnimal === '小鸡') {
-            this.boostAllCropsGrowth();
+            // 只在需要时更新，避免频繁重置
+            const now = Date.now();
+            const chickenInterval = 3 * 1000; // 每3秒应用一次小鸡效果
+            
+            if (!this.lastChickenActionTime || now - this.lastChickenActionTime >= chickenInterval) {
+                this.lastChickenActionTime = now;
+                this.boostAllCropsGrowth();
+            }
         }
         
         // 看门狗 - 战斗相关效果在保卫农场系统中实现
         // 看门狗的效果会自动应用，无需在这里特别处理
+        
+        return null;
     }
     
     // 随机清理一个杂草（兔子效果）
@@ -538,6 +552,10 @@ export class Farm {
         // 如果是兔子，重置最后行动时间，使它能立即行动
         if (animalType === '兔子') {
             this.lastRabbitActionTime = 0;
+        }
+        // 如果是小鸡，重置最后行动时间
+        if (animalType === '小鸡') {
+            this.lastChickenActionTime = 0;
         }
     }
     
