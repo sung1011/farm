@@ -1518,4 +1518,27 @@ button:hover {
 #farm-grid.guarding-mode .farm-tile.weed:hover .transparent-icon {
     opacity: 0.5;
     color: rgba(100, 100, 100, 0.6);
+}
+
+/* 遗物跳动效果 */
+.relic-tile.bouncing {
+    animation: relic-bounce 1s infinite alternate ease-in-out;
+    transform-origin: center bottom;
+    box-shadow: 0 0 15px rgba(255, 215, 0, 0.7);
+    z-index: 10;
+}
+
+@keyframes relic-bounce {
+    0% {
+        transform: translateY(0) scale(1);
+        box-shadow: 0 0 10px rgba(255, 215, 0, 0.7);
+    }
+    50% {
+        transform: translateY(-5px) scale(1.05);
+        box-shadow: 0 0 20px rgba(255, 215, 0, 0.9);
+    }
+    100% {
+        transform: translateY(0) scale(1);
+        box-shadow: 0 0 10px rgba(255, 215, 0, 0.7);
+    }
 } 

@@ -304,9 +304,6 @@ export class Game {
             // 创建野兽
             this.farm.createBeasts();
             
-            // 创建战斗面板
-            this.createBattlePanel();
-            
             // 为每个地块更新血量和攻击力显示
             for (let i = 0; i < 100; i++) {
                 this.updateTileVisual(i);
@@ -352,12 +349,6 @@ export class Game {
         if (currentStatusElement) {
             currentStatusElement.textContent = '种植中';
             currentStatusElement.className = 'status-value';
-        }
-        
-        // 移除战斗面板
-        const battlePanel = document.getElementById('battle-panel');
-        if (battlePanel) {
-            battlePanel.remove();
         }
         
         // 移除所有野兽元素
@@ -568,6 +559,7 @@ export class Game {
                             break;
                         case '遗物':
                             tileElement.innerHTML = ITEM_ICONS.RELIC;
+                            tileElement.classList.add('relic-tile', 'bouncing');
                             break;
                         default:
                             tileElement.innerHTML = ITEM_ICONS.UNKNOWN;
@@ -1373,60 +1365,18 @@ export class Game {
         }, 500);
     }
 
-    // 创建战斗控制面板
-    createBattlePanel() {
-        // 检查是否已经存在战斗面板
-        if (document.getElementById('battle-panel')) {
-            return;
-        }
-        
-        const battlePanel = document.createElement('div');
-        battlePanel.id = 'battle-panel';
-        battlePanel.className = 'panel active';
-        
-        // 添加标题
-        const title = document.createElement('h3');
-        title.textContent = `守卫农场 - 层级 ${this.farm.level}`;
-        battlePanel.appendChild(title);
-        
-        // 添加计时器
-        const timer = document.createElement('div');
-        timer.id = 'battle-timer';
-        timer.textContent = '剩余时间: 60秒';
-        battlePanel.appendChild(timer);
-        
-        // 添加野兽状态区域
-        const beastsContainer = document.createElement('div');
-        beastsContainer.id = 'beasts-container';
-        battlePanel.appendChild(beastsContainer);
-        
-        // 添加地块状态信息说明
-        const tileInfoText = document.createElement('p');
-        tileInfoText.className = 'battle-info';
-        tileInfoText.textContent = '地块显示: 等级(左上角) / 攻击力(右上角) / 当前血量(底部)';
-        battlePanel.appendChild(tileInfoText);
-        
-        // 添加说明文本
-        const infoText = document.createElement('p');
-        infoText.className = 'battle-info';
-        infoText.textContent = '点击地块攻击野兽，保护你的农场！升级地块可以增加攻击力和生命值！';
-        battlePanel.appendChild(infoText);
-        
-        // 添加到页面
-        document.body.appendChild(battlePanel);
-    }
-    
     // 更新战斗计时器
     updateBattleTimer() {
-        const battleTimerElement = document.getElementById('battle-timer');
-        if (!battleTimerElement) return;
-        
         const now = Date.now();
         const elapsed = now - this.battleStartTime;
         const remaining = Math.max(0, 60 * 1000 - elapsed); // 60秒
         const seconds = Math.ceil(remaining / 1000);
         
-        battleTimerElement.textContent = `剩余时间: ${seconds}秒`;
+        // 在状态栏显示倒计时
+        const currentStatusElement = document.getElementById('current-status');
+        if (currentStatusElement) {
+            currentStatusElement.textContent = `守卫中 L${this.farm.level} - ${seconds}秒`;
+        }
         
         if (remaining <= 0) {
             // 时间到，结束守卫
@@ -1482,53 +1432,8 @@ export class Game {
             // 添加到农场网格
             farmGrid.appendChild(beastElement);
         });
-        
-        // 更新野兽状态面板
-        this.updateBeastStatusPanel(this.farm.beasts);
     }
 
-    // 更新野兽状态面板
-    updateBeastStatusPanel(beasts) {
-        const beastsContainer = document.getElementById('beasts-container');
-        if (!beastsContainer) return;
-        
-        beastsContainer.innerHTML = '';
-        
-        beasts.forEach((beast, index) => {
-            const beastStatus = document.createElement('div');
-            beastStatus.className = 'beast-status';
-            beastStatus.dataset.index = index;
-            
-            let beastIcon = '🦊';
-            switch(beast.type) {
-                case '野猪':
-                    beastIcon = '🐗';
-                    break;
-                case '狼':
-                    beastIcon = '🐺';
-                    break;
-                case '熊':
-                    beastIcon = '🐻';
-                    break;
-            }
-            
-            const healthPercent = (beast.health / beast.maxHealth) * 100;
-            
-            beastStatus.innerHTML = `
-                <div class="beast-icon">${beastIcon}</div>
-                <div class="beast-info">
-                    <div class="beast-name">${beast.type}</div>
-                    <div class="beast-health-bar">
-                        <div class="beast-health" style="width: ${healthPercent}%"></div>
-                    </div>
-                    <div class="beast-health-text">${beast.health}/${beast.maxHealth}</div>
-                </div>
-            `;
-            
-            beastsContainer.appendChild(beastStatus);
-        });
-    }
-    
     // 显示攻击动画
     showAttackAnimation(tileIndex, targetPosition) {
         const gridSize = 10;
@@ -1685,9 +1590,6 @@ export class Game {
                         } else {
                             // 野兽受伤但没有被击败
                             this.showMessage(`野兽受到了${attackPower}点伤害！`, 'info');
-                            
-                            // 更新野兽状态面板
-                            this.updateBeastStatusPanel(this.farm.beasts);
                             
                             // 给予少量经验
                             const smallExpGained = 1;
