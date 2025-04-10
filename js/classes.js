@@ -188,7 +188,7 @@ export class Farm {
         this.uncollectedItems = [];
         this.maxCrops = 10; // 最大同时种植作物数量
         this.activeCrops = 0; // 当前活跃作物数量
-        this.activeAnimals = []; // 存储当前激活的小动物列表
+        this.activeAnimal = null; // 存储当前激活的小动物
         this.initWeeds();
     }
 
@@ -480,19 +480,19 @@ export class Farm {
     }
 
     updateTileWithAnimals() {
-        // 基于激活的小动物列表应用效果
+        // 基于激活的小动物应用效果
         // 兔子 - 自动清理杂草
-        if (this.activeAnimals.includes('兔子')) {
+        if (this.activeAnimal === '兔子') {
             const now = Date.now();
-            // 每5分钟清理一块杂草，使用静态时间戳
-            if (!this.lastRabbitActionTime || now - this.lastRabbitActionTime >= 5 * 60 * 1000) {
+            // 每x分钟清理一块杂草，使用静态时间戳
+            if (!this.lastRabbitActionTime || now - this.lastRabbitActionTime >= 1 * 10 * 1000) {
                 this.lastRabbitActionTime = now;
                 this.clearRandomWeed();
             }
         }
         
         // 小鸡 - 提高所有作物生长速度
-        if (this.activeAnimals.includes('小鸡')) {
+        if (this.activeAnimal === '小鸡') {
             this.boostAllCropsGrowth();
         }
         
@@ -523,24 +523,15 @@ export class Farm {
         }
     }
 
-    // 激活单个小动物的辅助能力
+    // 激活小动物的辅助能力
     activateAnimal(animalType) {
-        // 一次只能激活一个小动物，替换现有的激活小动物
-        this.activeAnimals = [animalType];
+        // 设置当前激活的小动物
+        this.activeAnimal = animalType;
     }
     
-    // 激活多个小动物的辅助能力
-    activateMultipleAnimals(animalTypes) {
-        if (!Array.isArray(animalTypes) || animalTypes.length === 0) {
-            return;
-        }
-        // 设置多个小动物同时激活
-        this.activeAnimals = [...animalTypes];
-    }
-    
-    // 获取当前激活的小动物列表
-    getActiveAnimals() {
-        return this.activeAnimals;
+    // 获取当前激活的小动物
+    getActiveAnimal() {
+        return this.activeAnimal;
     }
 }
 
