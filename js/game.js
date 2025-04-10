@@ -479,24 +479,38 @@ export class Game {
         switch (tile.type) {
             case TILE_TYPES.EMPTY:
                 tileElement.classList.add('empty-tile');
-                tileElement.innerHTML = ITEM_ICONS.EMPTY;
                 
-                // 在守卫模式下添加等级和攻击力显示
+                // 在守卫模式下，添加一个透明的图标容器
                 if (this.farm.guarding) {
+                    tileElement.classList.add('empty');
+                    const iconSpan = document.createElement('span');
+                    iconSpan.className = 'transparent-icon';
+                    iconSpan.innerHTML = ITEM_ICONS.EMPTY;
+                    tileElement.appendChild(iconSpan);
+                    
                     this.addLevelDisplay(tileElement, tile.level);
                     this.addAttackDisplay(tileElement, this.farm.getTileAttackPower(index));
+                } else {
+                    tileElement.innerHTML = ITEM_ICONS.EMPTY;
                 }
                 break;
                 
             case TILE_TYPES.WEED:
                 tileElement.classList.add('weed-tile');
-                tileElement.innerHTML = ITEM_ICONS.WEED;
                 
-                // 在守卫模式下添加血量等信息显示
+                // 在守卫模式下，添加一个透明的图标容器
                 if (this.farm.guarding) {
+                    tileElement.classList.add('weed');
+                    const iconSpan = document.createElement('span');
+                    iconSpan.className = 'transparent-icon';
+                    iconSpan.innerHTML = ITEM_ICONS.WEED;
+                    tileElement.appendChild(iconSpan);
+                    
                     this.addHealthBar(tileElement, tile.health, tile.maxHealth);
                     this.addLevelDisplay(tileElement, tile.level);
                     this.addAttackDisplay(tileElement, this.farm.getTileAttackPower(index));
+                } else {
+                    tileElement.innerHTML = ITEM_ICONS.WEED;
                 }
                 break;
                 
