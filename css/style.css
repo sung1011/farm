@@ -235,6 +235,7 @@ body {
     cursor: pointer;
     font-size: 24px;
     transition: all 0.3s ease;
+    position: relative;
 }
 
 .farm-tile:hover {
@@ -1245,4 +1246,139 @@ button:hover {
     100% {
         transform: scale(1);
     }
+}
+
+/* 地块血量条样式 */
+.health-bar {
+    position: absolute;
+    bottom: 2px;
+    left: 2px;
+    width: calc(100% - 4px);
+    height: 4px;
+    background-color: #555;
+    border-radius: 2px;
+    overflow: hidden;
+    z-index: 5;
+}
+
+.health-fill {
+    height: 100%;
+    background-color: #4caf50;
+    transition: width 0.3s ease;
+}
+
+.health-text {
+    position: absolute;
+    bottom: 6px;
+    left: 2px;
+    font-size: 8px;
+    color: white;
+    text-shadow: 1px 1px 1px #000;
+    pointer-events: none;
+    z-index: 6;
+    background-color: rgba(0, 0, 0, 0.4);
+    padding: 1px 2px;
+    border-radius: 2px;
+}
+
+/* 等级徽章样式 */
+.level-badge {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    background-color: rgba(0, 0, 0, 0.6);
+    color: white;
+    font-size: 8px;
+    padding: 1px 3px;
+    border-radius: 3px;
+    pointer-events: none;
+    z-index: 6;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+/* 攻击力徽章样式 */
+.attack-badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    background-color: rgba(255, 0, 0, 0.6);
+    color: white;
+    font-size: 8px;
+    padding: 1px 3px;
+    border-radius: 3px;
+    pointer-events: none;
+    z-index: 6;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+/* 守卫模式下的地块显示样式 */
+#farm-grid.guarding-mode .farm-tile {
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 0 3px rgba(0, 0, 0, 0.2);
+}
+
+/* 不同健康状态的血量条颜色 */
+.health-fill.high {
+    background-color: #4caf50; /* 绿色 - 健康 */
+}
+
+.health-fill.medium {
+    background-color: #ffc107; /* 黄色 - 警告 */
+}
+
+.health-fill.low {
+    background-color: #f44336; /* 红色 - 危险 */
+}
+
+/* 升级动画样式 */
+.level-up-animation {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: gold;
+    font-weight: bold;
+    font-size: 12px;
+    text-shadow: 1px 1px 2px black;
+    animation: level-up-float 1.5s ease-out;
+    pointer-events: none;
+}
+
+@keyframes level-up-float {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, 0);
+    }
+    20% {
+        opacity: 1;
+    }
+    80% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -50px);
+    }
+}
+
+/* 地块种子品质颜色 */
+.quality-1 { border: 2px solid gray; }       /* 灰色（1级） */
+.quality-2 { border: 2px solid white; }      /* 白色（2级） */
+.quality-3 { border: 2px solid green; }      /* 绿色（3级） */
+.quality-4 { border: 2px solid blue; }       /* 蓝色（4级） */
+.quality-5 { border: 2px solid purple; }     /* 紫色（5级） */
+.quality-6 { border: 2px solid orange; }     /* 橙色（6级） */
+.quality-7 { border: 2px solid red; }        /* 红色（7级） */
+.quality-8 { border: 2px solid yellow; }     /* 黄色（8级） */
+.quality-9 { border: 2px solid cyan; }       /* 青色（9级） */
+.quality-10 { border: 2px solid gold; animation: rainbow-border 2s infinite; } /* 彩色（10级） */
+
+@keyframes rainbow-border {
+    0% { border-color: red; }
+    17% { border-color: orange; }
+    33% { border-color: yellow; }
+    50% { border-color: green; }
+    67% { border-color: blue; }
+    83% { border-color: purple; }
+    100% { border-color: red; }
 } 
