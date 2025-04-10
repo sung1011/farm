@@ -502,16 +502,54 @@ export class Game {
     }
 
     updateUI() {
+        // 记录旧值，用于检测变化
+        const oldStamina = parseInt(document.getElementById('stamina-value').textContent.split('/')[0]) || this.stamina;
+        const oldGold = parseInt(document.getElementById('gold-value').textContent) || this.gold;
+        const oldScore = parseInt(document.getElementById('score-value').textContent) || this.score;
+        const oldCropCount = parseInt(document.getElementById('crop-count').textContent.split('/')[0]) || this.farm.activeCrops;
+        
+        // 更新值
         document.getElementById('stamina-value').textContent = `${this.stamina}/${this.maxStamina}`;
         document.getElementById('stamina-bar').style.width = `${(this.stamina / this.maxStamina) * 100}%`;
         document.getElementById('gold-value').textContent = this.gold;
         document.getElementById('score-value').textContent = this.score;
         document.getElementById('crop-count').textContent = `${this.farm.activeCrops}/${this.farm.maxCrops}`;
+        
+        // 检测并添加值变化动画
+        this.animateValueChange('stamina-value', this.stamina, oldStamina);
+        this.animateValueChange('gold-value', this.gold, oldGold);
+        this.animateValueChange('score-value', this.score, oldScore);
+        this.animateValueChange('crop-count', this.farm.activeCrops, oldCropCount);
+        
         this.updateBackpackButton();
         this.updateSeedButton();
         this.updateWaterButton();
         this.updateAnimalButton();
         this.updateStatusBar();
+    }
+    
+    // 添加值变化的动画效果
+    animateValueChange(elementId, newValue, oldValue) {
+        if (newValue === oldValue) return;
+        
+        const element = document.getElementById(elementId);
+        
+        // 清除旧的类
+        element.classList.remove('value-increase', 'value-decrease', 'value-changed');
+        
+        // 添加新的类和动画
+        setTimeout(() => {
+            if (newValue > oldValue) {
+                element.classList.add('value-increase', 'value-changed');
+            } else if (newValue < oldValue) {
+                element.classList.add('value-decrease', 'value-changed');
+            }
+            
+            // 动画结束后移除类
+            setTimeout(() => {
+                element.classList.remove('value-increase', 'value-decrease', 'value-changed');
+            }, 1000);
+        }, 10);
     }
     
     // 更新状态栏信息

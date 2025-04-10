@@ -21,85 +21,193 @@ body {
     justify-content: space-between;
     align-items: center;
     margin-bottom: 20px;
-    padding: 10px;
+    padding: 15px 20px;
     background-color: #fff;
-    border-radius: 8px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(230, 230, 230, 0.7);
+}
+
+#header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: linear-gradient(90deg, #4CAF50, #8BC34A, #CDDC39);
+}
+
+#player-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.player-avatar {
+    font-size: 32px;
+    background-color: #f0f8ff;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    border: 2px solid #e0f7fa;
+}
+
+.player-details {
+    display: flex;
+    flex-direction: column;
+}
+
+#player-name {
+    font-size: 16px;
+    font-weight: bold;
+    color: #333;
+}
+
+#player-level {
+    font-size: 14px;
+    color: #4CAF50;
+    font-weight: bold;
+    background-color: #e8f5e9;
+    padding: 2px 6px;
+    border-radius: 10px;
+    margin-top: 3px;
 }
 
 #resources {
     display: flex;
-    gap: 20px;
+    gap: 15px;
+    align-items: center;
 }
 
-#help-icon {
-    cursor: pointer;
+.resource-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background-color: #f9f9f9;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid #eee;
+    transition: all 0.2s ease;
+}
+
+.resource-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.05);
+}
+
+.resource-icon {
     font-size: 20px;
+    width: 30px;
+    height: 30px;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 0 5px;
-    transition: transform 0.2s ease;
+    animation: float 3s ease-in-out infinite;
+}
+
+.resource-details {
+    display: flex;
+    flex-direction: column;
+}
+
+.resource-label {
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 2px;
+}
+
+#stamina.resource-item {
+    background-color: #e3f2fd;
+    border-color: #bbdefb;
+}
+
+#stamina .resource-icon {
+    color: #1976d2;
+}
+
+#gold.resource-item {
+    background-color: #fffde7;
+    border-color: #fff9c4;
+}
+
+#gold .resource-icon {
+    color: #fbc02d;
+    animation-delay: 0.3s;
+}
+
+#score.resource-item {
+    background-color: #fce4ec;
+    border-color: #f8bbd0;
+}
+
+#score .resource-icon {
+    color: #e91e63;
+    animation-delay: 0.6s;
+}
+
+#crops.resource-item {
+    background-color: #e8f5e9;
+    border-color: #c8e6c9;
+}
+
+#crops .resource-icon {
+    color: #4caf50;
+    animation-delay: 0.9s;
+}
+
+#help-icon.resource-item {
+    background-color: #e0f7fa;
+    border-color: #b2ebf2;
+    cursor: pointer;
+}
+
+#help-icon .resource-icon {
+    color: #00acc1;
+    animation-delay: 1.2s;
 }
 
 #help-icon:hover {
-    transform: scale(1.2);
+    transform: scale(1.1);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.1);
 }
 
-#help-panel {
-    max-width: 90%;
-    min-width: 300px;
-    max-height: 80vh;
-    overflow-y: auto;
-}
-
-.help-item {
-    display: flex;
-    align-items: center;
-    padding: 10px;
-    border-bottom: 1px solid #eee;
-}
-
-.help-item:last-child {
-    border-bottom: none;
-}
-
-.help-item-icon {
-    font-size: 24px;
-    margin-right: 15px;
-    width: 40px;
-    text-align: center;
-}
-
-.help-item-info {
-    flex: 1;
-}
-
-.help-item-name {
+#gold-value, #score-value, #crop-count {
     font-weight: bold;
-    margin-bottom: 4px;
-}
-
-.help-item-desc {
     font-size: 14px;
-    color: #666;
+    color: #333;
 }
 
 .progress-bar {
-    width: 150px;
-    height: 20px;
-    background-color: #eee;
-    border-radius: 10px;
+    width: 120px;
+    height: 10px;
+    background-color: rgba(255, 255, 255, 0.6);
+    border-radius: 5px;
     overflow: hidden;
     display: inline-block;
     vertical-align: middle;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    margin: 2px 0;
 }
 
 .progress {
     height: 100%;
-    background-color: #4CAF50;
+    background: linear-gradient(90deg, #2196F3, #03A9F4);
     width: 100%;
     transition: width 0.3s ease;
+}
+
+#stamina-value {
+    font-size: 12px;
+    color: #1976d2;
+    font-weight: 500;
+    transition: color 0.3s ease;
 }
 
 #farm-container {
@@ -777,4 +885,133 @@ button:hover {
 #item-count {
     background-color: #ffc107;
     color: #333;
+}
+
+/* 动画效果 */
+@keyframes pulse-glow {
+    0% { box-shadow: 0 0 5px rgba(76, 175, 80, 0.3); }
+    50% { box-shadow: 0 0 15px rgba(76, 175, 80, 0.5); }
+    100% { box-shadow: 0 0 5px rgba(76, 175, 80, 0.3); }
+}
+
+@keyframes float {
+    0% { transform: translateY(0px); }
+    50% { transform: translateY(-3px); }
+    100% { transform: translateY(0px); }
+}
+
+/* 资源数值变化的动画效果 */
+@keyframes value-change {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.2); color: #4CAF50; }
+    100% { transform: scale(1); }
+}
+
+.value-changed {
+    animation: value-change 0.5s ease;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    #header {
+        flex-direction: column;
+        gap: 15px;
+        padding: 12px 15px;
+    }
+
+    #resources {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .resource-item {
+        min-width: 110px;
+        justify-content: center;
+    }
+
+    .progress-bar {
+        width: 100px;
+    }
+}
+
+@media (max-width: 480px) {
+    .resource-item {
+        min-width: 90px;
+        padding: 5px 8px;
+    }
+
+    .resource-icon {
+        font-size: 16px;
+        width: 24px;
+        height: 24px;
+    }
+
+    .player-avatar {
+        width: 40px;
+        height: 40px;
+        font-size: 24px;
+    }
+
+    #player-name {
+        font-size: 14px;
+    }
+
+    #player-level {
+        font-size: 12px;
+        padding: 1px 4px;
+    }
+}
+
+/* 为状态变化添加平滑过渡 */
+#gold-value, #score-value, #crop-count, #stamina-value {
+    transition: color 0.3s ease;
+}
+
+/* 数值增加时高亮显示 */
+.value-increase {
+    color: #4CAF50 !important;
+}
+
+/* 数值减少时高亮显示 */
+.value-decrease {
+    color: #f44336 !important;
+}
+
+#help-panel {
+    max-width: 90%;
+    min-width: 300px;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+
+.help-item {
+    display: flex;
+    align-items: center;
+    padding: 10px;
+    border-bottom: 1px solid #eee;
+}
+
+.help-item:last-child {
+    border-bottom: none;
+}
+
+.help-item-icon {
+    font-size: 24px;
+    margin-right: 15px;
+    width: 40px;
+    text-align: center;
+}
+
+.help-item-info {
+    flex: 1;
+}
+
+.help-item-name {
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+.help-item-desc {
+    font-size: 14px;
+    color: #666;
 } 

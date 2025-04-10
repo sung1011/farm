@@ -10,27 +10,46 @@
     <div id="game-container">
         <div id="header">
             <div id="player-info">
-                <span id="player-name">农场主</span>
-                <span id="player-level">Lv.1</span>
+                <div class="player-avatar">👨‍🌾</div>
+                <div class="player-details">
+                    <span id="player-name">农场主</span>
+                    <span id="player-level">Lv.1</span>
+                </div>
             </div>
             <div id="resources">
-                <div id="stamina">
-                    <span>体力:</span>
-                    <div class="progress-bar">
-                        <div class="progress" id="stamina-bar"></div>
+                <div id="stamina" class="resource-item">
+                    <div class="resource-icon">⚡</div>
+                    <div class="resource-details">
+                        <span class="resource-label">体力</span>
+                        <div class="progress-bar">
+                            <div class="progress" id="stamina-bar"></div>
+                        </div>
+                        <span id="stamina-value">100000/100000</span>
                     </div>
-                    <span id="stamina-value">100000/100000</span>
                 </div>
-                <div id="gold">
-                    <span>金币:</span>
-                    <span id="gold-value">0</span>
+                <div id="gold" class="resource-item">
+                    <div class="resource-icon">💰</div>
+                    <div class="resource-details">
+                        <span class="resource-label">金币</span>
+                        <span id="gold-value">0</span>
+                    </div>
                 </div>
-                <div id="score">
-                    <span>积分:</span>
-                    <span id="score-value">0</span>
+                <div id="score" class="resource-item">
+                    <div class="resource-icon">🏆</div>
+                    <div class="resource-details">
+                        <span class="resource-label">积分</span>
+                        <span id="score-value">0</span>
+                    </div>
                 </div>
-                <div id="help-icon">
-                    <span>❓</span>
+                <div id="crops" class="resource-item">
+                    <div class="resource-icon">🌱</div>
+                    <div class="resource-details">
+                        <span class="resource-label">种植</span>
+                        <span id="crop-count">0/10</span>
+                    </div>
+                </div>
+                <div id="help-icon" class="resource-item">
+                    <div class="resource-icon">❓</div>
                 </div>
             </div>
         </div>
