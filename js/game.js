@@ -107,6 +107,10 @@ export class Game {
             this.showBackpack();
         });
         
+        document.getElementById('dev-btn').addEventListener('click', () => {
+            this.clearAllWeeds();
+        });
+        
         // 添加黑市按钮到背包面板
         const backpackPanel = document.getElementById('backpack-panel');
         const marketBtn = document.createElement('button');
@@ -565,11 +569,13 @@ export class Game {
                             tileElement.innerHTML = ITEM_ICONS.UNKNOWN;
                     }
                     
-                    // 在守卫模式下添加血量等信息显示
+                    // 在守卫模式下添加血量等信息显示，但遗物地块除外
                     if (this.farm.guarding) {
-                        this.addHealthBar(tileElement, tile.health, tile.maxHealth);
-                        this.addLevelDisplay(tileElement, tile.level);
-                        this.addAttackDisplay(tileElement, this.farm.getTileAttackPower(index));
+                        if (!(tile.item && tile.item.name === '遗物')) {
+                            this.addHealthBar(tileElement, tile.health, tile.maxHealth);
+                            this.addLevelDisplay(tileElement, tile.level);
+                            this.addAttackDisplay(tileElement, this.farm.getTileAttackPower(index));
+                        }
                     }
                 } else {
                     tileElement.innerHTML = ITEM_ICONS.UNKNOWN;
@@ -1707,11 +1713,14 @@ export class Game {
     updateBeastActions() {
         if (!this.farm.guarding || this.farm.beasts.length === 0) return;
         
+        // 清除所有先前的目标指示器
+        this.clearTargetIndicators();
+        
         // 为每个野兽选择目标和移动
         this.farm.beasts.forEach((beast, beastIndex) => {
             // 选择目标（优先选择作物）
             if (!beast.target) {
-                beast.target = this.selectBeastTarget();
+                beast.target = this.selectBeastTarget(beast);
                 // 如果找到了新目标，显示消息
                 if (beast.target !== null) {
                     const targetRow = Math.floor(beast.target / 10);
@@ -1728,7 +1737,13 @@ export class Game {
                     }
                     
                     this.showMessage(`${beast.type}发现了目标：${targetType}（${targetRow},${targetCol}）`, 'warning');
+                    
+                    // 显示目标指示器
+                    this.showTargetIndicator(beast, beast.target);
                 }
+            } else {
+                // 显示目标指示器
+                this.showTargetIndicator(beast, beast.target);
             }
             
             // 如果有目标，向目标移动
@@ -1885,23 +1900,65 @@ export class Game {
     }
     
     // 选择野兽攻击目标
-    selectBeastTarget() {
-        // 收集所有可能的目标（作物和物品）
+    selectBeastTarget(beast) {
+        // 收集所有可能的目标（作物和物品，但排除遗物）
         const targets = [];
         
         this.farm.tiles.forEach((tile, index) => {
+            // 排除空地、遗物地块作为目标
+            if (tile.type === TILE_TYPES.EMPTY) {
+                return; // 跳过空地
+            }
+            
+            // 排除遗物地块
+            if (tile.type === TILE_TYPES.ITEM && tile.item && tile.item.name === '遗物') {
+                return; // 跳过遗物地块
+            }
+            
+            // 添加其他有效目标（作物和非遗物物品）
             if (tile.type === TILE_TYPES.GROWING_CROP || 
                 tile.type === TILE_TYPES.MATURE_CROP || 
                 tile.type === TILE_TYPES.ITEM) {
-                targets.push(index);
+                targets.push({
+                    index: index,
+                    row: Math.floor(index / 10),
+                    col: index % 10,
+                    type: tile.type
+                });
             }
         });
         
         // 如果没有目标，返回null
         if (targets.length === 0) return null;
         
-        // 随机选择一个目标
-        return targets[Math.floor(Math.random() * targets.length)];
+        // 如果没有提供野兽，则随机选择一个目标（兼容旧代码）
+        if (!beast) {
+            return targets[Math.floor(Math.random() * targets.length)].index;
+        }
+        
+        // 计算每个目标与野兽的距离
+        targets.forEach(target => {
+            target.distance = Math.sqrt(
+                Math.pow(target.row - beast.position.row, 2) + 
+                Math.pow(target.col - beast.position.col, 2)
+            );
+        });
+        
+        // 按距离排序
+        targets.sort((a, b) => a.distance - b.distance);
+        
+        // 优先选择较近的目标，但加入一些随机性
+        // 80%概率选择最近的目标，20%概率随机选择
+        const useClosest = Math.random() < 0.8;
+        
+        if (useClosest) {
+            // 返回最近的目标
+            return targets[0].index;
+        } else {
+            // 随机选择前3个最近的目标中的一个（如果有那么多）
+            const maxIndex = Math.min(3, targets.length) - 1;
+            return targets[Math.floor(Math.random() * (maxIndex + 1))].index;
+        }
     }
 
     // 显示野兽移动轨迹
@@ -1962,6 +2019,107 @@ export class Game {
                 trailElement.parentNode.removeChild(trailElement);
             }
         }, 500);
+    }
+
+    // 清理场上所有杂草
+    clearAllWeeds() {
+        let clearedCount = 0;
+        
+        // 遍历所有地块
+        for (let i = 0; i < this.farm.tiles.length; i++) {
+            // 如果是杂草地块，清理它
+            if (this.farm.tiles[i].type === TILE_TYPES.WEED) {
+                if (this.farm.clearTile(i)) {
+                    clearedCount++;
+                    
+                    // 如果清理后发现了物品，将其标记出来
+                    const itemTile = this.farm.tiles[i];
+                    if (itemTile.type === TILE_TYPES.ITEM && itemTile.item) {
+                        const itemName = itemTile.item.name;
+                        let quality = '';
+                        
+                        if (itemName === '种子' && itemTile.item.quality) {
+                            quality = `(${itemTile.item.quality}级)`;
+                        } else if (itemName === '小动物' && itemTile.item.type) {
+                            quality = `(${itemTile.item.type})`;
+                        } else if (itemName === '水壶' && itemTile.item.type) {
+                            quality = `(${itemTile.item.type})`;
+                        }
+                    }
+                    
+                    // 更新地块视觉效果
+                    this.updateTileVisual(i);
+                }
+            }
+        }
+        
+        // 显示清理结果
+        if (clearedCount > 0) {
+            this.showMessage(`开发者模式：已清理 ${clearedCount} 块杂草！`, 'success');
+            
+            // 更新状态栏和UI
+            this.updateStatusBar();
+            this.updateUI();
+        } else {
+            this.showMessage('场上已经没有杂草了！', 'info');
+        }
+    }
+    
+    // 显示目标指示器
+    showTargetIndicator(beast, targetIndex) {
+        // 删除之前的指示器
+        const oldIndicator = document.querySelector(`.target-indicator[data-beast-index="${this.farm.beasts.indexOf(beast)}"]`);
+        if (oldIndicator && oldIndicator.parentNode) {
+            oldIndicator.parentNode.removeChild(oldIndicator);
+        }
+        
+        // 创建目标指示器
+        const targetRow = Math.floor(targetIndex / 10);
+        const targetCol = targetIndex % 10;
+        const tileSize = 50; // 假设每个地块是50px
+        
+        const indicatorElement = document.createElement('div');
+        indicatorElement.className = 'target-indicator';
+        indicatorElement.dataset.beastIndex = this.farm.beasts.indexOf(beast);
+        indicatorElement.style.position = 'absolute';
+        indicatorElement.style.width = `${tileSize}px`;
+        indicatorElement.style.height = `${tileSize}px`;
+        indicatorElement.style.left = `${targetCol * tileSize}px`;
+        indicatorElement.style.top = `${targetRow * tileSize}px`;
+        indicatorElement.style.pointerEvents = 'none'; // 不影响鼠标事件
+        indicatorElement.style.zIndex = '40';
+        
+        // 根据野兽类型设置不同的颜色
+        let borderColor = 'rgba(255, 152, 0, 0.7)'; // 默认橙色
+        
+        switch (beast.type) {
+            case '野猪':
+                borderColor = 'rgba(183, 28, 28, 0.7)'; // 深红色
+                break;
+            case '狼':
+                borderColor = 'rgba(26, 35, 126, 0.7)'; // 深蓝色
+                break;
+            case '熊':
+                borderColor = 'rgba(62, 39, 35, 0.7)'; // 褐色
+                break;
+        }
+        
+        indicatorElement.style.boxShadow = `inset 0 0 0 3px ${borderColor}`;
+        indicatorElement.style.animation = 'target-pulse 1.5s infinite';
+        
+        // 添加到农场网格
+        const farmGrid = document.getElementById('farm-grid');
+        farmGrid.appendChild(indicatorElement);
+    }
+    
+    // 清除所有目标指示器
+    clearTargetIndicators() {
+        const indicators = document.querySelectorAll('.target-indicator');
+        indicators.forEach(indicator => {
+            if (indicator.parentNode) {
+                indicator.parentNode.removeChild(indicator);
+            }
+        });
     }
 }
 

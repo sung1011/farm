@@ -841,6 +841,16 @@ export class Farm {
                 damage = Math.floor(damage * 0.7); // 看门狗减少30%的伤害
             }
             
+            // 检查是否是遗物地块，遗物地块与空地一样，不能被攻击
+            if (tile.type === TILE_TYPES.ITEM && tile.item && tile.item.name === '遗物') {
+                return { 
+                    success: false, 
+                    message: '遗物不能被攻击',
+                    damage: 0,
+                    destroyed: false 
+                };
+            }
+            
             // 根据不同地块类型处理攻击
             switch (tile.type) {
                 case TILE_TYPES.WEED:
@@ -901,16 +911,6 @@ export class Farm {
                     break;
                     
                 case TILE_TYPES.ITEM:
-                    // 检查是否是遗物，遗物不会被摧毁
-                    if (tile.item && tile.item.name === '遗物') {
-                        return { 
-                            success: false, 
-                            message: '遗物不能被摧毁',
-                            damage: 0,
-                            destroyed: false 
-                        };
-                    }
-                    
                     // 其他物品受到伤害
                     tile.health -= damage;
                     

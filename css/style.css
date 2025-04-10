@@ -327,8 +327,11 @@ body {
 }
 
 #backpack-btn {
+    background-color: #8D6E63;
+}
+
+#dev-btn {
     background-color: #9C27B0;
-    color: white;
 }
 
 #toolbar button:hover {
@@ -1617,4 +1620,26 @@ button:hover {
     box-shadow: 0 0 15px rgba(255, 0, 0, 0.6);
     border-radius: 50%;
     z-index: 200;
+}
+
+/* 野兽目标指示器 */
+.target-indicator {
+    border-radius: 2px;
+    opacity: 0.7;
+    pointer-events: none;
+}
+
+@keyframes target-pulse {
+    0% {
+        opacity: 0.2;
+        transform: scale(0.95);
+    }
+    50% {
+        opacity: 0.7;
+        transform: scale(1);
+    }
+    100% {
+        opacity: 0.2;
+        transform: scale(0.95);
+    }
 } 
