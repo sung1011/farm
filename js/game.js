@@ -1355,14 +1355,37 @@ export class Game {
             this.farm.tiles[index].item = null;
             this.updateTileVisual(index);
             
-            // 3x3区域爆炸范围（中心点周围的9格，包括中心点）
-            for (let r = Math.max(0, row - 1); r <= Math.min(gridSize - 1, row + 1); r++) {
-                for (let c = Math.max(0, col - 1); c <= Math.min(gridSize - 1, col + 1); c++) {
-                    const targetIndex = r * gridSize + c;
-                    if (this.farm.tiles[targetIndex].type === TILE_TYPES.WEED) {
-                        this.farm.clearTile(targetIndex);
-                        this.updateTileVisual(targetIndex);
-                    }
+            // 十字形爆炸范围（中心点上下左右各4格）
+            // 向上4格
+            for (let r = Math.max(0, row - 4); r < row; r++) {
+                const targetIndex = r * gridSize + col;
+                if (this.farm.tiles[targetIndex].type === TILE_TYPES.WEED) {
+                    this.farm.clearTile(targetIndex);
+                    this.updateTileVisual(targetIndex);
+                }
+            }
+            // 向下4格
+            for (let r = row + 1; r <= Math.min(gridSize - 1, row + 4); r++) {
+                const targetIndex = r * gridSize + col;
+                if (this.farm.tiles[targetIndex].type === TILE_TYPES.WEED) {
+                    this.farm.clearTile(targetIndex);
+                    this.updateTileVisual(targetIndex);
+                }
+            }
+            // 向左4格
+            for (let c = Math.max(0, col - 4); c < col; c++) {
+                const targetIndex = row * gridSize + c;
+                if (this.farm.tiles[targetIndex].type === TILE_TYPES.WEED) {
+                    this.farm.clearTile(targetIndex);
+                    this.updateTileVisual(targetIndex);
+                }
+            }
+            // 向右4格
+            for (let c = col + 1; c <= Math.min(gridSize - 1, col + 4); c++) {
+                const targetIndex = row * gridSize + c;
+                if (this.farm.tiles[targetIndex].type === TILE_TYPES.WEED) {
+                    this.farm.clearTile(targetIndex);
+                    this.updateTileVisual(targetIndex);
                 }
             }
             
