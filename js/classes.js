@@ -484,14 +484,15 @@ export class Farm {
         // 兔子 - 自动清理杂草
         if (this.activeAnimal === '兔子') {
             const now = Date.now();
-            const cleanInterval = 10 * 1000;
+            const cleanInterval = 2 * 1000;
+            
             if (!this.lastRabbitActionTime || now - this.lastRabbitActionTime >= cleanInterval) {
                 this.lastRabbitActionTime = now;
                 
                 // 调用清除随机杂草的方法
                 const cleanResult = this.clearRandomWeed();
                 
-                // 如果有调试需要可以返回清理结果
+                // 返回清理结果
                 return cleanResult;
             }
         }
@@ -513,7 +514,10 @@ export class Farm {
             
         if (weedTiles.length > 0) {
             const randomWeedTile = weedTiles[Math.floor(Math.random() * weedTiles.length)];
-            this.clearTile(randomWeedTile.index);
+            const result = this.clearTile(randomWeedTile.index);
+            return { success: true, index: randomWeedTile.index };
+        } else {
+            return { success: false, reason: '没有杂草可清理' };
         }
     }
     
@@ -532,6 +536,10 @@ export class Farm {
     activateAnimal(animalType) {
         // 设置当前激活的小动物
         this.activeAnimal = animalType;
+        // 如果是兔子，重置最后行动时间，使它能立即行动
+        if (animalType === '兔子') {
+            this.lastRabbitActionTime = 0;
+        }
     }
     
     // 获取当前激活的小动物

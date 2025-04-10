@@ -76,7 +76,7 @@ export class Game {
         const animals = this.inventory.getItems().filter(item => item.name === '小动物');
         const watchdog = animals.find(animal => animal.type === '看门狗');
         if (watchdog) {
-            this.farm.activateAnimal('看门狗');
+            this.farm.activateAnimal('兔子');
             this.updateAnimalButton();
         }
     }
@@ -262,13 +262,6 @@ export class Game {
                 this.farm.tiles[index].item = null;
                 this.updateTileVisual(index);
                 this.updateBackpackButton();
-                
-                // 如果获得了看门狗，自动激活它
-                if (item.type === '看门狗' && !this.farm.getActiveAnimal()) {
-                    this.farm.activateAnimal('看门狗');
-                    this.showMessage('看门狗已自动激活！', 'success');
-                }
-                
                 this.updateAnimalButton();
                 break;
             default:
@@ -739,8 +732,13 @@ export class Game {
             // 更新作物生长状态
             this.farm.updateCrops();
             
-            // 更新小动物效果
-            this.farm.updateTileWithAnimals();
+            // 更新小动物效果并获取兔子清理结果
+            const rabbitResult = this.farm.updateTileWithAnimals();
+            
+            // 如果兔子清理了杂草，显示动画效果
+            if (rabbitResult && this.farm.getActiveAnimal() === '兔子' && rabbitResult.success) {
+                this.showRabbitCleanAnimation(rabbitResult.index);
+            }
             
             // 更新进度条显示
             this.updateCropProgressDisplay();
@@ -751,6 +749,75 @@ export class Game {
             // 更新其他UI
             this.updateUI();
         }, 100);
+    }
+
+    // 显示兔子清理地块的动画效果
+    showRabbitCleanAnimation(index) {
+        const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
+        if (tileElement) {
+            // 添加一个兔子图标到地块
+            const rabbit = document.createElement('div');
+            rabbit.className = 'rabbit-animation';
+            rabbit.innerHTML = '🐰';
+            rabbit.style.cssText = 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; font-size: 24px; animation: hopping 0.5s ease-in-out;';
+            tileElement.appendChild(rabbit);
+            
+            // 添加CSS动画
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes hopping {
+                    0% { transform: translateY(20px); opacity: 0; }
+                    50% { transform: translateY(-10px); opacity: 1; }
+                    100% { transform: translateY(0); opacity: 0; }
+                }
+            `;
+            document.head.appendChild(style);
+            
+            // 播放清理声音
+            this.playRabbitSound();
+            
+            // 添加动画效果到地块
+            tileElement.classList.add('rabbit-cleaned');
+            setTimeout(() => {
+                tileElement.classList.remove('rabbit-cleaned');
+            }, 1000);
+            
+            // 动画结束后移除兔子图标并更新地块显示
+            setTimeout(() => {
+                if (rabbit.parentNode === tileElement) {
+                    tileElement.removeChild(rabbit);
+                }
+                this.updateTileVisual(index);
+            }, 500);
+        }
+    }
+    
+    // 播放兔子清理声音
+    playRabbitSound() {
+        try {
+            // 创建一个简单的音频来表示兔子清理的声音
+            const audio = new Audio();
+            audio.volume = 0.3; // 降低音量以免太吵
+            
+            // 在样式表中添加一个清理效果类
+            const styleSheet = document.createElement('style');
+            styleSheet.textContent = `
+                .rabbit-cleaned {
+                    position: relative;
+                    z-index: 10;
+                    animation: cleaned-effect 1s ease-out;
+                }
+                
+                @keyframes cleaned-effect {
+                    0% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7); }
+                    70% { box-shadow: 0 0 0 10px rgba(76, 175, 80, 0); }
+                    100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0); }
+                }
+            `;
+            document.head.appendChild(styleSheet);
+        } catch (e) {
+            console.error('播放声音失败:', e);
+        }
     }
 
     updateCropProgressDisplay() {
@@ -943,7 +1010,7 @@ export class Game {
     getAnimalDescription(type) {
         switch(type) {
             case '兔子':
-                return '每10秒自动清理一块杂草';
+                return '每x秒自动清理一块杂草';
             case '看门狗':
                 return '防御野兽攻击，减少30%的伤害';
             case '小鸡':
@@ -957,6 +1024,7 @@ export class Game {
         this.selectedAnimalType = type;
         this.farm.activateAnimal(type);
         this.showMessage(`已启用${type}的辅助能力`);
+        
         document.getElementById('animal-panel').classList.remove('active');
         this.updateAnimalButton();
     }
