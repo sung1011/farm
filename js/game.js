@@ -54,7 +54,7 @@ export class Game {
             },
             '果实': {
                 icon: ITEM_ICONS.MATURE_CROP,
-                description: '作物成熟后的产物，点击收获可获得积分。积分根据种子品质决定。'
+                description: '作物成熟后的产物，可以在黑市出售获得金币。品质越高，售价越高。'
             },
             '杂草': {
                 icon: ITEM_ICONS.WEED,
@@ -206,10 +206,16 @@ export class Game {
         } else if (tile.type === TILE_TYPES.MATURE_CROP && tile.crop && tile.crop.isMature) {
             const result = this.farm.harvestCrop(index);
             if (result.success) {
+                // 获得积分
                 this.score += result.score;
-                this.showMessage(`收获成功！获得${result.score}积分`, 'success');
+                
+                // 将果实添加到背包
+                this.inventory.addItem('果实', 1, result.quality);
+                
+                this.showMessage(`收获成功！获得${result.score}积分和${result.quality}级果实！`, 'success');
                 this.updateTileVisual(index);
                 this.updateUI();
+                this.updateBackpackButton();
             } else {
                 this.showMessage(result.message, 'error');
             }
@@ -525,7 +531,7 @@ export class Game {
             
             if (item.quality) {
                 itemName += ` (${item.quality}级)`;
-            } else if (item.type && item.name === '水壶') {
+            } else if (item.type && (item.name === '水壶' || item.name === '小动物')) {
                 itemName += ` (${item.type})`;
             }
             
@@ -641,6 +647,89 @@ export class Game {
                 this.updateUI();
             } else {
                 this.showMessage('金币不足！');
+            }
+        }
+    }
+
+    showSellFruitPanel() {
+        const fruits = this.inventory.getItems().filter(item => item.name === '果实');
+        if (fruits.length === 0) {
+            this.showMessage('背包中没有果实可以卖出！', 'error');
+            return;
+        }
+
+        // 创建一个临时的果实销售面板
+        const marketPanel = document.getElementById('market-panel');
+        marketPanel.classList.remove('active');
+
+        const sellPanel = document.createElement('div');
+        sellPanel.id = 'sell-fruit-panel';
+        sellPanel.className = 'panel';
+        
+        const panelTitle = document.createElement('h2');
+        panelTitle.textContent = '卖出果实';
+        sellPanel.appendChild(panelTitle);
+        
+        const fruitItems = document.createElement('div');
+        fruitItems.className = 'sell-fruit-items';
+        
+        fruits.forEach(fruit => {
+            const fruitElement = document.createElement('div');
+            fruitElement.className = 'sell-fruit-item';
+            
+            const basePrice = fruit.quality * 2;
+            fruitElement.innerHTML = `
+                <span>${fruit.quality}级果实 (${fruit.quantity}个)</span>
+                <span>单价: ${basePrice}金币</span>
+                <button onclick="window.game.sellFruit(${fruit.quality})">卖出1个</button>
+                ${fruit.quantity > 1 ? `<button onclick="window.game.sellFruit(${fruit.quality}, ${fruit.quantity})">全部卖出</button>` : ''}
+            `;
+            fruitItems.appendChild(fruitElement);
+        });
+        
+        sellPanel.appendChild(fruitItems);
+        
+        // 添加关闭按钮
+        const closeButton = document.createElement('button');
+        closeButton.textContent = '返回';
+        closeButton.className = 'close-btn';
+        closeButton.addEventListener('click', () => {
+            document.body.removeChild(sellPanel);
+            this.market.show();
+        });
+        sellPanel.appendChild(closeButton);
+        
+        document.body.appendChild(sellPanel);
+        sellPanel.classList.add('active');
+    }
+    
+    sellFruit(quality, quantity = 1) {
+        const result = this.market.sellFruit(quality, quantity);
+        if (result.success) {
+            // 从背包中移除果实
+            this.inventory.addItem('果实', -quantity, quality);
+            
+            // 添加金币
+            this.gold += result.gold;
+            
+            // 显示消息
+            this.showMessage(`卖出${quantity}个${quality}级果实，获得${result.gold}金币！`, 'success');
+            
+            // 更新UI
+            this.updateUI();
+            
+            // 检查是否已经卖完所有果实
+            const remainingFruits = this.inventory.getItems().filter(item => item.name === '果实');
+            if (remainingFruits.length === 0) {
+                // 如果已经没有果实了，关闭销售面板
+                const sellPanel = document.getElementById('sell-fruit-panel');
+                if (sellPanel) {
+                    document.body.removeChild(sellPanel);
+                    this.market.show();
+                }
+            } else {
+                // 否则刷新销售面板
+                this.showSellFruitPanel();
             }
         }
     }

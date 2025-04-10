@@ -1,0 +1,919 @@
+import { Farm, Inventory, Market, TILE_TYPES, ITEM_ICONS } from './classes.js';
+
+export class Game {
+    constructor() {
+        this.farm = new Farm();
+        this.inventory = new Inventory();
+        this.market = new Market();
+        this.messageContainer = document.getElementById('message-container');
+        this.stamina = 100000;
+        this.maxStamina = 100000;
+        this.gold = 0;
+        this.mode = 'water';
+        this.score = 0;
+        
+        // 初始化10个3级种子
+        this.inventory.addItem('种子', 10, 3);
+        
+        // 初始化10个普通水壶
+        this.inventory.addItem('水壶', 10, null, '普通水壶');
+        
+        // 初始化小动物(看门狗和兔子各1个)
+        this.inventory.addItem('小动物', 1, null, '看门狗');
+        this.inventory.addItem('小动物', 1, null, '兔子');
+        
+        // 默认选择3级种子和看门狗
+        this.selectedSeedQuality = 3;
+        this.selectedAnimalType = '看门狗';
+        
+        // 物品图鉴及用途说明
+        this.itemGuide = {
+            '种子': {
+                icon: ITEM_ICONS.SEED,
+                description: '用于种植作物，品质不同积分不同。品质越高，作物总血量越大，获得的积分越多。'
+            },
+            '水壶': {
+                icon: ITEM_ICONS.WATER,
+                description: '用于浇水促进作物生长。不同类型的水壶效果不同，可减少作物成熟时间。'
+            },
+            '小动物': {
+                icon: ITEM_ICONS.ANIMAL,
+                description: '放置在农场提供辅助能力。兔子可自动吃杂草，看门狗可减少野兽伤害，小鸡可增加作物生长速度。'
+            },
+            '炸弹': {
+                icon: ITEM_ICONS.BOMB,
+                description: '点击后可清除十字形区域内的全部杂草。爆炸范围为中心点的十字形。'
+            },
+            '遗物': {
+                icon: ITEM_ICONS.RELIC,
+                description: '获得随机奖励和所有已清理杂草但未领取的物品，并重置农场内所有杂草。'
+            },
+            '作物': {
+                icon: ITEM_ICONS.GROWING_CROP,
+                description: '种植在地块上的植物，会随时间生长。可以浇水促进生长，成熟后可收获获得积分。'
+            },
+            '果实': {
+                icon: ITEM_ICONS.MATURE_CROP,
+                description: '作物成熟后的产物，点击收获可获得积分。积分根据种子品质决定。'
+            },
+            '杂草': {
+                icon: ITEM_ICONS.WEED,
+                description: '阻碍农场种植的植物，需要点击清理。清理后可能发现隐藏物品。'
+            }
+        };
+        
+        this.init();
+    }
+
+    init() {
+        this.initEventListeners();
+        this.createFarmGrid();
+        this.updateUI();
+        this.startStaminaRegeneration();
+        this.startCropGrowth();
+        
+        // 检查背包中是否有看门狗，如果有则自动激活它
+        const animals = this.inventory.getItems().filter(item => item.name === '小动物');
+        const watchdog = animals.find(animal => animal.type === '看门狗');
+        if (watchdog) {
+            this.farm.activateAnimal('看门狗');
+            this.updateAnimalButton();
+        }
+    }
+
+    initEventListeners() {
+        document.getElementById('water-btn').addEventListener('click', () => {
+            // 检查是否有水壶
+            const waterPots = this.inventory.getItems().filter(item => item.name === '水壶');
+            if (waterPots.length === 0) {
+                this.showMessage('背包中没有水壶！', 'error');
+                return;
+            }
+            
+            this.setMode('water');
+            this.showMessage('已切换到浇水模式，点击作物进行浇水');
+        });
+
+        document.getElementById('seed-btn').addEventListener('click', () => {
+            this.showSeedSelection();
+        });
+        
+        document.getElementById('animal-btn').addEventListener('click', () => {
+            this.showAnimalSelection();
+        });
+
+        document.getElementById('backpack-btn').addEventListener('click', () => {
+            this.showBackpack();
+        });
+        
+        // 添加黑市按钮到背包面板
+        const backpackPanel = document.getElementById('backpack-panel');
+        const marketBtn = document.createElement('button');
+        marketBtn.textContent = '进入黑市';
+        marketBtn.className = 'market-btn';
+        marketBtn.addEventListener('click', () => {
+            document.getElementById('backpack-panel').classList.remove('active');
+            this.market.show();
+        });
+        backpackPanel.appendChild(marketBtn);
+        
+        // 添加帮助图标点击事件
+        document.getElementById('help-icon').addEventListener('click', () => {
+            this.showHelpPanel();
+        });
+    }
+
+    setMode(mode) {
+        this.mode = mode;
+    }
+
+    createFarmGrid() {
+        const grid = document.getElementById('farm-grid');
+        grid.innerHTML = '';
+        
+        for (let i = 0; i < 100; i++) {
+            const tile = document.createElement('div');
+            tile.className = 'farm-tile';
+            tile.dataset.index = i;
+            tile.addEventListener('click', () => this.handleTileClick(i));
+            grid.appendChild(tile);
+            this.updateTileVisual(i);
+        }
+    }
+
+    handleTileClick(index) {
+        const tile = this.farm.tiles[index];
+        
+        if (tile.type === TILE_TYPES.WEED && this.useStamina(10)) {
+            if (this.farm.clearTile(index)) {
+                const itemTile = this.farm.tiles[index];
+                if (itemTile.type === TILE_TYPES.ITEM && itemTile.item) {
+                    const itemName = itemTile.item.name;
+                    let quality = '';
+                    if (itemName === '种子' && itemTile.item.quality) {
+                        quality = `(${itemTile.item.quality}级)`;
+                    } else if (itemName === '小动物' && itemTile.item.type) {
+                        quality = `(${itemTile.item.type})`;
+                    } else if (itemName === '水壶' && itemTile.item.type) {
+                        quality = `(${itemTile.item.type})`;
+                    }
+                    this.showMessage(`发现${itemName}${quality}！`, 'success');
+                }
+                this.updateTileVisual(index);
+            }
+        } else if (tile.type === TILE_TYPES.ITEM) {
+            this.collectAndUseItem(index);
+        } else if (tile.type === TILE_TYPES.EMPTY) {
+            if (!this.selectedSeedQuality) {
+                this.showSeedSelection();
+                return;
+            }
+            
+            const seeds = this.inventory.getItems().filter(item => 
+                item.name === '种子' && item.quality === this.selectedSeedQuality
+            );
+            
+            if (seeds.length === 0 || seeds[0].quantity <= 0) {
+                this.showMessage(`没有${this.selectedSeedQuality}级种子了！`, 'error');
+                return;
+            }
+            
+            const result = this.farm.plantCrop(index, this.selectedSeedQuality);
+            if (result.success) {
+                this.inventory.addItem('种子', -1, this.selectedSeedQuality);
+                this.showMessage(`种植成功！使用了${this.selectedSeedQuality}级种子`, 'success');
+                this.updateTileVisual(index);
+                this.updateBackpackButton();
+            } else {
+                this.showMessage(result.message, 'error');
+            }
+        } else if (this.mode === 'water' && tile.type === TILE_TYPES.GROWING_CROP && tile.crop && !tile.crop.isMature) {
+            const waterPots = this.inventory.getItems().filter(item => item.name === '水壶');
+            if (waterPots.length === 0) {
+                this.showMessage('背包中没有水壶！', 'error');
+                return;
+            }
+            
+            // 选择第一个水壶使用
+            const waterPot = waterPots[0];
+            if (this.farm.waterCrop(index, waterPot.type)) {
+                // 减少对应类型的水壶数量
+                this.inventory.addItem('水壶', -1, null, waterPot.type);
+                this.showMessage(`浇水成功！使用了${waterPot.type}`, 'success');
+                this.updateTileVisual(index);
+                this.updateWaterButton();
+            }
+        } else if (tile.type === TILE_TYPES.MATURE_CROP && tile.crop && tile.crop.isMature) {
+            const result = this.farm.harvestCrop(index);
+            if (result.success) {
+                this.score += result.score;
+                this.showMessage(`收获成功！获得${result.score}积分`, 'success');
+                this.updateTileVisual(index);
+                this.updateUI();
+            } else {
+                this.showMessage(result.message, 'error');
+            }
+        }
+    }
+
+    collectAndUseItem(index) {
+        const tile = this.farm.tiles[index];
+        if (tile.type !== TILE_TYPES.ITEM || !tile.item) return;
+        
+        const item = tile.item;
+        
+        switch(item.name) {
+            case '炸弹':
+                this.useExplosive(index);
+                this.farm.tiles[index].type = TILE_TYPES.EMPTY;
+                this.farm.tiles[index].item = null;
+                this.updateTileVisual(index);
+                break;
+            case '遗物':
+                this.collectRelic(index);
+                break;
+            case '种子':
+                this.inventory.addItem(item.name, item.quantity, item.quality);
+                this.showMessage(`获得${item.name} (${item.quality}级) x${item.quantity}`);
+                this.farm.tiles[index].type = TILE_TYPES.EMPTY;
+                this.farm.tiles[index].item = null;
+                this.updateTileVisual(index);
+                this.updateBackpackButton();
+                break;
+            case '水壶':
+                this.inventory.addItem(item.name, item.quantity, null, item.type);
+                this.showMessage(`获得${item.name} (${item.type}) x${item.quantity}`);
+                this.farm.tiles[index].type = TILE_TYPES.EMPTY;
+                this.farm.tiles[index].item = null;
+                this.updateTileVisual(index);
+                this.updateBackpackButton();
+                this.updateWaterButton();
+                break;
+            case '小动物':
+                this.inventory.addItem(item.name, item.quantity, null, item.type);
+                this.showMessage(`获得${item.name} (${item.type}) x${item.quantity}`);
+                this.farm.tiles[index].type = TILE_TYPES.EMPTY;
+                this.farm.tiles[index].item = null;
+                this.updateTileVisual(index);
+                this.updateBackpackButton();
+                
+                // 如果获得了看门狗，自动激活它
+                if (item.type === '看门狗') {
+                    this.farm.activateAnimal('看门狗');
+                    this.showMessage('看门狗已自动激活！', 'success');
+                }
+                
+                this.updateAnimalButton();
+                break;
+            default:
+                this.inventory.addItem(item.name, item.quantity);
+                this.showMessage(`获得${item.name} x${item.quantity}`);
+                this.farm.tiles[index].type = TILE_TYPES.EMPTY;
+                this.farm.tiles[index].item = null;
+                this.updateTileVisual(index);
+                this.updateBackpackButton();
+                break;
+        }
+    }
+
+    collectRelic(index) {
+        const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
+        tileElement.classList.add('relic-collection');
+        
+        this.showMessage('发现遗物！正在收集...', 'warning');
+        
+        for (let i = 0; i < this.farm.tiles.length; i++) {
+            const tile = this.farm.tiles[i];
+            if (tile.type === TILE_TYPES.ITEM && tile.item && tile.item.name !== '遗物') {
+                this.farm.uncollectedItems.push({
+                    name: tile.item.name,
+                    quantity: tile.item.quantity,
+                    quality: tile.item.quality,
+                    type: tile.item.type
+                });
+                tile.type = TILE_TYPES.EMPTY;
+                tile.item = null;
+                this.updateTileVisual(i);
+            }
+        }
+        
+        setTimeout(() => {
+            const result = this.farm.handleRelicCollection();
+            
+            if (result.reward) {
+                if (result.reward.type === 'gold') {
+                    this.gold += result.reward.quantity;
+                    this.showMessage(`获得${result.reward.quantity}金币！`, 'success');
+                } else if (result.reward.type === 'seed') {
+                    this.inventory.addItem('种子', result.reward.quantity, result.reward.quality);
+                    this.showMessage(`获得${result.reward.quality}级种子 x${result.reward.quantity}！`, 'success');
+                } else if (result.reward.type === 'item') {
+                    this.inventory.addItem(result.reward.name, result.reward.quantity);
+                    this.showMessage(`获得${result.reward.name} x${result.reward.quantity}！`, 'success');
+                }
+            }
+            
+            // 处理收获的作物积分
+            if (result.totalScore > 0) {
+                this.score += result.totalScore;
+                
+                let harvestMessage = '';
+                if (result.harvestedCrops.length === 1) {
+                    harvestMessage = `收获了1个${result.harvestedCrops[0].quality}级作物，获得${result.totalScore}积分！`;
+                } else {
+                    const cropsByQuality = {};
+                    result.harvestedCrops.forEach(crop => {
+                        if (!cropsByQuality[crop.quality]) {
+                            cropsByQuality[crop.quality] = 0;
+                        }
+                        cropsByQuality[crop.quality]++;
+                    });
+                    
+                    harvestMessage = '收获了';
+                    for (const [quality, count] of Object.entries(cropsByQuality)) {
+                        harvestMessage += `${count}个${quality}级作物、`;
+                    }
+                    harvestMessage = harvestMessage.slice(0, -1); // 去掉最后的顿号
+                    harvestMessage += `，共获得${result.totalScore}积分！`;
+                }
+                
+                this.showMessage(harvestMessage, 'success');
+            }
+            
+            if (result.items && result.items.length > 0) {
+                const mergedItems = {};
+                
+                result.items.forEach(item => {
+                    const key = item.name + 
+                               (item.quality ? `-quality-${item.quality}` : '') + 
+                               (item.type ? `-type-${item.type}` : '');
+                    
+                    if (mergedItems[key]) {
+                        mergedItems[key].quantity += item.quantity;
+                    } else {
+                        mergedItems[key] = { ...item };
+                    }
+                    
+                    if (item.name === '种子' && item.quality) {
+                        this.inventory.addItem(item.name, item.quantity, item.quality);
+                    } else {
+                        this.inventory.addItem(item.name, item.quantity);
+                    }
+                });
+                
+                let message = '同时获得：';
+                Object.values(mergedItems).forEach(item => {
+                    message += `${item.name}${item.quality ? `(${item.quality}级)` : ''}${item.type ? `(${item.type})` : ''} x${item.quantity}，`;
+                });
+                
+                this.showMessage(message.slice(0, -1), 'success');
+                
+                this.farm.uncollectedItems = [];
+            }
+            
+            this.refreshFarmDisplay();
+            this.updateUI();
+            
+            this.showMessage('非生长中作物地块已重置，新的遗物已生成！', 'info');
+        }, 1000);
+    }
+    
+    refreshFarmDisplay() {
+        for (let i = 0; i < this.farm.tiles.length; i++) {
+            this.updateTileVisual(i);
+        }
+    }
+
+    useExplosive(index) {
+        const gridSize = 10;
+        const row = Math.floor(index / gridSize);
+        const col = index % gridSize;
+        
+        const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
+        tileElement.classList.add('explosion');
+        this.showMessage('炸弹爆炸了！', 'warning');
+        
+        setTimeout(() => {
+            this.farm.tiles[index].type = TILE_TYPES.EMPTY;
+            this.farm.tiles[index].item = null;
+            this.updateTileVisual(index);
+            
+            for (let i = 0; i < gridSize; i++) {
+                const targetIndex = row * gridSize + i;
+                if (targetIndex !== index && this.farm.tiles[targetIndex].type === TILE_TYPES.WEED) {
+                    this.farm.clearTile(targetIndex);
+                    this.updateTileVisual(targetIndex);
+                }
+            }
+            
+            for (let i = 0; i < gridSize; i++) {
+                const targetIndex = i * gridSize + col;
+                if (targetIndex !== index && this.farm.tiles[targetIndex].type === TILE_TYPES.WEED) {
+                    this.farm.clearTile(targetIndex);
+                    this.updateTileVisual(targetIndex);
+                }
+            }
+        }, 500);
+    }
+
+    useStamina(amount) {
+        if (this.stamina >= amount) {
+            this.stamina -= amount;
+            this.updateUI();
+            return true;
+        }
+        this.showMessage('体力不足！', 'error');
+        return false;
+    }
+
+    updateTileVisual(index) {
+        const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
+        const tile = this.farm.tiles[index];
+        
+        tileElement.className = 'farm-tile';
+        if (tile.type === TILE_TYPES.WEED) {
+            tileElement.classList.add('weed');
+            tileElement.innerHTML = '';
+        } else if (tile.type === TILE_TYPES.GROWING_CROP) {
+            tileElement.classList.add('growing-crop');
+            if (tile.crop) {
+                tileElement.innerHTML = ITEM_ICONS.GROWING_CROP; // 生长中作物
+            }
+        } else if (tile.type === TILE_TYPES.MATURE_CROP) {
+            tileElement.classList.add('mature-crop');
+            if (tile.crop) {
+                tileElement.innerHTML = ITEM_ICONS.MATURE_CROP; // 成熟作物
+            }
+        } else if (tile.type === TILE_TYPES.ITEM) {
+            tileElement.classList.add('item');
+            if (tile.item) {
+                const preview = document.createElement('div');
+                preview.className = 'item-preview';
+                preview.dataset.itemName = tile.item.name;
+                switch(tile.item.name) {
+                    case '种子':
+                        preview.innerHTML = ITEM_ICONS.SEED;
+                        break;
+                    case '小动物':
+                        preview.innerHTML = ITEM_ICONS.ANIMAL;
+                        break;
+                    case '炸弹':
+                        preview.innerHTML = ITEM_ICONS.BOMB;
+                        break;
+                    case '水壶':
+                        preview.innerHTML = ITEM_ICONS.WATER;
+                        break;
+                    case '遗物':
+                        preview.innerHTML = ITEM_ICONS.RELIC;
+                        break;
+                    default:
+                        preview.innerHTML = ITEM_ICONS.UNKNOWN;
+                }
+                preview.innerHTML += ` x${tile.item.quantity}`;
+                tileElement.appendChild(preview);
+            }
+        } else if (tile.type === TILE_TYPES.EMPTY) {
+            tileElement.classList.add('empty');
+            tileElement.innerHTML = ITEM_ICONS.EMPTY; // 使用白色方块表示空白地块
+        }
+    }
+
+    updateUI() {
+        document.getElementById('stamina-bar').style.width = `${(this.stamina / this.maxStamina) * 100}%`;
+        document.getElementById('stamina-value').textContent = `${this.stamina}/${this.maxStamina}`;
+        document.getElementById('gold-value').textContent = this.gold;
+        document.getElementById('score-value').textContent = this.score;
+        document.getElementById('crop-count').textContent = `${this.farm.activeCrops}/${this.farm.maxCrops}`;
+        this.updateBackpackButton();
+        this.updateSeedButton();
+        this.updateWaterButton();
+        this.updateAnimalButton();
+    }
+
+    showMessage(message, type = 'info') {
+        const messageElement = document.createElement('div');
+        messageElement.className = `message message-${type}`;
+        messageElement.textContent = message;
+        this.messageContainer.appendChild(messageElement);
+        
+        this.messageContainer.scrollTop = this.messageContainer.scrollHeight;
+        
+        setTimeout(() => {
+            messageElement.remove();
+        }, 30000);
+    }
+
+    updateBackpackButton() {
+        const backpackBtn = document.getElementById('backpack-btn');
+        const totalItems = this.inventory.getTotalItems();
+        backpackBtn.innerHTML = `
+            <span>背包</span>
+            <small>(${totalItems})</small>
+        `;
+    }
+
+    showBackpack() {
+        const panel = document.getElementById('backpack-panel');
+        const itemsContainer = document.getElementById('backpack-items');
+        itemsContainer.innerHTML = '';
+        
+        const items = this.inventory.getItems();
+        items.forEach(item => {
+            const itemElement = document.createElement('div');
+            itemElement.className = 'backpack-item';
+            let itemName = item.name;
+            
+            if (item.quality) {
+                itemName += ` (${item.quality}级)`;
+            } else if (item.type && (item.name === '水壶' || item.name === '小动物')) {
+                itemName += ` (${item.type})`;
+            }
+            
+            let useButtonHtml = '';
+            if (item.name === '种子') {
+                useButtonHtml = `<button onclick="window.game.useItem('${item.name}', ${item.quality || null})">使用</button>`;
+            } else if (item.name === '水壶') {
+                useButtonHtml = `<button onclick="window.game.useItem('${item.name}', null, '${item.type}')">使用</button>`;
+            } else {
+                useButtonHtml = `<button onclick="window.game.useItem('${item.name}')">使用</button>`;
+            }
+            
+            itemElement.innerHTML = `
+                <span>${itemName}</span>
+                <span>数量: ${item.quantity}</span>
+                ${useButtonHtml}
+            `;
+            itemsContainer.appendChild(itemElement);
+        });
+        
+        panel.classList.add('active');
+        
+        const closeButton = document.createElement('button');
+        closeButton.textContent = '关闭';
+        closeButton.className = 'close-btn';
+        closeButton.addEventListener('click', () => {
+            panel.classList.remove('active');
+        });
+        panel.appendChild(closeButton);
+    }
+
+    useItem(name, quality = null, type = null) {
+        if (name === '种子') {
+            this.showSeedSelection(quality);
+        } else if (name === '水壶') {
+            this.setMode('water');
+            this.selectedWaterType = type;
+            this.showMessage(`已切换到浇水模式，使用${type}`);
+            document.getElementById('backpack-panel').classList.remove('active');
+        } else if (name === '小动物') {
+            // 直接启用小动物的辅助能力
+            this.selectedAnimalType = type;
+            this.farm.activateAnimal(type);
+            this.showMessage(`已启用${type}的辅助能力`);
+            document.getElementById('backpack-panel').classList.remove('active');
+            this.updateAnimalButton();
+        } else {
+            this.showMessage(`使用了${name}`);
+            document.getElementById('backpack-panel').classList.remove('active');
+        }
+    }
+
+    showSeedSelection(quality) {
+        const seeds = this.inventory.getItems().filter(item => item.name === '种子');
+        if (seeds.length === 0) {
+            this.showMessage('背包中没有种子！', 'error');
+            return;
+        }
+
+        // 使用面板而不是创建新元素
+        const seedPanel = document.getElementById('seed-panel');
+        const seedItems = document.getElementById('seed-items');
+        seedItems.innerHTML = '';
+        
+        seeds.forEach(seed => {
+            const seedElement = document.createElement('div');
+            seedElement.className = 'seed-item';
+            if (seed.quality === this.selectedSeedQuality) {
+                seedElement.classList.add('selected');
+            }
+            seedElement.innerHTML = `
+                <span>${seed.quality}级种子 (${seed.quantity}个)</span>
+                <button onclick="window.game.selectSeed(${seed.quality})">选择</button>
+            `;
+            seedItems.appendChild(seedElement);
+        });
+        
+        seedPanel.classList.add('active');
+        
+        // 添加关闭按钮
+        const closeButton = document.createElement('button');
+        closeButton.textContent = '关闭';
+        closeButton.className = 'close-btn';
+        closeButton.addEventListener('click', () => {
+            seedPanel.classList.remove('active');
+        });
+        seedPanel.appendChild(closeButton);
+    }
+
+    selectSeed(quality) {
+        this.selectedSeedQuality = quality;
+        this.showMessage(`已选择${quality}级种子，请点击空地种植`);
+        document.getElementById('seed-panel').classList.remove('active');
+        this.updateSeedButton();
+    }
+
+    startStaminaRegeneration() {
+        setInterval(() => {
+            if (this.stamina < this.maxStamina) {
+                this.stamina = Math.min(this.stamina + 1, this.maxStamina);
+                this.updateUI();
+            }
+        }, 60000);
+    }
+
+    buyFromMarket(itemName) {
+        const result = this.market.buyItem(itemName);
+        if (result) {
+            if (this.gold >= result.cost) {
+                this.gold -= result.cost;
+                this.inventory.addItem(result.name, result.quantity);
+                this.showMessage(`购买了 ${result.name} x${result.quantity}`);
+                this.updateUI();
+            } else {
+                this.showMessage('金币不足！');
+            }
+        }
+    }
+
+    startCropGrowth() {
+        setInterval(() => {
+            // 更新作物生长状态
+            this.farm.updateCrops();
+            
+            // 更新小动物效果
+            this.farm.updateTileWithAnimals();
+            
+            // 更新进度条显示
+            this.updateCropProgressDisplay();
+            
+            // 更新所有作物的图标显示
+            this.refreshCropTiles();
+            
+            // 更新其他UI
+            this.updateUI();
+        }, 100);
+    }
+
+    updateCropProgressDisplay() {
+        const progresses = this.farm.getCropProgresses();
+        const progressContainer = document.getElementById('crop-progress-container');
+        if (!progressContainer) return;
+
+        progressContainer.innerHTML = '';
+        progresses.forEach(({ index, progress, isMature }) => {
+            const progressBar = document.createElement('div');
+            progressBar.className = 'crop-progress';
+            
+            // 获取当前作物的详细信息
+            const crop = this.farm.tiles[index].crop;
+            const currentHealth = crop ? crop.currentHealth : 0;
+            const totalHealth = crop ? crop.totalHealth : 0;
+            
+            progressBar.innerHTML = `
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: ${Math.round(progress)}%"></div>
+                </div>
+                <span class="progress-text">
+                    ${isMature ? '已成熟' : `${Math.round(progress)}%`}<br>
+                    ${!isMature ? `(${Math.round(currentHealth)}/${totalHealth})` : ''}
+                </span>
+            `;
+            progressContainer.appendChild(progressBar);
+        });
+    }
+
+    // 刷新所有作物的图标显示
+    refreshCropTiles() {
+        this.farm.tiles.forEach((tile, index) => {
+            if ((tile.type === TILE_TYPES.GROWING_CROP || tile.type === TILE_TYPES.MATURE_CROP) && tile.crop) {
+                this.updateTileVisual(index);
+            }
+        });
+    }
+
+    updateSeedButton() {
+        const seedBtn = document.getElementById('seed-btn');
+        if (this.selectedSeedQuality) {
+            // 计算当前等级种子的数量
+            const seeds = this.inventory.getItems().filter(item => 
+                item.name === '种子' && item.quality === this.selectedSeedQuality
+            );
+            const quantity = seeds.length > 0 ? seeds[0].quantity : 0;
+            seedBtn.innerHTML = `
+                <span>种子</span>
+                <small>(${this.selectedSeedQuality}级*${quantity})</small>
+            `;
+        } else {
+            seedBtn.innerHTML = `<span>种子</span>`;
+        }
+    }
+
+    updateWaterButton() {
+        const waterBtn = document.getElementById('water-btn');
+        const waterPots = this.inventory.getItems().filter(item => item.name === '水壶');
+        
+        if (waterPots.length > 0) {
+            // 假设每种水壶都有不同的type属性，如'普通水壶'、'大水壶'等
+            const waterPotsByType = {};
+            
+            waterPots.forEach(pot => {
+                if (!waterPotsByType[pot.type]) {
+                    waterPotsByType[pot.type] = 0;
+                }
+                waterPotsByType[pot.type] += pot.quantity;
+            });
+            
+            // 获取数量最多的水壶类型
+            let maxType = '';
+            let maxQuantity = 0;
+            
+            for (const [type, quantity] of Object.entries(waterPotsByType)) {
+                if (quantity > maxQuantity) {
+                    maxType = type;
+                    maxQuantity = quantity;
+                }
+            }
+            
+            if (maxType) {
+                // 简化水壶类型名，只保留前面的形容词
+                const simplifiedType = maxType.replace('水壶', '');
+                waterBtn.innerHTML = `
+                    <span>水壶</span>
+                    <small>(${simplifiedType}*${maxQuantity})</small>
+                `;
+            } else {
+                waterBtn.innerHTML = `<span>浇水</span>`;
+            }
+        } else {
+            waterBtn.innerHTML = `<span>浇水</span>`;
+        }
+    }
+
+    showHelpPanel() {
+        const panel = document.getElementById('help-panel');
+        const itemsContainer = document.getElementById('help-items');
+        
+        // 清空容器
+        itemsContainer.innerHTML = '';
+        
+        // 添加关闭按钮
+        const closeButton = document.createElement('button');
+        closeButton.textContent = '×';
+        closeButton.className = 'close-btn';
+        closeButton.addEventListener('click', () => {
+            panel.classList.remove('active');
+        });
+        panel.appendChild(closeButton);
+        
+        // 添加所有物品信息
+        for (const [itemName, info] of Object.entries(this.itemGuide)) {
+            const itemElement = document.createElement('div');
+            itemElement.className = 'help-item';
+            
+            itemElement.innerHTML = `
+                <div class="help-item-icon">${info.icon}</div>
+                <div class="help-item-info">
+                    <div class="help-item-name">${itemName}</div>
+                    <div class="help-item-desc">${info.description}</div>
+                </div>
+            `;
+            
+            itemsContainer.appendChild(itemElement);
+        }
+        
+        // 显示面板
+        panel.classList.add('active');
+    }
+
+    showAnimalSelection() {
+        const animals = this.inventory.getItems().filter(item => item.name === '小动物');
+        if (animals.length === 0) {
+            this.showMessage('背包中没有小动物！', 'error');
+            return;
+        }
+
+        // 使用小动物选择面板
+        const animalPanel = document.getElementById('animal-panel');
+        const animalItems = document.getElementById('animal-items');
+        animalItems.innerHTML = '';
+        
+        // 获取当前激活的小动物
+        const activeAnimals = this.farm.getActiveAnimals();
+
+        animals.forEach(animal => {
+            const animalElement = document.createElement('div');
+            animalElement.className = 'animal-item';
+            
+            // 检查该动物是否已激活
+            if (activeAnimals.includes(animal.type)) {
+                animalElement.classList.add('selected');
+            }
+            
+            let buttonText = '启用';
+            let buttonAction = `onclick="window.game.selectAnimal('${animal.type}')"`;
+            
+            // 如果已经激活，显示"已启用"
+            if (activeAnimals.includes(animal.type)) {
+                buttonText = '已启用';
+                buttonAction = '';
+            }
+            
+            animalElement.innerHTML = `
+                <span>${animal.type} (${animal.quantity}个)</span>
+                <div class="animal-info">
+                    ${this.getAnimalDescription(animal.type)}
+                </div>
+                <button ${buttonAction}>${buttonText}</button>
+            `;
+            animalItems.appendChild(animalElement);
+        });
+        
+        animalPanel.classList.add('active');
+        
+        // 添加关闭按钮
+        const closeButton = document.createElement('button');
+        closeButton.textContent = '关闭';
+        closeButton.className = 'close-btn';
+        closeButton.addEventListener('click', () => {
+            animalPanel.classList.remove('active');
+        });
+        animalPanel.appendChild(closeButton);
+    }
+    
+    // 获取小动物的描述
+    getAnimalDescription(type) {
+        switch(type) {
+            case '兔子':
+                return '每5分钟自动清理一块杂草';
+            case '看门狗':
+                return '防御野兽攻击，减少30%的伤害';
+            case '小鸡':
+                return '增加作物生长速度20%';
+            default:
+                return '';
+        }
+    }
+
+    selectAnimal(type) {
+        this.selectedAnimalType = type;
+        
+        // 如果选择的不是看门狗，检查是否有看门狗应该保持激活状态
+        if (type !== '看门狗') {
+            const animals = this.inventory.getItems().filter(item => item.name === '小动物');
+            const hasWatchdog = animals.some(animal => animal.type === '看门狗');
+            
+            if (hasWatchdog) {
+                // 调用Farm类的方法激活多个小动物
+                this.farm.activateMultipleAnimals([type, '看门狗']);
+                this.showMessage(`已启用${type}的辅助能力，看门狗保持激活`);
+            } else {
+                this.farm.activateAnimal(type);
+                this.showMessage(`已启用${type}的辅助能力`);
+            }
+        } else {
+            // 如果选择的是看门狗，直接激活它
+            this.farm.activateAnimal(type);
+            this.showMessage(`已启用${type}的辅助能力`);
+        }
+        
+        document.getElementById('animal-panel').classList.remove('active');
+        this.updateAnimalButton();
+    }
+
+    updateAnimalButton() {
+        const animalBtn = document.getElementById('animal-btn');
+        
+        // 构建当前活跃小动物列表文本
+        const activeAnimals = this.farm.getActiveAnimals();
+        if (activeAnimals.length > 0) {
+            // 如果有多个激活的小动物，显示多个小动物的名称
+            if (activeAnimals.length > 1) {
+                const animalNames = activeAnimals.join('+');
+                animalBtn.innerHTML = `
+                    <span>小动物</span>
+                    <small>(${animalNames})</small>
+                `;
+            } else {
+                const activeAnimalType = activeAnimals[0]; // 显示第一个活跃的小动物
+                animalBtn.innerHTML = `
+                    <span>小动物</span>
+                    <small>(${activeAnimalType}已启用)</small>
+                `;
+            }
+        } else {
+            animalBtn.innerHTML = `<span>小动物</span>`;
+        }
+    }
+}
+
+window.game = new Game(); 

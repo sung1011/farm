@@ -127,6 +127,16 @@ export class Market {
         return null;
     }
     
+    // 出售果实获得金币
+    sellFruit(quality, quantity = 1) {
+        // 果实的基础价格为品质的2倍
+        const basePrice = quality * 2;
+        return {
+            success: true,
+            gold: basePrice * quantity
+        };
+    }
+    
     show() {
         const panel = document.getElementById('market-panel');
         const itemsContainer = document.getElementById('market-items');
@@ -142,6 +152,16 @@ export class Market {
             `;
             itemsContainer.appendChild(itemElement);
         });
+        
+        // 添加卖出果实的选项
+        const fruitElement = document.createElement('div');
+        fruitElement.className = 'market-item sell-fruit';
+        fruitElement.innerHTML = `
+            <span>卖出果实</span>
+            <span>按品质计价</span>
+            <button onclick="window.game.showSellFruitPanel()">卖出</button>
+        `;
+        itemsContainer.appendChild(fruitElement);
         
         panel.classList.add('active');
         
@@ -409,9 +429,10 @@ export class Farm {
             const crop = this.tiles[index].crop;
             if (crop.isMature) {
                 const score = crop.getScore();
+                const quality = crop.quality;
                 this.tiles[index].type = TILE_TYPES.EMPTY;
                 this.tiles[index].crop = null;
-                return { success: true, score };
+                return { success: true, score, quality };
             }
             return { success: false, message: '作物尚未成熟' };
         }
