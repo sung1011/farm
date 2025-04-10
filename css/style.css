@@ -1321,9 +1321,9 @@ button:hover {
 
 /* 守卫模式下淡化空白地块 */
 #farm-grid.guarding-mode .farm-tile.empty {
-    opacity: 0.01;
-    background-color: transparent;
-    border: 1px dashed rgba(150, 150, 150, 0.01);
+    opacity: 0.08;
+    background-color: rgba(245, 245, 245, 0.08);
+    border: 1px dashed rgba(150, 150, 150, 0.08);
     box-shadow: none;
     color: transparent;
     visibility: visible;
@@ -1331,15 +1331,15 @@ button:hover {
 
 #farm-grid.guarding-mode .farm-tile.empty::before {
     content: '⬜';
-    opacity: 0.01;
-    color: rgba(158, 158, 158, 0.02);
+    opacity: 0.08;
+    color: rgba(158, 158, 158, 0.1);
 }
 
 /* 守卫模式下淡化杂草地块 */
 #farm-grid.guarding-mode .farm-tile.weed {
-    opacity: 0.01;
-    background-color: transparent;
-    border: 1px dashed rgba(46, 125, 50, 0.01);
+    opacity: 0.08;
+    background-color: rgba(139, 195, 74, 0.08);
+    border: 1px dashed rgba(46, 125, 50, 0.08);
     box-shadow: none;
     color: transparent;
     visibility: visible;
@@ -1347,8 +1347,8 @@ button:hover {
 
 #farm-grid.guarding-mode .farm-tile.weed::before {
     content: '🌿';
-    opacity: 0.01;
-    color: rgba(46, 125, 50, 0.02);
+    opacity: 0.08;
+    color: rgba(46, 125, 50, 0.1);
 }
 
 /* 确保守护模式下徽章和健康条在空白和杂草地块上可见 */
@@ -1462,8 +1462,15 @@ button:hover {
 /* 守卫模式下空白和杂草地块鼠标悬停效果 */
 #farm-grid.guarding-mode .farm-tile.empty:hover,
 #farm-grid.guarding-mode .farm-tile.weed:hover {
-    opacity: 0.1;
+    opacity: 0.25;
     transform: scale(1.05);
+    background-color: rgba(245, 245, 245, 0.15);
+    border: 1px dashed rgba(150, 150, 150, 0.3);
+}
+
+#farm-grid.guarding-mode .farm-tile.weed:hover {
+    background-color: rgba(139, 195, 74, 0.15);
+    border: 1px dashed rgba(46, 125, 50, 0.3);
 }
 
 /* 守卫模式下突出显示作物地块 */
@@ -1487,9 +1494,10 @@ button:hover {
 
 /* 守卫模式下透明图标样式 */
 .transparent-icon {
-    opacity: 0;
-    visibility: hidden;
-    position: absolute;
+    opacity: 0.08;
+    visibility: visible;
+    position: relative;
+    color: rgba(100, 100, 100, 0.2);
 }
 
 /* 确保守护模式下徽章和健康条在空白和杂草地块上可见 */
@@ -1503,4 +1511,11 @@ button:hover {
 #farm-grid.guarding-mode .farm-tile.weed .health-text {
     opacity: 1;
     visibility: visible;
+}
+
+/* 守卫模式下悬停时图标样式 */
+#farm-grid.guarding-mode .farm-tile.empty:hover .transparent-icon,
+#farm-grid.guarding-mode .farm-tile.weed:hover .transparent-icon {
+    opacity: 0.5;
+    color: rgba(100, 100, 100, 0.6);
 } 
