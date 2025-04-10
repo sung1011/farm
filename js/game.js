@@ -1739,7 +1739,63 @@ export class Game {
         // 清除所有先前的目标指示器
         this.clearTargetIndicators();
         
-        // 为每个野兽选择目标和移动
+        // 遍历所有地块，检查是否可以攻击野兽
+        for (let i = 0; i < this.farm.tiles.length; i++) {
+            const tile = this.farm.tiles[i];
+            // 只有非空地块才能攻击
+            if (tile.type !== TILE_TYPES.EMPTY) {
+                // 获取地块攻击力
+                const attackPower = this.farm.getTileAttackPower(i);
+                if (attackPower > 0) {
+                    // 找到最近的野兽作为攻击目标
+                    const closestBeast = this.findClosestBeast(i);
+                    if (closestBeast) {
+                        // 显示攻击动画
+                        this.showAttackAnimation(i, closestBeast.position);
+                        
+                        // 执行攻击
+                        const attackResult = this.farm.attackBeast(closestBeast.index, attackPower);
+                        
+                        if (attackResult.defeated) {
+                            // 野兽被击败，给予经验奖励
+                            const expGained = 5; // 基础经验奖励
+                            const levelUpResult = this.farm.addTileExp(i, expGained);
+                            
+                            // 移除野兽元素
+                            const beastElement = document.querySelector(`.beast[data-index="${closestBeast.index}"]`);
+                            if (beastElement) {
+                                beastElement.classList.add('defeated');
+                                setTimeout(() => {
+                                    if (beastElement.parentNode) {
+                                        beastElement.parentNode.removeChild(beastElement);
+                                    }
+                                }, 500);
+                            }
+                            
+                            // 显示击败提示
+                            this.showMessage(`${tile.type === TILE_TYPES.ITEM ? tile.item.name : '地块'}击败了${closestBeast.type}！`, 'success');
+                            
+                            if (levelUpResult && levelUpResult.levelUp) {
+                                this.showMessage(`地块升级了！当前等级: ${levelUpResult.newLevel}`, 'success');
+                                // 更新地块视觉效果
+                                this.updateTileVisual(i);
+                            }
+                        } else {
+                            // 野兽受伤但没有被击败
+                            const smallExpGained = 1;
+                            const levelUpResult = this.farm.addTileExp(i, smallExpGained);
+                            if (levelUpResult && levelUpResult.levelUp) {
+                                this.showMessage(`地块升级了！当前等级: ${levelUpResult.newLevel}`, 'success');
+                                // 更新地块视觉效果
+                                this.updateTileVisual(i);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        
+        // 处理野兽的移动和攻击
         this.farm.beasts.forEach((beast, beastIndex) => {
             // 选择目标（优先选择作物）
             if (!beast.target) {
