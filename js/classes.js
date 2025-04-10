@@ -638,7 +638,7 @@ export class Farm {
     // 开始守卫农场
     startGuarding() {
         if (this.guarding) {
-            return { success: false, message: '已经在守卫中' };
+            return { success: false, message: '已经在守卫模式' };
         }
         
         this.guarding = true;
@@ -850,14 +850,21 @@ export class Farm {
                     // 如果杂草血量降为0，则销毁，如果有隐藏物品则显示
                     if (tile.health <= 0) {
                         this.clearTile(tileIndex);
-                        return { success: true, message: '杂草被摧毁' };
+                        return { 
+                            success: true, 
+                            message: '杂草被摧毁', 
+                            damage: damage,
+                            destroyed: true 
+                        };
                     }
                     
                     return { 
                         success: true, 
                         message: '杂草受到伤害', 
                         remainingHealth: tile.health,
-                        maxHealth: tile.maxHealth
+                        maxHealth: tile.maxHealth,
+                        damage: damage,
+                        destroyed: false
                     };
                     
                 case TILE_TYPES.GROWING_CROP:
@@ -874,14 +881,21 @@ export class Farm {
                             tile.health = 0;
                             tile.maxHealth = 0;
                             tile.attackPower = 0;
-                            return { success: true, message: '作物被摧毁' };
+                            return { 
+                                success: true, 
+                                message: '作物被摧毁', 
+                                damage: damage,
+                                destroyed: true 
+                            };
                         }
                         
                         return { 
                             success: true, 
                             message: '作物受到伤害', 
                             remainingHealth: tile.crop.currentHealth,
-                            maxHealth: tile.crop.totalHealth
+                            maxHealth: tile.crop.totalHealth,
+                            damage: damage,
+                            destroyed: false
                         };
                     }
                     break;
@@ -889,7 +903,12 @@ export class Farm {
                 case TILE_TYPES.ITEM:
                     // 检查是否是遗物，遗物不会被摧毁
                     if (tile.item && tile.item.name === '遗物') {
-                        return { success: false, message: '遗物不能被摧毁' };
+                        return { 
+                            success: false, 
+                            message: '遗物不能被摧毁',
+                            damage: 0,
+                            destroyed: false 
+                        };
                     }
                     
                     // 其他物品受到伤害
@@ -902,22 +921,39 @@ export class Farm {
                         tile.health = 0;
                         tile.maxHealth = 0;
                         tile.attackPower = 0;
-                        return { success: true, message: '物品被摧毁' };
+                        return { 
+                            success: true, 
+                            message: '物品被摧毁', 
+                            damage: damage,
+                            destroyed: true 
+                        };
                     }
                     
                     return { 
                         success: true, 
                         message: '物品受到伤害', 
                         remainingHealth: tile.health,
-                        maxHealth: tile.maxHealth
+                        maxHealth: tile.maxHealth,
+                        damage: damage,
+                        destroyed: false
                     };
                     
                 default:
-                    return { success: false, message: '无法攻击空地' };
+                    return { 
+                        success: false, 
+                        message: '无法攻击空地',
+                        damage: 0,
+                        destroyed: false 
+                    };
             }
         }
         
-        return { success: false, message: '无效的攻击' };
+        return { 
+            success: false, 
+            message: '无效的攻击',
+            damage: 0,
+            destroyed: false 
+        };
     }
     
     // 获取地块的攻击力（基于地块类型和等级）
