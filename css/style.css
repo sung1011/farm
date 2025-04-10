@@ -152,7 +152,9 @@ body {
 .farm-tile.mature-crop {
     background-color: #ffeb3b;
     color: #f57f17;
-    animation: pulse 1.5s infinite;
+    animation: fruit-pulse 1.5s infinite;
+    border: 2px solid #ff9800;
+    box-shadow: 0 0 8px rgba(255, 152, 0, 0.6);
 }
 
 .farm-tile.item {
@@ -671,4 +673,53 @@ button:hover {
     color: #333;
     font-size: 14px;
     border-radius: 4px;
+}
+
+@keyframes fruit-pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+/* 新成熟的果实样式 */
+.farm-tile.new-fruit {
+    animation: new-fruit-glow 3s ease-in-out;
+    z-index: 10;
+}
+
+@keyframes new-fruit-glow {
+    0% { box-shadow: 0 0 10px rgba(255, 215, 0, 0.7); }
+    50% { box-shadow: 0 0 20px rgba(255, 215, 0, 1); }
+    100% { box-shadow: 0 0 10px rgba(255, 215, 0, 0); }
+}
+
+/* 收获果实的动画效果 */
+.farm-tile.harvested {
+    animation: harvest-effect 1s ease-out;
+}
+
+@keyframes harvest-effect {
+    0% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.3); opacity: 0.7; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+/* 分数浮动显示 */
+.score-floater {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #f57f17;
+    font-weight: bold;
+    font-size: 18px;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+    animation: float-up 1s ease-out;
+    pointer-events: none;
+    z-index: 100;
+}
+
+@keyframes float-up {
+    0% { top: 50%; opacity: 1; }
+    100% { top: -20px; opacity: 0; }
 } 

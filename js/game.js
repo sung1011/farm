@@ -50,11 +50,11 @@ export class Game {
             },
             '作物': {
                 icon: ITEM_ICONS.GROWING_CROP,
-                description: '种植在地块上的植物，会随时间生长。可以浇水促进生长，成熟后可收获获得积分。'
+                description: '种植在地块上的植物，会随时间生长。可以浇水促进生长，成熟后变成果实。农场最多同时种植10个作物。'
             },
             '果实': {
                 icon: ITEM_ICONS.MATURE_CROP,
-                description: '作物成熟后的产物，可以在黑市出售获得金币。品质越高，售价越高。'
+                description: '作物成熟后的产物，闪烁的果实表示已经成熟。点击收获可获得积分，也可以在黑市出售获得金币。品质越高，售价越高。'
             },
             '杂草': {
                 icon: ITEM_ICONS.WEED,
@@ -199,20 +199,41 @@ export class Game {
             if (this.farm.waterCrop(index, waterPot.type)) {
                 // 减少对应类型的水壶数量
                 this.inventory.addItem('水壶', -1, null, waterPot.type);
-                this.showMessage(`浇水成功！使用了${waterPot.type}`, 'success');
+                this.showMessage(`使用${waterPot.type}浇水成功！`, 'success');
                 this.updateTileVisual(index);
-                this.updateWaterButton();
+                this.updateBackpackButton();
             }
         } else if (tile.type === TILE_TYPES.MATURE_CROP && tile.crop && tile.crop.isMature) {
+            // 收获成熟作物
             const result = this.farm.harvestCrop(index);
             if (result.success) {
-                // 获得积分
                 this.score += result.score;
                 
                 // 将果实添加到背包
                 this.inventory.addItem('果实', 1, result.quality);
                 
-                this.showMessage(`收获成功！获得${result.score}积分和${result.quality}级果实！`, 'success');
+                // 显示收获动画和提示
+                const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
+                if (tileElement) {
+                    // 创建一个浮动的分数提示
+                    const scoreFloater = document.createElement('div');
+                    scoreFloater.className = 'score-floater';
+                    scoreFloater.textContent = `+${result.score}`;
+                    tileElement.appendChild(scoreFloater);
+                    
+                    // 添加一个收获的动画效果
+                    tileElement.classList.add('harvested');
+                    
+                    // 动画结束后移除元素
+                    setTimeout(() => {
+                        if (scoreFloater.parentNode === tileElement) {
+                            tileElement.removeChild(scoreFloater);
+                        }
+                        tileElement.classList.remove('harvested');
+                    }, 1000);
+                }
+                
+                this.showMessage(`收获了${result.quality}级果实，获得${result.score}积分！`, 'success');
                 this.updateTileVisual(index);
                 this.updateUI();
                 this.updateBackpackButton();
@@ -729,8 +750,29 @@ export class Game {
 
     startCropGrowth() {
         setInterval(() => {
+            // 记录更新前的成熟状态
+            const beforeUpdate = this.farm.tiles.map(tile => 
+                (tile.type === TILE_TYPES.MATURE_CROP && tile.crop && tile.crop.isMature)
+            );
+            
             // 更新作物生长状态
             this.farm.updateCrops();
+            
+            // 更新后检查新成熟的作物
+            this.farm.tiles.forEach((tile, index) => {
+                // 如果一个作物刚刚成熟（之前不是成熟状态，现在是成熟状态）
+                if (tile.type === TILE_TYPES.MATURE_CROP && tile.crop && tile.crop.isMature && !beforeUpdate[index]) {
+                    this.showMessage(`一个${tile.crop.quality}级作物已成熟，可以收获了！`, 'success');
+                    // 添加一个视觉提示
+                    const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
+                    if (tileElement) {
+                        tileElement.classList.add('new-fruit');
+                        setTimeout(() => {
+                            tileElement.classList.remove('new-fruit');
+                        }, 3000);
+                    }
+                }
+            });
             
             // 更新小动物效果并获取兔子清理结果
             const rabbitResult = this.farm.updateTileWithAnimals();

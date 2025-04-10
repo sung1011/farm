@@ -12,7 +12,7 @@ export const ITEM_ICONS = {
     EMPTY: '⬜',
     WEED: '🌿',
     GROWING_CROP: '🌱',
-    MATURE_CROP: '🌾',
+    MATURE_CROP: '🍎',
     SEED: '🌰',
     ANIMAL: '🐰',
     BOMB: '🎆',
