@@ -1936,8 +1936,20 @@ export class Game {
             return targets[Math.floor(Math.random() * targets.length)].index;
         }
         
-        // 计算每个目标与野兽的距离
-        targets.forEach(target => {
+        // 计算每个目标与野兽的距离并只保留临近地块（上、下、左、右、对角线）
+        const nearbyTargets = targets.filter(target => {
+            const rowDiff = Math.abs(target.row - beast.position.row);
+            const colDiff = Math.abs(target.col - beast.position.col);
+            
+            // 只保留相邻地块（包括对角线）
+            return rowDiff <= 1 && colDiff <= 1;
+        });
+        
+        // 如果没有临近目标，返回null
+        if (nearbyTargets.length === 0) return null;
+        
+        // 计算距离
+        nearbyTargets.forEach(target => {
             target.distance = Math.sqrt(
                 Math.pow(target.row - beast.position.row, 2) + 
                 Math.pow(target.col - beast.position.col, 2)
@@ -1945,7 +1957,7 @@ export class Game {
         });
         
         // 按距离排序
-        targets.sort((a, b) => a.distance - b.distance);
+        nearbyTargets.sort((a, b) => a.distance - b.distance);
         
         // 优先选择较近的目标，但加入一些随机性
         // 80%概率选择最近的目标，20%概率随机选择
@@ -1953,11 +1965,11 @@ export class Game {
         
         if (useClosest) {
             // 返回最近的目标
-            return targets[0].index;
+            return nearbyTargets[0].index;
         } else {
             // 随机选择前3个最近的目标中的一个（如果有那么多）
-            const maxIndex = Math.min(3, targets.length) - 1;
-            return targets[Math.floor(Math.random() * (maxIndex + 1))].index;
+            const maxIndex = Math.min(3, nearbyTargets.length) - 1;
+            return nearbyTargets[Math.floor(Math.random() * (maxIndex + 1))].index;
         }
     }
 
