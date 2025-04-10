@@ -1736,7 +1736,7 @@ export class Game {
                         targetType = `${tile.item ? tile.item.name : '物品'}`;
                     }
                     
-                    this.showMessage(`${beast.type}发现了目标：${targetType}（${targetRow},${targetCol}）`, 'warning');
+                    // this.showMessage(`${beast.type}发现了目标：${targetType}（${targetRow},${targetCol}）`, 'warning');
                     
                     // 显示目标指示器
                     this.showTargetIndicator(beast, beast.target);

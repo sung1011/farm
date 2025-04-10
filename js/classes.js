@@ -211,8 +211,8 @@ export class Farm {
             item: null,
             level: 1,
             exp: 0,
-            health: 20, // 杂草初始血量翻倍，从10调整为20
-            maxHealth: 20, // 杂草最大血量翻倍，从10调整为20
+            health: 100, // 杂草初始血量从20大幅增加到100
+            maxHealth: 100, // 杂草最大血量从20大幅增加到100
             attackPower: 1 // 杂草攻击力保持不变
         }));
         
@@ -274,7 +274,7 @@ export class Farm {
             // 种子地块初始化血量和攻击力
             this.tiles[index].level = 1;
             this.tiles[index].exp = 0;
-            this.tiles[index].health = this.tiles[index].maxHealth = 40; // 血量翻倍，从20调整为40
+            this.tiles[index].health = this.tiles[index].maxHealth = 200; // 血量从40大幅增加到200
             this.tiles[index].attackPower = 2; // 攻击力保持不变
         } else if (random < seedProbability + animalProbability) { // 2% 概率获得小动物
             const animalTypes = ['兔子', '看门狗', '小鸡']; // 添加小鸡
@@ -287,7 +287,7 @@ export class Farm {
             // 小动物地块初始化血量和攻击力
             this.tiles[index].level = 1;
             this.tiles[index].exp = 0;
-            this.tiles[index].health = this.tiles[index].maxHealth = 50; // 血量翻倍，从25调整为50
+            this.tiles[index].health = this.tiles[index].maxHealth = 250; // 血量从50大幅增加到250
             this.tiles[index].attackPower = 3; // 攻击力保持不变
         } else if (random < seedProbability + animalProbability + bombProbability) { // 10% 概率获得炸弹
             this.tiles[index].item = {
@@ -297,7 +297,7 @@ export class Farm {
             // 炸弹地块初始化血量和攻击力
             this.tiles[index].level = 1;
             this.tiles[index].exp = 0;
-            this.tiles[index].health = this.tiles[index].maxHealth = 30; // 血量翻倍，从15调整为30
+            this.tiles[index].health = this.tiles[index].maxHealth = 150; // 血量从30大幅增加到150
             this.tiles[index].attackPower = 5; // 攻击力保持不变
         } else if (random < seedProbability + animalProbability + bombProbability + waterPotProbability) { // 10% 概率获得水壶
             const waterType = Math.random() < 0.5 ? '普通水壶' : (Math.random() < 0.7 ? '大水壶' : '超级水壶');
@@ -309,7 +309,7 @@ export class Farm {
             // 水壶地块初始化血量和攻击力
             this.tiles[index].level = 1;
             this.tiles[index].exp = 0;
-            this.tiles[index].health = this.tiles[index].maxHealth = 30; // 血量翻倍，从15调整为30
+            this.tiles[index].health = this.tiles[index].maxHealth = 150; // 血量从30大幅增加到150
             this.tiles[index].attackPower = 2; // 攻击力保持不变
         } else {
             // 没有物品的杂草保持默认设置
@@ -327,7 +327,7 @@ export class Farm {
                 // 根据物品类型设置不同的初始血量和攻击力
                 if (item.name === '遗物') {
                     // 遗物初始血量和攻击力
-                    this.tiles[index].health = this.tiles[index].maxHealth = 20; // 血量翻倍，从10调整为20
+                    this.tiles[index].health = this.tiles[index].maxHealth = 100; // 血量从20大幅增加到100
                     this.tiles[index].attackPower = 1; // 攻击力保持不变
                 }
             } else {
@@ -462,7 +462,7 @@ export class Farm {
         // 设置作物地块的初始属性
         this.tiles[index].level = 1;
         this.tiles[index].exp = 0;
-        this.tiles[index].health = this.tiles[index].maxHealth = seedQuality * 10; // 血量翻倍，从seedQuality*5调整为seedQuality*10
+        this.tiles[index].health = this.tiles[index].maxHealth = seedQuality * 50; // 血量从seedQuality*10大幅增加到seedQuality*50
         this.tiles[index].attackPower = Math.max(1, Math.floor(seedQuality / 2)); // 攻击力保持不变
         
         // 记录当前活跃作物数量增加
@@ -674,7 +674,7 @@ export class Farm {
                 if (tile.type !== TILE_TYPES.GROWING_CROP && tile.type !== TILE_TYPES.MATURE_CROP) {
                     // 如果是杂草地块，重置血量
                     if (tile.type === TILE_TYPES.WEED) {
-                        tile.health = tile.maxHealth = 20; // 将杂草血量从5调整为20
+                        tile.health = tile.maxHealth = 100; // 将杂草血量从20调整为100，与initWeeds保持一致
                     }
                     // 如果是物品地块，根据物品类型重置血量和攻击力
                     else if (tile.type === TILE_TYPES.ITEM && tile.item) {
@@ -1054,26 +1054,26 @@ export class Farm {
                 
                 // 根据地块类型更新血量和攻击力
                 if (tile.type === TILE_TYPES.GROWING_CROP || tile.type === TILE_TYPES.MATURE_CROP) {
-                    // 作物和果实：每次升级, 血量+10, 攻击力+2
-                    tile.maxHealth += 10; // 从+5调整为+10
-                    tile.health = Math.min(tile.health + 10, tile.maxHealth); // 升级时恢复更多血量
-                    tile.attackPower += 2; // 从+1调整为+2
+                    // 作物和果实：每次升级, 血量+50, 攻击力+2
+                    tile.maxHealth += 50; // 从+10大幅增加到+50
+                    tile.health = Math.min(tile.health + 50, tile.maxHealth); // 升级时恢复更多血量
+                    tile.attackPower += 2; // 攻击力保持不变
                 } else if (tile.type === TILE_TYPES.ITEM && tile.item) {
                     // 根据物品类型不同设置不同的提升
                     if (tile.item.name === '炸弹') {
-                        // 炸弹：每次升级, 血量+3, 攻击力+3
-                        tile.maxHealth += 3;
-                        tile.health = Math.min(tile.health + 3, tile.maxHealth);
+                        // 炸弹：每次升级, 血量+15, 攻击力+3
+                        tile.maxHealth += 15; // 从+3大幅增加到+15
+                        tile.health = Math.min(tile.health + 15, tile.maxHealth);
                         tile.attackPower += 3;
                     } else if (tile.item.name === '小动物') {
-                        // 小动物：每次升级, 血量+5, 攻击力+2
-                        tile.maxHealth += 5;
-                        tile.health = Math.min(tile.health + 5, tile.maxHealth);
+                        // 小动物：每次升级, 血量+25, 攻击力+2
+                        tile.maxHealth += 25; // 从+5大幅增加到+25
+                        tile.health = Math.min(tile.health + 25, tile.maxHealth);
                         tile.attackPower += 2;
                     } else {
-                        // 水壶, 遗物, 种子：每次升级, 血量+2, 攻击力+1
-                        tile.maxHealth += 2;
-                        tile.health = Math.min(tile.health + 2, tile.maxHealth);
+                        // 水壶, 遗物, 种子：每次升级, 血量+10, 攻击力+1
+                        tile.maxHealth += 10; // 从+2大幅增加到+10
+                        tile.health = Math.min(tile.health + 10, tile.maxHealth);
                         tile.attackPower += 1;
                     }
                 }
@@ -1100,11 +1100,11 @@ export class Farm {
 export class Crop {
     constructor(quality) {
         this.quality = quality; // 种子品质 1-10
-        this.totalHealth = quality * 10; // 总血量翻倍，从quality*5调整为quality*10，与地块血量计算保持一致
+        this.totalHealth = quality * 50; // 总血量大幅度增加，从quality*10调整为quality*50
         this.currentHealth = 0; // 当前血量
         this.isMature = false; // 是否成熟
         this.plantTime = Date.now(); // 种植时间
-        this.growthRate = 1.0; // 每秒生长点数，调整为1.0，这样3级种子需要30秒成熟
+        this.growthRate = 1.0; // 每秒生长点数，调整为1.0，这样3级种子需要150秒成熟
         this.lastUpdateTime = Date.now(); // 添加上次更新时间
     }
 

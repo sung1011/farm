@@ -1221,17 +1221,45 @@ button:hover {
 
 /* 被攻击的地块 */
 .farm-tile.under-attack {
-    animation: damage-flash 0.5s ease;
+    animation: tile-damage 0.8s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    z-index: 100;
+    transform-origin: center center;
 }
 
-@keyframes damage-flash {
+@keyframes tile-damage {
     0% {
+        transform: translate(0, 0) scale(1);
+        box-shadow: 0 0 0 rgba(255, 0, 0, 0.5);
+        background-color: rgba(255, 0, 0, 0);
+    }
+    10% {
+        transform: translate(-5px, 0) scale(1.08);
+        box-shadow: 0 0 30px rgba(255, 0, 0, 0.8);
+        background-color: rgba(255, 0, 0, 0.3);
+    }
+    30% {
+        transform: translate(5px, 0) scale(1.08);
+        box-shadow: 0 0 25px rgba(255, 0, 0, 0.7);
         background-color: rgba(255, 0, 0, 0.2);
     }
     50% {
-        background-color: rgba(255, 0, 0, 0.5);
+        transform: translate(-3px, 0) scale(1.05);
+        box-shadow: 0 0 20px rgba(255, 0, 0, 0.6);
+        background-color: rgba(255, 0, 0, 0.15);
+    }
+    70% {
+        transform: translate(3px, 0) scale(1.05);
+        box-shadow: 0 0 15px rgba(255, 0, 0, 0.5);
+        background-color: rgba(255, 0, 0, 0.1);
+    }
+    90% {
+        transform: translate(-1px, 0) scale(1.02);
+        box-shadow: 0 0 5px rgba(255, 0, 0, 0.3);
+        background-color: rgba(255, 0, 0, 0.05);
     }
     100% {
+        transform: translate(0, 0) scale(1);
+        box-shadow: 0 0 0 rgba(255, 0, 0, 0);
         background-color: rgba(255, 0, 0, 0);
     }
 }
@@ -1575,6 +1603,12 @@ button:hover {
     animation: beast-attack-trail 0.5s ease-out;
 }
 
+/* 野兽攻击效果样式 */
+.beast-attack-impact {
+    animation: attack-impact 0.5s ease-out;
+    pointer-events: none;
+}
+
 @keyframes beast-attack-trail {
     0% {
         opacity: 0;
@@ -1592,27 +1626,6 @@ button:hover {
 .beast.attacking {
     animation: beast-attack 0.5s ease;
     z-index: 150;
-}
-
-/* 强化被攻击地块的效果 */
-.farm-tile.under-attack {
-    animation: tile-damage 0.5s ease;
-    z-index: 100;
-}
-
-@keyframes tile-damage {
-    0% {
-        transform: scale(1);
-        box-shadow: 0 0 0 rgba(255, 0, 0, 0.5);
-    }
-    50% {
-        transform: scale(1.1);
-        box-shadow: 0 0 20px rgba(255, 0, 0, 0.8);
-    }
-    100% {
-        transform: scale(1);
-        box-shadow: 0 0 0 rgba(255, 0, 0, 0);
-    }
 }
 
 /* 守卫模式下突出野兽 */
