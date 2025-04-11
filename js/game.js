@@ -191,6 +191,12 @@ export class Game {
         const tile = this.farm.tiles[index];
         const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
         
+        // 检查是否处于守卫模式
+        if (this.farm.guarding && tile.type === TILE_TYPES.ITEM && tile.item.name !== '遗物') {
+            this.showMessage('守卫模式下不能拾取物品', 'warning');
+            return;
+        }
+        
         // 检查地块是否正在被清理
         if (tileElement && tileElement.classList.contains('cleaning')) {
             this.showMessage('此地块正在被清理中，请等待工人完成工作', 'warning');
@@ -345,6 +351,13 @@ export class Game {
 
     collectAndUseItem(index) {
         const tile = this.farm.tiles[index];
+        
+        // 检查是否处于守卫模式，如果是则禁止拾取物品
+        if (this.farm.guarding) {
+            this.showMessage('守卫模式下不能拾取物品', 'warning');
+            return;
+        }
+        
         if (tile.type === TILE_TYPES.ITEM) {
             if (tile.item.name === '炸弹') {
                 this.useExplosive(index);

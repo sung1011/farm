@@ -344,6 +344,11 @@ export class Farm {
     }
 
     collectItem(index) {
+        // 在守卫模式下不允许收集物品（遗物除外）
+        if (this.guarding && (this.tiles[index].item && this.tiles[index].item.name !== '遗物')) {
+            return null;
+        }
+        
         if (this.tiles[index].type === TILE_TYPES.ITEM && this.tiles[index].item) {
             const item = this.tiles[index].item;
             
