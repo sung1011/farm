@@ -1,21 +1,23 @@
 import { Farm, Inventory, Market, TILE_TYPES, ITEM_ICONS } from './classes.js';
 
 class FirstAidBar {
-    constructor() {
+    constructor(game) {
+        this.game = game;
         this.container = document.createElement('div');
         this.container.className = 'first-aid-bar';
         
         // 创建技能按钮
         this.skills = [
-            { id: 1, name: '恢复药剂', description: '恢复指定地块血量40', cd: 8, magicCost: 10 },
-            { id: 2, name: '防御药剂', description: '临时提高所有地块抗性,减少野兽伤害25%', cd: 15, magicCost: 20 },
-            { id: 3, name: '陷阱', description: '困住野兽, 使其不能移动', cd: 10, magicCost: 30 },
-            { id: 4, name: '群疗', description: '恢复指定地块与其所有相邻地块血量25', cd: 10, magicCost: 40 }
+            { id: 1, name: '恢复药剂', description: '恢复指定地块血量40', cd: 8, magicCost: 10, targetType: 'single' },
+            { id: 2, name: '防御药剂', description: '临时提高所有地块抗性,减少野兽伤害25%', cd: 15, magicCost: 20, targetType: 'global' },
+            { id: 3, name: '陷阱', description: '困住野兽, 使其不能移动', cd: 10, magicCost: 30, targetType: 'single' },
+            { id: 4, name: '群疗', description: '恢复指定地块与其所有相邻地块血量25', cd: 10, magicCost: 40, targetType: 'area' }
         ];
 
         this.currentMagic = 100;
         this.maxMagic = 100;
         this.magicRegenRate = 1; // 每秒恢复1点魔法值
+        this.selectedSkill = null; // 当前选中的技能
 
         this.createUI();
         this.setupEventListeners();
@@ -88,10 +90,60 @@ class FirstAidBar {
         const button = this.container.querySelector(`[data-skill-id="${skill.id}"]`);
         if (button.classList.contains('disabled')) return;
 
+        // 如果是全局技能，直接释放
+        if (skill.targetType === 'global') {
+            this.consumeMagicAndStartCooldown(skill);
+            this.applySkillEffect(skill);
+            return;
+        }
+        
+        // 如果是需要选择目标的技能
+        if (skill.targetType === 'single' || skill.targetType === 'area') {
+            // 如果当前已经有选中的技能，并且选择的是另一个技能，则取消当前选中的技能
+            if (this.selectedSkill && this.selectedSkill.id !== skill.id) {
+                const prevButton = this.container.querySelector(`[data-skill-id="${this.selectedSkill.id}"]`);
+                prevButton.classList.remove('selected');
+                
+                // 如果是选择了新的技能，不需要通知游戏退出技能模式
+            } else if (this.selectedSkill && this.selectedSkill.id === skill.id) {
+                // 如果点击的是当前已选中的技能，则取消选择
+                button.classList.remove('selected');
+                this.selectedSkill = null;
+                
+                // 通知游戏退出技能模式
+                if (this.game) {
+                    this.game.setMode('normal');
+                    this.game.showMessage('已取消技能选择');
+                }
+                
+                return;
+            }
+            
+            // 选中当前技能
+            button.classList.add('selected');
+            this.selectedSkill = skill;
+            
+            // 通知游戏进入技能选择模式
+            if (this.game) {
+                this.game.setMode('skill');
+                this.game.showMessage(`选择一个目标释放 ${skill.name}`);
+            }
+            
+            return;
+        }
+    }
+    
+    consumeMagicAndStartCooldown(skill) {
         this.currentMagic -= skill.magicCost;
         this.updateMagicBar();
 
+        const button = this.container.querySelector(`[data-skill-id="${skill.id}"]`);
         button.classList.add('disabled');
+        if (button.classList.contains('selected')) {
+            button.classList.remove('selected');
+            this.selectedSkill = null;
+        }
+        
         const cooldown = button.querySelector('.cooldown');
         cooldown.style.display = 'flex';
         
@@ -108,6 +160,37 @@ class FirstAidBar {
                 cooldown.style.display = 'none';
             }
         }, 1000);
+    }
+    
+    applySkillEffect(skill, targetIndex = null) {
+        switch(skill.id) {
+            case 1: // 恢复药剂
+                if (targetIndex !== null && this.game) {
+                    this.game.healTile(targetIndex, 40);
+                }
+                break;
+            case 2: // 防御药剂
+                if (this.game) {
+                    this.game.applyDefenseBoost();
+                }
+                break;
+            case 3: // 陷阱
+                if (targetIndex !== null && this.game) {
+                    this.game.trapBeast(targetIndex);
+                }
+                break;
+            case 4: // 群疗
+                if (targetIndex !== null && this.game) {
+                    this.game.healArea(targetIndex, 25);
+                }
+                break;
+        }
+        
+        // 重置选中状态
+        this.selectedSkill = null;
+        if (this.game) {
+            this.game.setMode('normal');
+        }
     }
 
     updateMagicBar() {
@@ -145,6 +228,20 @@ class FirstAidBar {
     hide() {
         this.container.classList.remove('visible');
     }
+
+    // 取消技能选择
+    cancelSkillSelection() {
+        if (this.selectedSkill) {
+            const button = this.container.querySelector(`[data-skill-id="${this.selectedSkill.id}"]`);
+            button.classList.remove('selected');
+            this.selectedSkill = null;
+            
+            if (this.game) {
+                this.game.setMode('normal');
+                this.game.showMessage('已取消技能选择');
+            }
+        }
+    }
 }
 
 export class Game {
@@ -161,7 +258,7 @@ export class Game {
         this.battleStartTime = 0;
         this.battleTimerInterval = null;
         this.beastActionInterval = null;
-        this.firstAidBar = new FirstAidBar(); // 添加急救栏实例
+        this.firstAidBar = new FirstAidBar(this); // 添加急救栏实例
         
         // 战斗统计数据
         this.battleStats = {
@@ -315,6 +412,18 @@ export class Game {
         document.getElementById('help-icon').addEventListener('click', () => {
             this.showHelpPanel();
         });
+        
+        // 添加 ESC 键取消技能选择
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (this.mode === 'skill' && this.firstAidBar.selectedSkill) {
+                    // 取消技能选择
+                    this.firstAidBar.cancelSkillSelection();
+                    this.setMode('normal');
+                    this.showMessage('已取消技能选择');
+                }
+            }
+        });
     }
 
     setMode(mode) {
@@ -338,6 +447,27 @@ export class Game {
     handleTileClick(index) {
         const tile = this.farm.tiles[index];
         const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
+        
+        // 检查是否处于技能释放模式
+        if (this.mode === 'skill' && this.firstAidBar.selectedSkill) {
+            const skill = this.firstAidBar.selectedSkill;
+            
+            // 检查是否是可以释放技能的目标
+            if (tile.type !== TILE_TYPES.EMPTY && tile.type !== TILE_TYPES.WEED) { 
+                // 除了空地和野草之外的地块都可以释放技能
+                
+                // 消耗魔法值并开始冷却
+                this.firstAidBar.consumeMagicAndStartCooldown(skill);
+                
+                // 应用技能效果
+                this.firstAidBar.applySkillEffect(skill, index);
+                
+                return;
+            } else {
+                this.showMessage('无法对空地或野草使用技能', 'warning');
+                return;
+            }
+        }
         
         // 检查是否处于守卫模式
         if (this.farm.guarding && tile.type === TILE_TYPES.ITEM && tile.item.name !== '遗物') {
@@ -629,6 +759,14 @@ export class Game {
     endDefending(success) {
         console.log(`结束守卫战斗，状态: ${success ? '成功' : '失败'}`);
         
+        // 取消任何正在进行的技能选择状态
+        if (this.firstAidBar.selectedSkill) {
+            this.firstAidBar.cancelSkillSelection();
+        }
+        
+        // 隐藏急救栏
+        this.firstAidBar.hide();
+        
         // 如果没有显示过战斗统计，则显示
         const existingStatsPanel = document.getElementById('battle-stats-panel');
         if (!existingStatsPanel) {
@@ -670,6 +808,9 @@ export class Game {
         // 处理守卫结果
         const result = this.farm.endGuarding(success);
         
+        // 移除可能的防御增益效果
+        document.getElementById('farm-grid').classList.remove('defense-boosted');
+        
         // 更新所有地块视觉效果，此时应该移除血量和等级显示
         for (let i = 0; i < 100; i++) {
             this.updateTileVisual(i);
@@ -678,7 +819,7 @@ export class Game {
         if (success) {
             // 显示成功消息
             this.showMessage(`守卫成功！进入下一层: L${this.farm.level}`, 'success');
-            
+        
             // 显示收获的奖励
             if (result.reward) {
                 let rewardText = '';
@@ -756,7 +897,8 @@ export class Game {
         this.updateStatusBar();
         
         this.farm.guarding = false;
-        this.firstAidBar.hide(); // 隐藏急救栏
+        
+        return result;
     }
 
     useWorker() {
@@ -2069,13 +2211,28 @@ export class Game {
     updateBeastActions() {
         if (!this.farm.guarding) {
             console.log('非守卫模式，不执行野兽行动');
+            
+            // 如果战斗已结束但技能选择状态还在，则取消它
+            if (this.firstAidBar.selectedSkill) {
+                this.firstAidBar.cancelSkillSelection();
+            }
+            
             return;
         }
+
+        // 更新被困住的野兽状态
+        this.farm.updateTrappedBeasts();
 
         if (this.farm.beasts.length === 0) {
             // 如果所有野兽都被击败，且仍在守卫模式，自动结束战斗
             if (this.farm.guarding) {
                 console.log('所有野兽被击败，结束战斗');
+                
+                // 取消任何可能存在的技能选择状态
+                if (this.firstAidBar.selectedSkill) {
+                    this.firstAidBar.cancelSkillSelection();
+                }
+                
                 this.showBattleStatsPanel(true);
                 this.endDefending(true);
             }
@@ -2200,6 +2357,43 @@ export class Game {
         // 处理野兽的移动和攻击
         this.farm.beasts.forEach((beast, beastIndex) => {
             console.log(`处理野兽 #${beastIndex} (${beast.type}) 的行动`);
+            
+            // 如果野兽被困住，显示被困信息并跳过行动
+            if (beast.trapped) {
+                // 更新野兽视觉效果
+                const beastElement = document.querySelector(`.beast[data-index="${beastIndex}"]`);
+                if (beastElement) {
+                    beastElement.classList.add('trapped');
+                    
+                    // 如果有陷阱时间显示，更新它
+                    let trappedTimeDisplay = beastElement.querySelector('.trapped-time');
+                    if (!trappedTimeDisplay) {
+                        trappedTimeDisplay = document.createElement('div');
+                        trappedTimeDisplay.className = 'trapped-time';
+                        beastElement.appendChild(trappedTimeDisplay);
+                    }
+                    trappedTimeDisplay.textContent = `${beast.trappedTime}s`;
+                } else {
+                    // 即使看不到野兽，也更新其在地块中的状态
+                    if (this.farm.tiles[beast.position].type === TILE_TYPES.BEAST) {
+                        this.farm.tiles[beast.position].beast.trapped = true;
+                        this.farm.tiles[beast.position].beast.trappedTime = beast.trappedTime;
+                    }
+                }
+                
+                console.log(`野兽 #${beastIndex} 被困住，无法行动，剩余时间: ${beast.trappedTime}秒`);
+                return; // 跳过此野兽的后续行动
+            } else {
+                // 移除被困效果
+                const beastElement = document.querySelector(`.beast[data-index="${beastIndex}"]`);
+                if (beastElement) {
+                    beastElement.classList.remove('trapped');
+                    const trappedTimeDisplay = beastElement.querySelector('.trapped-time');
+                    if (trappedTimeDisplay) {
+                        trappedTimeDisplay.remove();
+                    }
+                }
+            }
             
             // 初始化野兽的冲撞计数器（如果不存在）
             if (beast.type === '野猪' && beast.specialAbility === 'charge') {
@@ -3049,6 +3243,263 @@ export class Game {
         setTimeout(() => {
             panel.classList.add('active');
         }, 10);
+    }
+
+    healTile(index, amount) {
+        const tile = this.farm.tiles[index];
+        
+        // 对不同类型的地块进行治疗
+        if (tile) {
+            if (tile.type === TILE_TYPES.GROWING_CROP || tile.type === TILE_TYPES.MATURE_CROP) {
+                // 对作物进行治疗
+                if (tile.crop) {
+                    const oldHealth = tile.crop.currentHealth;
+                    tile.crop.currentHealth = Math.min(tile.crop.currentHealth + amount, tile.crop.totalHealth);
+                    const healed = tile.crop.currentHealth - oldHealth;
+                    
+                    this.updateTileVisual(index);
+                    this.showMessage(`恢复了地块 ${index} 的作物血量 ${healed}`);
+                    
+                    // 更新战斗统计
+                    this.battleStats.totalHealing += healed;
+                }
+            } else if (tile.type === TILE_TYPES.ITEM || tile.type === TILE_TYPES.BEAST) {
+                // 对物品或野兽地块进行治疗
+                const oldHealth = tile.health || 0;
+                if (tile.maxHealth) {
+                    tile.health = Math.min((tile.health || 0) + amount, tile.maxHealth);
+                    const healed = tile.health - oldHealth;
+                    
+                    this.updateTileVisual(index);
+                    this.showMessage(`恢复了地块 ${index} 的血量 ${healed}`);
+                    
+                    // 更新战斗统计
+                    this.battleStats.totalHealing += healed;
+                } else {
+                    this.showMessage('此地块没有血量属性，无法恢复', 'warning');
+                }
+            } else {
+                this.showMessage('此地块无法恢复血量', 'warning');
+            }
+            
+            // 显示治疗动画，无论是否成功恢复
+            this.showHealAnimation(index);
+        } else {
+            this.showMessage('无效的地块', 'warning');
+        }
+    }
+    
+    applyDefenseBoost() {
+        // 应用防御增益效果，持续30秒
+        this.farm.defenseBoostActive = true;
+        this.farm.defenseBoostValue = 0.25; // 减少25%伤害
+        
+        this.showMessage('所有地块获得防御增益，持续30秒');
+        
+        // 显示防御特效
+        document.getElementById('farm-grid').classList.add('defense-boosted');
+        
+        // 30秒后移除防御增益
+        setTimeout(() => {
+            this.farm.defenseBoostActive = false;
+            this.farm.defenseBoostValue = 0;
+            document.getElementById('farm-grid').classList.remove('defense-boosted');
+            this.showMessage('防御增益效果已结束');
+        }, 30000);
+    }
+    
+    trapBeast(index) {
+        const tile = this.farm.tiles[index];
+        if (tile && tile.type === TILE_TYPES.BEAST) {
+            // 处理实际的野兽地块
+            if (tile.beast) {
+                // 设置野兽被困住状态，持续15秒
+                tile.beast.trapped = true;
+                tile.beast.trappedTime = 15;
+                
+                // 更新野兽外观
+                this.updateTileVisual(index);
+                this.showMessage(`野兽已被困住，持续15秒`);
+                
+                // 显示陷阱动画
+                this.showTrapAnimation(index);
+                
+                return true;
+            }
+        } else if (tile) {
+            // 在野兽地块上应用陷阱的替代机制
+            if (tile.health && tile.maxHealth) {
+                // 如果地块有血量，可以当作"减速"效果，降低地块一部分血量
+                const damageAmount = Math.floor(tile.health * 0.1); // 造成10%当前血量的伤害
+                if (damageAmount > 0) {
+                    tile.health = Math.max(1, tile.health - damageAmount);
+                    this.updateTileVisual(index);
+                    this.showMessage(`陷阱对地块造成了${damageAmount}点伤害`);
+                    
+                    // 显示陷阱动画
+                    this.showTrapAnimation(index);
+                    
+                    return true;
+                }
+            }
+            
+            // 显示陷阱动画，但无实际效果
+            this.showTrapAnimation(index);
+            this.showMessage('陷阱已放置，但对此地块无效', 'warning');
+            
+            return false;
+        }
+        
+        this.showMessage('无法在此地块使用陷阱', 'warning');
+        return false;
+    }
+    
+    healArea(index, amount) {
+        const centerTile = this.farm.tiles[index];
+        if (centerTile && centerTile.type !== TILE_TYPES.EMPTY && centerTile.type !== TILE_TYPES.WEED) {
+            // 计算相邻地块
+            const adjacentIndices = this.getAdjacentTileIndices(index);
+            let totalHealed = 0;
+            
+            // 先恢复中心地块
+            totalHealed += this.healSingleTile(index, amount);
+            
+            // 显示治疗动画
+            this.showHealAnimation(index);
+            
+            // 恢复相邻地块并显示连线
+            const centerElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
+            if (centerElement) {
+                const centerRect = centerElement.getBoundingClientRect();
+                const centerX = centerRect.left + centerRect.width / 2;
+                const centerY = centerRect.top + centerRect.height / 2;
+                
+                for (const adjIndex of adjacentIndices) {
+                    const adjTile = this.farm.tiles[adjIndex];
+                    if (adjTile && adjTile.type !== TILE_TYPES.EMPTY && adjTile.type !== TILE_TYPES.WEED) {
+                        // 恢复相邻地块
+                        totalHealed += this.healSingleTile(adjIndex, amount);
+                        
+                        // 显示治疗动画
+                        this.showHealAnimation(adjIndex);
+                        
+                        // 显示连线
+                        const adjElement = document.querySelector(`.farm-tile[data-index="${adjIndex}"]`);
+                        if (adjElement) {
+                            const adjRect = adjElement.getBoundingClientRect();
+                            const adjX = adjRect.left + adjRect.width / 2;
+                            const adjY = adjRect.top + adjRect.height / 2;
+                            
+                            // 计算连线长度和角度
+                            const dx = adjX - centerX;
+                            const dy = adjY - centerY;
+                            const distance = Math.sqrt(dx * dx + dy * dy);
+                            const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+                            
+                            // 创建连线元素
+                            const line = document.createElement('div');
+                            line.className = 'area-heal-line';
+                            document.body.appendChild(line);
+                            
+                            // 设置连线位置、长度和角度
+                            line.style.width = `${distance}px`;
+                            line.style.left = `${centerX}px`;
+                            line.style.top = `${centerY}px`;
+                            line.style.transform = `rotate(${angle}deg)`;
+                            
+                            // 3秒后移除连线
+                            setTimeout(() => {
+                                if (line.parentNode) line.parentNode.removeChild(line);
+                            }, 3000);
+                        }
+                    }
+                }
+            }
+            
+            this.showMessage(`群体治疗恢复了 ${totalHealed} 点生命值`);
+        } else {
+            this.showMessage('无法对空地或野草使用群疗', 'warning');
+        }
+    }
+    
+    // 辅助方法：恢复单个地块的血量，并返回恢复的量
+    healSingleTile(index, amount) {
+        const tile = this.farm.tiles[index];
+        let healed = 0;
+        
+        if (tile.type === TILE_TYPES.GROWING_CROP || tile.type === TILE_TYPES.MATURE_CROP) {
+            // 对作物进行治疗
+            if (tile.crop) {
+                const oldHealth = tile.crop.currentHealth;
+                tile.crop.currentHealth = Math.min(tile.crop.currentHealth + amount, tile.crop.totalHealth);
+                healed = tile.crop.currentHealth - oldHealth;
+            }
+        } else if (tile.type === TILE_TYPES.ITEM || tile.type === TILE_TYPES.BEAST) {
+            // 对物品或野兽地块进行治疗
+            if (tile.maxHealth) {
+                const oldHealth = tile.health || 0;
+                tile.health = Math.min((tile.health || 0) + amount, tile.maxHealth);
+                healed = tile.health - oldHealth;
+            }
+        }
+        
+        if (healed > 0) {
+            this.updateTileVisual(index);
+            this.battleStats.totalHealing += healed;
+        }
+        
+        return healed;
+    }
+    
+    // 获取相邻地块的索引
+    getAdjacentTileIndices(index) {
+        const row = Math.floor(index / 10);
+        const col = index % 10;
+        const adjacentIndices = [];
+        
+        // 上方地块
+        if (row > 0) adjacentIndices.push(index - 10);
+        
+        // 下方地块
+        if (row < 9) adjacentIndices.push(index + 10);
+        
+        // 左侧地块
+        if (col > 0) adjacentIndices.push(index - 1);
+        
+        // 右侧地块
+        if (col < 9) adjacentIndices.push(index + 1);
+        
+        return adjacentIndices;
+    }
+    
+    // 显示治疗动画
+    showHealAnimation(index) {
+        const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
+        if (tileElement) {
+            const healEffect = document.createElement('div');
+            healEffect.className = 'heal-effect';
+            tileElement.appendChild(healEffect);
+            
+            // 3秒后移除动画元素
+            setTimeout(() => {
+                if (healEffect.parentNode) healEffect.parentNode.removeChild(healEffect);
+            }, 3000);
+        }
+    }
+    
+    // 显示陷阱动画
+    showTrapAnimation(index) {
+        const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
+        if (tileElement) {
+            const trapEffect = document.createElement('div');
+            trapEffect.className = 'trap-effect';
+            tileElement.appendChild(trapEffect);
+            
+            // 3秒后移除动画元素
+            setTimeout(() => {
+                if (trapEffect.parentNode) trapEffect.parentNode.removeChild(trapEffect);
+            }, 3000);
+        }
     }
 }
 

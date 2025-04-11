@@ -5,6 +5,7 @@ export const TILE_TYPES = {
     ITEM: 'item',
     GROWING_CROP: 'growing_crop', // 作物
     MATURE_CROP: 'mature_crop', // 果实
+    BEAST: 'beast', // 野兽
 };
 
 // 定义物品图标常量
@@ -200,6 +201,8 @@ export class Farm {
         this.level = 1; // 当前遗物层级
         this.guarding = false; // 是否处于守卫状态
         this.beasts = []; // 野兽数组
+        this.defenseBoostActive = false; // 是否激活防御增益
+        this.defenseBoostValue = 0; // 防御增益值，如0.25表示减少25%伤害
         this.initWeeds();
     }
 
@@ -900,17 +903,41 @@ export class Farm {
             const beast = this.beasts[beastIndex];
             const tile = this.tiles[tileIndex];
             
-            // 计算伤害
-            let damage = beast.attackPower;
-            
-            // 野猪冲撞造成1.5倍伤害
-            if (beast.type === '野猪' && beast.specialAbility === 'charge' && beast.isCharging) {
-                damage = Math.floor(damage * 1.5);
+            // 如果野兽被困住，不能攻击
+            if (beast.trapped) {
+                return {
+                    damage: 0,
+                    criticalHit: false,
+                    killed: false
+                };
             }
             
-            // 如果有看门狗，减少伤害
-            if (this.activeAnimal && this.activeAnimal.type === '看门狗') {
-                damage = Math.floor(damage * 0.7); // 看门狗减少30%的伤害
+            // 随机产生10%的闪避概率
+            if (Math.random() < 0.1) {
+                return {
+                    damage: 0,
+                    criticalHit: false,
+                    killed: false,
+                    dodged: true
+                };
+            }
+            
+            let damage = beast.attackPower;
+            
+            // 随机产生暴击伤害（20%概率）
+            const criticalHit = Math.random() < 0.2;
+            if (criticalHit) {
+                damage *= 1.5;
+            }
+            
+            // 应用防御增益
+            if (this.defenseBoostActive) {
+                damage = Math.max(1, Math.floor(damage * (1 - this.defenseBoostValue)));
+            }
+            
+            // 如果有看门狗激活，减少伤害
+            if (this.activeAnimal === '看门狗') {
+                damage = Math.max(1, Math.floor(damage * 0.7)); // 减少30%伤害
             }
             
             // 检查是否是遗物地块，遗物地块与空地一样，不能被攻击
@@ -1121,6 +1148,59 @@ export class Farm {
             level: this.level,
             beasts: this.beasts.length
         };
+    }
+
+    // 处理野兽被陷阱困住
+    trapBeast(index) {
+        for (let i = 0; i < this.beasts.length; i++) {
+            // 检查野兽位置是否与指定位置匹配
+            if (this.beasts[i].position === index) {
+                this.beasts[i].trapped = true;
+                this.beasts[i].trappedTime = 15; // 15秒不能移动
+                // 更新地块中的野兽状态
+                if (this.tiles[index].type === TILE_TYPES.BEAST && this.tiles[index].beast) {
+                    this.tiles[index].beast.trapped = true;
+                    this.tiles[index].beast.trappedTime = 15;
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // 处理野兽被困状态
+    updateTrappedBeasts() {
+        for (let i = 0; i < this.beasts.length; i++) {
+            if (this.beasts[i].trapped && this.beasts[i].trappedTime > 0) {
+                this.beasts[i].trappedTime -= 1;
+                
+                // 如果困住时间结束，解除困住状态
+                if (this.beasts[i].trappedTime <= 0) {
+                    this.beasts[i].trapped = false;
+                    this.beasts[i].trappedTime = 0;
+                    
+                    // 更新地块中的野兽状态
+                    const beastPosition = this.beasts[i].position;
+                    if (this.tiles[beastPosition].type === TILE_TYPES.BEAST && 
+                        this.tiles[beastPosition].beast) {
+                        this.tiles[beastPosition].beast.trapped = false;
+                        this.tiles[beastPosition].beast.trappedTime = 0;
+                    }
+                }
+            }
+        }
+    }
+
+    // 应用防御增益时调用此方法
+    applyDefenseBoost() {
+        this.defenseBoostActive = true;
+        this.defenseBoostValue = 0.25; // 减少25%伤害
+        
+        // 30秒后自动解除防御增益
+        setTimeout(() => {
+            this.defenseBoostActive = false;
+            this.defenseBoostValue = 0;
+        }, 30000);
     }
 }
 
