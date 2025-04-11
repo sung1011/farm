@@ -1331,10 +1331,19 @@ button:hover {
     border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
-/* 守卫模式下的地块显示样式 */
+/* 守卫模式下的网格布局调整 */
+#farm-grid.guarding-mode {
+    gap: 10px; /* 增加间距适应放大的地块 */
+    margin: 10px auto;
+}
+
+/* 守卫模式下所有地块的通用样式 */
 #farm-grid.guarding-mode .farm-tile {
     border: 1px solid rgba(255, 255, 255, 0.3);
     box-shadow: 0 0 3px rgba(0, 0, 0, 0.2);
+    transform: scale(1.2); /* 放大到1.2（20%） */
+    position: relative; 
+    z-index: 1; /* 基础z-index */
 }
 
 /* 守卫模式下淡化空白地块 */
@@ -1345,6 +1354,7 @@ button:hover {
     box-shadow: none;
     color: transparent;
     visibility: visible;
+    transform: scale(1.2);
 }
 
 #farm-grid.guarding-mode .farm-tile.empty::before {
@@ -1361,6 +1371,7 @@ button:hover {
     box-shadow: none;
     color: transparent;
     visibility: visible;
+    transform: scale(1.2);
 }
 
 #farm-grid.guarding-mode .farm-tile.weed::before {
@@ -1454,6 +1465,8 @@ button:hover {
     border: 1px solid rgba(255, 255, 255, 0.8);
     z-index: 7;
     font-weight: bold;
+    font-size: 9px;
+    padding: 2px 4px;
 }
 
 /* 攻击力徽章样式 - 在守卫模式下增强可见度 */
@@ -1462,6 +1475,8 @@ button:hover {
     border: 1px solid rgba(255, 255, 255, 0.8);
     z-index: 7;
     font-weight: bold;
+    font-size: 9px;
+    padding: 2px 4px;
 }
 
 /* 健康条样式 - 在守卫模式下增强可见度 */
@@ -1475,13 +1490,14 @@ button:hover {
     background-color: rgba(0, 0, 0, 0.8);
     z-index: 7;
     font-weight: bold;
+    font-size: 9px;
 }
 
 /* 守卫模式下空白和杂草地块鼠标悬停效果 */
 #farm-grid.guarding-mode .farm-tile.empty:hover,
 #farm-grid.guarding-mode .farm-tile.weed:hover {
     opacity: 0.25;
-    transform: scale(1.05);
+    transform: scale(1.25);
     background-color: rgba(245, 245, 245, 0.15);
     border: 1px dashed rgba(150, 150, 150, 0.3);
 }
@@ -1496,7 +1512,7 @@ button:hover {
 #farm-grid.guarding-mode .farm-tile.mature-crop {
     border: 2px solid rgba(255, 255, 255, 0.9);
     box-shadow: 0 0 8px rgba(76, 175, 80, 0.7);
-    transform: scale(1.05);
+    transform: scale(1.2);
     z-index: 2;
     opacity: 1;
 }
@@ -1505,17 +1521,18 @@ button:hover {
 #farm-grid.guarding-mode .farm-tile.item {
     border: 2px solid rgba(255, 215, 0, 0.9);
     box-shadow: 0 0 10px rgba(255, 193, 7, 0.8);
-    transform: scale(1.05);
+    transform: scale(1.2);
     z-index: 2;
     opacity: 1;
 }
 
 /* 守卫模式下透明图标样式 */
-.transparent-icon {
+#farm-grid.guarding-mode .transparent-icon {
     opacity: 0.08;
     visibility: visible;
     position: relative;
     color: rgba(100, 100, 100, 0.2);
+    font-size: 22px;
 }
 
 /* 确保守护模式下徽章和健康条在空白和杂草地块上可见 */
@@ -1620,6 +1637,7 @@ button:hover {
     box-shadow: 0 0 15px rgba(255, 0, 0, 0.6);
     border-radius: 50%;
     z-index: 200;
+    transform: scale(1.2); /* 野兽也放大20%以匹配地块 */
 }
 
 /* 野兽目标指示器 */

@@ -7,8 +7,8 @@ export class Game {
         this.market = new Market();
         this.gold = 100;
         this.score = 0;
-        this.workers = 2;  // 初始工人数量为2
-        this.maxWorkers = 5;  // 最大工人数量为5
+        this.workers = 5;  // 初始工人数量为2
+        this.maxWorkers = 10;  // 最大工人数量为5
         this.busyWorkers = 0;  // 正在工作的工人数量
         this.workerReturnInterval = null;
         this.battleStartTime = 0;
