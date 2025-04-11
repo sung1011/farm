@@ -887,6 +887,11 @@ export class Farm {
             // 计算伤害
             let damage = beast.attackPower;
             
+            // 野猪冲撞造成1.5倍伤害
+            if (beast.type === '野猪' && beast.specialAbility === 'charge' && beast.isCharging) {
+                damage = Math.floor(damage * 1.5);
+            }
+            
             // 如果有看门狗，减少伤害
             if (this.activeAnimal && this.activeAnimal.type === '看门狗') {
                 damage = Math.floor(damage * 0.7); // 看门狗减少30%的伤害
@@ -910,13 +915,19 @@ export class Farm {
                     
                     // 如果杂草血量降为0，则销毁，如果有隐藏物品则显示
                     if (tile.health <= 0) {
-                        this.clearTile(tileIndex);
-                        return { 
+                        // 在清除之前保存状态用于返回结果
+                        const result = { 
                             success: true, 
                             message: '杂草被摧毁', 
                             damage: damage,
                             destroyed: true 
                         };
+                        
+                        // 清除杂草
+                        this.clearTile(tileIndex);
+                        
+                        // 返回结果
+                        return result;
                     }
                     
                     return { 
