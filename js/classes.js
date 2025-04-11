@@ -559,7 +559,7 @@ export class Farm {
         // 兔子 - 自动清理杂草
         if (this.activeAnimal === '兔子') {
             const now = Date.now();
-            const cleanInterval = 5 * 1000; // 增加清理间隔到5秒
+            const cleanInterval = 60 * 1000;
             
             if (!this.lastRabbitActionTime || now - this.lastRabbitActionTime >= cleanInterval) {
                 this.lastRabbitActionTime = now;
