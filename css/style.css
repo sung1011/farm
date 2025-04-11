@@ -1048,13 +1048,6 @@ button:hover {
 .status-value.guarding {
     color: #ff5722;
     font-weight: bold;
-    animation: blink 1s infinite;
-}
-
-@keyframes blink {
-    0% { opacity: 1; }
-    50% { opacity: 0.6; }
-    100% { opacity: 1; }
 }
 
 /* 野兽样式 */

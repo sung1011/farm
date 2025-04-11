@@ -688,10 +688,7 @@ export class Game {
     updateStatusBar() {
         // 更新场景状态
         const currentStatusElement = document.getElementById('current-status');
-        if (this.farm.guarding) {
-            currentStatusElement.textContent = `守卫模式 L${this.farm.level}`;
-            currentStatusElement.className = 'status-value guarding';
-        } else {
+        if (!this.farm.guarding) {
             currentStatusElement.textContent = '种植模式';
             currentStatusElement.className = 'status-value';
         }
@@ -1403,8 +1400,9 @@ export class Game {
         
         // 在状态栏显示倒计时
         const currentStatusElement = document.getElementById('current-status');
-        if (currentStatusElement) {
+        if (currentStatusElement && this.farm.guarding) {
             currentStatusElement.textContent = `守卫模式 L${this.farm.level} - ${seconds}秒`;
+            currentStatusElement.className = 'status-value guarding';
         }
         
         // 只有当时间到且还有野兽存活时才算失败
