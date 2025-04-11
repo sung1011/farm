@@ -1861,4 +1861,125 @@ button:hover {
     padding: 2px 4px;
     border-radius: 3px;
     z-index: 10;
+}
+
+/* 急救栏样式 */
+.first-aid-bar {
+    display: none; /* 默认隐藏，守卫模式时显示 */
+    position: fixed;
+    bottom: 130px; /* 调整与状态栏的距离 */
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.7);
+    padding: 15px;
+    border-radius: 10px;
+    z-index: 100;
+    width: 320px;
+    flex-direction: column;
+    border: 1px solid rgba(76, 175, 80, 0.3);
+    box-shadow: 0 0 15px rgba(76, 175, 80, 0.2);
+}
+
+.first-aid-bar.visible {
+    display: flex;
+}
+
+.skill-buttons-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 10px;
+}
+
+.skill-button {
+    width: 60px;
+    height: 60px;
+    margin: 0 5px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #333333, #4d4d4d);
+    border: 2px solid #666;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.skill-button:hover {
+    background: linear-gradient(145deg, #444444, #555555);
+    border-color: #888;
+    transform: translateY(-2px);
+}
+
+.skill-button.disabled {
+    background: #333;
+    border-color: #444;
+    cursor: not-allowed;
+}
+
+.skill-button .cooldown {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+}
+
+.skill-button .tooltip {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.8);
+    color: white;
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 12px;
+    white-space: nowrap;
+    display: none;
+    margin-bottom: 5px;
+}
+
+.skill-button:hover .tooltip {
+    display: block;
+}
+
+.magic-bar {
+    width: 100%;
+    height: 8px;
+    background: #333;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.magic-bar .fill {
+    height: 100%;
+    background: linear-gradient(90deg, #2196F3, #03A9F4);
+    transition: width 0.3s ease;
+}
+
+.magic-tip {
+    position: absolute;
+    top: -25px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255, 0, 0, 0.8);
+    color: white;
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 12px;
+    white-space: nowrap;
+    display: none;
+    z-index: 101;
 } 

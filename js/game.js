@@ -1,5 +1,152 @@
 import { Farm, Inventory, Market, TILE_TYPES, ITEM_ICONS } from './classes.js';
 
+class FirstAidBar {
+    constructor() {
+        this.container = document.createElement('div');
+        this.container.className = 'first-aid-bar';
+        
+        // 创建技能按钮
+        this.skills = [
+            { id: 1, name: '恢复药剂', description: '恢复指定地块血量40', cd: 8, magicCost: 10 },
+            { id: 2, name: '防御药剂', description: '临时提高指定地块抗性,减少野兽伤害50%', cd: 15, magicCost: 20 },
+            { id: 3, name: '陷阱', description: '困住野兽, 使其不能移动', cd: 10, magicCost: 30 },
+            { id: 4, name: '群疗', description: '恢复指定地块与其所有相邻地块血量25', cd: 10, magicCost: 40 }
+        ];
+
+        this.currentMagic = 100;
+        this.maxMagic = 100;
+        this.magicRegenRate = 1; // 每秒恢复1点魔法值
+
+        this.createUI();
+        this.setupEventListeners();
+        this.startMagicRegen();
+    }
+
+    createUI() {
+        // 创建技能按钮容器
+        const skillButtonsContainer = document.createElement('div');
+        skillButtonsContainer.className = 'skill-buttons-container';
+        
+        // 创建技能按钮
+        this.skills.forEach(skill => {
+            const button = document.createElement('div');
+            button.className = 'skill-button';
+            button.dataset.skillId = skill.id;
+            
+            const number = document.createElement('span');
+            number.textContent = skill.id;
+            button.appendChild(number);
+
+            const tooltip = document.createElement('div');
+            tooltip.className = 'tooltip';
+            tooltip.textContent = `${skill.name}: ${skill.description}`;
+            button.appendChild(tooltip);
+
+            const cooldown = document.createElement('div');
+            cooldown.className = 'cooldown';
+            cooldown.style.display = 'none';
+            button.appendChild(cooldown);
+
+            skillButtonsContainer.appendChild(button);
+        });
+        
+        this.container.appendChild(skillButtonsContainer);
+        
+        // 创建魔法条
+        const magicBarContainer = document.createElement('div');
+        magicBarContainer.style.width = '100%';
+        magicBarContainer.style.position = 'relative';
+        magicBarContainer.style.height = '8px';
+        
+        const magicBar = document.createElement('div');
+        magicBar.className = 'magic-bar';
+        
+        const magicFill = document.createElement('div');
+        magicFill.className = 'fill';
+        magicBar.appendChild(magicFill);
+        
+        magicBarContainer.appendChild(magicBar);
+        this.container.appendChild(magicBarContainer);
+
+        // 将急救栏添加到页面
+        document.body.appendChild(this.container);
+    }
+
+    setupEventListeners() {
+        this.skills.forEach(skill => {
+            const button = this.container.querySelector(`[data-skill-id="${skill.id}"]`);
+            button.addEventListener('click', () => this.useSkill(skill));
+        });
+    }
+
+    useSkill(skill) {
+        if (this.currentMagic < skill.magicCost) {
+            this.showMagicTip();
+            return;
+        }
+
+        const button = this.container.querySelector(`[data-skill-id="${skill.id}"]`);
+        if (button.classList.contains('disabled')) return;
+
+        this.currentMagic -= skill.magicCost;
+        this.updateMagicBar();
+
+        button.classList.add('disabled');
+        const cooldown = button.querySelector('.cooldown');
+        cooldown.style.display = 'flex';
+        
+        let remainingCD = skill.cd;
+        cooldown.textContent = remainingCD;
+
+        const cdInterval = setInterval(() => {
+            remainingCD--;
+            cooldown.textContent = remainingCD;
+            
+            if (remainingCD <= 0) {
+                clearInterval(cdInterval);
+                button.classList.remove('disabled');
+                cooldown.style.display = 'none';
+            }
+        }, 1000);
+    }
+
+    updateMagicBar() {
+        const magicFill = this.container.querySelector('.magic-bar .fill');
+        const percentage = (this.currentMagic / this.maxMagic) * 100;
+        magicFill.style.width = `${percentage}%`;
+    }
+
+    showMagicTip() {
+        const tip = document.createElement('div');
+        tip.className = 'magic-tip';
+        tip.textContent = '魔法值不足！';
+        this.container.appendChild(tip);
+        
+        tip.style.display = 'block';
+        setTimeout(() => {
+            tip.style.display = 'none';
+            tip.remove();
+        }, 2000);
+    }
+
+    startMagicRegen() {
+        setInterval(() => {
+            if (this.currentMagic < this.maxMagic) {
+                this.currentMagic = Math.min(this.currentMagic + this.magicRegenRate, this.maxMagic);
+                this.updateMagicBar();
+            }
+        }, 1000);
+    }
+
+    show() {
+        this.container.classList.add('visible');
+    }
+
+    hide() {
+        this.container.classList.remove('visible');
+    }
+}
+
 export class Game {
     constructor() {
         this.farm = new Farm();
@@ -14,6 +161,7 @@ export class Game {
         this.battleStartTime = 0;
         this.battleTimerInterval = null;
         this.beastActionInterval = null;
+        this.firstAidBar = new FirstAidBar(); // 添加急救栏实例
         
         // 战斗统计数据
         this.battleStats = {
@@ -471,6 +619,9 @@ export class Game {
         // 显示提示
         this.showMessage(`开始守卫农场！当前层级: ${this.farm.level}`, 'warning');
         
+        this.farm.guarding = true;
+        this.firstAidBar.show(); // 显示急救栏
+        
         return true;
     }
     
@@ -603,6 +754,9 @@ export class Game {
         this.updateBackpackButton();
         this.updateUI();
         this.updateStatusBar();
+        
+        this.farm.guarding = false;
+        this.firstAidBar.hide(); // 隐藏急救栏
     }
 
     useWorker() {
