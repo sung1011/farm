@@ -1344,6 +1344,7 @@ button:hover {
     transform: scale(1.2); /* 放大到1.2（20%） */
     position: relative; 
     z-index: 1; /* 基础z-index */
+    margin: 2px; /* 增加外边距，避免放大后重叠 */
 }
 
 /* 守卫模式下淡化空白地块 */
