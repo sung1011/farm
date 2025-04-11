@@ -189,10 +189,16 @@ export class Game {
 
     handleTileClick(index) {
         const tile = this.farm.tiles[index];
+        const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
+        
+        // 检查地块是否正在被清理
+        if (tileElement && tileElement.classList.contains('cleaning')) {
+            this.showMessage('此地块正在被清理中，请等待工人完成工作', 'warning');
+            return;
+        }
         
         if (tile.type === TILE_TYPES.WEED && this.useWorker()) {
             // 为地块添加清理状态和倒计时
-            const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
             if (tileElement) {
                 tileElement.classList.add('cleaning');
                 
@@ -1158,6 +1164,13 @@ export class Game {
     showRabbitCleanAnimation(index) {
         const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
         if (tileElement) {
+            // 检查地块是否正在被工人清理
+            if (tileElement.classList.contains('cleaning')) {
+                // 如果地块正在被清理，让兔子选择其他地块
+                console.log('兔子发现地块正在被工人清理，选择了其他地块');
+                return;
+            }
+            
             // 添加一个兔子图标到地块
             const rabbit = document.createElement('div');
             rabbit.className = 'rabbit-animation';
@@ -1190,7 +1203,8 @@ export class Game {
                 if (rabbit.parentNode === tileElement) {
                     tileElement.removeChild(rabbit);
                 }
-                this.updateTileVisual(index);
+                document.head.removeChild(style);
+                this.updateTileVisual(index); // 恢复对地块显示的更新
             }, 500);
         }
     }
@@ -1488,39 +1502,42 @@ export class Game {
             // 向上4格
             for (let r = Math.max(0, row - 4); r < row; r++) {
                 const targetIndex = r * gridSize + col;
-                if (this.farm.tiles[targetIndex].type === TILE_TYPES.WEED) {
-                    this.farm.clearTile(targetIndex);
-                    this.updateTileVisual(targetIndex);
-                }
+                this.explodeTile(targetIndex);
             }
             // 向下4格
             for (let r = row + 1; r <= Math.min(gridSize - 1, row + 4); r++) {
                 const targetIndex = r * gridSize + col;
-                if (this.farm.tiles[targetIndex].type === TILE_TYPES.WEED) {
-                    this.farm.clearTile(targetIndex);
-                    this.updateTileVisual(targetIndex);
-                }
+                this.explodeTile(targetIndex);
             }
             // 向左4格
             for (let c = Math.max(0, col - 4); c < col; c++) {
                 const targetIndex = row * gridSize + c;
-                if (this.farm.tiles[targetIndex].type === TILE_TYPES.WEED) {
-                    this.farm.clearTile(targetIndex);
-                    this.updateTileVisual(targetIndex);
-                }
+                this.explodeTile(targetIndex);
             }
             // 向右4格
             for (let c = col + 1; c <= Math.min(gridSize - 1, col + 4); c++) {
                 const targetIndex = row * gridSize + c;
-                if (this.farm.tiles[targetIndex].type === TILE_TYPES.WEED) {
-                    this.farm.clearTile(targetIndex);
-                    this.updateTileVisual(targetIndex);
-                }
+                this.explodeTile(targetIndex);
             }
             
             // 爆炸效果结束后更新状态栏
             this.updateStatusBar();
         }, 500);
+    }
+    
+    // 炸弹爆炸时处理单个地块
+    explodeTile(targetIndex) {
+        // 检查地块是否正在被清理
+        const targetElement = document.querySelector(`.farm-tile[data-index="${targetIndex}"]`);
+        if (targetElement && targetElement.classList.contains('cleaning')) {
+            // 如果地块正在被清理，则跳过
+            return;
+        }
+        
+        if (this.farm.tiles[targetIndex].type === TILE_TYPES.WEED) {
+            this.farm.clearTile(targetIndex);
+            this.updateTileVisual(targetIndex);
+        }
     }
 
     // 更新战斗计时器

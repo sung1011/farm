@@ -592,9 +592,20 @@ export class Farm {
     
     // 随机清理一个杂草（兔子效果）
     clearRandomWeed() {
+        // 找出所有杂草地块，但排除正在被清理的地块
         const weedTiles = this.tiles
             .map((tile, index) => ({ tile, index }))
-            .filter(item => item.tile.type === TILE_TYPES.WEED);
+            .filter(item => {
+                if (item.tile.type !== TILE_TYPES.WEED) return false;
+                
+                // 检查地块是否正在被工人清理
+                const tileElement = document.querySelector(`.farm-tile[data-index="${item.index}"]`);
+                if (tileElement && tileElement.classList.contains('cleaning')) {
+                    return false; // 排除正在被清理的地块
+                }
+                
+                return true;
+            });
             
         if (weedTiles.length > 0) {
             const randomWeedTile = weedTiles[Math.floor(Math.random() * weedTiles.length)];
