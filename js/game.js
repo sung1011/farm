@@ -8,7 +8,7 @@ class FirstAidBar {
         // 创建技能按钮
         this.skills = [
             { id: 1, name: '恢复药剂', description: '恢复指定地块血量40', cd: 8, magicCost: 10 },
-            { id: 2, name: '防御药剂', description: '临时提高指定地块抗性,减少野兽伤害50%', cd: 15, magicCost: 20 },
+            { id: 2, name: '防御药剂', description: '临时提高所有地块抗性,减少野兽伤害25%', cd: 15, magicCost: 20 },
             { id: 3, name: '陷阱', description: '困住野兽, 使其不能移动', cd: 10, magicCost: 30 },
             { id: 4, name: '群疗', description: '恢复指定地块与其所有相邻地块血量25', cd: 10, magicCost: 40 }
         ];
