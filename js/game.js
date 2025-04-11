@@ -7,10 +7,10 @@ export class Game {
         this.market = new Market();
         this.gold = 100;
         this.score = 0;
-        this.stamina = 100;
-        this.maxStamina = 100;
-        this.staminaRegenRate = 1;
-        this.staminaRegenInterval = null;
+        this.workers = 2;  // 初始工人数量为2
+        this.maxWorkers = 5;  // 最大工人数量为5
+        this.busyWorkers = 0;  // 正在工作的工人数量
+        this.workerReturnInterval = null;
         this.battleStartTime = 0;
         this.battleTimerInterval = null;
         this.beastActionInterval = null;
@@ -74,7 +74,7 @@ export class Game {
             },
             '杂草': {
                 icon: ITEM_ICONS.WEED,
-                description: '阻碍农场种植的植物，需要点击清理。清理后可能发现隐藏物品。'
+                description: '阻碍农场种植的植物，需要工人清理。每个工人清理杂草需要10秒时间，清理后可能发现隐藏物品。'
             }
         };
         
@@ -93,9 +93,9 @@ export class Game {
             this.battleTimerInterval = null;
         }
         
-        if (this.staminaRegenInterval) {
-            clearInterval(this.staminaRegenInterval);
-            this.staminaRegenInterval = null;
+        if (this.workerReturnInterval) {
+            clearInterval(this.workerReturnInterval);
+            this.workerReturnInterval = null;
         }
         
         // 初始化消息容器
@@ -111,7 +111,7 @@ export class Game {
         this.initEventListeners();
         this.createFarmGrid();
         this.updateUI();
-        this.startStaminaRegeneration();
+        this.startWorkerReturn();
         this.startCropGrowth();
         
         // 检查背包中是否有看门狗，如果有则自动激活它
@@ -190,23 +190,67 @@ export class Game {
     handleTileClick(index) {
         const tile = this.farm.tiles[index];
         
-        if (tile.type === TILE_TYPES.WEED && this.useStamina(10)) {
-            if (this.farm.clearTile(index)) {
-                const itemTile = this.farm.tiles[index];
-                if (itemTile.type === TILE_TYPES.ITEM && itemTile.item) {
-                    const itemName = itemTile.item.name;
-                    let quality = '';
-                    if (itemName === '种子' && itemTile.item.quality) {
-                        quality = `(${itemTile.item.quality}级)`;
-                    } else if (itemName === '小动物' && itemTile.item.type) {
-                        quality = `(${itemTile.item.type})`;
-                    } else if (itemName === '水壶' && itemTile.item.type) {
-                        quality = `(${itemTile.item.type})`;
+        if (tile.type === TILE_TYPES.WEED && this.useWorker()) {
+            // 为地块添加清理状态和倒计时
+            const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
+            if (tileElement) {
+                tileElement.classList.add('cleaning');
+                
+                // 添加工人图标
+                const workerIcon = document.createElement('div');
+                workerIcon.className = 'worker-icon';
+                workerIcon.innerHTML = '👷';
+                tileElement.appendChild(workerIcon);
+                
+                // 添加倒计时
+                const countdown = document.createElement('div');
+                countdown.className = 'countdown';
+                tileElement.appendChild(countdown);
+                
+                const cleaningTime = 10; // 清理时间10秒
+                let remainingTime = cleaningTime;
+                
+                countdown.textContent = remainingTime + 's';
+                
+                // 开始倒计时
+                const timer = setInterval(() => {
+                    remainingTime--;
+                    countdown.textContent = remainingTime + 's';
+                    
+                    if (remainingTime <= 0) {
+                        // 清理完成
+                        clearInterval(timer);
+                        
+                        // 移除清理状态和倒计时元素
+                        tileElement.classList.remove('cleaning');
+                        if (workerIcon.parentNode) workerIcon.parentNode.removeChild(workerIcon);
+                        if (countdown.parentNode) countdown.parentNode.removeChild(countdown);
+                        
+                        // 完成清理，释放工人
+                        this.busyWorkers--;
+                        this.updateUI();
+                        this.showMessage('一名工人完成了杂草清理，回到空闲状态', 'info');
+                        
+                        // 执行清理逻辑
+                        if (this.farm.clearTile(index)) {
+                            const itemTile = this.farm.tiles[index];
+                            if (itemTile.type === TILE_TYPES.ITEM && itemTile.item) {
+                                const itemName = itemTile.item.name;
+                                let quality = '';
+                                if (itemName === '种子' && itemTile.item.quality) {
+                                    quality = `(${itemTile.item.quality}级)`;
+                                } else if (itemName === '小动物' && itemTile.item.type) {
+                                    quality = `(${itemTile.item.type})`;
+                                } else if (itemName === '水壶' && itemTile.item.type) {
+                                    quality = `(${itemTile.item.type})`;
+                                }
+                                this.showMessage(`发现${itemName}${quality}！`, 'success');
+                            }
+                            this.updateTileVisual(index);
+                            this.updateStatusBar();
+                        }
                     }
-                    this.showMessage(`发现${itemName}${quality}！`, 'success');
-                }
-                this.updateTileVisual(index);
-                this.updateStatusBar();
+                }, 1000);
             }
         } else if (tile.type === TILE_TYPES.ITEM) {
             this.collectAndUseItem(index);
@@ -542,13 +586,14 @@ export class Game {
         this.updateStatusBar();
     }
 
-    useStamina(amount) {
-        if (this.stamina >= amount) {
-            this.stamina -= amount;
+    useWorker() {
+        if (this.workers > this.busyWorkers) {
+            this.busyWorkers++;
             this.updateUI();
+            
             return true;
         }
-        this.showMessage('体力不足！', 'error');
+        this.showMessage('没有空闲工人！', 'error');
         return false;
     }
 
@@ -727,20 +772,20 @@ export class Game {
 
     updateUI() {
         // 记录旧值，用于检测变化
-        const oldStamina = parseInt(document.getElementById('stamina-value').textContent.split('/')[0]) || this.stamina;
+        const oldWorkers = parseInt(document.getElementById('stamina-value').textContent.split('/')[0]) || this.workers;
         const oldGold = parseInt(document.getElementById('gold-value').textContent) || this.gold;
         const oldScore = parseInt(document.getElementById('score-value').textContent) || this.score;
         const oldCropCount = parseInt(document.getElementById('crop-count').textContent.split('/')[0]) || this.farm.activeCrops;
         
         // 更新值
-        document.getElementById('stamina-value').textContent = `${this.stamina}/${this.maxStamina}`;
-        document.getElementById('stamina-bar').style.width = `${(this.stamina / this.maxStamina) * 100}%`;
+        document.getElementById('stamina-value').textContent = `${this.workers - this.busyWorkers}/${this.maxWorkers}`;
+        document.getElementById('stamina-bar').style.width = `${((this.workers - this.busyWorkers) / this.maxWorkers) * 100}%`;
         document.getElementById('gold-value').textContent = this.gold;
         document.getElementById('score-value').textContent = this.score;
         document.getElementById('crop-count').textContent = `${this.farm.activeCrops}/${this.farm.maxCrops}`;
         
         // 检测并添加值变化动画
-        this.animateValueChange('stamina-value', this.stamina, oldStamina);
+        this.animateValueChange('stamina-value', this.workers - this.busyWorkers, oldWorkers);
         this.animateValueChange('gold-value', this.gold, oldGold);
         this.animateValueChange('score-value', this.score, oldScore);
         this.animateValueChange('crop-count', this.farm.activeCrops, oldCropCount);
@@ -952,13 +997,8 @@ export class Game {
         this.updateSeedButton();
     }
 
-    startStaminaRegeneration() {
-        setInterval(() => {
-            if (this.stamina < this.maxStamina) {
-                this.stamina = Math.min(this.stamina + 1, this.maxStamina);
-                this.updateUI();
-            }
-        }, 60000);
+    startWorkerReturn() {
+        // 不需要定期增加工人，因为我们使用setTimeout在工人完成工作后回归
     }
 
     buyFromMarket(itemName) {
