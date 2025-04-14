@@ -513,8 +513,11 @@ export class Farm {
             return { success: false, message: `农场最多同时拥有${this.maxCrops}个作物` };
         }
         
+        // 获取槽位等级
+        const slotLevel = this.slots[index].level || 1;
+        
         this.tiles[index].type = TILE_TYPES.GROWING_CROP;
-        this.tiles[index].crop = new Crop(seedQuality);
+        this.tiles[index].crop = new Crop(seedQuality, slotLevel); // 传入槽位等级
         
         // 设置作物地块的初始攻击力
         this.tiles[index].attackPower = Math.max(1, Math.floor(seedQuality / 2)); // 设置初始攻击力
@@ -593,7 +596,7 @@ export class Farm {
     }
 
     // 浇水
-    waterCrop(index, waterType) {
+    waterCrop(index, waterType = '普通水壶') {
         if (this.tiles[index].type === TILE_TYPES.GROWING_CROP && this.tiles[index].crop) {
             this.tiles[index].crop.water(waterType);
             // 检查是否浇水后作物成熟了
@@ -1080,6 +1083,9 @@ export class Farm {
                         tile.crop.takeDamage(damage);
                         tile.health = tile.crop.currentHealth;
                         
+                        // 记录最后受到伤害的时间
+                        tile.lastDamageTime = Date.now();
+                        
                         // 如果作物死亡，变为空地
                         if (tile.crop.currentHealth <= 0) {
                             // 保存地块等级和经验值
@@ -1286,10 +1292,13 @@ export class Farm {
         // 获取槽位等级
         const slotLevel = this.slots[tileIndex].level || 1;
         
+        // 根据等级计算额外血量（每级增加50点）
+        const levelBonus = (slotLevel - 1) * 50;
+        
         switch (tile.type) {
             case TILE_TYPES.WEED:
                 baseHealth = 100; // 杂草基础血量
-                return baseHealth + ((slotLevel - 1) * 10); // 每级增加10点
+                return baseHealth + levelBonus; // 每级增加50点
                 
             case TILE_TYPES.EMPTY:
                 return 0; // 空地没有血量
@@ -1297,9 +1306,9 @@ export class Farm {
             case TILE_TYPES.GROWING_CROP:
             case TILE_TYPES.MATURE_CROP:
                 if (tile.crop) {
-                    // 使用作物品质和槽位等级计算血量
+                    // 使用作物品质计算基础血量
                     baseHealth = tile.crop.quality * 50;
-                    return baseHealth + ((slotLevel - 1) * 50); // 每级增加50点
+                    return baseHealth + levelBonus; // 每级增加50点
                 }
                 return 0;
                 
@@ -1307,27 +1316,27 @@ export class Farm {
                 if (tile.item) {
                     switch (tile.item.name) {
                         case '种子':
-                            baseHealth = 200;
-                            return baseHealth + ((slotLevel - 1) * 10);
+                            baseHealth = 150;
+                            return baseHealth + levelBonus;
                             
                         case '小动物':
-                            baseHealth = 250;
-                            return baseHealth + ((slotLevel - 1) * 25);
+                            baseHealth = 200;
+                            return baseHealth + levelBonus;
                             
                         case '炸弹':
                             baseHealth = 150;
-                            return baseHealth + ((slotLevel - 1) * 15);
+                            return baseHealth + levelBonus;
                             
                         case '水壶':
                             baseHealth = 150;
-                            return baseHealth + ((slotLevel - 1) * 10);
+                            return baseHealth + levelBonus;
                             
                         case '遗物':
                             baseHealth = 100;
-                            return baseHealth + ((slotLevel - 1) * 10);
+                            return baseHealth + levelBonus;
                             
                         default:
-                            return 50 * slotLevel;
+                            return 50 + levelBonus;
                     }
                 }
                 return 0;
@@ -1439,6 +1448,16 @@ export class Farm {
             } else if (tile.type === TILE_TYPES.GROWING_CROP) {
                 // 生长中作物次高价值，且越接近成熟价值越高
                 const growthPercent = tile.crop ? (tile.crop.currentHealth / tile.crop.totalHealth) : 0.5;
+                
+                // 如果作物血量低于20%，在10秒内将其价值设为0，避免野兽攻击
+                if (growthPercent < 0.2) {
+                    const lastDamageTime = tile.lastDamageTime || 0;
+                    if (now - lastDamageTime < 10000) { // 10秒内
+                        value = 0;
+                        continue;
+                    }
+                }
+                
                 value = 70 + (slotLevel * 5) + (growthPercent * 20);
             } else if (tile.type === TILE_TYPES.ITEM) {
                 // 物品价值根据类型确定
@@ -1818,9 +1837,11 @@ export class Farm {
 }
 
 export class Crop {
-    constructor(quality) {
+    constructor(quality, slotLevel = 1) {
         this.quality = quality; // 种子品质 1-10
-        this.totalHealth = quality * 50; // 总血量大幅度增加，从quality*10调整为quality*50
+        this.slotLevel = slotLevel; // 槽位等级
+        // 基础血量为品质 × 50，每级额外增加50点
+        this.totalHealth = (quality * 50) + ((slotLevel - 1) * 50);
         this.currentHealth = 0; // 当前血量
         this.isMature = false; // 是否成熟
         this.plantTime = Date.now(); // 种植时间

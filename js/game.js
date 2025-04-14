@@ -579,27 +579,30 @@ export class Game {
                 this.showMessage(result.message, 'error');
             }
         } else if (tile.type === TILE_TYPES.GROWING_CROP && tile.crop && !tile.crop.isMature) {
-            // 检查是否选择了水壶
-            if (!this.selectedWaterPotType) {
-                this.showWaterPotSelection();
-                return;
-            }
-            
+            // 直接使用普通水壶
             const waterPots = this.inventory.getItems().filter(item => 
-                item.name === '水壶' && item.type === this.selectedWaterPotType
+                item.name === '水壶' && item.type === '普通水壶'
             );
             
             if (waterPots.length === 0) {
-                this.showMessage(`没有${this.selectedWaterPotType}水壶了！`, 'error');
-                this.selectedWaterPotType = null;
+                this.showMessage('没有普通水壶了！', 'error');
                 return;
             }
             
-            if (this.farm.waterCrop(index, this.selectedWaterPotType)) {
-                this.inventory.addItem('水壶', -1, null, this.selectedWaterPotType);
-                this.showMessage(`使用${this.selectedWaterPotType}浇水成功！`, 'success');
+            // 先检查是否有水壶可用
+            const waterPot = waterPots[0];
+            if (waterPot.quantity <= 0) {
+                this.showMessage('没有普通水壶了！', 'error');
+                return;
+            }
+            
+            if (this.farm.waterCrop(index)) { // 不传水壶类型，使用默认的普通水壶
+                // 消耗一个水壶
+                this.inventory.addItem('水壶', -1, null, '普通水壶');
+                this.showMessage('使用普通水壶浇水成功！', 'success');
                 this.updateTileVisual(index);
                 this.updateBackpackButton();
+                this.updateWaterButton(); // 更新水壶按钮状态
             }
         } else if (tile.type === TILE_TYPES.MATURE_CROP && tile.crop && tile.crop.isMature) {
             // 收获成熟作物
