@@ -212,22 +212,36 @@ export class Farm {
 
     initWeeds() {
         // 初始化时，将所有地块都设置为杂草
-        this.tiles = this.tiles.map(() => ({
-            type: TILE_TYPES.WEED,
-            growth: 0,
-            item: null,
-            level: 1,
-            exp: 0,
-            health: 100, // 杂草初始血量从20大幅增加到100
-            maxHealth: 100, // 杂草最大血量从20大幅增加到100
-            attackPower: 1 // 杂草攻击力保持不变
-        }));
+        this.tiles = this.tiles.map(() => {
+            const tile = {
+                type: TILE_TYPES.WEED,
+                growth: 0,
+                item: null,
+                level: 1,
+                exp: 0,
+                attackPower: 1 // 杂草攻击力保持不变
+            };
+            
+            // 使用calculateTileHealth计算血量
+            tile.maxHealth = 100; // 初始值，后面会被calculateTileHealth覆盖
+            tile.health = 100;
+            
+            return tile;
+        });
         
         // 先生成遗物
         this.generateRelic();
         
-        // 然后生成其他物品
+        // 然后生成其他隐藏物品
         this.generateHiddenItems();
+        
+        // 更新所有杂草地块的血量，确保基于等级计算
+        for (let i = 0; i < this.tiles.length; i++) {
+            if (this.tiles[i].type === TILE_TYPES.WEED) {
+                this.tiles[i].maxHealth = this.calculateTileHealth(this.tiles[i]);
+                this.tiles[i].health = this.tiles[i].maxHealth;
+            }
+        }
     }
     
     generateRelic() {
@@ -249,6 +263,17 @@ export class Farm {
             quantity: 1,
             size: Math.floor(Math.random() * 4) + 1 // 1-4格大小
         };
+        
+        // 设置遗物地块的初始属性
+        this.tiles[randomWeedTile.index].level = 1;
+        this.tiles[randomWeedTile.index].exp = 0;
+        this.tiles[randomWeedTile.index].attackPower = 1;
+        
+        // 注意：此时遗物仍然是杂草类型，在清除杂草时才会变为ITEM类型
+        // 但为了调试，我们可以计算如果它是ITEM类型时的血量
+        const tempTile = {...this.tiles[randomWeedTile.index], type: TILE_TYPES.ITEM};
+        const potentialHealth = this.calculateTileHealth(tempTile);
+        console.log(`遗物潜在血量: ${potentialHealth}`);
     }
     
     generateHiddenItems() {
@@ -281,8 +306,12 @@ export class Farm {
             // 种子地块初始化血量和攻击力
             this.tiles[index].level = 1;
             this.tiles[index].exp = 0;
-            this.tiles[index].health = this.tiles[index].maxHealth = 200; // 血量从40大幅增加到200
             this.tiles[index].attackPower = 2; // 攻击力保持不变
+            
+            // 使用calculateTileHealth计算血量
+            this.tiles[index].maxHealth = this.calculateTileHealth(this.tiles[index]);
+            this.tiles[index].health = this.tiles[index].maxHealth;
+            
         } else if (random < seedProbability + animalProbability) { // 2% 概率获得小动物
             const animalTypes = ['兔子', '看门狗', '小鸡']; // 添加小鸡
             const animalType = animalTypes[Math.floor(Math.random() * animalTypes.length)];
@@ -294,8 +323,12 @@ export class Farm {
             // 小动物地块初始化血量和攻击力
             this.tiles[index].level = 1;
             this.tiles[index].exp = 0;
-            this.tiles[index].health = this.tiles[index].maxHealth = 250; // 血量从50大幅增加到250
             this.tiles[index].attackPower = 3; // 攻击力保持不变
+            
+            // 使用calculateTileHealth计算血量
+            this.tiles[index].maxHealth = this.calculateTileHealth(this.tiles[index]);
+            this.tiles[index].health = this.tiles[index].maxHealth;
+            
         } else if (random < seedProbability + animalProbability + bombProbability) { // 10% 概率获得炸弹
             this.tiles[index].item = {
                 name: '炸弹',
@@ -304,8 +337,12 @@ export class Farm {
             // 炸弹地块初始化血量和攻击力
             this.tiles[index].level = 1;
             this.tiles[index].exp = 0;
-            this.tiles[index].health = this.tiles[index].maxHealth = 150; // 血量从30大幅增加到150
             this.tiles[index].attackPower = 5; // 攻击力保持不变
+            
+            // 使用calculateTileHealth计算血量
+            this.tiles[index].maxHealth = this.calculateTileHealth(this.tiles[index]);
+            this.tiles[index].health = this.tiles[index].maxHealth;
+            
         } else if (random < seedProbability + animalProbability + bombProbability + waterPotProbability) { // 10% 概率获得水壶
             const waterType = Math.random() < 0.5 ? '普通水壶' : (Math.random() < 0.7 ? '大水壶' : '超级水壶');
             this.tiles[index].item = {
@@ -316,8 +353,12 @@ export class Farm {
             // 水壶地块初始化血量和攻击力
             this.tiles[index].level = 1;
             this.tiles[index].exp = 0;
-            this.tiles[index].health = this.tiles[index].maxHealth = 150; // 血量从30大幅增加到150
             this.tiles[index].attackPower = 2; // 攻击力保持不变
+            
+            // 使用calculateTileHealth计算血量
+            this.tiles[index].maxHealth = this.calculateTileHealth(this.tiles[index]);
+            this.tiles[index].health = this.tiles[index].maxHealth;
+            
         } else {
             // 没有物品的杂草保持默认设置
         }
@@ -330,12 +371,26 @@ export class Farm {
             if (this.tiles[index].item) {
                 const item = this.tiles[index].item;
                 this.tiles[index].type = TILE_TYPES.ITEM;
-                // 保持物品不变，但更新血量等属性
-                // 根据物品类型设置不同的初始血量和攻击力
-                if (item.name === '遗物') {
-                    // 遗物初始血量和攻击力
-                    this.tiles[index].health = this.tiles[index].maxHealth = 100; // 血量从20大幅增加到100
-                    this.tiles[index].attackPower = 1; // 攻击力保持不变
+                
+                // 保持地块等级和经验值
+                const tileLevel = this.tiles[index].level || 1;
+                const tileExp = this.tiles[index].exp || 0;
+                
+                // 使用calculateTileHealth计算血量
+                this.tiles[index].maxHealth = this.calculateTileHealth(this.tiles[index]);
+                this.tiles[index].health = this.tiles[index].maxHealth;
+                
+                // 设置攻击力
+                if (item.name === '炸弹') {
+                    this.tiles[index].attackPower = 5;
+                } else if (item.name === '小动物') {
+                    this.tiles[index].attackPower = 3;
+                } else if (item.name === '种子') {
+                    this.tiles[index].attackPower = 2;
+                } else if (item.name === '水壶') {
+                    this.tiles[index].attackPower = 2;
+                } else if (item.name === '遗物') {
+                    this.tiles[index].attackPower = 1;
                 }
             } else {
                 // 没有隐藏物品，变为空地
@@ -474,8 +529,11 @@ export class Farm {
         // 设置作物地块的初始属性
         this.tiles[index].level = 1;
         this.tiles[index].exp = 0;
-        this.tiles[index].health = this.tiles[index].maxHealth = seedQuality * 50; // 血量从seedQuality*10大幅增加到seedQuality*50
-        this.tiles[index].attackPower = Math.max(1, Math.floor(seedQuality / 2)); // 攻击力保持不变
+        this.tiles[index].attackPower = Math.max(1, Math.floor(seedQuality / 2)); // 设置初始攻击力
+        
+        // 使用calculateTileHealth计算血量
+        this.tiles[index].maxHealth = this.calculateTileHealth(this.tiles[index]);
+        this.tiles[index].health = this.tiles[index].maxHealth;
         
         // 记录当前活跃作物数量增加
         this.activeCrops++;
@@ -1012,8 +1070,16 @@ export class Farm {
                             destroyed: true 
                         };
                         
+                        // 保存地块等级和经验值
+                        const tileLevel = tile.level || 1;
+                        const tileExp = tile.exp || 0;
+                        
                         // 清除杂草
                         this.clearTile(tileIndex);
+                        
+                        // 恢复地块等级和经验值
+                        this.tiles[tileIndex].level = tileLevel;
+                        this.tiles[tileIndex].exp = tileExp;
                         
                         // 返回结果
                         return result;
@@ -1037,11 +1103,20 @@ export class Farm {
                         
                         // 如果作物死亡，变为空地
                         if (tile.crop.currentHealth <= 0) {
+                            // 保存地块等级和经验值
+                            const tileLevel = tile.level || 1;
+                            const tileExp = tile.exp || 0;
+                            
                             tile.type = TILE_TYPES.EMPTY;
                             tile.crop = null;
                             tile.health = 0;
                             tile.maxHealth = 0;
                             tile.attackPower = 0;
+                            
+                            // 恢复地块等级和经验值
+                            tile.level = tileLevel;
+                            tile.exp = tileExp;
+                            
                             return { 
                                 success: true, 
                                 message: '作物被摧毁', 
@@ -1067,11 +1142,20 @@ export class Farm {
                     
                     // 如果物品血量降为0，则销毁
                     if (tile.health <= 0) {
+                        // 保存地块等级和经验值
+                        const tileLevel = tile.level || 1;
+                        const tileExp = tile.exp || 0;
+                        
                         tile.type = TILE_TYPES.EMPTY;
                         tile.item = null;
                         tile.health = 0;
                         tile.maxHealth = 0;
                         tile.attackPower = 0;
+                        
+                        // 恢复地块等级和经验值
+                        tile.level = tileLevel;
+                        tile.exp = tileExp;
+                        
                         return { 
                             success: true, 
                             message: '物品被摧毁', 
@@ -1176,6 +1260,14 @@ export class Farm {
                         tile.health = Math.min(tile.health + 10, tile.maxHealth);
                         tile.attackPower += 0.5; // 从1降低到0.5，减慢攻击力提升
                     }
+                } else if (tile.type === TILE_TYPES.WEED) {
+                    // 杂草：每级增加10点血量
+                    tile.maxHealth += 10;
+                    tile.health = Math.min(tile.health + 10, tile.maxHealth);
+                } else if (tile.type === TILE_TYPES.EMPTY) {
+                    // 空地：每级增加5点血量（虽然通常为0，但在守卫模式下可能会有用）
+                    tile.maxHealth += 5;
+                    tile.health = Math.min(tile.health + 5, tile.maxHealth);
                 }
                 
                 return { levelUp: true, newLevel: tile.level };
@@ -1185,6 +1277,65 @@ export class Farm {
         }
         
         return { error: '无效的地块索引' };
+    }
+    
+    // 计算地块基于等级的健康值（用于初始化和重置）
+    calculateTileHealth(tile) {
+        // 基础血量
+        let baseHealth = 0;
+        
+        // 等级倍数
+        const levelMultiplier = Math.max(1, tile.level);
+        
+        switch (tile.type) {
+            case TILE_TYPES.WEED:
+                baseHealth = 100; // 杂草基础血量
+                return baseHealth + ((levelMultiplier - 1) * 10); // 每级增加10点
+                
+            case TILE_TYPES.EMPTY:
+                return 0; // 空地没有血量
+                
+            case TILE_TYPES.GROWING_CROP:
+            case TILE_TYPES.MATURE_CROP:
+                if (tile.crop) {
+                    // 使用作物品质和地块等级计算血量
+                    baseHealth = tile.crop.quality * 50;
+                    return baseHealth + ((levelMultiplier - 1) * 50); // 每级增加50点
+                }
+                return 0;
+                
+            case TILE_TYPES.ITEM:
+                if (tile.item) {
+                    switch (tile.item.name) {
+                        case '种子':
+                            baseHealth = 200;
+                            return baseHealth + ((levelMultiplier - 1) * 10);
+                            
+                        case '小动物':
+                            baseHealth = 250;
+                            return baseHealth + ((levelMultiplier - 1) * 25);
+                            
+                        case '炸弹':
+                            baseHealth = 150;
+                            return baseHealth + ((levelMultiplier - 1) * 15);
+                            
+                        case '水壶':
+                            baseHealth = 150;
+                            return baseHealth + ((levelMultiplier - 1) * 10);
+                            
+                        case '遗物':
+                            baseHealth = 100;
+                            return baseHealth + ((levelMultiplier - 1) * 10);
+                            
+                        default:
+                            return 50 * levelMultiplier;
+                    }
+                }
+                return 0;
+                
+            default:
+                return 0;
+        }
     }
     
     // 获取守卫状态
@@ -1729,10 +1880,17 @@ export class Crop {
     }
 
     takeDamage(damage) {
-        this.currentHealth -= damage;
-        if (this.currentHealth <= 0) {
-            this.isMature = false;
-            this.currentHealth = 0;
+        // 正在生长中的作物最低血量为1，确保不会被完全摧毁
+        if (!this.isMature) {
+            this.currentHealth = Math.max(1, this.currentHealth - damage);
+        } else {
+            // 成熟作物可以被完全摧毁
+            this.currentHealth = Math.max(0, this.currentHealth - damage);
+            
+            // 如果血量为0，则作物不再成熟
+            if (this.currentHealth <= 0) {
+                this.isMature = false;
+            }
         }
     }
 } 
