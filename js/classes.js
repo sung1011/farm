@@ -203,6 +203,10 @@ export class Farm {
         this.beasts = []; // 野兽数组
         this.defenseBoostActive = false; // 是否激活防御增益
         this.defenseBoostValue = 0; // 防御增益值，如0.25表示减少25%伤害
+        this.beastBehaviorStates = {}; // 存储野兽当前行为状态
+        this.beastActionCounts = {};   // 存储野兽攻击计数
+        this.valueTileMap = null;      // 价值地图缓存
+        this.lastValueMapUpdate = 0;   // 上次更新价值地图的时间
         this.initWeeds();
     }
 
@@ -1215,6 +1219,405 @@ export class Farm {
             this.defenseBoostActive = false;
             this.defenseBoostValue = 0;
         }, 30000);
+    }
+
+    // 生成基于价值的地图，帮助野兽识别高价值目标
+    generateValueMap() {
+        // 只有在守卫模式下才需要生成价值地图
+        if (!this.guarding) return null;
+        
+        // 每秒最多更新一次价值地图，优化性能
+        const now = Date.now();
+        if (this.valueTileMap && now - this.lastValueMapUpdate < 1000) {
+            return this.valueTileMap;
+        }
+        
+        this.lastValueMapUpdate = now;
+        this.valueTileMap = Array(100).fill(0);
+        
+        // 遍历农场所有地块计算价值
+        for (let i = 0; i < this.tiles.length; i++) {
+            const tile = this.tiles[i];
+            let value = 0;
+            
+            // 跳过空地和杂草
+            if (tile.type === TILE_TYPES.EMPTY || tile.type === TILE_TYPES.WEED) {
+                continue;
+            }
+            
+            // 跳过遗物
+            if (tile.type === TILE_TYPES.ITEM && tile.item && tile.item.name === '遗物') {
+                continue;
+            }
+            
+            // 根据地块类型和等级计算价值
+            if (tile.type === TILE_TYPES.MATURE_CROP) {
+                // 成熟作物最高价值
+                value = 100 + (tile.level * 10);
+            } else if (tile.type === TILE_TYPES.GROWING_CROP) {
+                // 生长中作物次高价值，且越接近成熟价值越高
+                const growthPercent = tile.crop ? (tile.crop.currentHealth / tile.crop.totalHealth) : 0.5;
+                value = 70 + (tile.level * 5) + (growthPercent * 20);
+            } else if (tile.type === TILE_TYPES.ITEM) {
+                // 物品价值根据类型确定
+                switch (tile.item.name) {
+                    case '水壶':
+                        value = 50 + (tile.level * 3);
+                        break;
+                    case '小动物':
+                        value = 60 + (tile.level * 4);
+                        break;
+                    case '炸弹':
+                        value = 40 + (tile.level * 3);
+                        break;
+                    case '种子':
+                        value = 30 + (tile.level * 2);
+                        break;
+                    default:
+                        value = 30;
+                }
+            }
+            
+            // 将价值写入价值地图
+            this.valueTileMap[i] = value;
+        }
+        
+        return this.valueTileMap;
+    }
+    
+    // 初始化野兽的行为状态（在创建野兽时调用）
+    initBeastBehaviorState(beastIndex) {
+        // 初始化为探索阶段
+        this.beastBehaviorStates[beastIndex] = {
+            state: 'exploring', // 探索、锁定、攻击三种状态
+            targetTile: null,   // 当前目标地块
+            lockTime: 0,        // 锁定目标的时间
+            attackCount: 0,     // 已进行的攻击次数
+            maxAttackCount: 0,  // 最大攻击次数
+            lastStateChange: Date.now() // 上次状态变更时间
+        };
+        
+        // 根据不同野兽类型设置最大攻击次数
+        const beast = this.beasts[beastIndex];
+        switch(beast.type) {
+            case '小狐狸':
+                this.beastBehaviorStates[beastIndex].maxAttackCount = 2; // 快速但攻击次数少
+                break;
+            case '野猪':
+                this.beastBehaviorStates[beastIndex].maxAttackCount = 3; // 中等攻击次数
+                break;
+            case '狼':
+                this.beastBehaviorStates[beastIndex].maxAttackCount = 4; // 狼群作战，攻击次数多
+                break;
+            case '熊':
+                this.beastBehaviorStates[beastIndex].maxAttackCount = 5; // 熊攻击次数最多，持续性破坏
+                break;
+            default:
+                this.beastBehaviorStates[beastIndex].maxAttackCount = 3; // 默认攻击次数
+        }
+        
+        return this.beastBehaviorStates[beastIndex];
+    }
+    
+    // 更新野兽行为状态
+    updateBeastBehaviorState(beastIndex) {
+        if (!this.beasts[beastIndex] || !this.beastBehaviorStates[beastIndex]) {
+            return null;
+        }
+        
+        const beast = this.beasts[beastIndex];
+        const state = this.beastBehaviorStates[beastIndex];
+        const now = Date.now();
+        
+        // 如果被困住，无法改变状态
+        if (beast.trapped) {
+            return state;
+        }
+        
+        // 根据当前状态执行相应逻辑
+        switch (state.state) {
+            case 'exploring':
+                // 在探索阶段寻找高价值目标
+                const valueMap = this.generateValueMap();
+                if (!valueMap) return state;
+                
+                // 找到最高价值的几个地块
+                const targets = [];
+                for (let i = 0; i < valueMap.length; i++) {
+                    if (valueMap[i] > 0) {
+                        targets.push({
+                            index: i,
+                            value: valueMap[i],
+                            row: Math.floor(i / 10),
+                            col: i % 10,
+                            distance: Math.abs(beast.position.row - Math.floor(i / 10)) + 
+                                     Math.abs(beast.position.col - (i % 10))
+                        });
+                    }
+                }
+                
+                // 如果没有目标，继续探索
+                if (targets.length === 0) {
+                    return state;
+                }
+                
+                // 排序：40%基于价值，60%基于距离（价值高且近的优先）
+                targets.sort((a, b) => {
+                    const scoreA = (a.value * 0.4) - (a.distance * 0.6);
+                    const scoreB = (b.value * 0.4) - (b.distance * 0.6);
+                    return scoreB - scoreA;
+                });
+                
+                // 随机选择前3个目标中的一个（增加一些随机性）
+                const targetIndex = Math.floor(Math.random() * Math.min(3, targets.length));
+                const selectedTarget = targets[targetIndex];
+                
+                // 进入锁定阶段
+                state.state = 'locking';
+                state.targetTile = selectedTarget.index;
+                state.lockTime = now;
+                state.lastStateChange = now;
+                
+                return state;
+                
+            case 'locking':
+                // 检查目标是否仍然有效
+                if (state.targetTile === null || 
+                    this.tiles[state.targetTile].type === TILE_TYPES.EMPTY || 
+                    this.tiles[state.targetTile].type === TILE_TYPES.WEED) {
+                    // 目标无效，回到探索阶段
+                    state.state = 'exploring';
+                    state.targetTile = null;
+                    state.lastStateChange = now;
+                    return state;
+                }
+                
+                // 检查是否到达目标位置（曼哈顿距离为0或1）
+                const targetRow = Math.floor(state.targetTile / 10);
+                const targetCol = state.targetTile % 10;
+                const manhattan = Math.abs(beast.position.row - targetRow) + 
+                                 Math.abs(beast.position.col - targetCol);
+                
+                if (manhattan <= 1) {
+                    // 进入攻击阶段
+                    state.state = 'attacking';
+                    state.attackCount = 0;
+                    state.lastStateChange = now;
+                }
+                
+                return state;
+                
+            case 'attacking':
+                // 检查目标是否仍然有效
+                if (state.targetTile === null || 
+                    this.tiles[state.targetTile].type === TILE_TYPES.EMPTY || 
+                    this.tiles[state.targetTile].type === TILE_TYPES.WEED) {
+                    // 目标无效，回到探索阶段
+                    state.state = 'exploring';
+                    state.targetTile = null;
+                    state.lastStateChange = now;
+                    return state;
+                }
+                
+                // 每次攻击后增加计数
+                state.attackCount++;
+                
+                // 检查是否达到最大攻击次数
+                if (state.attackCount >= state.maxAttackCount) {
+                    // 攻击段结束，回到探索阶段
+                    state.state = 'exploring';
+                    state.targetTile = null;
+                    state.lastStateChange = now;
+                }
+                
+                return state;
+        }
+        
+        return state;
+    }
+    
+    // 获取野兽下一步应该移动的方向（基于当前行为状态）
+    getBeastNextMove(beastIndex) {
+        if (!this.beasts[beastIndex] || !this.beastBehaviorStates[beastIndex]) {
+            return null;
+        }
+        
+        const beast = this.beasts[beastIndex];
+        const state = this.beastBehaviorStates[beastIndex];
+        
+        // 如果被困住，不能移动
+        if (beast.trapped) {
+            return null;
+        }
+        
+        // 根据状态决定移动策略
+        switch (state.state) {
+            case 'exploring':
+                // 探索阶段：偏向于作物密集区域的随机移动
+                // 生成价值热图
+                const valueMap = this.generateValueMap();
+                if (!valueMap) {
+                    // 没有价值地图，纯随机移动
+                    return this.getRandomMove(beast.position);
+                }
+                
+                // 计算每个方向的价值总和
+                const directions = [
+                    { name: 'up', rowDiff: -1, colDiff: 0 },
+                    { name: 'right', rowDiff: 0, colDiff: 1 },
+                    { name: 'down', rowDiff: 1, colDiff: 0 },
+                    { name: 'left', rowDiff: 0, colDiff: -1 }
+                ];
+                
+                // 为每个方向计算价值
+                directions.forEach(dir => {
+                    dir.value = 0;
+                    
+                    // 计算该方向3步内的价值和
+                    for (let steps = 1; steps <= 3; steps++) {
+                        const newRow = beast.position.row + (dir.rowDiff * steps);
+                        const newCol = beast.position.col + (dir.colDiff * steps);
+                        
+                        // 检查边界
+                        if (newRow < 0 || newRow > 9 || newCol < 0 || newCol > 9) {
+                            continue;
+                        }
+                        
+                        const tileIndex = newRow * 10 + newCol;
+                        dir.value += valueMap[tileIndex] / steps; // 距离越远价值衰减越多
+                    }
+                });
+                
+                // 按价值排序
+                directions.sort((a, b) => b.value - a.value);
+                
+                // 60%概率选择价值最高的方向，40%概率随机选择
+                if (Math.random() < 0.6 && directions[0].value > 0) {
+                    const bestDirection = directions[0];
+                    return {
+                        row: beast.position.row + bestDirection.rowDiff,
+                        col: beast.position.col + bestDirection.colDiff
+                    };
+                } else {
+                    // 随机选择方向
+                    return this.getRandomMove(beast.position);
+                }
+                
+            case 'locking':
+                // 锁定阶段：快速向目标移动（最短路径）
+                if (state.targetTile === null) {
+                    return this.getRandomMove(beast.position);
+                }
+                
+                const targetRow = Math.floor(state.targetTile / 10);
+                const targetCol = state.targetTile % 10;
+                
+                // 使用A*或简单的贪婪算法计算最短路径
+                // 这里使用简化版的贪婪算法
+                const rowDiff = targetRow - beast.position.row;
+                const colDiff = targetCol - beast.position.col;
+                
+                let newRow = beast.position.row;
+                let newCol = beast.position.col;
+                
+                // 优先移动差距较大的方向
+                if (Math.abs(rowDiff) > Math.abs(colDiff)) {
+                    newRow += rowDiff > 0 ? 1 : -1;
+                } else {
+                    newCol += colDiff > 0 ? 1 : -1;
+                }
+                
+                // 确保不超出边界
+                newRow = Math.max(0, Math.min(9, newRow));
+                newCol = Math.max(0, Math.min(9, newCol));
+                
+                // 速度加快（锁定目标阶段）
+                if (beast.moveSpeed && beast.moveSpeed > 1.5) {
+                    // 对于快速野兽（如小狐狸），可以在同一回合额外移动
+                    const result = { 
+                        row: newRow, 
+                        col: newCol,
+                        extraMove: {
+                            row: newRow,
+                            col: newCol
+                        }
+                    };
+                    
+                    // 计算额外移动
+                    if (Math.abs(targetRow - newRow) > Math.abs(targetCol - newCol)) {
+                        result.extraMove.row += targetRow - newRow > 0 ? 1 : -1;
+                    } else {
+                        result.extraMove.col += targetCol - newCol > 0 ? 1 : -1;
+                    }
+                    
+                    // 确保额外移动不超出边界
+                    result.extraMove.row = Math.max(0, Math.min(9, result.extraMove.row));
+                    result.extraMove.col = Math.max(0, Math.min(9, result.extraMove.col));
+                    
+                    return result;
+                }
+                
+                return { row: newRow, col: newCol };
+                
+            case 'attacking':
+                // 攻击阶段：专注在目标周围，不会离开
+                if (state.targetTile === null) {
+                    return this.getRandomMove(beast.position);
+                }
+                
+                const atkTargetRow = Math.floor(state.targetTile / 10);
+                const atkTargetCol = state.targetTile % 10;
+                
+                // 计算与目标的距离
+                const distance = Math.abs(beast.position.row - atkTargetRow) + 
+                                Math.abs(beast.position.col - atkTargetCol);
+                
+                // 如果已经相邻，不需要移动
+                if (distance <= 1) {
+                    return { row: beast.position.row, col: beast.position.col, stayInPlace: true };
+                }
+                
+                // 否则向目标移动
+                let moveRow = beast.position.row;
+                let moveCol = beast.position.col;
+                
+                if (beast.position.row !== atkTargetRow) {
+                    moveRow += beast.position.row < atkTargetRow ? 1 : -1;
+                } else if (beast.position.col !== atkTargetCol) {
+                    moveCol += beast.position.col < atkTargetCol ? 1 : -1;
+                }
+                
+                return { row: moveRow, col: moveCol };
+        }
+        
+        // 默认随机移动
+        return this.getRandomMove(beast.position);
+    }
+    
+    // 获取随机移动方向
+    getRandomMove(position) {
+        const randomDirection = Math.floor(Math.random() * 4); // 0-3分别代表上、右、下、左
+        const { row, col } = position;
+        
+        let newRow = row;
+        let newCol = col;
+        
+        switch(randomDirection) {
+            case 0: // 上
+                newRow = Math.max(0, row - 1);
+                break;
+            case 1: // 右
+                newCol = Math.min(9, col + 1);
+                break;
+            case 2: // 下
+                newRow = Math.min(9, row + 1);
+                break;
+            case 3: // 左
+                newCol = Math.max(0, col - 1);
+                break;
+        }
+        
+        return { row: newRow, col: newCol };
     }
 }
 

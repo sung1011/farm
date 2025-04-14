@@ -1896,6 +1896,11 @@ export class Game {
         
         // 创建新的野兽
         beasts.forEach((beast, index) => {
+            // 初始化野兽行为状态
+            if (!this.farm.beastBehaviorStates[index]) {
+                this.farm.initBeastBehaviorState(index);
+            }
+            
             const beastElement = document.createElement('div');
             beastElement.className = `beast ${beast.type.toLowerCase()}-beast`;
             beastElement.dataset.index = index;
@@ -2424,129 +2429,70 @@ export class Game {
                 }
             }
             
-            // 选择目标（优先选择作物）
-            if (!beast.target) {
-                beast.target = this.selectBeastTarget(beast);
-                console.log(`野兽 #${beastIndex} 选择目标: ${beast.target}`);
-                
-                // 如果找到了新目标，显示消息
-                if (beast.target !== null) {
-                    const targetRow = Math.floor(beast.target / 10);
-                    const targetCol = beast.target % 10;
-                    const tile = this.farm.tiles[beast.target];
-                    let targetType = '';
-                    
-                    if (tile.type === TILE_TYPES.GROWING_CROP) {
-                        targetType = '生长中的作物';
-                    } else if (tile.type === TILE_TYPES.MATURE_CROP) {
-                        targetType = '成熟的果实';
-                    } else if (tile.type === TILE_TYPES.ITEM) {
-                        targetType = `${tile.item ? tile.item.name : '物品'}`;
-                    }
-                    
-                    this.showMessage(`${beast.type}发现了目标：${targetType}（${targetRow},${targetCol}）`, 'warning');
-                    
-                    // 显示目标指示器
-                    this.showTargetIndicator(beast, beast.target);
-                }
-            } else {
-                // 显示目标指示器
-                this.showTargetIndicator(beast, beast.target);
+            // 初始化或更新野兽行为状态
+            if (!this.farm.beastBehaviorStates[beastIndex]) {
+                this.farm.initBeastBehaviorState(beastIndex);
             }
             
-            // 如果有目标，向目标移动
-            if (beast.target !== null) {
-                const { row, col } = beast.position;
-                const targetRow = Math.floor(beast.target / 10);
-                const targetCol = beast.target % 10;
+            // 获取当前行为状态
+            const state = this.farm.beastBehaviorStates[beastIndex];
+            
+            // 更新行为状态（根据当前状态决定是否需要转换）
+            this.farm.updateBeastBehaviorState(beastIndex);
+            
+            // 显示当前状态
+            const stateText = {
+                'exploring': '探索中',
+                'locking': '锁定目标',
+                'attacking': '攻击中'
+            }[state.state];
+            
+            console.log(`野兽 #${beastIndex} 当前状态: ${stateText}`);
+            
+            // 根据行为状态获取下一步移动
+            const nextMove = this.farm.getBeastNextMove(beastIndex);
+            
+            if (!nextMove) {
+                console.log(`野兽 #${beastIndex} 无法移动`);
+                return;
+            }
+            
+            // 如果是攻击阶段且有targetTile，显示目标指示器
+            if (state.state === 'attacking' && state.targetTile !== null) {
+                beast.target = state.targetTile; // 同步目标到野兽对象
+                this.showTargetIndicator(beast, state.targetTile);
+            } else if (state.state === 'locking' && state.targetTile !== null) {
+                beast.target = state.targetTile; // 同步目标到野兽对象
+                this.showTargetIndicator(beast, state.targetTile);
                 
-                console.log(`野兽 #${beastIndex} 移动，当前位置(${row},${col})，目标(${targetRow},${targetCol})`);
+                // 显示锁定消息
+                const targetTile = this.farm.tiles[state.targetTile];
+                const targetRow = Math.floor(state.targetTile / 10);
+                const targetCol = state.targetTile % 10;
+                let targetType = '';
                 
-                // 计算方向
-                const rowDiff = targetRow - row;
-                const colDiff = targetCol - col;
-                
-                // 移动（简化版，每次只移动一格）
-                let newRow = row;
-                let newCol = col;
-                let moveDirection = '';
-                
-                // 优先移动差距较大的方向
-                if (Math.abs(rowDiff) > Math.abs(colDiff)) {
-                    if (rowDiff > 0) {
-                        // 如果是野猪冲撞状态，移动2格
-                        if (beast.type === '野猪' && beast.isCharging) {
-                            newRow += Math.min(2, rowDiff);
-                        } else {
-                            newRow += Math.min(1, rowDiff);
-                        }
-                        moveDirection = '向下';
-                    } else {
-                        // 如果是野猪冲撞状态，移动2格
-                        if (beast.type === '野猪' && beast.isCharging) {
-                            newRow += Math.max(-2, rowDiff);
-                        } else {
-                            newRow += Math.max(-1, rowDiff);
-                        }
-                        moveDirection = '向上';
-                    }
-                } else {
-                    if (colDiff > 0) {
-                        // 如果是野猪冲撞状态，移动2格
-                        if (beast.type === '野猪' && beast.isCharging) {
-                            newCol += Math.min(2, colDiff);
-                        } else {
-                            newCol += Math.min(1, colDiff);
-                        }
-                        moveDirection = '向右';
-                    } else {
-                        // 如果是野猪冲撞状态，移动2格
-                        if (beast.type === '野猪' && beast.isCharging) {
-                            newCol += Math.max(-2, colDiff);
-                        } else {
-                            newCol += Math.max(-1, colDiff);
-                        }
-                        moveDirection = '向左';
-                    }
+                if (targetTile.type === TILE_TYPES.GROWING_CROP) {
+                    targetType = '生长中的作物';
+                } else if (targetTile.type === TILE_TYPES.MATURE_CROP) {
+                    targetType = '成熟的果实';
+                } else if (targetTile.type === TILE_TYPES.ITEM) {
+                    targetType = `${targetTile.item ? targetTile.item.name : '物品'}`;
                 }
                 
-                // 确保不超出边界
-                newRow = Math.max(0, Math.min(9, newRow));
-                newCol = Math.max(0, Math.min(9, newCol));
-                
-                console.log(`野兽 #${beastIndex} 新位置(${newRow},${newCol})`);
-                
-                // 如果位置改变了，显示移动轨迹
-                if (newRow !== row || newCol !== col) {
-                    // 如果是野猪冲撞，显示特殊动画
-                    if (beast.type === '野猪' && beast.isCharging) {
-                        this.showChargeAnimation(beast.position, {row: newRow, col: newCol}, beastIndex);
-                    }
-                    
-                    // 显示移动轨迹
-                    this.showBeastMovementTrail(beast.position, {row: newRow, col: newCol}, beastIndex);
-                    
-                    // 更新位置
-                    beast.position.row = newRow;
-                    beast.position.col = newCol;
-                    
-                    // 更新野兽元素位置
-                    const beastElement = document.querySelector(`.beast[data-index="${beastIndex}"]`);
-                    if (beastElement) {
-                        const tileSize = 50; // 假设每个地块是50px
-                        beastElement.style.left = `${newCol * tileSize}px`;
-                        beastElement.style.top = `${newRow * tileSize}px`;
-                    }
-                    
-                    this.showMessage(`${beast.type}${moveDirection}移动，正在接近目标...`, 'info');
+                // 只在刚进入锁定阶段时显示消息
+                if (state.lastStateChange && (Date.now() - state.lastStateChange < 1000)) {
+                    this.showMessage(`${beast.type}锁定了目标：${targetType}（${targetRow},${targetCol}）`, 'warning');
                 }
-                
-                // 检查是否到达目标
-                if (newRow === targetRow && newCol === targetCol) {
-                    console.log(`野兽 #${beastIndex} 到达目标，执行攻击`);
-                    
+            } else {
+                beast.target = null;
+            }
+            
+            // 处理移动
+            if (nextMove.stayInPlace) {
+                // 如果处于攻击阶段且已经在目标位置，直接攻击
+                if (state.state === 'attacking' && state.targetTile !== null) {
                     // 攻击目标地块
-                    const attackResult = this.farm.beastAttackTile(beastIndex, beast.target);
+                    const attackResult = this.farm.beastAttackTile(beastIndex, state.targetTile);
                     
                     if (attackResult.success) {
                         // 更新战斗统计 - 记录野兽造成的伤害
@@ -2566,10 +2512,10 @@ export class Game {
                         }
                         
                         // 显示攻击动画
-                        this.showBeastAttackAnimation(beastIndex, beast.target);
+                        this.showBeastAttackAnimation(beastIndex, state.targetTile);
                         
                         // 获取目标地块信息
-                        const targetTile = this.farm.tiles[beast.target];
+                        const targetTile = this.farm.tiles[state.targetTile];
                         let targetName = '地块';
                         let targetHealth = 0;
                         let targetMaxHealth = 0;
@@ -2601,125 +2547,37 @@ export class Game {
                         this.showMessage(attackMessage, 'warning');
                         
                         // 更新视觉效果
-                        this.updateTileVisual(beast.target);
+                        this.updateTileVisual(state.targetTile);
                         
                         // 检查目标是否被摧毁
                         if (attackResult.destroyed) {
                             this.showMessage(`${targetName}被${beast.type}摧毁了！`, 'error');
                         }
-                        
-                        // 重置目标
-                        beast.target = null;
-                        
-                        // 立即尝试选择新目标，避免野兽在下一轮才选择目标
-                        const newTarget = this.selectBeastTarget(beast);
-                        if (newTarget !== null) {
-                            beast.target = newTarget;
-                            console.log(`野兽 #${beastIndex} 攻击后立即选择新目标: ${newTarget}`);
-                            
-                            // 显示新目标指示器
-                            this.showTargetIndicator(beast, beast.target);
-                            
-                            // 立即执行一次进一步的移动尝试
-                            if (beast.moveSpeed && beast.moveSpeed > 1) {
-                                const targetRow = Math.floor(beast.target / 10);
-                                const targetCol = beast.target % 10;
-                                
-                                // 如果目标不是邻近地块，尝试继续移动
-                                const rowDiff = Math.abs(targetRow - beast.position.row);
-                                const colDiff = Math.abs(targetCol - beast.position.col);
-                                
-                                if (rowDiff > 1 || colDiff > 1) {
-                                    console.log(`野兽 #${beastIndex} 尝试继续移动向目标`);
-                                    
-                                    let additionalMoveRow = beast.position.row;
-                                    let additionalMoveCol = beast.position.col;
-                                    let moveDirText = '';
-                                    
-                                    // 计算移动方向
-                                    const moveRowDiff = targetRow - beast.position.row;
-                                    const moveColDiff = targetCol - beast.position.col;
-                                    
-                                    if (Math.abs(moveRowDiff) > Math.abs(moveColDiff)) {
-                                        // 优先移动行
-                                        if (moveRowDiff > 0) {
-                                            additionalMoveRow = Math.min(beast.position.row + 1, 9);
-                                            moveDirText = '向下';
-                                        } else {
-                                            additionalMoveRow = Math.max(beast.position.row - 1, 0);
-                                            moveDirText = '向上';
-                                        }
-                                    } else {
-                                        // 优先移动列
-                                        if (moveColDiff > 0) {
-                                            additionalMoveCol = Math.min(beast.position.col + 1, 9);
-                                            moveDirText = '向右';
-                                        } else {
-                                            additionalMoveCol = Math.max(beast.position.col - 1, 0);
-                                            moveDirText = '向左';
-                                        }
-                                    }
-                                    
-                                    // 确认能够移动
-                                    if (additionalMoveRow !== beast.position.row || additionalMoveCol !== beast.position.col) {
-                                        // 显示移动轨迹
-                                        this.showBeastMovementTrail(
-                                            beast.position, 
-                                            {row: additionalMoveRow, col: additionalMoveCol}, 
-                                            beastIndex
-                                        );
-                                        
-                                        // 更新位置
-                                        beast.position.row = additionalMoveRow;
-                                        beast.position.col = additionalMoveCol;
-                                        
-                                        // 更新野兽元素位置
-                                        const beastElement = document.querySelector(`.beast[data-index="${beastIndex}"]`);
-                                        if (beastElement) {
-                                            const tileSize = 50;
-                                            beastElement.style.left = `${additionalMoveCol * tileSize}px`;
-                                            beastElement.style.top = `${additionalMoveRow * tileSize}px`;
-                                        }
-                                        
-                                        this.showMessage(`${beast.type}继续${moveDirText}移动，接近新目标...`, 'info');
-                                    }
-                                }
-                            }
-                        }
                     }
-                } else {
-                    // 如果没有目标，随机移动
-                    console.log(`野兽 #${beastIndex} 没有目标，随机移动`);
-                    
-                    const randomDirection = Math.floor(Math.random() * 4); // 0-3分别代表上、右、下、左
-                    const { row, col } = beast.position;
-                    
-                    let newRow = row;
-                    let newCol = col;
-                    let moveDirection = '';
-                    
-                    switch(randomDirection) {
-                        case 0: // 上
-                            newRow = Math.max(0, row - 1);
-                            moveDirection = '向上';
-                            break;
-                        case 1: // 右
-                            newCol = Math.min(9, col + 1);
-                            moveDirection = '向右';
-                            break;
-                        case 2: // 下
-                            newRow = Math.min(9, row + 1);
-                            moveDirection = '向下';
-                            break;
-                        case 3: // 左
-                            newCol = Math.max(0, col - 1);
-                            moveDirection = '向左';
-                            break;
+                }
+            } else {
+                // 执行移动
+                const { row, col } = beast.position;
+                const { row: newRow, col: newCol } = nextMove;
+                
+                // 确定移动方向文字
+                let moveDirection = '';
+                if (newRow < row) moveDirection = '向上';
+                else if (newRow > row) moveDirection = '向下';
+                else if (newCol < col) moveDirection = '向左';
+                else if (newCol > col) moveDirection = '向右';
+                
+                // 如果位置改变了，显示移动轨迹
+                if (newRow !== row || newCol !== col) {
+                    // 如果是野猪冲撞，显示特殊动画
+                    if (beast.type === '野猪' && beast.isCharging) {
+                        this.showChargeAnimation(beast.position, {row: newRow, col: newCol}, beastIndex);
                     }
                     
                     // 显示移动轨迹
                     this.showBeastMovementTrail(beast.position, {row: newRow, col: newCol}, beastIndex);
                     
+                    // 更新位置
                     beast.position.row = newRow;
                     beast.position.col = newCol;
                     
@@ -2731,52 +2589,122 @@ export class Game {
                         beastElement.style.top = `${newRow * tileSize}px`;
                     }
                     
-                    this.showMessage(`${beast.type}${moveDirection}游荡，寻找目标...`, 'info');
+                    // 根据状态显示不同的移动消息
+                    if (state.state === 'exploring') {
+                        this.showMessage(`${beast.type}${moveDirection}游荡，寻找目标...`, 'info');
+                    } else if (state.state === 'locking') {
+                        this.showMessage(`${beast.type}${moveDirection}移动，正在接近目标...`, 'info');
+                    } else {
+                        this.showMessage(`${beast.type}${moveDirection}移动，试图攻击目标...`, 'info');
+                    }
+                }
+                
+                // 处理额外移动（快速野兽的特性）
+                if (nextMove.extraMove && (nextMove.extraMove.row !== newRow || nextMove.extraMove.col !== newCol)) {
+                    const { row: additionalMoveRow, col: additionalMoveCol } = nextMove.extraMove;
                     
-                    // 移动后立即尝试选择目标
-                    beast.target = this.selectBeastTarget(beast);
-                    if (beast.target !== null) {
-                        console.log(`野兽 #${beastIndex} 随机移动后找到目标: ${beast.target}`);
+                    // 确定额外移动方向文字
+                    let moveDirText = '';
+                    if (additionalMoveRow < newRow) moveDirText = '向上';
+                    else if (additionalMoveRow > newRow) moveDirText = '向下';
+                    else if (additionalMoveCol < newCol) moveDirText = '向左';
+                    else if (additionalMoveCol > newCol) moveDirText = '向右';
+                    
+                    // 显示移动轨迹
+                    this.showBeastMovementTrail(
+                        {row: newRow, col: newCol}, 
+                        {row: additionalMoveRow, col: additionalMoveCol}, 
+                        beastIndex
+                    );
+                    
+                    // 更新位置
+                    beast.position.row = additionalMoveRow;
+                    beast.position.col = additionalMoveCol;
+                    
+                    // 更新野兽元素位置
+                    const beastElement = document.querySelector(`.beast[data-index="${beastIndex}"]`);
+                    if (beastElement) {
+                        const tileSize = 50;
+                        beastElement.style.left = `${additionalMoveCol * tileSize}px`;
+                        beastElement.style.top = `${additionalMoveRow * tileSize}px`;
+                    }
+                    
+                    this.showMessage(`${beast.type}继续${moveDirText}移动，接近目标...`, 'info');
+                    
+                    // 检查额外移动后是否到达目标位置，如果是，立即攻击
+                    if (state.state === 'locking' && state.targetTile !== null) {
+                        const targetRow = Math.floor(state.targetTile / 10);
+                        const targetCol = state.targetTile % 10;
+                        const manhattan = Math.abs(beast.position.row - targetRow) + 
+                                        Math.abs(beast.position.col - targetCol);
                         
-                        // 获取目标类型，用于显示消息
-                        const targetRow = Math.floor(beast.target / 10);
-                        const targetCol = beast.target % 10;
-                        const tile = this.farm.tiles[beast.target];
-                        let targetType = '';
-                        
-                        if (tile.type === TILE_TYPES.GROWING_CROP) {
-                            targetType = '生长中的作物';
-                        } else if (tile.type === TILE_TYPES.MATURE_CROP) {
-                            targetType = '成熟的果实';
-                        } else if (tile.type === TILE_TYPES.ITEM) {
-                            targetType = `${tile.item ? tile.item.name : '物品'}`;
-                        }
-                        
-                        this.showMessage(`${beast.type}发现了目标：${targetType}（${targetRow},${targetCol}）`, 'warning');
-                        
-                        // 显示目标指示器
-                        this.showTargetIndicator(beast, beast.target);
-                        
-                        // 如果野兽移动速度快，且目标非常近，尝试立即再次移动
-                        if (beast.moveSpeed && beast.moveSpeed > 1) {
-                            const targetDistRow = Math.abs(targetRow - newRow);
-                            const targetDistCol = Math.abs(targetCol - newCol);
+                        if (manhattan <= 1) {
+                            // 更新状态为攻击
+                            this.farm.beastBehaviorStates[beastIndex].state = 'attacking';
+                            this.farm.beastBehaviorStates[beastIndex].attackCount = 0;
+                            this.farm.beastBehaviorStates[beastIndex].lastStateChange = Date.now();
                             
-                            if (targetDistRow <= 1 && targetDistCol <= 1) {
-                                // 目标已在邻近位置，可以立即尝试攻击
-                                if (targetRow === newRow && targetCol === newCol) {
-                                    // 直接在当前位置攻击
-                                    const attackResult = this.farm.beastAttackTile(beastIndex, beast.target);
-                                    console.log(`野兽 #${beastIndex} 随机移动后立即攻击，结果:`, attackResult);
+                            // 尝试立即攻击
+                            const attackResult = this.farm.beastAttackTile(beastIndex, state.targetTile);
+                            
+                            if (attackResult.success) {
+                                // 更新战斗统计 - 记录野兽造成的伤害
+                                if (attackResult.damage > 0) {
+                                    this.battleStats.totalBeastDamage += Math.max(0, attackResult.damage || 0);
                                     
-                                    // 处理攻击结果（简化处理）
-                                    if (attackResult.success) {
-                                        this.showMessage(`${beast.type}攻击了${targetType}，造成了${attackResult.damage}点伤害！`, 'warning');
-                                        this.showBeastAttackAnimation(beastIndex, beast.target);
-                                        
-                                        // 重置目标
-                                        beast.target = null;
+                                    // 按野兽类型记录伤害
+                                    if (!this.battleStats.beastDamageByType[beast.type]) {
+                                        this.battleStats.beastDamageByType[beast.type] = 0;
                                     }
+                                    this.battleStats.beastDamageByType[beast.type] += Math.max(0, attackResult.damage || 0);
+                                    
+                                    // 记录地块被摧毁
+                                    if (attackResult.destroyed) {
+                                        this.battleStats.tilesDestroyed++;
+                                    }
+                                }
+                                
+                                // 显示攻击动画
+                                this.showBeastAttackAnimation(beastIndex, state.targetTile);
+                                
+                                // 获取目标地块信息
+                                const targetTile = this.farm.tiles[state.targetTile];
+                                let targetName = '地块';
+                                let targetHealth = 0;
+                                let targetMaxHealth = 0;
+                                
+                                if (targetTile.type === TILE_TYPES.GROWING_CROP || targetTile.type === TILE_TYPES.MATURE_CROP) {
+                                    targetName = targetTile.type === TILE_TYPES.GROWING_CROP ? '生长中的作物' : '成熟的果实';
+                                    if (targetTile.crop) {
+                                        targetHealth = targetTile.crop.currentHealth;
+                                        targetMaxHealth = targetTile.crop.totalHealth;
+                                    }
+                                } else if (targetTile.type === TILE_TYPES.ITEM && targetTile.item) {
+                                    targetName = targetTile.item.name;
+                                    targetHealth = targetTile.health;
+                                    targetMaxHealth = targetTile.maxHealth;
+                                }
+                                
+                                // 显示攻击消息
+                                let attackMessage = `${beast.type}攻击了${targetName}，造成了${attackResult.damage}点伤害！（剩余生命：${targetHealth}/${targetMaxHealth}）`;
+                                if (beast.type === '野猪' && beast.isCharging) {
+                                    attackMessage = `${beast.type}冲撞了${targetName}，造成了${attackResult.damage}点伤害！（剩余生命：${targetHealth}/${targetMaxHealth}）`;
+                                    beast.isCharging = false; // 重置冲撞状态
+                                    
+                                    // 移除视觉效果
+                                    const beastElement = document.querySelector(`.beast[data-index="${beastIndex}"]`);
+                                    if (beastElement) {
+                                        beastElement.classList.remove('charging');
+                                    }
+                                }
+                                this.showMessage(attackMessage, 'warning');
+                                
+                                // 更新视觉效果
+                                this.updateTileVisual(state.targetTile);
+                                
+                                // 检查目标是否被摧毁
+                                if (attackResult.destroyed) {
+                                    this.showMessage(`${targetName}被${beast.type}摧毁了！`, 'error');
                                 }
                             }
                         }
@@ -2784,6 +2712,8 @@ export class Game {
                 }
             }
         });
+        
+        console.log('野兽行动结束');
     }
     
     // 选择野兽攻击目标
