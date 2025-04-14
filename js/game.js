@@ -2172,18 +2172,8 @@ export class Game {
                             }
                         } else {
                             // 野兽受伤但没有被击败
-                            this.showMessage(`野兽受到了${attackPower}点伤害！`, 'info');
-                            
-                            // 给予少量经验
-                            const smallExpGained = 1;
-                            const levelUpResult = this.farm.addTileExp(tileIndex, smallExpGained);
-                            if (levelUpResult && levelUpResult.levelUp) {
-                                this.showMessage(`地块升级了！当前等级: ${levelUpResult.newLevel}`, 'success');
-                                // 更新地块视觉效果
-                                this.updateTileVisual(tileIndex);
-                            } else {
-                                this.showMessage(`地块获得${smallExpGained}点经验`, 'info');
-                            }
+                            const beast = this.farm.beasts[closestBeast.index];
+                            this.showMessage(`${tile.type === TILE_TYPES.ITEM ? tile.item.name : '地块'}对${beast.type}造成了${attackPower}点伤害！`, 'info');
                         }
                     } else {
                         this.showMessage('这个地块没有攻击力！', 'error');
