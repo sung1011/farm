@@ -1311,14 +1311,15 @@ button:hover {
     position: absolute;
     top: 2px;
     left: 2px;
-    background-color: rgba(0, 0, 0, 0.6);
-    color: white;
-    font-size: 8px;
-    padding: 1px 3px;
+    background-color: transparent; /* 移除背景颜色 */
+    color: gold; /* 金色文字更醒目 */
+    font-size: 10px;
+    padding: 2px 4px;
     border-radius: 3px;
     pointer-events: none;
-    z-index: 6;
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    z-index: 10; /* 提高层级，确保显示在最上层 */
+    font-weight: bold;
+    text-shadow: 1px 1px 1px black, -1px -1px 1px black, 1px -1px 1px black, -1px 1px 1px black; /* 增强阴影效果，使文字在各种背景上都清晰可见 */
 }
 
 /* 攻击力徽章样式 */
@@ -1338,7 +1339,7 @@ button:hover {
 
 /* 守卫模式下的网格布局调整 */
 #farm-grid.guarding-mode {
-    gap: 10px; /* 增加间距适应放大的地块 */
+    gap: 4px; /* 减小间距，因为不再放大地块 */
     margin: 10px auto;
 }
 
@@ -1346,10 +1347,10 @@ button:hover {
 #farm-grid.guarding-mode .farm-tile {
     border: 1px solid rgba(255, 255, 255, 0.3);
     box-shadow: 0 0 3px rgba(0, 0, 0, 0.2);
-    transform: scale(1.2); /* 放大到1.2（20%） */
+    transform: scale(1); /* 移除放大效果 */
     position: relative; 
     z-index: 1; /* 基础z-index */
-    margin: 2px; /* 增加外边距，避免放大后重叠 */
+    margin: 0; /* 移除额外外边距 */
 }
 
 /* 守卫模式下淡化空白地块 */
@@ -1360,13 +1361,7 @@ button:hover {
     box-shadow: none;
     color: transparent;
     visibility: visible;
-    transform: scale(1.2);
-}
-
-#farm-grid.guarding-mode .farm-tile.empty::before {
-    content: '⬜';
-    opacity: 0.08;
-    color: rgba(158, 158, 158, 0.1);
+    transform: scale(1); /* 移除放大效果 */
 }
 
 /* 守卫模式下淡化杂草地块 */
@@ -1377,13 +1372,7 @@ button:hover {
     box-shadow: none;
     color: transparent;
     visibility: visible;
-    transform: scale(1.2);
-}
-
-#farm-grid.guarding-mode .farm-tile.weed::before {
-    content: '🌿';
-    opacity: 0.08;
-    color: rgba(46, 125, 50, 0.1);
+    transform: scale(1); /* 移除放大效果 */
 }
 
 /* 确保守护模式下徽章和健康条在空白和杂草地块上可见 */
@@ -1467,12 +1456,13 @@ button:hover {
 
 /* 等级徽章样式 - 在守卫模式下增强可见度 */
 #farm-grid.guarding-mode .level-badge {
-    background-color: rgba(0, 0, 0, 0.9);
-    border: 1px solid rgba(255, 255, 255, 0.8);
-    z-index: 7;
+    background-color: transparent;
+    z-index: 11;
     font-weight: bold;
-    font-size: 9px;
+    font-size: 10px;
     padding: 2px 4px;
+    color: gold; /* 金色文字更醒目 */
+    text-shadow: 1px 1px 1px black, -1px -1px 1px black, 1px -1px 1px black, -1px 1px 1px black;
 }
 
 /* 攻击力徽章样式 - 在守卫模式下增强可见度 */

@@ -853,8 +853,6 @@ export class Game {
         if (success) {
             // 显示成功消息
             this.showMessage(`守卫成功！进入下一层: L${this.farm.level}`, 'success');
-            
-            // 移除守卫成功时给地块添加经验值的逻辑
         
             // 显示收获的奖励
             if (result.reward) {
@@ -959,6 +957,9 @@ export class Game {
         tileElement.className = 'farm-tile';
         tileElement.innerHTML = '';
         
+        // 记录地块等级
+        const tileLevel = tile.level || 1;
+        
         // 根据地块类型添加适当的类和图标
         switch (tile.type) {
             case TILE_TYPES.EMPTY:
@@ -976,6 +977,8 @@ export class Game {
                     this.addAttackDisplay(tileElement, this.farm.getTileAttackPower(index));
                 } else {
                     tileElement.innerHTML = ITEM_ICONS.EMPTY;
+                    // 在普通模式下也显示等级
+                    this.addLevelDisplay(tileElement, tileLevel);
                 }
                 break;
                 
@@ -995,6 +998,8 @@ export class Game {
                     this.addAttackDisplay(tileElement, this.farm.getTileAttackPower(index));
                 } else {
                     tileElement.innerHTML = ITEM_ICONS.WEED;
+                    // 在普通模式下也显示等级
+                    this.addLevelDisplay(tileElement, tileLevel);
                 }
                 break;
                 
@@ -1016,6 +1021,9 @@ export class Game {
                     this.addHealthBar(tileElement, tile.crop.currentHealth, tile.crop.totalHealth);
                     this.addLevelDisplay(tileElement, tile.level);
                     this.addAttackDisplay(tileElement, this.farm.getTileAttackPower(index));
+                } else {
+                    // 在普通模式下也显示等级
+                    this.addLevelDisplay(tileElement, tileLevel);
                 }
                 break;
                 
@@ -1029,6 +1037,9 @@ export class Game {
                     this.addHealthBar(tileElement, tile.crop.currentHealth, tile.crop.totalHealth);
                     this.addLevelDisplay(tileElement, tile.level);
                     this.addAttackDisplay(tileElement, this.farm.getTileAttackPower(index));
+                } else {
+                    // 在普通模式下也显示等级
+                    this.addLevelDisplay(tileElement, tileLevel);
                 }
                 break;
                 
@@ -1065,9 +1076,16 @@ export class Game {
                             this.addLevelDisplay(tileElement, tile.level);
                             this.addAttackDisplay(tileElement, this.farm.getTileAttackPower(index));
                         }
+                    } else {
+                        // 在普通模式下也显示等级，但遗物地块除外
+                        if (!(tile.item && tile.item.name === '遗物')) {
+                            this.addLevelDisplay(tileElement, tileLevel);
+                        }
                     }
                 } else {
                     tileElement.innerHTML = ITEM_ICONS.UNKNOWN;
+                    // 在普通模式下也显示等级
+                    this.addLevelDisplay(tileElement, tileLevel);
                 }
                 break;
         }
@@ -3206,8 +3224,6 @@ export class Game {
         // 计算胜率
         const defeatRate = this.battleStats.startBeasts > 0 ? 
             (this.battleStats.beatsDefeated / this.battleStats.startBeasts * 100) : 0;
-        
-        // 移除获取经验值的代码
         
         // 构建HTML内容
         let content = `
