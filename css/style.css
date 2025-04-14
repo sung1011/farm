@@ -326,12 +326,24 @@ body {
     color: white;
 }
 
-#backpack-btn {
-    background-color: #8D6E63;
+.dev-btn-corner {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    background-color: #9C27B0;
+    color: white;
+    z-index: 1000;
+    padding: 8px 16px;
+    border-radius: 4px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    font-weight: bold;
+    font-size: 14px;
 }
 
-#dev-btn {
-    background-color: #9C27B0;
+.dev-btn-corner:hover {
+    background-color: #7B1FA2;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
 }
 
 #toolbar button:hover {

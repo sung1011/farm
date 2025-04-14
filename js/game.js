@@ -242,6 +242,14 @@ class FirstAidBar {
             }
         }
     }
+
+    // 通过ID触发技能
+    triggerSkillById(skillId) {
+        const skill = this.skills.find(s => s.id === skillId);
+        if (skill) {
+            this.useSkill(skill);
+        }
+    }
 }
 
 export class Game {
@@ -380,16 +388,33 @@ export class Game {
             this.showWaterPotSelection();
         });
 
+        // 添加技能快捷键
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (this.mode === 'skill' && this.firstAidBar.selectedSkill) {
+                    // 取消技能选择
+                    this.firstAidBar.cancelSkillSelection();
+                    this.setMode('normal');
+                    this.showMessage('已取消技能选择');
+                }
+            } else if (['1', '2', '3', '4'].includes(e.key)) {
+                // 只在守护模式下响应技能快捷键
+                if (this.farm.guarding) {
+                    // 将按键1-4映射到技能ID 1-4
+                    const skillId = parseInt(e.key);
+                    this.firstAidBar.triggerSkillById(skillId);
+                } else {
+                    this.showMessage('只有在守护模式下才能使用技能', 'warning');
+                }
+            }
+        });
+
         document.getElementById('seed-btn').addEventListener('click', () => {
             this.showSeedSelection();
         });
         
         document.getElementById('animal-btn').addEventListener('click', () => {
             this.showAnimalSelection();
-        });
-
-        document.getElementById('backpack-btn').addEventListener('click', () => {
-            this.showBackpack();
         });
         
         document.getElementById('dev-btn').addEventListener('click', () => {
@@ -405,32 +430,9 @@ export class Game {
             });
         });
         
-        // 添加黑市按钮到背包面板
-        const backpackPanel = document.getElementById('backpack-panel');
-        const marketBtn = document.createElement('button');
-        marketBtn.textContent = '进入黑市';
-        marketBtn.className = 'market-btn';
-        marketBtn.addEventListener('click', () => {
-            document.getElementById('backpack-panel').classList.remove('active');
-            this.market.show();
-        });
-        backpackPanel.appendChild(marketBtn);
-        
         // 添加帮助图标点击事件
         document.getElementById('help-icon').addEventListener('click', () => {
             this.showHelpPanel();
-        });
-        
-        // 添加 ESC 键取消技能选择
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                if (this.mode === 'skill' && this.firstAidBar.selectedSkill) {
-                    // 取消技能选择
-                    this.firstAidBar.cancelSkillSelection();
-                    this.setMode('normal');
-                    this.showMessage('已取消技能选择');
-                }
-            }
         });
     }
 
@@ -1171,7 +1173,6 @@ export class Game {
         this.animateValueChange('score-value', this.score, oldScore);
         this.animateValueChange('crop-count', this.farm.activeCrops, oldCropCount);
         
-        this.updateBackpackButton();
         this.updateSeedButton();
         this.updateWaterButton();
         this.updateAnimalButton();
@@ -2241,7 +2242,7 @@ export class Game {
                         } else {
                             // 野兽受伤但没有被击败
                             const beast = this.farm.beasts[closestBeast.index];
-                            this.showMessage(`${tile.type === TILE_TYPES.ITEM ? tile.item.name : '地块'}对${beast.type}造成了${attackPower}点伤害！`, 'info');
+                            // this.showMessage(`${tile.type === TILE_TYPES.ITEM ? tile.item.name : '地块'}对${beast.type}造成了${attackPower}点伤害！`, 'info');
                         }
                     } else {
                         this.showMessage('这个地块没有攻击力！', 'error');
