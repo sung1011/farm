@@ -685,12 +685,21 @@ export class Farm {
             
             return collectionResult;
         } else {
-            // 守卫失败，保留作物血量状态，其他地块重置
+            // 守卫失败，根据层级决定作物和果实损失的血量比例
+            const damageRatio = Math.min(0.5, this.level * 0.1); // L1: 10%, L2: 20%, L3: 30%, L4: 40%, L5+: 50%
+            
             for (let i = 0; i < this.tiles.length; i++) {
                 const tile = this.tiles[i];
                 
-                // 非作物地块重置
-                if (tile.type !== TILE_TYPES.GROWING_CROP && tile.type !== TILE_TYPES.MATURE_CROP) {
+                if (tile.type === TILE_TYPES.GROWING_CROP || tile.type === TILE_TYPES.MATURE_CROP) {
+                    // 作物和果实损失总血量的10%~50%
+                    if (tile.crop) {
+                        const damageTaken = Math.ceil(tile.crop.totalHealth * damageRatio);
+                        tile.crop.takeDamage(damageTaken);
+                        tile.health = tile.crop.currentHealth;
+                    }
+                } else if (tile.type !== TILE_TYPES.EMPTY) {
+                    // 非作物地块重置
                     // 如果是杂草地块，重置血量
                     if (tile.type === TILE_TYPES.WEED) {
                         tile.health = tile.maxHealth = 100; // 将杂草血量从20调整为100，与initWeeds保持一致
@@ -710,7 +719,10 @@ export class Farm {
             // 清空野兽数组
             this.beasts = [];
             
-            return { success: false, message: '守卫失败，农场恢复正常' };
+            return { 
+                success: false, 
+                message: `守卫失败，农场恢复正常。作物损失${Math.round(damageRatio * 100)}%血量` 
+            };
         }
     }
     
@@ -724,10 +736,10 @@ export class Farm {
                 // L1: 1只野猪
                 this.beasts.push({
                     type: '野猪',
-                    health: 2000, 
-                    maxHealth: 2000,
-                    attackPower: 10, 
-                    moveSpeed: 2,
+                    health: 5000, 
+                    maxHealth: 5000,
+                    attackPower: 15, 
+                    moveSpeed: 1.5,
                     position: this.getRandomEdgePosition(),
                     target: null,
                     specialAbility: 'charge' // 冲撞特殊能力
@@ -738,10 +750,10 @@ export class Farm {
                 for (let i = 0; i < 2; i++) {
                     this.beasts.push({
                         type: '熊',
-                        health: 3000, 
-                        maxHealth: 3000,
-                        attackPower: 20, 
-                        moveSpeed: 1,
+                        health: 7500, 
+                        maxHealth: 7500,
+                        attackPower: 25, 
+                        moveSpeed: 0.8,
                         position: this.getRandomEdgePosition(),
                         target: null,
                         specialAbility: 'ignore' // 无视部分看门狗伤害
@@ -753,10 +765,10 @@ export class Farm {
                 for (let i = 0; i < 3; i++) {
                     this.beasts.push({
                         type: '小狐狸',
-                        health: 1000, 
-                        maxHealth: 1000,
-                        attackPower: 10, 
-                        moveSpeed: 3,
+                        health: 3000, 
+                        maxHealth: 3000,
+                        attackPower: 12, 
+                        moveSpeed: 2.5,
                         position: this.getRandomEdgePosition(),
                         target: null
                     });
@@ -767,10 +779,10 @@ export class Farm {
                 for (let i = 0; i < 4; i++) {
                     this.beasts.push({
                         type: '狼',
-                        health: 1500, 
-                        maxHealth: 1500,
-                        attackPower: 10, 
-                        moveSpeed: 3,
+                        health: 4000, 
+                        maxHealth: 4000,
+                        attackPower: 18, 
+                        moveSpeed: 2,
                         position: this.getRandomEdgePosition(),
                         target: null,
                         specialAbility: 'howl' // 嚎叫特殊能力
@@ -778,27 +790,29 @@ export class Farm {
                 }
                 break;
             default:
-                // L5及以上: 随机组合野兽
+                // L5及以上: 随机组合野兽，随关卡提升难度
                 const totalBeasts = Math.min(6, this.level + 1); // 随关卡提升，最多6只
+                const levelMultiplier = Math.min(3, 1 + (this.level - 5) * 0.2); // 5级以后每级提升20%的属性，最高3倍
+                
                 for (let i = 0; i < totalBeasts; i++) {
                     const beastType = Math.random();
                     if (beastType < 0.25) {
                         this.beasts.push({
                             type: '小狐狸',
-                            health: 1000, 
-                            maxHealth: 1000,
-                            attackPower: 10, 
-                            moveSpeed: 3,
+                            health: Math.floor(3000 * levelMultiplier), 
+                            maxHealth: Math.floor(3000 * levelMultiplier),
+                            attackPower: Math.floor(12 * levelMultiplier), 
+                            moveSpeed: 2.5,
                             position: this.getRandomEdgePosition(),
                             target: null
                         });
                     } else if (beastType < 0.5) {
                         this.beasts.push({
                             type: '野猪',
-                            health: 2000, 
-                            maxHealth: 2000,
-                            attackPower: 10, 
-                            moveSpeed: 2,
+                            health: Math.floor(5000 * levelMultiplier), 
+                            maxHealth: Math.floor(5000 * levelMultiplier),
+                            attackPower: Math.floor(15 * levelMultiplier), 
+                            moveSpeed: 1.5,
                             position: this.getRandomEdgePosition(),
                             target: null,
                             specialAbility: 'charge'
@@ -806,10 +820,10 @@ export class Farm {
                     } else if (beastType < 0.75) {
                         this.beasts.push({
                             type: '狼',
-                            health: 1500, 
-                            maxHealth: 1500,
-                            attackPower: 10, 
-                            moveSpeed: 3,
+                            health: Math.floor(4000 * levelMultiplier), 
+                            maxHealth: Math.floor(4000 * levelMultiplier),
+                            attackPower: Math.floor(18 * levelMultiplier), 
+                            moveSpeed: 2,
                             position: this.getRandomEdgePosition(),
                             target: null,
                             specialAbility: 'howl'
@@ -817,10 +831,10 @@ export class Farm {
                     } else {
                         this.beasts.push({
                             type: '熊',
-                            health: 3000, 
-                            maxHealth: 3000,
-                            attackPower: 20, 
-                            moveSpeed: 1,
+                            health: Math.floor(7500 * levelMultiplier), 
+                            maxHealth: Math.floor(7500 * levelMultiplier),
+                            attackPower: Math.floor(25 * levelMultiplier), 
+                            moveSpeed: 0.8,
                             position: this.getRandomEdgePosition(),
                             target: null,
                             specialAbility: 'ignore'
@@ -1101,34 +1115,34 @@ export class Farm {
             tile.exp += expAmount;
             
             // 检查是否可以升级（假设每10点经验可以升一级）
-            const requiredExp = tile.level * 10;
+            const requiredExp = tile.level * 15; // 提高升级门槛，从10点提高到15点
             if (tile.exp >= requiredExp) {
                 tile.level++;
                 tile.exp -= requiredExp;
                 
                 // 根据地块类型更新血量和攻击力
                 if (tile.type === TILE_TYPES.GROWING_CROP || tile.type === TILE_TYPES.MATURE_CROP) {
-                    // 作物和果实：每次升级, 血量+50, 攻击力+2
-                    tile.maxHealth += 50; // 从+10大幅增加到+50
-                    tile.health = Math.min(tile.health + 50, tile.maxHealth); // 升级时恢复更多血量
-                    tile.attackPower += 2; // 攻击力保持不变
+                    // 作物和果实：每次升级血量提升更多，但攻击力提升减少
+                    tile.maxHealth += 50; 
+                    tile.health = Math.min(tile.health + 50, tile.maxHealth);
+                    tile.attackPower += 1; // 从2降低到1，减缓攻击力提升速度
                 } else if (tile.type === TILE_TYPES.ITEM && tile.item) {
                     // 根据物品类型不同设置不同的提升
                     if (tile.item.name === '炸弹') {
-                        // 炸弹：每次升级, 血量+15, 攻击力+3
-                        tile.maxHealth += 15; // 从+3大幅增加到+15
+                        // 炸弹：血量提升不变，攻击力提升降低
+                        tile.maxHealth += 15;
                         tile.health = Math.min(tile.health + 15, tile.maxHealth);
-                        tile.attackPower += 3;
+                        tile.attackPower += 2; // 从3降低到2
                     } else if (tile.item.name === '小动物') {
-                        // 小动物：每次升级, 血量+25, 攻击力+2
-                        tile.maxHealth += 25; // 从+5大幅增加到+25
+                        // 小动物：血量提升不变，攻击力提升降低
+                        tile.maxHealth += 25;
                         tile.health = Math.min(tile.health + 25, tile.maxHealth);
-                        tile.attackPower += 2;
+                        tile.attackPower += 1; // 从2降低到1
                     } else {
-                        // 水壶, 遗物, 种子：每次升级, 血量+10, 攻击力+1
-                        tile.maxHealth += 10; // 从+2大幅增加到+10
+                        // 水壶, 遗物, 种子：血量提升不变，攻击力提升降低
+                        tile.maxHealth += 10;
                         tile.health = Math.min(tile.health + 10, tile.maxHealth);
-                        tile.attackPower += 1;
+                        tile.attackPower += 0.5; // 从1降低到0.5，减慢攻击力提升
                     }
                 }
                 

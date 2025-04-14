@@ -2143,4 +2143,56 @@ button:hover {
     border-radius: 8px;
     z-index: 11;
     white-space: nowrap;
+}
+
+/* 开发者面板样式 */
+#dev-functions {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.dev-category {
+    border-bottom: 1px solid #eee;
+    padding-bottom: 15px;
+    margin-bottom: 10px;
+}
+
+.dev-category h4 {
+    color: #9C27B0;
+    margin-bottom: 10px;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.dev-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #f5f5f5;
+}
+
+.dev-item:last-child {
+    border-bottom: none;
+}
+
+.dev-item-name {
+    flex-grow: 1;
+    font-size: 14px;
+}
+
+.dev-function {
+    background-color: #9C27B0;
+    color: white;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.2s ease;
+}
+
+.dev-function:hover {
+    background-color: #7B1FA2;
 } 

@@ -113,6 +113,54 @@
         <div id="backpack-items"></div>
     </div>
 
+    <!-- 开发者面板 -->
+    <div id="dev-panel" class="panel">
+        <h3>开发者工具</h3>
+        <div id="dev-functions">
+            <div class="dev-category">
+                <h4>种植功能</h4>
+                <div class="dev-item">
+                    <span class="dev-item-name">清理所有地块</span>
+                    <button class="dev-function" data-function="clearAllWeeds">执行</button>
+                </div>
+                <div class="dev-item">
+                    <span class="dev-item-name">添加资源(种子/水壶/金币)</span>
+                    <button class="dev-function" data-function="addResources">执行</button>
+                </div>
+                <div class="dev-item">
+                    <span class="dev-item-name">作物立即成熟</span>
+                    <button class="dev-function" data-function="maxCrops">执行</button>
+                </div>
+            </div>
+            <div class="dev-category">
+                <h4>守卫功能</h4>
+                <div class="dev-item">
+                    <span class="dev-item-name">直接胜利</span>
+                    <button class="dev-function" data-function="winGuarding">执行</button>
+                </div>
+                <div class="dev-item">
+                    <span class="dev-item-name">直接失败</span>
+                    <button class="dev-function" data-function="loseGuarding">执行</button>
+                </div>
+                <div class="dev-item">
+                    <span class="dev-item-name">提升遗物层级</span>
+                    <button class="dev-function" data-function="nextLevel">执行</button>
+                </div>
+            </div>
+            <div class="dev-category">
+                <h4>其他功能</h4>
+                <div class="dev-item">
+                    <span class="dev-item-name">解锁所有动物</span>
+                    <button class="dev-function" data-function="unlockAllAnimals">执行</button>
+                </div>
+                <div class="dev-item">
+                    <span class="dev-item-name">重置游戏</span>
+                    <button class="dev-function" data-function="resetGame">执行</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script type="module" src="/js/classes.js"></script>
     <script type="module" src="/js/game.js"></script>
 </body>

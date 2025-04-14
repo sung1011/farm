@@ -394,7 +394,16 @@ export class Game {
         });
         
         document.getElementById('dev-btn').addEventListener('click', () => {
-            this.clearAllWeeds();
+            this.toggleDevPanel();
+        });
+        
+        // 添加开发者功能按钮事件监听
+        const devFunctions = document.querySelectorAll('.dev-function');
+        devFunctions.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const functionName = btn.dataset.function;
+                this.executeDevFunction(functionName);
+            });
         });
         
         // 添加黑市按钮到背包面板
@@ -888,7 +897,8 @@ export class Game {
             
         } else {
             // 显示失败消息
-            this.showMessage('守卫失败！农场恢复正常', 'error');
+            const damagePercent = Math.min(50, this.farm.level * 10);
+            this.showMessage(`守卫失败！作物损失${damagePercent}%血量，农场恢复正常`, 'error');
         }
         
         // 刷新背包和UI
@@ -3050,6 +3060,115 @@ export class Game {
         } else {
             this.showMessage('场上已经没有杂草了！', 'info');
         }
+    }
+    
+    // 切换开发者面板显示状态
+    toggleDevPanel() {
+        const devPanel = document.getElementById('dev-panel');
+        
+        // 如果面板已经有关闭按钮，不重复添加
+        if (!devPanel.querySelector('.close-btn')) {
+            // 添加关闭按钮
+            const closeButton = document.createElement('button');
+            closeButton.textContent = '×';
+            closeButton.className = 'close-btn';
+            closeButton.addEventListener('click', () => {
+                devPanel.classList.remove('active');
+            });
+            devPanel.appendChild(closeButton);
+        }
+        
+        // 显示面板
+        devPanel.classList.add('active');
+    }
+    
+    // 执行开发者功能
+    executeDevFunction(functionName) {
+        console.log(`执行开发者功能: ${functionName}`);
+        
+        switch (functionName) {
+            case 'clearAllWeeds':
+                this.clearAllWeeds();
+                break;
+                
+            case 'addResources':
+                // 添加资源
+                this.inventory.addItem('种子', 10, 10); // 添加10个10级种子
+                this.inventory.addItem('水壶', 20, null, '超级水壶'); // 添加20个超级水壶
+                this.gold += 10000; // 增加10000金币
+                this.showMessage('开发者模式：已添加资源！', 'success');
+                this.updateUI();
+                this.updateBackpackButton();
+                break;
+                
+            case 'maxCrops':
+                // 作物立即成熟
+                for (let i = 0; i < this.farm.tiles.length; i++) {
+                    const tile = this.farm.tiles[i];
+                    if (tile.type === TILE_TYPES.GROWING_CROP && tile.crop) {
+                        tile.crop.currentHealth = tile.crop.totalHealth;
+                        tile.crop.isMature = true;
+                        tile.type = TILE_TYPES.MATURE_CROP;
+                        this.updateTileVisual(i);
+                    }
+                }
+                this.showMessage('开发者模式：所有作物已立即成熟！', 'success');
+                this.updateCropProgressDisplay();
+                this.updateStatusBar();
+                break;
+                
+            case 'winGuarding':
+                // 如果当前不在守卫模式，则给出提示
+                if (!this.farm.guarding) {
+                    this.showMessage('请先进入守卫模式！', 'warning');
+                    return;
+                }
+                // 直接结束守卫战斗并设为胜利
+                this.endDefending(true);
+                this.showMessage('开发者模式：强制获得守卫胜利！', 'success');
+                break;
+                
+            case 'loseGuarding':
+                // 如果当前不在守卫模式，则给出提示
+                if (!this.farm.guarding) {
+                    this.showMessage('请先进入守卫模式！', 'warning');
+                    return;
+                }
+                // 直接结束守卫战斗并设为失败
+                this.endDefending(false);
+                this.showMessage('开发者模式：强制设置守卫失败！', 'error');
+                break;
+                
+            case 'nextLevel':
+                // 提升遗物层级
+                this.farm.level++;
+                this.showMessage(`开发者模式：遗物层级提升至 L${this.farm.level}！`, 'success');
+                this.updateStatusBar();
+                break;
+                
+            case 'unlockAllAnimals':
+                // 解锁所有动物
+                const animalTypes = ['兔子', '看门狗', '小鸡'];
+                animalTypes.forEach(type => {
+                    this.inventory.addItem('小动物', 1, null, type);
+                });
+                this.showMessage('开发者模式：已解锁所有小动物！', 'success');
+                this.updateBackpackButton();
+                break;
+                
+            case 'resetGame':
+                // 重置游戏
+                if (confirm('确定要重置游戏吗？这将清除所有进度！')) {
+                    location.reload();
+                }
+                break;
+                
+            default:
+                this.showMessage(`未知的开发者功能: ${functionName}`, 'error');
+                break;
+        }
+        
+        // 不再自动关闭面板，让用户通过关闭按钮手动关闭
     }
     
     // 显示目标指示器
