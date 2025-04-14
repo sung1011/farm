@@ -41,7 +41,7 @@ class FirstAidBar {
 
         this.currentMagic = 100;
         this.maxMagic = 100;
-        this.magicRegenRate = 1; // 每秒恢复1点魔法值
+        this.magicRegenRate = 10; // 每秒恢复10点魔法值（原来是1）
         this.selectedSkill = null; // 当前选中的技能
 
         this.createUI();
@@ -941,7 +941,17 @@ export class Game {
         }, 500);
         
         // 立即执行一次野兽行动
-        setTimeout(() => this.updateBeastActions(), 100);
+        setTimeout(() => {
+            // 先初始化所有野兽的行为状态
+            this.farm.beasts.forEach((beast, index) => {
+                if (!this.farm.beastBehaviorStates[index]) {
+                    this.farm.initBeastBehaviorState(index);
+                }
+                // 设置lastStateChange为0，强制立即寻找目标
+                this.farm.beastBehaviorStates[index].lastStateChange = 0;
+            });
+            this.updateBeastActions();
+        }, 100);
         
         // 启动战斗计时器
         this.battleStartTime = Date.now();
@@ -2484,7 +2494,7 @@ export class Game {
                         // 探索阶段：寻找目标
                         // 每5秒尝试寻找目标
                         const now = Date.now();
-                        if (now - behaviorState.lastStateChange > 5000) {
+                        if (now - behaviorState.lastStateChange > 5000) {  
                             // 选择目标
                             const targetIndex = this.selectBeastTarget(beast);
                             if (targetIndex !== null) {
