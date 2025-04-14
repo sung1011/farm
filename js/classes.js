@@ -956,13 +956,9 @@ export class Farm {
             
             // 检查是否击败
             if (this.beasts[beastIndex].health <= 0) {
-                // 获取经验值（基于野兽攻击力和最大血量，未来可以用于地块经验增加）
-                const expValue = Math.floor(this.beasts[beastIndex].attackPower + this.beasts[beastIndex].maxHealth / 10);
-                
                 // 先保存野兽信息用于返回
                 const defeatedBeast = {
-                    type: this.beasts[beastIndex].type,
-                    exp: expValue
+                    type: this.beasts[beastIndex].type
                 };
                 
                 // 然后从数组中移除野兽

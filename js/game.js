@@ -2192,10 +2192,7 @@ export class Game {
                         }
                         
                         if (attackResult.defeated) {
-                            // 野兽被击败，给予经验奖励
-                            const expGained = 5; // 基础经验奖励
-                            const levelUpResult = this.farm.addTileExp(tileIndex, expGained);
-                            
+                            // 野兽被击败，不再给予经验奖励
                             // 移除野兽元素
                             const beastElement = document.querySelector(`.beast[data-index="${closestBeast.index}"]`);
                             if (beastElement) {
@@ -2208,11 +2205,11 @@ export class Game {
                             }
                             
                             // 显示击败提示
-                            this.showMessage(`击败了野兽！获得${expGained}点经验`, 'success');
+                            this.showMessage(`击败了野兽！`, 'success');
                             
                             // 如果升级了，显示升级提示
-                            if (levelUpResult && levelUpResult.levelUp) {
-                                this.showMessage(`地块升级了！当前等级: ${levelUpResult.newLevel}`, 'success');
+                            if (attackResult.levelUp) {
+                                this.showMessage(`地块升级了！当前等级: ${attackResult.newLevel}`, 'success');
                                 
                                 // 添加升级动画
                                 const levelUpAnim = document.createElement('div');
@@ -2353,9 +2350,7 @@ export class Game {
                             // 更新击败野兽统计
                             this.battleStats.beatsDefeated++;
                             
-                            // 野兽被击败，给予经验奖励
-                            const expGained = 5; // 基础经验奖励
-                            const levelUpResult = this.farm.addTileExp(i, expGained);
+                            // 不再给予经验奖励
                             
                             // 移除野兽元素
                             const beastElement = document.querySelector(`.beast[data-index="${closestBeast.index}"]`);
@@ -2371,12 +2366,12 @@ export class Game {
                             // 显示击败提示
                             this.showMessage(`${tile.type === TILE_TYPES.ITEM ? tile.item.name : '地块'}击败了${closestBeast.type}！`, 'success');
                             
-                            if (levelUpResult && levelUpResult.levelUp) {
+                            if (attackResult.levelUp) {
                                 // 记录治疗量（升级恢复血量）
                                 const healingDone = Math.max(0, Math.min(50, tile.maxHealth - (tile.health - 50)));
                                 this.battleStats.totalHealing += healingDone;
                                 
-                                this.showMessage(`地块升级了！当前等级: ${levelUpResult.newLevel}`, 'success');
+                                this.showMessage(`地块升级了！当前等级: ${attackResult.newLevel}`, 'success');
                                 // 更新地块视觉效果
                                 this.updateTileVisual(i);
                             }
@@ -2391,17 +2386,10 @@ export class Game {
                             }
                         } else {
                             // 野兽受伤但没有被击败
-                            const smallExpGained = 1;
-                            const levelUpResult = this.farm.addTileExp(i, smallExpGained);
-                            if (levelUpResult && levelUpResult.levelUp) {
-                                // 记录治疗量（升级恢复血量）
-                                const healingDone = Math.max(0, Math.min(50, tile.maxHealth - (tile.health - 50)));
-                                this.battleStats.totalHealing += healingDone;
-                                
-                                this.showMessage(`地块升级了！当前等级: ${levelUpResult.newLevel}`, 'success');
-                                // 更新地块视觉效果
-                                this.updateTileVisual(i);
-                            }
+                            // 移除经验获取逻辑，不再给予经验值
+                            // 显示伤害消息
+                            const beast = this.farm.beasts[closestBeast.index];
+                            this.showMessage(`${tile.type === TILE_TYPES.ITEM ? tile.item.name : '地块'}对${beast.type}造成了${attackPower}点伤害！`, 'info');
                         }
                     }
                 }
