@@ -2337,4 +2337,243 @@ button:hover {
     font-size: 0.9em;
     color: #aaa;
     margin-top: 5px;
+}
+
+/* 技能分类样式 */
+.skill-category-single {
+    background: linear-gradient(145deg, #4caf50, #2e7d32);
+    border-color: #81c784;
+}
+
+.skill-category-area {
+    background: linear-gradient(145deg, #42a5f5, #1976d2);
+    border-color: #64b5f6;
+}
+
+.skill-category-control {
+    background: linear-gradient(145deg, #ab47bc, #7b1fa2);
+    border-color: #ba68c8;
+}
+
+.skill-category-support {
+    background: linear-gradient(145deg, #ff9800, #ef6c00);
+    border-color: #ffb74d;
+}
+
+/* 方向选择器 */
+.direction-selector {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+}
+
+.dir-button {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    background: rgba(255, 255, 255, 0.8);
+    border: 2px solid #333;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: bold;
+    color: #333;
+    transition: all 0.2s ease;
+    z-index: 101;
+}
+
+.dir-button:hover {
+    background: rgba(255, 255, 255, 1);
+    transform: scale(1.1);
+}
+
+.dir-0 { top: 5px; left: 50%; transform: translateX(-50%); } /* 上 */
+.dir-1 { top: 50%; right: 5px; transform: translateY(-50%); } /* 右 */
+.dir-2 { bottom: 5px; left: 50%; transform: translateX(-50%); } /* 下 */
+.dir-3 { top: 50%; left: 5px; transform: translateY(-50%); } /* 左 */
+
+/* 治疗连线效果 */
+.healing-line {
+    position: absolute;
+    height: 3px;
+    background: linear-gradient(90deg, rgba(76, 175, 80, 0.8), rgba(76, 175, 80, 0.4));
+    transform-origin: left center;
+    z-index: 90;
+    border-radius: 2px;
+    animation: pulse 1.5s infinite;
+}
+
+/* 技能效果 */
+.shield-effect {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 3px solid rgba(33, 150, 243, 0.7);
+    box-shadow: 0 0 10px rgba(33, 150, 243, 0.5);
+    animation: shieldPulse 2s infinite;
+    z-index: 95;
+    pointer-events: none;
+}
+
+.hot-effect {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle, rgba(76, 175, 80, 0.1) 0%, rgba(76, 175, 80, 0.4) 100%);
+    border-radius: 50%;
+    animation: hotPulse 1s infinite;
+    z-index: 94;
+    pointer-events: none;
+}
+
+.trap-effect {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: repeating-linear-gradient(45deg, rgba(139, 69, 19, 0.3) 0, rgba(139, 69, 19, 0.3) 10px, rgba(139, 69, 19, 0.1) 10px, rgba(139, 69, 19, 0.1) 20px);
+    z-index: 93;
+    pointer-events: none;
+}
+
+.slow-aura-effect {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(66, 165, 245, 0.2) 0%, rgba(66, 165, 245, 0) 70%);
+    z-index: 92;
+    pointer-events: none;
+    animation: slowAuraPulse 3s infinite;
+}
+
+.decoy-effect {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    background: radial-gradient(circle, rgba(255, 152, 0, 0.8) 0%, rgba(255, 152, 0, 0.4) 70%);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 95;
+    box-shadow: 0 0 15px rgba(255, 152, 0, 0.6);
+    animation: decoyPulse 1s infinite;
+    pointer-events: none;
+}
+
+.damage-reduction-effect {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: 3px dashed rgba(255, 193, 7, 0.7);
+    border-radius: 50%;
+    animation: rotate 8s linear infinite;
+    z-index: 95;
+    pointer-events: none;
+}
+
+.damage-buff-effect {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle, rgba(244, 67, 54, 0.1) 0%, rgba(244, 67, 54, 0.3) 100%);
+    border-radius: 50%;
+    animation: damagePulse 1s infinite;
+    z-index: 94;
+    pointer-events: none;
+}
+
+.speed-buff-effect {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: 2px dotted rgba(255, 235, 59, 0.8);
+    border-radius: 50%;
+    animation: speedRotate 3s linear infinite;
+    z-index: 93;
+    pointer-events: none;
+}
+
+.global-speed-buff .farm-tile {
+    filter: brightness(1.2);
+}
+
+.beast.feared {
+    animation: shake 0.5s infinite;
+    filter: brightness(0.7) hue-rotate(180deg);
+}
+
+/* 动画关键帧 */
+@keyframes pulse {
+    0% { opacity: 0.8; }
+    50% { opacity: 0.4; }
+    100% { opacity: 0.8; }
+}
+
+@keyframes shieldPulse {
+    0% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.05); opacity: 0.8; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes hotPulse {
+    0% { opacity: 0.6; }
+    50% { opacity: 0.3; }
+    100% { opacity: 0.6; }
+}
+
+@keyframes slowAuraPulse {
+    0% { opacity: 0.7; transform: scale(1); }
+    50% { opacity: 0.3; transform: scale(1.05); }
+    100% { opacity: 0.7; transform: scale(1); }
+}
+
+@keyframes decoyPulse {
+    0% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
+    50% { transform: translate(-50%, -50%) scale(1.2); opacity: 0.5; }
+    100% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
+}
+
+@keyframes rotate {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes damagePulse {
+    0% { opacity: 0.5; }
+    50% { opacity: 0.8; }
+    100% { opacity: 0.5; }
+}
+
+@keyframes speedRotate {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes shake {
+    0% { transform: translateX(0); }
+    25% { transform: translateX(-2px); }
+    50% { transform: translateX(0); }
+    75% { transform: translateX(2px); }
+    100% { transform: translateX(0); }
 } 
