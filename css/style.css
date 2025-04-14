@@ -821,16 +821,21 @@ button:hover {
 /* 分数浮动显示 */
 .score-floater {
     position: absolute;
-    top: 0;
+    top: 30%;
     left: 50%;
-    transform: translateX(-50%);
-    color: #f57f17;
+    transform: translate(-50%, -50%);
+    color: gold;
     font-weight: bold;
-    font-size: 18px;
-    text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
-    animation: float-up 1s ease-out;
-    pointer-events: none;
+    font-size: 16px;
+    animation: float-up 1s ease-out forwards;
     z-index: 100;
+    text-shadow: 0 0 2px black;
+}
+
+.exp-floater {
+    top: 60%;
+    color: #FF9800 !important;
+    animation: float-up 1.5s ease-out forwards;
 }
 
 @keyframes float-up {
@@ -1816,6 +1821,26 @@ button:hover {
     display: block;
     margin: 20px auto 0;
     padding: 10px 25px;
+}
+
+/* 经验值统计样式 */
+.battle-stat.exp-stat {
+    background-color: rgba(255, 193, 7, 0.1);
+    border: 1px solid rgba(255, 193, 7, 0.3);
+    border-radius: 5px;
+    padding: 8px 12px;
+    margin-top: 8px;
+}
+
+.battle-stat.exp-stat .stat-label {
+    color: #ff8f00;
+    font-weight: bold;
+}
+
+.battle-stat.exp-stat .stat-value {
+    color: #ff6f00;
+    font-weight: bold;
+    font-size: 1.1em;
 }
 
 .panel.closing {

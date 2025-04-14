@@ -613,6 +613,16 @@ export class Game {
                     scoreFloater.textContent = `+${result.score}`;
                     tileElement.appendChild(scoreFloater);
                     
+                    // 如果有经验值奖励，添加经验值浮动提示
+                    if (result.expGained) {
+                        const expFloater = document.createElement('div');
+                        expFloater.className = 'score-floater exp-floater';
+                        expFloater.textContent = `+${result.expGained}经验`;
+                        expFloater.style.top = '60%';
+                        expFloater.style.color = '#FF9800';
+                        tileElement.appendChild(expFloater);
+                    }
+                    
                     // 添加一个收获的动画效果
                     tileElement.classList.add('harvested');
                     
@@ -621,11 +631,26 @@ export class Game {
                         if (scoreFloater.parentNode === tileElement) {
                             tileElement.removeChild(scoreFloater);
                         }
+                        const expFloater = tileElement.querySelector('.exp-floater');
+                        if (expFloater && expFloater.parentNode === tileElement) {
+                            tileElement.removeChild(expFloater);
+                        }
                         tileElement.classList.remove('harvested');
                     }, 1000);
                 }
                 
+                // 显示收获消息
                 this.showMessage(`收获了${result.quality}级果实，获得${result.score}积分！`, 'success');
+                
+                // 显示经验值和升级消息
+                if (result.expGained) {
+                    this.showMessage(`地块获得${result.expGained}点经验值！`, 'success');
+                    
+                    if (result.levelUp) {
+                        this.showMessage(`地块等级提升！从${result.prevLevel}级到${result.newLevel}级`, 'success');
+                    }
+                }
+                
                 this.updateTileVisual(index);
                 this.updateUI();
                 this.updateBackpackButton();
@@ -828,6 +853,8 @@ export class Game {
         if (success) {
             // 显示成功消息
             this.showMessage(`守卫成功！进入下一层: L${this.farm.level}`, 'success');
+            
+            // 移除守卫成功时给地块添加经验值的逻辑
         
             // 显示收获的奖励
             if (result.reward) {
@@ -3179,6 +3206,8 @@ export class Game {
         // 计算胜率
         const defeatRate = this.battleStats.startBeasts > 0 ? 
             (this.battleStats.beatsDefeated / this.battleStats.startBeasts * 100) : 0;
+        
+        // 移除获取经验值的代码
         
         // 构建HTML内容
         let content = `

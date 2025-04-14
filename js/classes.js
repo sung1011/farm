@@ -506,9 +506,25 @@ export class Farm {
             const score = this.tiles[index].crop.getScore();
             const quality = this.tiles[index].crop.quality;
             
-            // 清空地块
+            // 保存地块原有等级和攻击力，用于返回
+            const prevLevel = this.tiles[index].level || 1;
+            const prevAttackPower = this.tiles[index].attackPower || 1;
+            
+            // 获得基于果实质量的经验值 (品质 × 10)
+            const expGained = quality * 10;
+            
+            // 清空地块，但保留地块等级和经验值
+            const tileLevel = this.tiles[index].level || 1;
+            const tileExp = this.tiles[index].exp || 0;
+            
             this.tiles[index].type = TILE_TYPES.EMPTY;
             this.tiles[index].crop = null;
+            
+            // 保留地块等级和经验值
+            this.tiles[index].level = tileLevel;
+            this.tiles[index].exp = tileExp;
+            
+            // 设置地块的血量和攻击力（基于等级）
             this.tiles[index].health = 0;
             this.tiles[index].maxHealth = 0;
             this.tiles[index].attackPower = 0;
@@ -516,10 +532,19 @@ export class Farm {
             // 记录当前活跃作物数量减少
             this.activeCrops--;
             
+            // 给地块添加经验值并检查升级
+            const levelUpResult = this.addTileExp(index, expGained);
+            
             return {
                 success: true,
                 score: score,
-                quality: quality
+                quality: quality,
+                expGained: expGained,
+                prevLevel: prevLevel,
+                prevAttackPower: prevAttackPower,
+                newLevel: this.tiles[index].level,
+                newAttackPower: this.tiles[index].attackPower,
+                levelUp: levelUpResult && levelUpResult.levelUp
             };
         }
         
@@ -681,12 +706,15 @@ export class Farm {
         this.guarding = false;
         
         if (success) {
+            // 不再获取关卡相关经验值
+            
             // 守卫成功，处理遗物收集
             const collectionResult = this.handleRelicCollection();
             
             // 清空野兽数组
             this.beasts = [];
             
+            // 返回结果，不再包含经验值
             return collectionResult;
         } else {
             // 守卫失败，根据层级决定作物和果实损失的血量比例
@@ -1188,17 +1216,18 @@ export class Farm {
 
     // 处理野兽被困状态
     updateTrappedBeasts() {
-        for (let i = 0; i < this.beasts.length; i++) {
-            if (this.beasts[i].trapped && this.beasts[i].trappedTime > 0) {
-                this.beasts[i].trappedTime -= 1;
+        // 更新所有被困住的野兽状态
+        this.beasts.forEach(beast => {
+            if (beast.trapped && beast.trappedTime > 0) {
+                beast.trappedTime -= 1;
                 
                 // 如果困住时间结束，解除困住状态
-                if (this.beasts[i].trappedTime <= 0) {
-                    this.beasts[i].trapped = false;
-                    this.beasts[i].trappedTime = 0;
+                if (beast.trappedTime <= 0) {
+                    beast.trapped = false;
+                    beast.trappedTime = 0;
                     
                     // 更新地块中的野兽状态
-                    const beastPosition = this.beasts[i].position;
+                    const beastPosition = beast.position;
                     if (this.tiles[beastPosition].type === TILE_TYPES.BEAST && 
                         this.tiles[beastPosition].beast) {
                         this.tiles[beastPosition].beast.trapped = false;
@@ -1206,7 +1235,7 @@ export class Farm {
                     }
                 }
             }
-        }
+        });
     }
 
     // 应用防御增益时调用此方法
@@ -1618,6 +1647,20 @@ export class Farm {
         }
         
         return { row: newRow, col: newCol };
+    }
+
+    // 获取守卫成功的经验值奖励（与关卡相关，与野兽数量无关）
+    getBattleSuccessExp() {
+        // 基础经验值
+        const baseExp = 50;
+        
+        // 关卡加成：每层增加10%
+        const levelBonus = this.level * 0.1;
+        
+        // 计算总经验值
+        const totalExp = Math.floor(baseExp * (1 + levelBonus));
+        
+        return totalExp;
     }
 }
 
