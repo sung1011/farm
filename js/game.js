@@ -731,7 +731,7 @@ export class Game {
             totalHealing: 0,
             beatsDefeated: 0, 
             tilesDestroyed: 0,
-            startBeasts: 0     // 记录战斗开始时的野兽数量
+            startBeasts: 0
         };
         
         // 清除可能已存在的计时器
@@ -753,6 +753,7 @@ export class Game {
         
         // 添加守卫模式类
         document.getElementById('farm-grid').classList.add('guarding-mode');
+        document.getElementById('toolbar').classList.add('guarding');
         
         // 更新状态栏
         const currentStatusElement = document.getElementById('current-status');
@@ -774,28 +775,27 @@ export class Game {
         
         // 启动野兽行动计时器
         this.beastActionInterval = setInterval(() => {
-            console.log('野兽行动计时器触发'); // 添加调试日志
             this.updateBeastActions();
-        }, 500); // 每500毫秒更新一次野兽行动，加快响应速度
+        }, 500);
         
-        // 立即执行一次野兽行动，不要等待第一个计时器触发
+        // 立即执行一次野兽行动
         setTimeout(() => this.updateBeastActions(), 100);
         
         // 启动战斗计时器
         this.battleStartTime = Date.now();
         this.battleTimerInterval = setInterval(() => {
             this.updateBattleTimer();
-        }, 1000); // 每秒更新一次倒计时
+        }, 1000);
         
         // 监听点击农场地块攻击野兽的事件
-        document.getElementById('farm-grid').removeEventListener('click', this.handleBattleClick); // 先移除可能存在的
+        document.getElementById('farm-grid').removeEventListener('click', this.handleBattleClick);
         document.getElementById('farm-grid').addEventListener('click', this.handleBattleClick.bind(this));
         
         // 显示提示
         this.showMessage(`开始守卫农场！当前层级: ${this.farm.level}`, 'warning');
         
         this.farm.guarding = true;
-        this.firstAidBar.show(); // 显示急救栏
+        this.firstAidBar.show();
         
         return true;
     }
@@ -820,16 +820,15 @@ export class Game {
         
         // 移除守卫模式类
         document.getElementById('farm-grid').classList.remove('guarding-mode');
+        document.getElementById('toolbar').classList.remove('guarding');
         
         // 清除战斗相关的计时器
         if (this.beastActionInterval) {
-            console.log('清除野兽行动计时器');
             clearInterval(this.beastActionInterval);
             this.beastActionInterval = null;
         }
         
         if (this.battleTimerInterval) {
-            console.log('清除战斗计时器');
             clearInterval(this.battleTimerInterval);
             this.battleTimerInterval = null;
         }

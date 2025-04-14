@@ -293,6 +293,10 @@ body {
     margin-top: 20px;
 }
 
+#toolbar.guarding {
+    display: none;
+}
+
 #toolbar button {
     padding: 10px 15px;
     border: none;
@@ -1892,15 +1896,12 @@ button:hover {
 
 /* 急救栏样式 */
 .first-aid-bar {
-    display: none; /* 默认隐藏，守卫模式时显示 */
-    position: fixed;
-    bottom: 130px; /* 调整与状态栏的距离 */
-    left: 50%;
-    transform: translateX(-50%);
+    display: none;
+    position: relative;
+    margin: 20px auto 0;
     background: rgba(0, 0, 0, 0.7);
     padding: 15px;
     border-radius: 10px;
-    z-index: 100;
     width: 320px;
     flex-direction: column;
     border: 1px solid rgba(76, 175, 80, 0.3);
