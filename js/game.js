@@ -267,6 +267,12 @@ export class Game {
         this.battleTimerInterval = null;
         this.beastActionInterval = null;
         this.firstAidBar = new FirstAidBar(this); // 添加急救栏实例
+        this.skillSlots = [
+            { name: '治疗', description: '恢复目标地块的生命值' },
+            { name: '防御增益', description: '提高所有地块的防御力' },
+            { name: '陷阱', description: '在目标地块设置陷阱' },
+            { name: '群体治疗', description: '治疗目标地块及其周围地块' }
+        ];
         
         // 战斗统计数据
         this.battleStats = {
@@ -374,6 +380,7 @@ export class Game {
             this.farm.activateAnimal('兔子');
             this.updateAnimalButton();
         }
+        this.createSkillSlotsPanel();
     }
 
     initEventListeners() {
@@ -433,6 +440,10 @@ export class Game {
         // 添加帮助图标点击事件
         document.getElementById('help-icon').addEventListener('click', () => {
             this.showHelpPanel();
+        });
+
+        document.getElementById('potion-btn')?.addEventListener('click', () => {
+            document.getElementById('skill-slots-panel').classList.add('active');
         });
     }
 
@@ -1176,6 +1187,7 @@ export class Game {
         this.updateWaterButton();
         this.updateAnimalButton();
         this.updateStatusBar();
+        this.updatePotionButton();
     }
     
     // 添加值变化的动画效果
@@ -3621,6 +3633,42 @@ export class Game {
         panel.appendChild(closeBtn);
         
         document.body.appendChild(panel);
+    }
+
+    createSkillSlotsPanel() {
+        const panel = document.createElement('div');
+        panel.id = 'skill-slots-panel';
+        panel.innerHTML = `
+            <h3 style="margin-bottom: 15px; text-align: center;">当前技能槽</h3>
+            ${this.skillSlots.map((skill, index) => `
+                <div class="skill-slot">
+                    <div class="skill-slot-number">技能槽 ${index + 1}</div>
+                    <div>
+                        <div class="skill-slot-name">${skill.name}</div>
+                        <div class="skill-slot-description">${skill.description}</div>
+                    </div>
+                </div>
+            `).join('')}
+            <button class="close-btn" onclick="document.getElementById('skill-slots-panel').classList.remove('active')">×</button>
+        `;
+        document.body.appendChild(panel);
+    }
+
+    updatePotionButton() {
+        const potionBtn = document.getElementById('potion-btn');
+        if (!potionBtn) {
+            const toolbar = document.getElementById('toolbar');
+            const newPotionBtn = document.createElement('button');
+            newPotionBtn.id = 'potion-btn';
+            newPotionBtn.innerHTML = `
+                <span>🧪</span>
+                <small>药剂</small>
+            `;
+            toolbar.appendChild(newPotionBtn);
+            newPotionBtn.addEventListener('click', () => {
+                document.getElementById('skill-slots-panel').classList.add('active');
+            });
+        }
     }
 }
 

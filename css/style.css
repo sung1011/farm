@@ -1898,7 +1898,7 @@ button:hover {
 .first-aid-bar {
     display: none;
     position: relative;
-    margin: 20px auto 0;
+    margin: 0px auto;  /* 减小上边距 */
     background: rgba(0, 0, 0, 0.7);
     padding: 15px;
     border-radius: 10px;
@@ -1906,6 +1906,7 @@ button:hover {
     flex-direction: column;
     border: 1px solid rgba(76, 175, 80, 0.3);
     box-shadow: 0 0 15px rgba(76, 175, 80, 0.2);
+    z-index: 100;  /* 确保显示在最上层 */
 }
 
 .first-aid-bar.visible {
@@ -2286,4 +2287,54 @@ button:hover {
 .close-btn:hover {
     color: white;
     background: rgba(255, 255, 255, 0.1);
+}
+
+/* 药剂按钮样式 */
+#potion-btn {
+    background-color: #9C27B0;
+    color: white;
+}
+
+/* 技能槽面板样式 */
+#skill-slots-panel {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0, 0, 0, 0.9);
+    padding: 20px;
+    border-radius: 10px;
+    color: white;
+    z-index: 1000;
+    min-width: 300px;
+    display: none;
+}
+
+#skill-slots-panel.active {
+    display: block;
+}
+
+.skill-slot {
+    display: flex;
+    align-items: center;
+    padding: 10px;
+    margin: 10px 0;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 5px;
+}
+
+.skill-slot-number {
+    font-weight: bold;
+    margin-right: 15px;
+    color: #9C27B0;
+}
+
+.skill-slot-name {
+    flex-grow: 1;
+}
+
+.skill-slot-description {
+    font-size: 0.9em;
+    color: #aaa;
+    margin-top: 5px;
 } 
