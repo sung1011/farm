@@ -980,7 +980,7 @@ export class Game {
                     tileElement.appendChild(iconSpan);
                     
                     this.addLevelDisplay(tileElement, slotLevel);
-                    this.addAttackDisplay(tileElement, this.farm.getTileAttackPower(index));
+                    // 不再显示攻击力
                 } else {
                     tileElement.innerHTML = ITEM_ICONS.EMPTY;
                     // 在普通模式下也显示等级
@@ -1001,7 +1001,7 @@ export class Game {
                     
                     this.addHealthBar(tileElement, tile.health, tile.maxHealth);
                     this.addLevelDisplay(tileElement, slotLevel);
-                    this.addAttackDisplay(tileElement, this.farm.getTileAttackPower(index));
+                    // 不再显示攻击力
                 } else {
                     tileElement.innerHTML = ITEM_ICONS.WEED;
                     // 在普通模式下也显示等级
@@ -1026,10 +1026,11 @@ export class Game {
                 if (this.farm.guarding && tile.crop) {
                     this.addHealthBar(tileElement, tile.crop.currentHealth, tile.crop.totalHealth);
                     this.addLevelDisplay(tileElement, slotLevel);
-                    this.addAttackDisplay(tileElement, this.farm.getTileAttackPower(index));
-                } else {
-                    // 在普通模式下也显示等级
+                    // 不再显示攻击力
+                } else if (tile.crop) {
+                    // 在普通模式下显示等级和血量
                     this.addLevelDisplay(tileElement, slotLevel);
+                    this.addHealthBar(tileElement, tile.crop.currentHealth, tile.crop.totalHealth);
                 }
                 break;
                 
@@ -1042,10 +1043,11 @@ export class Game {
                 if (this.farm.guarding && tile.crop) {
                     this.addHealthBar(tileElement, tile.crop.currentHealth, tile.crop.totalHealth);
                     this.addLevelDisplay(tileElement, slotLevel);
-                    this.addAttackDisplay(tileElement, this.farm.getTileAttackPower(index));
-                } else {
-                    // 在普通模式下也显示等级
+                    // 不再显示攻击力
+                } else if (tile.crop) {
+                    // 在普通模式下显示等级和血量
                     this.addLevelDisplay(tileElement, slotLevel);
+                    this.addHealthBar(tileElement, tile.crop.currentHealth, tile.crop.totalHealth);
                 }
                 break;
                 
@@ -1080,7 +1082,7 @@ export class Game {
                         if (!(tile.item && tile.item.name === '遗物')) {
                             this.addHealthBar(tileElement, tile.health, tile.maxHealth);
                             this.addLevelDisplay(tileElement, slotLevel);
-                            this.addAttackDisplay(tileElement, this.farm.getTileAttackPower(index));
+                            // 不再显示攻击力
                         }
                     } else {
                         // 在普通模式下也显示等级，但遗物地块除外
