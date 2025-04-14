@@ -555,6 +555,10 @@ export class Game {
             this.showAnimalSelection();
         });
         
+        document.getElementById('backpack-btn').addEventListener('click', () => {
+            this.showBackpackPanel();
+        });
+        
         document.getElementById('dev-btn').addEventListener('click', () => {
             this.toggleDevPanel();
         });
@@ -1420,11 +1424,19 @@ export class Game {
 
     updateBackpackButton() {
         const backpackBtn = document.getElementById('backpack-btn');
-        const totalItems = this.inventory.getTotalItems();
-        backpackBtn.innerHTML = `
-            <span>背包</span>
-            <small>(${totalItems})</small>
-        `;
+        // 添加安全检查，确保元素存在
+        if (backpackBtn) {
+            const totalItems = this.inventory.getTotalItems();
+            backpackBtn.innerHTML = `
+                <span>背包</span>
+                <small>(${totalItems})</small>
+            `;
+        }
+    }
+
+    // 添加showBackpackPanel作为showBackpack的别名
+    showBackpackPanel() {
+        this.showBackpack();
     }
 
     showBackpack() {
