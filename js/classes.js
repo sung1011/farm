@@ -185,11 +185,14 @@ export class Farm {
             item: null,
             crop: null, // 添加作物属性
             animal: null, // 添加小动物属性
-            level: 1, // 地块等级
-            exp: 0, // 地块经验
             health: 0, // 当前血量
             maxHealth: 0, // 最大血量
             attackPower: 0 // 攻击力
+        }));
+        // 添加槽位数组，存储每个位置的槽位等级和经验值
+        this.slots = Array(100).fill().map(() => ({
+            level: 1, // 槽位等级
+            exp: 0, // 槽位经验
         }));
         this.uncollectedItems = [];
         this.maxCrops = 10; // 最大同时种植作物数量
@@ -217,8 +220,6 @@ export class Farm {
                 type: TILE_TYPES.WEED,
                 growth: 0,
                 item: null,
-                level: 1,
-                exp: 0,
                 attackPower: 1 // 杂草攻击力保持不变
             };
             
@@ -235,10 +236,10 @@ export class Farm {
         // 然后生成其他隐藏物品
         this.generateHiddenItems();
         
-        // 更新所有杂草地块的血量，确保基于等级计算
+        // 更新所有杂草地块的血量，确保基于槽位等级计算
         for (let i = 0; i < this.tiles.length; i++) {
             if (this.tiles[i].type === TILE_TYPES.WEED) {
-                this.tiles[i].maxHealth = this.calculateTileHealth(this.tiles[i]);
+                this.tiles[i].maxHealth = this.calculateTileHealth(i);
                 this.tiles[i].health = this.tiles[i].maxHealth;
             }
         }
@@ -264,15 +265,16 @@ export class Farm {
             size: Math.floor(Math.random() * 4) + 1 // 1-4格大小
         };
         
-        // 设置遗物地块的初始属性
-        this.tiles[randomWeedTile.index].level = 1;
-        this.tiles[randomWeedTile.index].exp = 0;
+        // 初始化攻击力
         this.tiles[randomWeedTile.index].attackPower = 1;
         
         // 注意：此时遗物仍然是杂草类型，在清除杂草时才会变为ITEM类型
         // 但为了调试，我们可以计算如果它是ITEM类型时的血量
-        const tempTile = {...this.tiles[randomWeedTile.index], type: TILE_TYPES.ITEM};
-        const potentialHealth = this.calculateTileHealth(tempTile);
+        const tempIndex = randomWeedTile.index;
+        const tempType = this.tiles[tempIndex].type;
+        this.tiles[tempIndex].type = TILE_TYPES.ITEM;
+        const potentialHealth = this.calculateTileHealth(tempIndex);
+        this.tiles[tempIndex].type = tempType; // 恢复原始类型
         console.log(`遗物潜在血量: ${potentialHealth}`);
     }
     
@@ -303,13 +305,11 @@ export class Farm {
                 quantity: 1,
                 quality: quality
             };
-            // 种子地块初始化血量和攻击力
-            this.tiles[index].level = 1;
-            this.tiles[index].exp = 0;
+            // 种子地块初始化攻击力
             this.tiles[index].attackPower = 2; // 攻击力保持不变
             
             // 使用calculateTileHealth计算血量
-            this.tiles[index].maxHealth = this.calculateTileHealth(this.tiles[index]);
+            this.tiles[index].maxHealth = this.calculateTileHealth(index);
             this.tiles[index].health = this.tiles[index].maxHealth;
             
         } else if (random < seedProbability + animalProbability) { // 2% 概率获得小动物
@@ -320,13 +320,11 @@ export class Farm {
                 quantity: 1,
                 type: animalType
             };
-            // 小动物地块初始化血量和攻击力
-            this.tiles[index].level = 1;
-            this.tiles[index].exp = 0;
+            // 小动物地块初始化攻击力
             this.tiles[index].attackPower = 3; // 攻击力保持不变
             
             // 使用calculateTileHealth计算血量
-            this.tiles[index].maxHealth = this.calculateTileHealth(this.tiles[index]);
+            this.tiles[index].maxHealth = this.calculateTileHealth(index);
             this.tiles[index].health = this.tiles[index].maxHealth;
             
         } else if (random < seedProbability + animalProbability + bombProbability) { // 10% 概率获得炸弹
@@ -334,13 +332,11 @@ export class Farm {
                 name: '炸弹',
                 quantity: 1
             };
-            // 炸弹地块初始化血量和攻击力
-            this.tiles[index].level = 1;
-            this.tiles[index].exp = 0;
+            // 炸弹地块初始化攻击力
             this.tiles[index].attackPower = 5; // 攻击力保持不变
             
             // 使用calculateTileHealth计算血量
-            this.tiles[index].maxHealth = this.calculateTileHealth(this.tiles[index]);
+            this.tiles[index].maxHealth = this.calculateTileHealth(index);
             this.tiles[index].health = this.tiles[index].maxHealth;
             
         } else if (random < seedProbability + animalProbability + bombProbability + waterPotProbability) { // 10% 概率获得水壶
@@ -350,13 +346,11 @@ export class Farm {
                 quantity: 1,
                 type: waterType
             };
-            // 水壶地块初始化血量和攻击力
-            this.tiles[index].level = 1;
-            this.tiles[index].exp = 0;
+            // 水壶地块初始化攻击力
             this.tiles[index].attackPower = 2; // 攻击力保持不变
             
             // 使用calculateTileHealth计算血量
-            this.tiles[index].maxHealth = this.calculateTileHealth(this.tiles[index]);
+            this.tiles[index].maxHealth = this.calculateTileHealth(index);
             this.tiles[index].health = this.tiles[index].maxHealth;
             
         } else {
@@ -372,12 +366,8 @@ export class Farm {
                 const item = this.tiles[index].item;
                 this.tiles[index].type = TILE_TYPES.ITEM;
                 
-                // 保持地块等级和经验值
-                const tileLevel = this.tiles[index].level || 1;
-                const tileExp = this.tiles[index].exp || 0;
-                
                 // 使用calculateTileHealth计算血量
-                this.tiles[index].maxHealth = this.calculateTileHealth(this.tiles[index]);
+                this.tiles[index].maxHealth = this.calculateTileHealth(index);
                 this.tiles[index].health = this.tiles[index].maxHealth;
                 
                 // 设置攻击力
@@ -526,13 +516,11 @@ export class Farm {
         this.tiles[index].type = TILE_TYPES.GROWING_CROP;
         this.tiles[index].crop = new Crop(seedQuality);
         
-        // 设置作物地块的初始属性
-        this.tiles[index].level = 1;
-        this.tiles[index].exp = 0;
+        // 设置作物地块的初始攻击力
         this.tiles[index].attackPower = Math.max(1, Math.floor(seedQuality / 2)); // 设置初始攻击力
         
         // 使用calculateTileHealth计算血量
-        this.tiles[index].maxHealth = this.calculateTileHealth(this.tiles[index]);
+        this.tiles[index].maxHealth = this.calculateTileHealth(index);
         this.tiles[index].health = this.tiles[index].maxHealth;
         
         // 记录当前活跃作物数量增加
@@ -564,25 +552,20 @@ export class Farm {
             const score = this.tiles[index].crop.getScore();
             const quality = this.tiles[index].crop.quality;
             
-            // 保存地块原有等级和攻击力，用于返回
-            const prevLevel = this.tiles[index].level || 1;
+            // 保存地块原有攻击力，用于返回
             const prevAttackPower = this.tiles[index].attackPower || 1;
+            
+            // 获取槽位当前等级，用于返回
+            const prevLevel = this.slots[index].level || 1;
             
             // 获得基于果实质量的经验值 (品质 × 10)
             const expGained = quality * 10;
             
-            // 清空地块，但保留地块等级和经验值
-            const tileLevel = this.tiles[index].level || 1;
-            const tileExp = this.tiles[index].exp || 0;
-            
+            // 清空地块
             this.tiles[index].type = TILE_TYPES.EMPTY;
             this.tiles[index].crop = null;
             
-            // 保留地块等级和经验值
-            this.tiles[index].level = tileLevel;
-            this.tiles[index].exp = tileExp;
-            
-            // 设置地块的血量和攻击力（基于等级）
+            // 设置地块的血量和攻击力为0
             this.tiles[index].health = 0;
             this.tiles[index].maxHealth = 0;
             this.tiles[index].attackPower = 0;
@@ -590,7 +573,7 @@ export class Farm {
             // 记录当前活跃作物数量减少
             this.activeCrops--;
             
-            // 给地块添加经验值并检查升级
+            // 给槽位添加经验值并检查升级
             const levelUpResult = this.addTileExp(index, expGained);
             
             return {
@@ -600,7 +583,7 @@ export class Farm {
                 expGained: expGained,
                 prevLevel: prevLevel,
                 prevAttackPower: prevAttackPower,
-                newLevel: this.tiles[index].level,
+                newLevel: this.slots[index].level,
                 newAttackPower: this.tiles[index].attackPower,
                 levelUp: levelUpResult && levelUpResult.levelUp
             };
@@ -1191,7 +1174,7 @@ export class Farm {
         };
     }
     
-    // 获取地块的攻击力（基于地块类型和等级）
+    // 获取地块的攻击力（基于地块类型和槽位等级）
     getTileAttackPower(tileIndex) {
         if (tileIndex >= 0 && tileIndex < this.tiles.length) {
             const tile = this.tiles[tileIndex];
@@ -1201,17 +1184,20 @@ export class Farm {
                 return 0;
             }
             
-            // 根据地块类型和等级计算攻击力
+            // 获取槽位等级
+            const slotLevel = this.slots[tileIndex].level || 1;
+            
+            // 根据地块类型和槽位等级计算攻击力
             if (tile.type === TILE_TYPES.GROWING_CROP || tile.type === TILE_TYPES.MATURE_CROP) {
                 // 作物和果实：初始1级, 血量5, 攻击力1。每次升级, 血量+5, 攻击力+1
-                return tile.level;
+                return slotLevel;
             } else if (tile.type === TILE_TYPES.ITEM && tile.item) {
                 // 物品地块
                 if (tile.item.name === '水壶' || tile.item.name === '小动物' || 
                     tile.item.name === '炸弹' || tile.item.name === '遗物' || 
                     tile.item.name === '种子') {
                     // 水壶, 小动物, 炸弹, 遗物, 种子：初始1级, 血量5, 攻击力1。每次升级, 血量+1, 攻击力+1
-                    return tile.level;
+                    return slotLevel;
                 }
             }
             
@@ -1224,53 +1210,65 @@ export class Farm {
     
     // 增加地块经验并检查升级
     addTileExp(tileIndex, expAmount) {
-        if (tileIndex >= 0 && tileIndex < this.tiles.length) {
-            const tile = this.tiles[tileIndex];
+        if (tileIndex >= 0 && tileIndex < this.slots.length) {
+            // 如果是遗物地块，不增加经验
+            if (this.tiles[tileIndex].type === TILE_TYPES.ITEM && 
+                this.tiles[tileIndex].item && 
+                this.tiles[tileIndex].item.name === '遗物') {
+                return { levelUp: false };
+            }
+            
+            // 获取槽位对象
+            const slot = this.slots[tileIndex];
             
             // 增加经验
-            tile.exp += expAmount;
+            slot.exp = slot.exp || 0;
+            slot.exp += expAmount;
             
-            // 检查是否可以升级（假设每10点经验可以升一级）
-            const requiredExp = tile.level * 15; // 提高升级门槛，从10点提高到15点
-            if (tile.exp >= requiredExp) {
-                tile.level++;
-                tile.exp -= requiredExp;
+            // 检查是否可以升级
+            const requiredExp = slot.level * 15; // 每级需要15点经验
+            if (slot.exp >= requiredExp) {
+                // 确保level属性存在
+                slot.level = slot.level || 1;
+                slot.level++;
+                slot.exp -= requiredExp;
+                
+                // 获取当前地块
+                const tile = this.tiles[tileIndex];
                 
                 // 根据地块类型更新血量和攻击力
                 if (tile.type === TILE_TYPES.GROWING_CROP || tile.type === TILE_TYPES.MATURE_CROP) {
                     // 作物和果实：每次升级血量提升更多，但攻击力提升减少
-                    tile.maxHealth += 50; 
+                    tile.maxHealth = this.calculateTileHealth(tileIndex);
                     tile.health = Math.min(tile.health + 50, tile.maxHealth);
-                    tile.attackPower += 1; // 从2降低到1，减缓攻击力提升速度
+                    tile.attackPower = tile.attackPower || 1;
+                    tile.attackPower += 1;
                 } else if (tile.type === TILE_TYPES.ITEM && tile.item) {
                     // 根据物品类型不同设置不同的提升
+                    tile.maxHealth = this.calculateTileHealth(tileIndex);
+                    tile.attackPower = tile.attackPower || 1;
+                    
                     if (tile.item.name === '炸弹') {
-                        // 炸弹：血量提升不变，攻击力提升降低
-                        tile.maxHealth += 15;
                         tile.health = Math.min(tile.health + 15, tile.maxHealth);
-                        tile.attackPower += 2; // 从3降低到2
+                        tile.attackPower += 2;
                     } else if (tile.item.name === '小动物') {
-                        // 小动物：血量提升不变，攻击力提升降低
-                        tile.maxHealth += 25;
                         tile.health = Math.min(tile.health + 25, tile.maxHealth);
-                        tile.attackPower += 1; // 从2降低到1
-                    } else {
-                        // 水壶, 遗物, 种子：血量提升不变，攻击力提升降低
-                        tile.maxHealth += 10;
+                        tile.attackPower += 1;
+                    } else if (tile.item.name === '种子' || tile.item.name === '水壶') {
                         tile.health = Math.min(tile.health + 10, tile.maxHealth);
-                        tile.attackPower += 0.5; // 从1降低到0.5，减慢攻击力提升
+                        tile.attackPower += 1;
                     }
                 } else if (tile.type === TILE_TYPES.WEED) {
-                    // 杂草：每级增加10点血量
-                    tile.maxHealth += 10;
+                    // 杂草：更新血量
+                    tile.maxHealth = this.calculateTileHealth(tileIndex);
                     tile.health = Math.min(tile.health + 10, tile.maxHealth);
                 } else if (tile.type === TILE_TYPES.EMPTY) {
-                    // 空地：每级增加5点血量（虽然通常为0，但在守卫模式下可能会有用）
-                    tile.maxHealth += 5;
+                    // 空地：更新血量
+                    tile.maxHealth = this.calculateTileHealth(tileIndex);
                     tile.health = Math.min(tile.health + 5, tile.maxHealth);
                 }
                 
-                return { levelUp: true, newLevel: tile.level };
+                return { levelUp: true, newLevel: slot.level };
             }
             
             return { levelUp: false };
@@ -1280,17 +1278,22 @@ export class Farm {
     }
     
     // 计算地块基于等级的健康值（用于初始化和重置）
-    calculateTileHealth(tile) {
+    calculateTileHealth(tileIndex) {
+        if (tileIndex < 0 || tileIndex >= this.tiles.length) {
+            return 0;
+        }
+        
+        const tile = this.tiles[tileIndex];
         // 基础血量
         let baseHealth = 0;
         
-        // 等级倍数
-        const levelMultiplier = Math.max(1, tile.level);
+        // 获取槽位等级
+        const slotLevel = this.slots[tileIndex].level || 1;
         
         switch (tile.type) {
             case TILE_TYPES.WEED:
                 baseHealth = 100; // 杂草基础血量
-                return baseHealth + ((levelMultiplier - 1) * 10); // 每级增加10点
+                return baseHealth + ((slotLevel - 1) * 10); // 每级增加10点
                 
             case TILE_TYPES.EMPTY:
                 return 0; // 空地没有血量
@@ -1298,9 +1301,9 @@ export class Farm {
             case TILE_TYPES.GROWING_CROP:
             case TILE_TYPES.MATURE_CROP:
                 if (tile.crop) {
-                    // 使用作物品质和地块等级计算血量
+                    // 使用作物品质和槽位等级计算血量
                     baseHealth = tile.crop.quality * 50;
-                    return baseHealth + ((levelMultiplier - 1) * 50); // 每级增加50点
+                    return baseHealth + ((slotLevel - 1) * 50); // 每级增加50点
                 }
                 return 0;
                 
@@ -1309,26 +1312,26 @@ export class Farm {
                     switch (tile.item.name) {
                         case '种子':
                             baseHealth = 200;
-                            return baseHealth + ((levelMultiplier - 1) * 10);
+                            return baseHealth + ((slotLevel - 1) * 10);
                             
                         case '小动物':
                             baseHealth = 250;
-                            return baseHealth + ((levelMultiplier - 1) * 25);
+                            return baseHealth + ((slotLevel - 1) * 25);
                             
                         case '炸弹':
                             baseHealth = 150;
-                            return baseHealth + ((levelMultiplier - 1) * 15);
+                            return baseHealth + ((slotLevel - 1) * 15);
                             
                         case '水壶':
                             baseHealth = 150;
-                            return baseHealth + ((levelMultiplier - 1) * 10);
+                            return baseHealth + ((slotLevel - 1) * 10);
                             
                         case '遗物':
                             baseHealth = 100;
-                            return baseHealth + ((levelMultiplier - 1) * 10);
+                            return baseHealth + ((slotLevel - 1) * 10);
                             
                         default:
-                            return 50 * levelMultiplier;
+                            return 50 * slotLevel;
                     }
                 }
                 return 0;
@@ -1430,28 +1433,31 @@ export class Farm {
                 continue;
             }
             
-            // 根据地块类型和等级计算价值
+            // 获取槽位等级
+            const slotLevel = this.slots[i].level || 1;
+            
+            // 根据地块类型和槽位等级计算价值
             if (tile.type === TILE_TYPES.MATURE_CROP) {
                 // 成熟作物最高价值
-                value = 100 + (tile.level * 10);
+                value = 100 + (slotLevel * 10);
             } else if (tile.type === TILE_TYPES.GROWING_CROP) {
                 // 生长中作物次高价值，且越接近成熟价值越高
                 const growthPercent = tile.crop ? (tile.crop.currentHealth / tile.crop.totalHealth) : 0.5;
-                value = 70 + (tile.level * 5) + (growthPercent * 20);
+                value = 70 + (slotLevel * 5) + (growthPercent * 20);
             } else if (tile.type === TILE_TYPES.ITEM) {
                 // 物品价值根据类型确定
                 switch (tile.item.name) {
                     case '水壶':
-                        value = 50 + (tile.level * 3);
+                        value = 50 + (slotLevel * 3);
                         break;
                     case '小动物':
-                        value = 60 + (tile.level * 4);
+                        value = 60 + (slotLevel * 4);
                         break;
                     case '炸弹':
-                        value = 40 + (tile.level * 3);
+                        value = 40 + (slotLevel * 3);
                         break;
                     case '种子':
-                        value = 30 + (tile.level * 2);
+                        value = 30 + (slotLevel * 2);
                         break;
                     default:
                         value = 30;

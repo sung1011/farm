@@ -377,8 +377,7 @@ export class Game {
                 return;
             }
             
-            this.setMode('water');
-            this.showMessage('已切换到浇水模式，点击作物进行浇水');
+            this.showWaterPotSelection();
         });
 
         document.getElementById('seed-btn').addEventListener('click', () => {
@@ -579,19 +578,26 @@ export class Game {
             } else {
                 this.showMessage(result.message, 'error');
             }
-        } else if (this.mode === 'water' && tile.type === TILE_TYPES.GROWING_CROP && tile.crop && !tile.crop.isMature) {
-            const waterPots = this.inventory.getItems().filter(item => item.name === '水壶');
-            if (waterPots.length === 0) {
-                this.showMessage('背包中没有水壶！', 'error');
+        } else if (tile.type === TILE_TYPES.GROWING_CROP && tile.crop && !tile.crop.isMature) {
+            // 检查是否选择了水壶
+            if (!this.selectedWaterPotType) {
+                this.showWaterPotSelection();
                 return;
             }
             
-            // 选择第一个水壶使用
-            const waterPot = waterPots[0];
-            if (this.farm.waterCrop(index, waterPot.type)) {
-                // 减少对应类型的水壶数量
-                this.inventory.addItem('水壶', -1, null, waterPot.type);
-                this.showMessage(`使用${waterPot.type}浇水成功！`, 'success');
+            const waterPots = this.inventory.getItems().filter(item => 
+                item.name === '水壶' && item.type === this.selectedWaterPotType
+            );
+            
+            if (waterPots.length === 0) {
+                this.showMessage(`没有${this.selectedWaterPotType}水壶了！`, 'error');
+                this.selectedWaterPotType = null;
+                return;
+            }
+            
+            if (this.farm.waterCrop(index, this.selectedWaterPotType)) {
+                this.inventory.addItem('水壶', -1, null, this.selectedWaterPotType);
+                this.showMessage(`使用${this.selectedWaterPotType}浇水成功！`, 'success');
                 this.updateTileVisual(index);
                 this.updateBackpackButton();
             }
@@ -957,8 +963,8 @@ export class Game {
         tileElement.className = 'farm-tile';
         tileElement.innerHTML = '';
         
-        // 记录地块等级
-        const tileLevel = tile.level || 1;
+        // 获取槽位等级
+        const slotLevel = this.farm.slots[index].level || 1;
         
         // 根据地块类型添加适当的类和图标
         switch (tile.type) {
@@ -973,12 +979,12 @@ export class Game {
                     iconSpan.innerHTML = ITEM_ICONS.EMPTY;
                     tileElement.appendChild(iconSpan);
                     
-                    this.addLevelDisplay(tileElement, tile.level);
+                    this.addLevelDisplay(tileElement, slotLevel);
                     this.addAttackDisplay(tileElement, this.farm.getTileAttackPower(index));
                 } else {
                     tileElement.innerHTML = ITEM_ICONS.EMPTY;
                     // 在普通模式下也显示等级
-                    this.addLevelDisplay(tileElement, tileLevel);
+                    this.addLevelDisplay(tileElement, slotLevel);
                 }
                 break;
                 
@@ -994,12 +1000,12 @@ export class Game {
                     tileElement.appendChild(iconSpan);
                     
                     this.addHealthBar(tileElement, tile.health, tile.maxHealth);
-                    this.addLevelDisplay(tileElement, tile.level);
+                    this.addLevelDisplay(tileElement, slotLevel);
                     this.addAttackDisplay(tileElement, this.farm.getTileAttackPower(index));
                 } else {
                     tileElement.innerHTML = ITEM_ICONS.WEED;
                     // 在普通模式下也显示等级
-                    this.addLevelDisplay(tileElement, tileLevel);
+                    this.addLevelDisplay(tileElement, slotLevel);
                 }
                 break;
                 
@@ -1019,11 +1025,11 @@ export class Game {
                 // 在守卫模式下添加血量等信息显示
                 if (this.farm.guarding && tile.crop) {
                     this.addHealthBar(tileElement, tile.crop.currentHealth, tile.crop.totalHealth);
-                    this.addLevelDisplay(tileElement, tile.level);
+                    this.addLevelDisplay(tileElement, slotLevel);
                     this.addAttackDisplay(tileElement, this.farm.getTileAttackPower(index));
                 } else {
                     // 在普通模式下也显示等级
-                    this.addLevelDisplay(tileElement, tileLevel);
+                    this.addLevelDisplay(tileElement, slotLevel);
                 }
                 break;
                 
@@ -1035,11 +1041,11 @@ export class Game {
                 // 在守卫模式下添加血量等信息显示
                 if (this.farm.guarding && tile.crop) {
                     this.addHealthBar(tileElement, tile.crop.currentHealth, tile.crop.totalHealth);
-                    this.addLevelDisplay(tileElement, tile.level);
+                    this.addLevelDisplay(tileElement, slotLevel);
                     this.addAttackDisplay(tileElement, this.farm.getTileAttackPower(index));
                 } else {
                     // 在普通模式下也显示等级
-                    this.addLevelDisplay(tileElement, tileLevel);
+                    this.addLevelDisplay(tileElement, slotLevel);
                 }
                 break;
                 
@@ -1073,19 +1079,19 @@ export class Game {
                     if (this.farm.guarding) {
                         if (!(tile.item && tile.item.name === '遗物')) {
                             this.addHealthBar(tileElement, tile.health, tile.maxHealth);
-                            this.addLevelDisplay(tileElement, tile.level);
+                            this.addLevelDisplay(tileElement, slotLevel);
                             this.addAttackDisplay(tileElement, this.farm.getTileAttackPower(index));
                         }
                     } else {
                         // 在普通模式下也显示等级，但遗物地块除外
                         if (!(tile.item && tile.item.name === '遗物')) {
-                            this.addLevelDisplay(tileElement, tileLevel);
+                            this.addLevelDisplay(tileElement, slotLevel);
                         }
                     }
                 } else {
                     tileElement.innerHTML = ITEM_ICONS.UNKNOWN;
                     // 在普通模式下也显示等级
-                    this.addLevelDisplay(tileElement, tileLevel);
+                    this.addLevelDisplay(tileElement, slotLevel);
                 }
                 break;
         }
@@ -3584,6 +3590,44 @@ export class Game {
                 if (trapEffect.parentNode) trapEffect.parentNode.removeChild(trapEffect);
             }, 3000);
         }
+    }
+
+    showWaterPotSelection() {
+        const waterPots = this.inventory.getItems().filter(item => item.name === '水壶');
+        const uniqueTypes = [...new Set(waterPots.map(pot => pot.type))];
+        
+        // 创建水壶选择面板
+        const panel = document.createElement('div');
+        panel.className = 'selection-panel';
+        panel.id = 'water-pot-panel';
+        
+        const title = document.createElement('div');
+        title.className = 'panel-title';
+        title.textContent = '选择水壶';
+        panel.appendChild(title);
+        
+        // 为每种类型的水壶创建按钮
+        uniqueTypes.forEach(type => {
+            const count = waterPots.filter(pot => pot.type === type).length;
+            const button = document.createElement('button');
+            button.className = 'selection-btn';
+            button.innerHTML = `${type} x${count}`;
+            button.addEventListener('click', () => {
+                this.selectedWaterPotType = type;
+                this.showMessage(`已选择${type}水壶`, 'info');
+                panel.remove();
+            });
+            panel.appendChild(button);
+        });
+        
+        // 添加关闭按钮
+        const closeBtn = document.createElement('button');
+        closeBtn.className = 'close-btn';
+        closeBtn.textContent = '×';
+        closeBtn.addEventListener('click', () => panel.remove());
+        panel.appendChild(closeBtn);
+        
+        document.body.appendChild(panel);
     }
 }
 
