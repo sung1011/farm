@@ -2646,6 +2646,63 @@ export class Game {
                     break;
             }
         }
+
+        // 执行地块的自动攻击
+        this.updateTileAttacks();
+    }
+
+    // 更新地块的自动攻击
+    updateTileAttacks() {
+        // 遍历所有地块
+        for (let i = 0; i < this.farm.tiles.length; i++) {
+            const tile = this.farm.tiles[i];
+            if (!tile || !tile.attackPower) continue;  // 跳过没有攻击力的地块
+
+            // 获取当前时间
+            const now = Date.now();
+            
+            // 检查攻击冷却
+            if (!tile.lastAttackTime || now - tile.lastAttackTime >= 1000) {  // 1秒攻击间隔
+                // 寻找范围内的野兽
+                const nearestBeast = this.findNearestBeastInRange(i);
+                if (nearestBeast !== null) {
+                    // 执行攻击
+                    this.applyTileDamageToBeast(i, nearestBeast, tile.attackPower);
+                    // 更新最后攻击时间
+                    tile.lastAttackTime = now;
+                    // 显示攻击动画
+                    this.showAttackAnimation(i, this.farm.beasts[nearestBeast].currentTileIndex);
+                }
+            }
+        }
+    }
+
+    // 寻找范围内最近的野兽
+    findNearestBeastInRange(tileIndex) {
+        const tileRow = Math.floor(tileIndex / 10);
+        const tileCol = tileIndex % 10;
+        let nearestBeast = null;
+        let minDistance = Infinity;
+
+        // 遍历所有野兽
+        for (let i = 0; i < this.farm.beasts.length; i++) {
+            const beast = this.farm.beasts[i];
+            if (!beast) continue;
+
+            const beastRow = beast.position.row;
+            const beastCol = beast.position.col;
+
+            // 计算距离
+            const distance = Math.abs(beastRow - tileRow) + Math.abs(beastCol - tileCol);
+
+            // 如果在攻击范围内（距离为1）且比当前最近的还近
+            if (distance <= 1 && distance < minDistance) {
+                minDistance = distance;
+                nearestBeast = i;
+            }
+        }
+
+        return nearestBeast;
     }
     
     // 恐惧状态下的野兽移动
@@ -2868,22 +2925,108 @@ export class Game {
         this.showBeastAttackAnimation(beastIndex, targetIndex);
     }
     
-    // 当地块攻击野兽时的处理
+    // 计算地块对野兽的伤害
+    calculateTileAttackDamage(tileIndex, beastIndex) {
+        const tile = this.farm.tiles[tileIndex];
+        const beast = this.farm.beasts[beastIndex];
+        if (!tile || !beast) return 0;
+
+        // 基础伤害为地块的攻击力
+        let damage = tile.attackPower;
+
+        // 如果野兽有防御减伤，应用减伤效果
+        if (beast.damageReduction) {
+            damage *= (1 - beast.damageReduction);
+        }
+
+        // 如果地块有伤害增益，应用增益效果
+        if (tile.damageIncrease) {
+            damage *= (1 + tile.damageIncrease);
+        }
+
+        // 确保最小伤害为1
+        return Math.max(1, Math.floor(damage));
+    }
+
+    // 地块对野兽造成伤害
     applyTileDamageToBeast(tileIndex, beastIndex, baseDamage) {
-        const tileTile = this.farm.tiles[tileIndex];
-        
-        // 检查伤害增益
-        let damage = this.calculateTileAttackDamage(tileIndex, baseDamage);
+        const beast = this.farm.beasts[beastIndex];
+        if (!beast) return;
+
+        // 计算实际伤害
+        const damage = this.calculateTileAttackDamage(tileIndex, beastIndex);
         
         // 应用伤害
-        const actualDamage = this.applyDamageToBeast(beastIndex, damage, tileIndex);
-                                
-                                // 显示攻击动画
-        this.showAttackAnimation(tileIndex, this.getBeastScreenPosition(beastIndex));
-        
-        return actualDamage;
+        beast.health = Math.max(0, beast.health - damage);
+
+        // 显示伤害数字
+        this.showDamageNumber(damage, beast.currentTileIndex, '#ff4444');
+
+        // 检查野兽是否死亡
+        if (beast.health <= 0) {
+            // 移除野兽
+            this.farm.beasts[beastIndex] = null;
+            
+            // 移除野兽显示
+            const beastElement = document.querySelector(`.beast[data-index="${beastIndex}"]`);
+            if (beastElement) {
+                beastElement.remove();
+            }
+
+            // 更新战斗统计
+            if (this.farm.battleStats) {
+                this.farm.battleStats.killedBeasts++;
+                this.farm.battleStats.totalDamageDealt += damage;
+            }
+
+            console.log(`野兽 ${beastIndex} 被消灭`);
+        } else {
+            // 更新战斗统计
+            if (this.farm.battleStats) {
+                this.farm.battleStats.totalDamageDealt += damage;
+            }
+            
+            console.log(`野兽 ${beastIndex} 受到 ${damage} 点伤害，剩余生命值: ${beast.health}`);
+        }
+
+        return {
+            success: true,
+            damage: damage,
+            killed: beast.health <= 0
+        };
     }
-    
+
+    // 显示伤害数字
+    showDamageNumber(amount, tileIndex, color = '#ff4444') {
+        const tileElement = document.querySelector(`.farm-tile[data-index="${tileIndex}"]`);
+        if (!tileElement) return;
+
+        const damageElement = document.createElement('div');
+        damageElement.className = 'damage-number';
+        damageElement.style.color = color;
+        damageElement.textContent = amount;
+
+        // 设置初始位置
+        damageElement.style.position = 'absolute';
+        damageElement.style.top = '50%';
+        damageElement.style.left = '50%';
+        damageElement.style.transform = 'translate(-50%, -50%)';
+        damageElement.style.fontSize = '16px';
+        damageElement.style.fontWeight = 'bold';
+        damageElement.style.textShadow = '1px 1px 2px rgba(0,0,0,0.5)';
+        damageElement.style.zIndex = '1000';
+        damageElement.style.pointerEvents = 'none';
+        damageElement.style.animation = 'damage-float 1s ease-out forwards';
+
+        tileElement.appendChild(damageElement);
+
+        // 移除元素
+        setTimeout(() => {
+            if (damageElement.parentNode) {
+                damageElement.parentNode.removeChild(damageElement);
+            }
+        }, 1000);
+    }
     
     // 选择野兽攻击目标
     selectBeastTarget(beast) {

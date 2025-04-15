@@ -2637,4 +2637,23 @@ button:hover {
         opacity: 0.5;
         background-color: #f5f5f5;
     }
+}
+
+/* 伤害数字动画 */
+@keyframes damage-float {
+    0% {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(-50%, -100%) scale(1.2);
+        opacity: 0;
+    }
+}
+
+.damage-number {
+    position: absolute;
+    pointer-events: none;
+    z-index: 1000;
+    white-space: nowrap;
 } 
