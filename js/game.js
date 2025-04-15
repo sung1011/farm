@@ -2695,8 +2695,8 @@ export class Game {
             // 计算距离
             const distance = Math.abs(beastRow - tileRow) + Math.abs(beastCol - tileCol);
 
-            // 如果在攻击范围内（距离为1）且比当前最近的还近
-            if (distance <= 1 && distance < minDistance) {
+            // 移除距离限制，只要比当前最近的还近就可以
+            if (distance < minDistance) {
                 minDistance = distance;
                 nearestBeast = i;
             }
