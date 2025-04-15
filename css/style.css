@@ -1074,9 +1074,6 @@ button:hover {
 /* 野兽样式 */
 .beast {
     position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
     width: 40px;
     height: 40px;
     z-index: 100;
@@ -1084,85 +1081,43 @@ button:hover {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    transition: all 0.3s ease;
-    font-size: 24px;
-    animation: appear 0.5s ease-out;
+    transition: all 0.5s ease;
 }
 
-@keyframes appear {
-    from {
-        opacity: 0;
-        transform: translate(-50%, -50%) scale(0.5);
-    }
-    to {
-        opacity: 1;
-        transform: translate(-50%, -50%) scale(1);
-    }
+.beast-icon {
+    font-size: 24px;
+    margin-bottom: 2px;
+}
+
+.beast-health-bar {
+    width: 40px;
+    height: 4px;
+    background-color: #ccc;
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.beast-health {
+    height: 100%;
+    background-color: #f44336;
+    transition: width 0.3s ease;
 }
 
 /* 不同野兽类型样式 */
-.beast-fox {
+.小狐狸-beast .beast-icon {
     color: #ff9800;
-    filter: drop-shadow(0 0 3px rgba(255, 152, 0, 0.7));
 }
 
-.beast-boar {
+.野猪-beast .beast-icon {
     color: #795548;
-    filter: drop-shadow(0 0 3px rgba(121, 85, 72, 0.7));
 }
 
-.beast-wolf {
+.狼-beast .beast-icon {
     color: #607d8b;
-    filter: drop-shadow(0 0 3px rgba(96, 125, 139, 0.7));
 }
 
-.beast-bear {
+.熊-beast .beast-icon {
     color: #8b4513;
-    filter: drop-shadow(0 0 3px rgba(139, 69, 19, 0.7));
-}
-
-/* 野兽移动轨迹 */
-.beast-movement-trail {
-    position: absolute;
-    background-color: rgba(255, 152, 0, 0.7);
-    height: 2px;
-    z-index: 50;
-    pointer-events: none;
-}
-
-@keyframes trail-fade {
-    from {
-        opacity: 0.7;
-    }
-    to {
-        opacity: 0;
-    }
-}
-
-/* 被困住的野兽样式 */
-.beast.trapped {
-    opacity: 0.7;
-    filter: grayscale(0.7);
-}
-
-.beast.trapped::before {
-    content: '🔒';
-    position: absolute;
-    top: -15px;
-    right: -5px;
-    font-size: 16px;
-    animation: trapped-icon 1s infinite alternate;
-}
-
-@keyframes trapped-icon {
-    from {
-        transform: scale(1);
-        opacity: 0.7;
-    }
-    to {
-        transform: scale(1.2);
-        opacity: 1;
-    }
 }
 
 /* 战斗面板样式 */
@@ -1408,33 +1363,32 @@ button:hover {
 #farm-grid.guarding-mode .farm-tile {
     border: 1px solid rgba(255, 255, 255, 0.3);
     box-shadow: 0 0 3px rgba(0, 0, 0, 0.2);
-    transform: scale(1); /* 没有缩放效果 */
+    transform: scale(1); /* 移除放大效果 */
     position: relative; 
     z-index: 1; /* 基础z-index */
     margin: 0; /* 移除额外外边距 */
-    background-color: transparent; /* 移除背景色 */
 }
 
 /* 守卫模式下淡化空白地块 */
 #farm-grid.guarding-mode .farm-tile.empty {
     opacity: 0.08;
-    background-color: transparent; /* 移除背景色 */
+    background-color: rgba(245, 245, 245, 0.08);
     border: 1px dashed rgba(150, 150, 150, 0.08);
     box-shadow: none;
     color: transparent;
     visibility: visible;
-    transform: scale(1); /* 没有缩放效果 */
+    transform: scale(1); /* 移除放大效果 */
 }
 
 /* 守卫模式下淡化杂草地块 */
 #farm-grid.guarding-mode .farm-tile.weed {
     opacity: 0.08;
-    background-color: transparent; /* 移除背景色 */
+    background-color: rgba(139, 195, 74, 0.08);
     border: 1px dashed rgba(46, 125, 50, 0.08);
     box-shadow: none;
     color: transparent;
     visibility: visible;
-    transform: scale(1); /* 没有缩放效果 */
+    transform: scale(1); /* 移除放大效果 */
 }
 
 /* 确保守护模式下徽章和健康条在空白和杂草地块上可见 */
@@ -1555,13 +1509,13 @@ button:hover {
 #farm-grid.guarding-mode .farm-tile.empty:hover,
 #farm-grid.guarding-mode .farm-tile.weed:hover {
     opacity: 0.25;
-    transform: scale(1); /* 没有缩放效果 */
-    background-color: transparent; /* 移除背景色 */
+    transform: scale(1.25);
+    background-color: rgba(245, 245, 245, 0.15);
     border: 1px dashed rgba(150, 150, 150, 0.3);
 }
 
 #farm-grid.guarding-mode .farm-tile.weed:hover {
-    background-color: transparent; /* 移除背景色 */
+    background-color: rgba(139, 195, 74, 0.15);
     border: 1px dashed rgba(46, 125, 50, 0.3);
 }
 
@@ -1570,20 +1524,18 @@ button:hover {
 #farm-grid.guarding-mode .farm-tile.mature-crop {
     border: 2px solid rgba(255, 255, 255, 0.9);
     box-shadow: 0 0 8px rgba(76, 175, 80, 0.7);
-    transform: scale(1); /* 没有缩放效果 */
+    transform: scale(1.2);
     z-index: 2;
     opacity: 1;
-    background-color: transparent; /* 移除背景色 */
 }
 
 /* 守卫模式下突出显示物品地块 */
 #farm-grid.guarding-mode .farm-tile.item {
     border: 2px solid rgba(255, 215, 0, 0.9);
     box-shadow: 0 0 10px rgba(255, 193, 7, 0.8);
-    transform: scale(1); /* 没有缩放效果 */
+    transform: scale(1.2);
     z-index: 2;
     opacity: 1;
-    background-color: transparent; /* 移除背景色 */
 }
 
 /* 守卫模式下透明图标样式 */
@@ -2626,173 +2578,61 @@ button:hover {
     100% { transform: translateX(0); }
 }
 
-/* 地块上有野兽的样式 */
-.tile-with-beast {
-    position: relative;
-    overflow: visible !important;
-    z-index: 10;
+/* 野兽进度条样式 */
+.beast-progress {
+    background-color: #fff3e0;
+    border-color: #ffe0b2;
 }
 
-.tile-with-beast .beast-icon {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: 24px;
-    z-index: 20;
-    transition: all 0.3s ease;
-    filter: drop-shadow(0 0 3px rgba(0,0,0,0.5));
+.beast-progress .progress-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 5px;
 }
 
-.tile-with-beast .beast-health-bar {
-    position: absolute;
-    bottom: 5px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 80%;
-    height: 6px;
-    background-color: rgba(0, 0, 0, 0.4);
-    border-radius: 3px;
-    overflow: hidden;
-    z-index: 15;
+.beast-progress .beast-icon {
+    font-size: 20px;
+    margin-right: 8px;
 }
 
-.tile-with-beast .beast-health-fill {
-    height: 100%;
-    background-color: #ff4444;
-    border-radius: 3px;
-    transition: width 0.3s ease;
+.beast-progress .beast-type {
+    font-weight: bold;
+    color: #e65100;
 }
 
-.tile-with-beast .beast-health-fill.high {
-    background-color: #4caf50;
+.beast-progress .progress-bar {
+    background-color: #ffccbc;
 }
 
-.tile-with-beast .beast-health-fill.medium {
-    background-color: #ff9800;
+.beast-progress .progress-fill.beast-health {
+    background: linear-gradient(90deg, #ef5350, #f44336);
 }
 
-.tile-with-beast .beast-health-fill.low {
-    background-color: #f44336;
+.progress-divider {
+    height: 2px;
+    background-color: #ddd;
+    margin: 15px 0;
+    opacity: 0.5;
 }
 
-.tile-with-beast .beast-health-text {
-    position: absolute;
-    bottom: 12px;
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: 10px;
-    color: white;
-    text-shadow: 0 0 2px black;
-    z-index: 16;
-    white-space: nowrap;
+/* 地块被摧毁的动画效果 */
+.farm-tile.destroyed {
+    animation: destroy-effect 1s ease-out forwards;
 }
 
-.tile-with-beast .original-tile-icon {
-    position: absolute;
-    bottom: 3px;
-    right: 3px;
-    font-size: 12px;
-    opacity: 0.7;
-    z-index: 5;
-}
-
-/* 野兽动画效果 */
-.tile-with-beast:hover .beast-icon {
-    transform: translate(-50%, -50%) scale(1.2);
-}
-
-/* 不同类型野兽的样式 */
-.tile-with-beast[data-beast-type="小狐狸"] .beast-icon {
-    color: #ff9800;
-}
-
-.tile-with-beast[data-beast-type="野猪"] .beast-icon {
-    color: #795548;
-}
-
-.tile-with-beast[data-beast-type="狼"] .beast-icon {
-    color: #607d8b;
-}
-
-.tile-with-beast[data-beast-type="熊"] .beast-icon {
-    color: #8b4513;
-}
-
-/* 地块攻击动画 */
-@keyframes attack-animation {
+@keyframes destroy-effect {
     0% {
-        width: 0;
-        opacity: 0;
+        transform: scale(1);
+        opacity: 1;
     }
-    10% {
-        width: 5px;
-        opacity: 0.8;
-    }
-    90% {
-        width: 30px;
-        opacity: 0.8;
+    50% {
+        transform: scale(1.2);
+        background-color: #ff5252;
+        box-shadow: 0 0 20px rgba(255, 82, 82, 0.8);
     }
     100% {
-        width: 40px;
-        opacity: 0;
+        transform: scale(0.8);
+        opacity: 0.5;
+        background-color: #f5f5f5;
     }
-}
-
-/* 伤害数字动画 */
-@keyframes damage-number-animation {
-    0% {
-        opacity: 0;
-        transform: translateY(0);
-    }
-    20% {
-        opacity: 1;
-        transform: translateY(-20px);
-    }
-    80% {
-        opacity: 1;
-        transform: translateY(-40px);
-    }
-    100% {
-        opacity: 0;
-        transform: translateY(-50px);
-    }
-}
-
-/* 暴击伤害样式 */
-.damage-number.critical {
-    color: #ff0000;
-    font-size: 1.5em;
-    text-shadow: 0 0 5px rgba(255, 0, 0, 0.7);
-    animation: damage-number-animation 1.2s ease-out;
-}
-
-/* 地块攻击野兽动画 */
-.tile-attack-animation {
-    position: absolute;
-    background: linear-gradient(to right, rgba(255, 255, 0, 0.1), rgba(255, 255, 0, 0.8));
-    height: 4px;
-    border-radius: 2px;
-    transform-origin: 0 50%;
-    z-index: 1000;
-}
-
-/* 守卫模式下右上角的攻击力徽章 */
-.farm-tile .attack-badge {
-    position: absolute;
-    top: 0;
-    right: 0;
-    background-color: rgba(255, 0, 0, 0.6);
-    color: white;
-    font-size: 8px;
-    padding: 2px 4px;
-    border-radius: 3px;
-    display: none;
-    z-index: 5;
-}
-
-/* 守卫模式下显示攻击力徽章 */
-#farm-grid.guarding-mode .farm-tile .attack-badge {
-    display: block;
-}
-  
+} 
