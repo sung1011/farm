@@ -187,7 +187,8 @@ export class Farm {
             animal: null, // 添加小动物属性
             health: 0, // 当前血量
             maxHealth: 0, // 最大血量
-            attackPower: 0 // 攻击力
+            attackPower: 0, // 攻击力
+            lastAttackTime: 0 // 上次攻击时间
         }));
         // 添加槽位数组，存储每个位置的槽位等级和经验值
         this.slots = Array(100).fill().map(() => ({
@@ -220,7 +221,8 @@ export class Farm {
                 type: TILE_TYPES.WEED,
                 growth: 0,
                 item: null,
-                attackPower: 1 // 杂草攻击力保持不变
+                attackPower: 1, // 杂草攻击力保持不变
+                lastAttackTime: 0 // 初始化攻击时间
             };
             
             // 使用calculateTileHealth计算血量
@@ -311,6 +313,9 @@ export class Farm {
             this.tiles[index].maxHealth = this.calculateTileHealth(index);
             this.tiles[index].health = this.tiles[index].maxHealth;
             
+            // 初始化攻击时间
+            this.tiles[index].lastAttackTime = 0;
+            
         } else if (random < seedProbability + animalProbability) { // 2% 概率获得小动物
             const animalTypes = ['兔子', '看门狗', '小鸡']; // 添加小鸡
             const animalType = animalTypes[Math.floor(Math.random() * animalTypes.length)];
@@ -326,6 +331,9 @@ export class Farm {
             this.tiles[index].maxHealth = this.calculateTileHealth(index);
             this.tiles[index].health = this.tiles[index].maxHealth;
             
+            // 初始化攻击时间
+            this.tiles[index].lastAttackTime = 0;
+            
         } else if (random < seedProbability + animalProbability + bombProbability) { // 10% 概率获得炸弹
             this.tiles[index].item = {
                 name: '炸弹',
@@ -337,6 +345,9 @@ export class Farm {
             // 使用calculateTileHealth计算血量
             this.tiles[index].maxHealth = this.calculateTileHealth(index);
             this.tiles[index].health = this.tiles[index].maxHealth;
+            
+            // 初始化攻击时间
+            this.tiles[index].lastAttackTime = 0;
             
         } else if (random < seedProbability + animalProbability + bombProbability + waterPotProbability) { // 10% 概率获得水壶
             const waterType = Math.random() < 0.5 ? '普通水壶' : (Math.random() < 0.7 ? '大水壶' : '超级水壶');
@@ -351,6 +362,9 @@ export class Farm {
             // 使用calculateTileHealth计算血量
             this.tiles[index].maxHealth = this.calculateTileHealth(index);
             this.tiles[index].health = this.tiles[index].maxHealth;
+            
+            // 初始化攻击时间
+            this.tiles[index].lastAttackTime = 0;
             
         } else {
             // 没有物品的杂草保持默认设置
@@ -381,6 +395,9 @@ export class Farm {
                 } else if (item.name === '遗物') {
                     this.tiles[index].attackPower = 1;
                 }
+                
+                // 初始化攻击时间
+                this.tiles[index].lastAttackTime = 0;
             } else {
                 // 没有隐藏物品，变为空地
                 this.tiles[index].type = TILE_TYPES.EMPTY;
@@ -524,6 +541,9 @@ export class Farm {
         // 使用calculateTileHealth计算血量
         this.tiles[index].maxHealth = this.calculateTileHealth(index);
         this.tiles[index].health = this.tiles[index].maxHealth;
+        
+        // 初始化攻击时间
+        this.tiles[index].lastAttackTime = 0;
         
         // 记录当前活跃作物数量增加
         this.activeCrops++;
@@ -749,19 +769,47 @@ export class Farm {
         this.guarding = false;
         
         if (success) {
-            // 不再获取关卡相关经验值
+            // 增加遗物层级
+            this.level++;
             
-            // 守卫成功，处理遗物收集
-            const collectionResult = this.handleRelicCollection();
+            // 计算胜利经验值和金币奖励
+            const expReward = this.getBattleSuccessExp();
             
-            // 清空野兽数组
-            this.beasts = [];
+            // 更新所有非空地块的槽位经验
+            for (let i = 0; i < this.tiles.length; i++) {
+                if (this.tiles[i].type !== TILE_TYPES.EMPTY) {
+                    // 经验奖励根据槽位当前等级进行缩放
+                    const slotLevel = this.slots[i].level || 1;
+                    const scaledExp = Math.floor(expReward * (1 + (slotLevel - 1) * 0.1));
+                    
+                    // 增加经验值
+                    this.slots[i].exp += scaledExp;
+                    
+                    // 检查是否升级
+                    const expForNextLevel = 100 * Math.pow(1.5, this.slots[i].level - 1);
+                    if (this.slots[i].exp >= expForNextLevel) {
+                        this.slots[i].level++;
+                        this.slots[i].exp = 0;
+                    }
+                    
+                    // 重置攻击时间
+                    this.tiles[i].lastAttackTime = 0;
+                }
+            }
             
-            // 返回结果，不再包含经验值
-            return collectionResult;
+            return { 
+                success: true, 
+                message: '守卫成功！遗物层级升至' + this.level,
+                expReward: expReward,
+                nextLevel: this.level
+            };
         } else {
-            // 守卫失败，根据层级决定作物和果实损失的血量比例
-            const damageRatio = Math.min(0.5, this.level * 0.1); // L1: 10%, L2: 20%, L3: 30%, L4: 40%, L5+: 50%
+            // 失败时，作物受到伤害，失去一些血量
+            
+            // 计算伤害比例，基于当前层级，最低10%，最高50%
+            const baseRatio = 0.1; // 10%
+            const levelRatio = 0.4 * (this.level / 10); // 最高40%
+            const damageRatio = Math.min(0.5, baseRatio + levelRatio); // 总计最高50%
             
             for (let i = 0; i < this.tiles.length; i++) {
                 const tile = this.tiles[i];
@@ -789,6 +837,9 @@ export class Farm {
                         }
                     }
                 }
+                
+                // 重置攻击时间
+                tile.lastAttackTime = 0;
             }
             
             // 清空野兽数组
@@ -1329,13 +1380,17 @@ export class Farm {
                     type: this.beasts[beastIndex].type
                 };
                 
-                // 然后从数组中移除野兽
-                this.beasts.splice(beastIndex, 1);
-                
-                return { 
+                // 准备返回结果
+                const result = { 
                     defeated: true,
                     beast: defeatedBeast
                 };
+                
+                // 从数组中移除野兽
+                this.beasts.splice(beastIndex, 1);
+                
+                // 返回结果
+                return result;
             }
             
             return { 

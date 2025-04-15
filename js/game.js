@@ -968,7 +968,7 @@ export class Game {
             this.updateBattleTimer();
         }, 1000);
         
-        // 监听点击农场地块攻击野兽的事件
+        // 监听点击野兽显示信息的事件
         document.getElementById('farm-grid').removeEventListener('click', this.handleBattleClick);
         document.getElementById('farm-grid').addEventListener('click', this.handleBattleClick.bind(this));
         
@@ -2430,90 +2430,8 @@ export class Game {
     handleBattleClick(event) {
         if (!this.farm.guarding) return;
         
-        // 识别点击的是地块还是野兽
-        if (event.target.classList.contains('farm-tile') || event.target.closest('.farm-tile')) {
-            const tileElement = event.target.classList.contains('farm-tile') ? 
-                event.target : event.target.closest('.farm-tile');
-            const tileIndex = parseInt(tileElement.dataset.index);
-            
-            // 只有非空地块才能攻击
-            if (this.farm.tiles[tileIndex].type !== TILE_TYPES.EMPTY) {
-                // 找到最近的野兽作为攻击目标
-                const closestBeast = this.findClosestBeast(tileIndex);
-                
-                if (closestBeast) {
-                    // 获取地块攻击力
-                    const attackPower = this.farm.getTileAttackPower(tileIndex);
-                    
-                    if (attackPower > 0) {
-                        // 显示攻击动画
-                        this.showAttackAnimation(tileIndex, closestBeast.position);
-                        
-                        // 执行攻击
-                        const attackResult = this.farm.attackBeast(closestBeast.index, attackPower);
-                        
-                        // 更新野兽血条显示
-                        const beastElement = document.querySelector(`.beast[data-index="${closestBeast.index}"]`);
-                        if (beastElement) {
-                            const healthBar = beastElement.querySelector('.beast-health');
-                            if (healthBar) {
-                                const beast = this.farm.beasts[closestBeast.index];
-                                const healthPercent = (beast.health / beast.maxHealth) * 100;
-                                healthBar.style.width = `${healthPercent}%`;
-                            }
-                        }
-                        
-                        if (attackResult.defeated) {
-                            // 野兽被击败，移除野兽元素
-                            if (beastElement) {
-                                beastElement.classList.add('defeated');
-                                setTimeout(() => {
-                                    if (beastElement.parentNode) {
-                                        beastElement.parentNode.removeChild(beastElement);
-                                    }
-                                }, 500);
-                            }
-                            
-                            // 显示击败提示
-                            this.showMessage(`击败了野兽！`, 'success');
-                        }
-                        
-                        // 如果升级了，显示升级提示
-                        if (attackResult.levelUp) {
-                            this.showMessage(`地块升级了！当前等级: ${attackResult.newLevel}`, 'success');
-                            
-                            // 添加升级动画
-                            const levelUpAnim = document.createElement('div');
-                            levelUpAnim.className = 'level-up-animation';
-                            levelUpAnim.textContent = 'LEVEL UP!';
-                            tileElement.appendChild(levelUpAnim);
-                            
-                            // 动画结束后移除
-                            setTimeout(() => {
-                                if (levelUpAnim.parentNode === tileElement) {
-                                    tileElement.removeChild(levelUpAnim);
-                                }
-                            }, 1500);
-                            
-                            // 更新地块视觉效果以显示新等级和攻击力
-                            this.updateTileVisual(tileIndex);
-                        }
-                        
-                        // 检查是否所有野兽都被击败
-                        if (this.farm.beasts.length === 0) {
-                            this.endDefending(true);
-                            return; // 立即结束更新
-                        }
-                    } else {
-                        this.showMessage('这个地块没有攻击力！', 'warning');
-                    }
-                } else {
-                    this.showMessage('没有可攻击的野兽！', 'warning');
-                }
-            } else {
-                this.showMessage('空地无法攻击！', 'warning');
-            }
-        } else if (event.target.classList.contains('beast') || event.target.closest('.beast')) {
+        // 只处理点击野兽显示信息的逻辑
+        if (event.target.classList.contains('beast') || event.target.closest('.beast')) {
             // 点击野兽，显示信息
             const beastElement = event.target.classList.contains('beast') ? 
                 event.target : event.target.closest('.beast');
@@ -2800,6 +2718,124 @@ export class Game {
                         behaviorState.lastStateChange = Date.now();
                     }
                     break;
+            }
+        }
+        
+        // 地块自动攻击逻辑
+        // 每次更新时让所有非空地块自动攻击最近的野兽
+        if (this.farm.beasts.length > 0) {
+            const currentTime = Date.now();
+            // 跟踪已经被攻击的野兽，避免在同一轮中重复处理同一个野兽
+            const processedBeasts = new Set();
+            
+            for (let tileIndex = 0; tileIndex < this.farm.tiles.length; tileIndex++) {
+                const tile = this.farm.tiles[tileIndex];
+                
+                // 跳过空地和杂草
+                if (tile.type === TILE_TYPES.EMPTY || tile.type === TILE_TYPES.WEED) continue;
+                
+                // 检查攻击冷却时间
+                if (!tile.lastAttackTime) {
+                    // 第一次攻击，初始化攻击时间
+                    tile.lastAttackTime = 0;
+                }
+                
+                // 根据地块类型和物品设置不同的攻击间隔
+                let attackCooldown = 2000; // 默认2秒
+                
+                if (tile.type === TILE_TYPES.GROWING_CROP) {
+                    // 生长中作物攻击间隔较长
+                    attackCooldown = 3000; // 3秒
+                } else if (tile.type === TILE_TYPES.MATURE_CROP) {
+                    // 成熟作物攻击间隔较短
+                    attackCooldown = 1500; // 1.5秒
+                } else if (tile.type === TILE_TYPES.ITEM && tile.item) {
+                    // 根据物品类型设置攻击间隔
+                    switch (tile.item.name) {
+                        case '炸弹':
+                            attackCooldown = 3500; // 炸弹攻击间隔长但威力大
+                            break;
+                        case '小动物':
+                            attackCooldown = 1000; // 小动物攻击间隔短
+                            break;
+                        case '种子':
+                            attackCooldown = 2500; // 种子攻击间隔较长
+                            break;
+                        case '水壶':
+                            attackCooldown = 2000; // 水壶普通攻击间隔
+                            break;
+                        default:
+                            attackCooldown = 2000; // 默认间隔
+                    }
+                }
+                
+                // 如果冷却时间未到，跳过此地块
+                if (currentTime - tile.lastAttackTime < attackCooldown) continue;
+                
+                // 获取地块攻击力
+                const attackPower = this.farm.getTileAttackPower(tileIndex);
+                
+                // 如果地块有攻击力
+                if (attackPower > 0) {
+                    // 找到最近的野兽作为攻击目标
+                    const closestBeast = this.findClosestBeast(tileIndex);
+                    
+                    if (closestBeast && closestBeast.index >= 0 && closestBeast.index < this.farm.beasts.length) {
+                        // 跳过已经处理过的野兽
+                        if (processedBeasts.has(closestBeast.index)) continue;
+                        
+                        // 添加到已处理集合
+                        processedBeasts.add(closestBeast.index);
+                        
+                        // 更新最后攻击时间
+                        tile.lastAttackTime = currentTime;
+                        
+                        // 显示攻击动画
+                        this.showAttackAnimation(tileIndex, closestBeast.position);
+                        
+                        // 执行攻击
+                        const attackResult = this.farm.attackBeast(closestBeast.index, attackPower);
+                        
+                        // 处理攻击结果
+                        if (attackResult) {
+                            // 如果野兽被击败
+                            if (attackResult.defeated) {
+                                // 野兽被击败，移除野兽元素
+                                const beastElement = document.querySelector(`.beast[data-index="${closestBeast.index}"]`);
+                                if (beastElement) {
+                                    beastElement.classList.add('defeated');
+                                    setTimeout(() => {
+                                        if (beastElement.parentNode) {
+                                            beastElement.parentNode.removeChild(beastElement);
+                                        }
+                                    }, 500);
+                                }
+                                
+                                // 显示击败提示
+                                this.showMessage(`击败了野兽！`, 'success');
+                                
+                                // 检查是否所有野兽都被击败
+                                if (this.farm.beasts.length === 0) {
+                                    this.endDefending(true);
+                                    return; // 立即结束更新
+                                }
+                            } else {
+                                // 野兽仍然存活，更新其血条
+                                const beastElement = document.querySelector(`.beast[data-index="${closestBeast.index}"]`);
+                                if (beastElement) {
+                                    const healthBar = beastElement.querySelector('.beast-health');
+                                    if (healthBar && attackResult.remainingHealth !== undefined) {
+                                        const healthPercent = (attackResult.remainingHealth / attackResult.maxHealth) * 100;
+                                        healthBar.style.width = `${healthPercent}%`;
+                                    }
+                                }
+                            }
+                        }
+                        
+                        // 更新地块视觉效果
+                        this.updateTileVisual(tileIndex);
+                    }
+                }
             }
         }
     }
