@@ -108,6 +108,54 @@ class FirstAidBar {
             button.addEventListener('click', () => this.useSkill(skill));
         });
     }
+    
+    // 更新技能按钮，用于技能变更后刷新UI
+    updateSkillButtons() {
+        // 清除原有的技能按钮容器
+        const oldContainer = this.container.querySelector('.skill-buttons-container');
+        if (oldContainer) {
+            oldContainer.remove();
+        }
+        
+        // 创建新的技能按钮容器
+        const skillButtonsContainer = document.createElement('div');
+        skillButtonsContainer.className = 'skill-buttons-container';
+        
+        // 创建技能按钮
+        this.selectedSkills.forEach((skill, index) => {
+            const button = document.createElement('div');
+            button.className = 'skill-button';
+            button.dataset.skillId = skill.id;
+            
+            const number = document.createElement('span');
+            number.textContent = index + 1;
+            button.appendChild(number);
+            
+            // 添加类别标识
+            button.classList.add(`skill-category-${skill.category}`);
+
+            const tooltip = document.createElement('div');
+            tooltip.className = 'tooltip';
+            tooltip.textContent = `${skill.name}: ${skill.description}`;
+            button.appendChild(tooltip);
+
+            const cooldown = document.createElement('div');
+            cooldown.className = 'cooldown';
+            cooldown.style.display = 'none';
+            button.appendChild(cooldown);
+
+            skillButtonsContainer.appendChild(button);
+        });
+        
+        // 将新容器添加到急救栏的最前面
+        this.container.insertBefore(skillButtonsContainer, this.container.firstChild);
+        
+        // 重新设置事件监听器
+        this.selectedSkills.forEach(skill => {
+            const button = this.container.querySelector(`[data-skill-id="${skill.id}"]`);
+            button.addEventListener('click', () => this.useSkill(skill));
+        });
+    }
 
     useSkill(skill) {
         if (this.currentMagic < skill.magicCost) {
@@ -553,10 +601,6 @@ export class Game {
         
         document.getElementById('animal-btn').addEventListener('click', () => {
             this.showAnimalSelection();
-        });
-        
-        document.getElementById('backpack-btn').addEventListener('click', () => {
-            this.showBackpackPanel();
         });
         
         document.getElementById('dev-btn').addEventListener('click', () => {
@@ -3802,18 +3846,47 @@ export class Game {
         panel.id = 'skill-slots-panel';
         panel.innerHTML = `
             <h3 style="margin-bottom: 15px; text-align: center;">当前技能槽</h3>
-            ${this.skillSlots.map((skill, index) => `
-                <div class="skill-slot">
-                    <div class="skill-slot-number">技能槽 ${index + 1}</div>
-                    <div>
-                        <div class="skill-slot-name">${skill.name}</div>
-                        <div class="skill-slot-description">${skill.description}</div>
+            ${this.skillSlots.map((skill, index) => {
+                // 根据槽位索引确定技能类别
+                const categoryMap = ['single', 'area', 'control', 'support'];
+                const skillCategory = categoryMap[index];
+                
+                return `
+                <div class="skill-slot" data-slot="${index}" data-category="${skillCategory}">
+                    <div class="skill-slot-number">槽位 ${index + 1}</div>
+                    <div class="skill-slot-content">
+                        <div class="skill-slot-name">${this.firstAidBar.selectedSkills[index].name}</div>
+                        <div class="skill-slot-description">${this.firstAidBar.selectedSkills[index].description}</div>
+                        <div class="skill-slot-category">类别: ${this.getCategoryName(skillCategory)}</div>
                     </div>
+                    <button class="slot-change-btn" data-slot="${index}" data-category="${skillCategory}">更换</button>
                 </div>
-            `).join('')}
+                `;
+            }).join('')}
             <button class="close-btn" onclick="document.getElementById('skill-slots-panel').classList.remove('active')">×</button>
         `;
         document.body.appendChild(panel);
+        
+        // 为每个槽位的更换按钮添加点击事件
+        const changeButtons = panel.querySelectorAll('.slot-change-btn');
+        changeButtons.forEach(button => {
+            button.addEventListener('click', (e) => {
+                const slotIndex = parseInt(e.target.dataset.slot);
+                const category = e.target.dataset.category;
+                this.showSkillSelectionForSlot(slotIndex, category);
+            });
+        });
+    }
+    
+    // 辅助方法：根据类别代码获取类别名称
+    getCategoryName(category) {
+        const categoryNames = {
+            'single': '单体技能',
+            'area': '群体技能',
+            'control': '控制技能',
+            'support': '辅助技能'
+        };
+        return categoryNames[category] || '未知类别';
     }
 
     updatePotionButton() {
@@ -5011,6 +5084,97 @@ export class Game {
         
         // 在守卫模式下，野兽可以移动到任何地块
         return true;
+    }
+
+    // 显示技能选择面板，用于更改指定槽位的技能
+    showSkillSelectionForSlot(slotIndex, category) {
+        // 先移除可能已存在的选择面板
+        const existingPanel = document.getElementById('skill-selection-panel');
+        if (existingPanel) {
+            existingPanel.remove();
+        }
+        
+        const panel = document.createElement('div');
+        panel.id = 'skill-selection-panel';
+        panel.className = 'skill-selection-panel';
+        
+        // 获取类别的名称
+        const categoryName = this.getCategoryName(category);
+        
+        panel.innerHTML = `
+            <h3 style="margin-bottom: 15px; text-align: center;">选择${categoryName} - 槽位 ${slotIndex + 1}</h3>
+            <div class="skill-list-container">
+                <div class="skill-list" data-category="${category}"></div>
+            </div>
+            <div class="tip-text">注意：每个技能只能被一个技能槽使用</div>
+            <button class="close-btn" id="close-skill-selection">×</button>
+        `;
+        
+        document.body.appendChild(panel);
+        
+        // 关闭按钮事件
+        document.getElementById('close-skill-selection').addEventListener('click', () => {
+            panel.remove();
+        });
+        
+        // 填充指定类别的技能列表
+        const container = panel.querySelector(`.skill-list[data-category="${category}"]`);
+        const skillsInCategory = this.firstAidBar.skills.filter(s => s.category === category);
+        
+        skillsInCategory.forEach(skill => {
+            const skillElement = document.createElement('div');
+            skillElement.className = 'skill-option';
+            skillElement.dataset.skillId = skill.id;
+            
+            // 检查这个技能是否已经被某个槽位使用
+            const selectedIndex = this.firstAidBar.selectedSkills.findIndex(s => s.id === skill.id);
+            const isUsedByCurrentSlot = selectedIndex === slotIndex;
+            const isUsedByOtherSlot = selectedIndex !== -1 && selectedIndex !== slotIndex;
+            
+            // 如果技能已经被其他槽位使用，禁用该技能
+            if (isUsedByOtherSlot) {
+                skillElement.classList.add('already-selected', 'disabled');
+                const slotNumber = selectedIndex + 1;
+                skillElement.setAttribute('title', `已在槽位 ${slotNumber} 中使用`);
+            } else if (isUsedByCurrentSlot) {
+                skillElement.classList.add('already-selected', 'current-slot');
+                skillElement.setAttribute('title', `当前已选择此技能`);
+            }
+            
+            skillElement.innerHTML = `
+                <div class="skill-name">${skill.name}</div>
+                <div class="skill-description">${skill.description}</div>
+                ${isUsedByOtherSlot ? '<div class="used-by-slot">已被槽位 ' + (selectedIndex + 1) + ' 使用</div>' : ''}
+            `;
+            
+            skillElement.addEventListener('click', () => {
+                // 如果技能已被其他槽位使用，则不允许选择
+                if (isUsedByOtherSlot) {
+                    this.showMessage(`该技能已被槽位 ${selectedIndex + 1} 使用，每个技能只能被一个槽位使用`, 'warning');
+                    return;
+                }
+                
+                // 找到当前槽位中的技能
+                const currentSkill = this.firstAidBar.selectedSkills[slotIndex];
+                
+                // 更新技能
+                this.firstAidBar.selectedSkills[slotIndex] = skill;
+                
+                // 更新UI
+                this.firstAidBar.updateSkillButtons();
+                
+                // 关闭技能选择面板
+                panel.remove();
+                
+                // 更新技能槽面板显示
+                this.createSkillSlotsPanel();
+                document.getElementById('skill-slots-panel').classList.add('active');
+                
+                this.showMessage(`技能槽 ${slotIndex + 1} 已更换为 ${skill.name}`, 'success');
+            });
+            
+            container.appendChild(skillElement);
+        });
     }
 }
 
