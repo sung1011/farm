@@ -2171,26 +2171,6 @@ export class Game {
         }
     }
 
-    // 以下方法暂时不实现
-    applyDamageToBeast(index, damage, sourceIndex) {
-        return 0;
-    }
-    
-    // 以下方法暂时不实现
-    applyBeastDamageToTile(beastIndex, targetIndex, baseDamage) {
-        return;
-    }
-    
-    // 以下方法暂时不实现
-    applyTileDamageToBeast(tileIndex, beastIndex, baseDamage) {
-        return 0;
-    }
-
-    // 处理战斗中点击地块
-    handleBattleClick(event) {
-        // 暂时不实现战斗点击逻辑
-        return;
-    }
 
     // 当野兽收到伤害时的处理
     applyDamageToBeast(index, damage, sourceIndex) {
