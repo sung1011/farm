@@ -900,10 +900,13 @@ export class Game {
             this.processTileAttackEffects();
             // 渲染野兽
             this.renderBeasts();
+            // 更新野怪血量进度条
+            this.updateCropProgressDisplay();
         }, 500); // 每500毫秒更新一次野兽状态
         
         // 立即渲染一次野兽
         this.renderBeasts();
+        this.updateCropProgressDisplay();
         
         // 显示提示
         this.showMessage(`开始守卫农场！当前层级: ${startResult.level}`, 'warning');
@@ -1775,31 +1778,34 @@ export class Game {
     }
 
     updateCropProgressDisplay() {
-        const progresses = this.farm.getCropProgresses();
+        // 在守卫模式下显示野怪血量，否则显示作物进度
         const progressContainer = document.getElementById('crop-progress-container');
         if (!progressContainer) return;
 
         progressContainer.innerHTML = '';
-        progresses.forEach(({ index, progress, isMature }) => {
-            const progressBar = document.createElement('div');
-            progressBar.className = 'crop-progress';
-            
-            // 获取当前作物的详细信息
-            const crop = this.farm.tiles[index].crop;
-            const currentHealth = crop ? crop.currentHealth : 0;
-            const totalHealth = crop ? crop.totalHealth : 0;
-            
-            progressBar.innerHTML = `
-                <div class="progress-bar">
-                    <div class="progress-fill" style="width: ${Math.round(progress)}%"></div>
-                </div>
-                <span class="progress-text">
-                    ${isMature ? '已成熟' : `${Math.round(progress)}%`}<br>
-                    ${!isMature ? `(${Math.round(currentHealth)}/${totalHealth})` : ''}
-                </span>
-            `;
-            progressContainer.appendChild(progressBar);
-        });
+        
+        if (this.farm.guarding) {
+            // 显示野怪血量
+            this.farm.beasts.forEach((beast, index) => {
+                if (beast && beast.health > 0) {
+                    const progressBar = document.createElement('div');
+                    progressBar.className = 'crop-progress';
+                    
+                    const healthPercent = (beast.health / beast.maxHealth) * 100;
+                    
+                    progressBar.innerHTML = `
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${Math.round(healthPercent)}%"></div>
+                        </div>
+                        <span class="progress-text">
+                            野兽 #${index + 1}<br>
+                            血量: ${Math.round(beast.health)}/${beast.maxHealth}
+                        </span>
+                    `;
+                    progressContainer.appendChild(progressBar);
+                }
+            });
+        }
     }
 
     // 刷新所有作物的图标显示
@@ -2206,10 +2212,20 @@ export class Game {
             this.battleStats.beatsDefeated++;
             
             // 添加回野兽类型伤害统计
-                            if (!this.battleStats.beastDamageByType[beast.type]) {
-                                this.battleStats.beastDamageByType[beast.type] = 0;
-                            }
+            if (!this.battleStats.beastDamageByType[beast.type]) {
+                this.battleStats.beastDamageByType[beast.type] = 0;
+            }
             this.battleStats.beastDamageByType[beast.type] += originalHealth;
+
+            // 检查是否所有野怪都已死亡
+            const allBeastsDead = this.farm.beasts.every(beast => !beast || beast.health <= 0);
+            if (allBeastsDead) {
+                this.showBattleStatsPanel(true);
+                this.endDefending(true);
+                if (this.battleTimerInterval) {
+                    clearInterval(this.battleTimerInterval);
+                }
+            }
             
             return originalHealth;
         }

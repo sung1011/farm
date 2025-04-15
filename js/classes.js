@@ -5,7 +5,6 @@ export const TILE_TYPES = {
     ITEM: 'item',
     GROWING_CROP: 'growing_crop', // 作物
     MATURE_CROP: 'mature_crop', // 果实
-    BEAST: 'beast', // 野兽
 };
 
 // 定义物品图标常量
