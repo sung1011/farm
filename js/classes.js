@@ -809,10 +809,16 @@ export class Farm {
                     // 设置攻击力为1（杂草默认攻击力）
                     tile.attackPower = 1;
                     
-                    // 清除物品
+                    // 清除物品，然后为杂草生成随机物品
                     tile.item = null;
+                    
+                    // 为杂草生成随机物品（与初始化时相同的逻辑）
+                    this.generateRandomItem(i);
                 }
             }
+            
+            // 确保至少有一个遗物
+            this.generateRelic();
             
             return { 
                 success: true, 
