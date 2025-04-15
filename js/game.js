@@ -2796,10 +2796,48 @@ export class Game {
                         // 执行攻击
                         const attackResult = this.farm.attackBeast(closestBeast.index, attackPower);
                         
+                        // 更新玩家造成的伤害统计
+                        if (attackResult && attackPower > 0) {
+                            // 更新总伤害
+                            this.battleStats.totalPlayerDamage += attackPower;
+                            
+                            // 更新按地块类型分类的伤害统计
+                            const tileType = tile.type;
+                            if (!this.battleStats.tileDamageByType[tileType]) {
+                                this.battleStats.tileDamageByType[tileType] = 0;
+                            }
+                            this.battleStats.tileDamageByType[tileType] += attackPower;
+                            
+                            // 如果地块是物品，进一步按物品名称分类
+                            if (tileType === TILE_TYPES.ITEM && tile.item) {
+                                const itemName = tile.item.name;
+                                const itemKey = `${tileType}_${itemName}`;
+                                if (!this.battleStats.tileDamageByType[itemKey]) {
+                                    this.battleStats.tileDamageByType[itemKey] = 0;
+                                }
+                                this.battleStats.tileDamageByType[itemKey] += attackPower;
+                            }
+                        }
+                        
                         // 处理攻击结果
                         if (attackResult) {
                             // 如果野兽被击败
                             if (attackResult.defeated) {
+                                // 更新击败野兽的计数
+                                this.battleStats.beatsDefeated++;
+                                
+                                // 更新按野兽类型分类的统计
+                                if (attackResult.beast && attackResult.beast.type) {
+                                    const beastType = attackResult.beast.type;
+                                    if (!this.battleStats.beastDamageByType[beastType]) {
+                                        this.battleStats.beastDamageByType[beastType] = {
+                                            count: 0,
+                                            damage: 0
+                                        };
+                                    }
+                                    this.battleStats.beastDamageByType[beastType].count++;
+                                }
+                                
                                 // 野兽被击败，移除野兽元素
                                 const beastElement = document.querySelector(`.beast[data-index="${closestBeast.index}"]`);
                                 if (beastElement) {
@@ -3413,9 +3451,17 @@ export class Game {
         
         // 添加野兽伤害分布
         if (this.battleStats.totalBeastDamage > 0) {
-            for (const [type, damage] of Object.entries(this.battleStats.beastDamageByType)) {
-                const percentage = (damage / this.battleStats.totalBeastDamage * 100).toFixed(1);
-                content += `<li>${type}: ${damage} (${percentage}%)</li>`;
+            for (const [type, stats] of Object.entries(this.battleStats.beastDamageByType)) {
+                if (stats && typeof stats === 'object' && stats.damage !== undefined) {
+                    // 新的数据结构，包含damage和count属性
+                    const percentage = (stats.damage / this.battleStats.totalBeastDamage * 100).toFixed(1);
+                    const countText = stats.count > 0 ? ` (已击败: ${stats.count}只)` : '';
+                    content += `<li>${type}: ${stats.damage} (${percentage}%)${countText}</li>`;
+                } else if (typeof stats === 'number') {
+                    // 旧的数据结构，直接是伤害数值
+                    const percentage = (stats / this.battleStats.totalBeastDamage * 100).toFixed(1);
+                    content += `<li>${type}: ${stats} (${percentage}%)</li>`;
+                }
             }
         } else {
             content += `<li>无伤害</li>`;
@@ -4623,6 +4669,18 @@ export class Game {
                 // 更新战斗统计
                 if (this.battleStats) {
                     this.battleStats.totalBeastDamage += damage;
+                    
+                    // 添加对野兽类型伤害的统计
+                    const beastType = beast.type;
+                    if (beastType) {
+                        if (!this.battleStats.beastDamageByType[beastType]) {
+                            this.battleStats.beastDamageByType[beastType] = {
+                                count: 0,
+                                damage: 0
+                            };
+                        }
+                        this.battleStats.beastDamageByType[beastType].damage += damage;
+                    }
                 }
                 
                 // 检查作物是否被摧毁
@@ -4648,6 +4706,18 @@ export class Game {
             // 更新战斗统计
             if (this.battleStats) {
                 this.battleStats.totalBeastDamage += damage;
+                
+                // 添加对野兽类型伤害的统计
+                const beastType = beast.type;
+                if (beastType) {
+                    if (!this.battleStats.beastDamageByType[beastType]) {
+                        this.battleStats.beastDamageByType[beastType] = {
+                            count: 0,
+                            damage: 0
+                        };
+                    }
+                    this.battleStats.beastDamageByType[beastType].damage += damage;
+                }
             }
             
             // 检查物品是否被摧毁
