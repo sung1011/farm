@@ -1882,28 +1882,146 @@ export class Farm {
                     break;
                     
                 case 'attacking':
-                    // 攻击阶段：攻击目标
-                    if (beast.behaviorState.targetTile !== null) {
-                        // 检查是否在攻击范围内
-                        const targetRow = Math.floor(beast.behaviorState.targetTile / 10);
-                        const targetCol = beast.behaviorState.targetTile % 10;
-                        const manhattan = Math.abs(beast.position.row - targetRow) + 
-                                         Math.abs(beast.position.col - targetCol);
-                        
-                        if (manhattan <= beast.attackRange) {
-                            // 在攻击范围内，执行攻击
-                            beast.attack(this);
-                        } else {
-                            // 不在攻击范围内，继续移动
-                            this.moveBeast(i, 1.2); // 移动速度提高20%
-                        }
-                    } else {
-                        // 如果没有目标，返回探索阶段
-                        beast.behaviorState.state = 'exploring';
-                    }
+                    // 攻击阶段：对目标地块进行攻击
+                    const attackResult = beast.attack(this);
+                    // 此处由 Game 类处理攻击结果的视觉反馈
                     break;
             }
         }
+        
+        // 实现地块攻击野兽功能
+        this.processTileAttacks();
+    }
+    
+    // 处理所有地块对野兽的攻击
+    processTileAttacks() {
+        // 如果没有野兽，直接返回
+        if (!this.beasts || this.beasts.length === 0) {
+            return;
+        }
+        
+        // 遍历所有地块
+        for (let i = 0; i < this.tiles.length; i++) {
+            const tile = this.tiles[i];
+            
+            // 如果地块没有攻击力，跳过
+            if (this.getTileAttackPower(i) <= 0) {
+                continue;
+            }
+            
+            // 寻找最近的野兽进行攻击
+            let nearestBeast = null;
+            let nearestDistance = Infinity;
+            let nearestBeastIndex = -1;
+            
+            const tileRow = Math.floor(i / 10);
+            const tileCol = i % 10;
+            
+            // 遍历所有野兽，找出最近的一个
+            for (let j = 0; j < this.beasts.length; j++) {
+                const beast = this.beasts[j];
+                const beastRow = beast.position.row;
+                const beastCol = beast.position.col;
+                
+                // 计算曼哈顿距离
+                const distance = Math.abs(tileRow - beastRow) + Math.abs(tileCol - beastCol);
+                
+                // 如果距离小于当前最近距离，更新最近的野兽
+                if (distance <= 1 && distance < nearestDistance) {
+                    nearestBeast = beast;
+                    nearestDistance = distance;
+                    nearestBeastIndex = j;
+                }
+            }
+            
+            // 如果找到最近的野兽，进行攻击
+            if (nearestBeast && nearestBeastIndex >= 0) {
+                const attackResult = this.tileAttackBeast(i, nearestBeastIndex);
+                
+                // 如果野兽被击杀，移除野兽
+                if (attackResult && attackResult.killed) {
+                    this.beasts.splice(nearestBeastIndex, 1);
+                    this.beastBehaviorStates.splice(nearestBeastIndex, 1);
+                    
+                    // 检查是否所有野兽都被击杀
+                    if (this.beasts.length === 0) {
+                        // 所有野兽被击杀，守卫成功
+                        // 这里不直接结束守卫模式，而是留给Game类处理
+                    }
+                }
+            }
+        }
+    }
+
+    // 地块攻击野兽
+    tileAttackBeast(tileIndex, beastIndex) {
+        // 检查地块和野兽是否有效
+        if (tileIndex < 0 || tileIndex >= this.tiles.length || 
+            beastIndex < 0 || beastIndex >= this.beasts.length) {
+            return null;
+        }
+        
+        const tile = this.tiles[tileIndex];
+        const beast = this.beasts[beastIndex];
+        
+        // 获取地块攻击力（基于等级）
+        const attackPower = this.getTileAttackPower(tileIndex);
+        
+        // 如果地块没有攻击力，不进行攻击
+        if (attackPower <= 0) {
+            return null;
+        }
+        
+        // 计算地块和野兽的位置
+        const tileRow = Math.floor(tileIndex / 10);
+        const tileCol = tileIndex % 10;
+        const beastRow = beast.position.row;
+        const beastCol = beast.position.col;
+        
+        // 计算地块和野兽的曼哈顿距离
+        const distance = Math.abs(tileRow - beastRow) + Math.abs(tileCol - beastCol);
+        
+        // 攻击范围为1（相邻地块，包括对角线）
+        const attackRange = 1;
+        
+        // 如果野兽不在攻击范围内，不进行攻击
+        if (distance > attackRange) {
+            return null;
+        }
+        
+        // 计算基础伤害
+        let damage = attackPower;
+        
+        // 计算暴击（10%几率）
+        const criticalHit = Math.random() < 0.1;
+        if (criticalHit) {
+            damage = Math.floor(damage * 1.5); // 暴击伤害1.5倍
+        }
+        
+        // 检查野兽是否被困住，被困住的野兽受到1.5倍伤害
+        if (beast.trapped) {
+            damage = Math.floor(damage * 1.5);
+        }
+        
+        // 应用伤害并返回结果
+        const oldHealth = beast.health;
+        beast.health -= damage;
+        
+        // 检查野兽是否被击杀
+        const killed = beast.health <= 0;
+        if (killed) {
+            // 移除野兽（在调用方处理）
+            beast.health = 0;
+        }
+        
+        return {
+            success: true,
+            damage: damage,
+            criticalHit: criticalHit,
+            oldHealth: oldHealth,
+            newHealth: beast.health,
+            killed: killed
+        };
     }
 
     // 移动野兽

@@ -896,6 +896,8 @@ export class Game {
         this.beastActionInterval = setInterval(() => {
             // 更新野兽状态
             this.farm.updateBeasts();
+            // 处理地块攻击野兽的视觉效果
+            this.processTileAttackEffects();
             // 渲染野兽
             this.renderBeasts();
         }, 500); // 每500毫秒更新一次野兽状态
@@ -1077,64 +1079,93 @@ export class Game {
     }
 
     updateTileVisual(index) {
-        const tile = this.farm.tiles[index];
         const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
-        
         if (!tileElement) return;
         
-        // 清除之前的所有类和内容
+        const tile = this.farm.tiles[index];
+        if (!tile) return;
+        
+        // 清除之前的所有类，但保留farm-tile类
         tileElement.className = 'farm-tile';
-        tileElement.innerHTML = '';
+        
+        // 数据属性用于存储地块信息
+        tileElement.dataset.index = index;
+        tileElement.dataset.type = tile.type;
         
         // 获取槽位等级
-        const slotLevel = this.farm.slots[index].level || 1;
+        const slot = this.farm.slots[index];
+        const level = slot ? slot.level || 1 : 1;
+        
+        // 更新等级徽章
+        let levelBadge = tileElement.querySelector('.level-badge');
+        if (!levelBadge) {
+            levelBadge = document.createElement('div');
+            levelBadge.className = 'level-badge';
+            tileElement.appendChild(levelBadge);
+        }
+        levelBadge.textContent = `L${level}`;
+        
+        // 更新攻击力徽章（仅在守卫模式下显示）
+        let attackBadge = tileElement.querySelector('.attack-badge');
+        if (!attackBadge) {
+            attackBadge = document.createElement('div');
+            attackBadge.className = 'attack-badge';
+            tileElement.appendChild(attackBadge);
+        }
+        
+        // 获取地块攻击力
+        const attackPower = this.farm.getTileAttackPower(index);
+        attackBadge.textContent = `⚔${attackPower}`;
+        
+        // 如果攻击力为0或非守卫模式，则隐藏徽章
+        if (attackPower <= 0 || !this.farm.guardingMode) {
+            attackBadge.style.display = 'none';
+        } else {
+            attackBadge.style.display = 'block';
+        }
         
         // 根据地块类型添加适当的类和图标
         switch (tile.type) {
             case TILE_TYPES.EMPTY:
-                tileElement.classList.add('empty-tile');
+                tileElement.classList.add('empty');
                 
-                // 在守卫模式下，添加一个透明的图标容器
-                if (this.farm.guarding) {
-                    tileElement.classList.add('empty');
+                // 在守卫模式下显示透明图标
+                if (this.farm.guardingMode) {
                     const iconSpan = document.createElement('span');
                     iconSpan.className = 'transparent-icon';
                     iconSpan.innerHTML = ITEM_ICONS.EMPTY;
                     tileElement.appendChild(iconSpan);
-                    
-                    this.addLevelDisplay(tileElement, slotLevel);
-                    // 不再显示攻击力
                 } else {
                     tileElement.innerHTML = ITEM_ICONS.EMPTY;
-                    // 在普通模式下也显示等级
-                    this.addLevelDisplay(tileElement, slotLevel);
+                    // 确保添加回等级和攻击力徽章
+                    tileElement.appendChild(levelBadge);
+                    tileElement.appendChild(attackBadge);
                 }
                 break;
                 
             case TILE_TYPES.WEED:
-                tileElement.classList.add('weed-tile');
+                tileElement.classList.add('weed');
                 
-                // 在守卫模式下，添加一个透明的图标容器
-                if (this.farm.guarding) {
-                    tileElement.classList.add('weed');
+                // 在守卫模式下显示透明图标
+                if (this.farm.guardingMode) {
                     const iconSpan = document.createElement('span');
                     iconSpan.className = 'transparent-icon';
                     iconSpan.innerHTML = ITEM_ICONS.WEED;
                     tileElement.appendChild(iconSpan);
-                    
-                    this.addHealthBar(tileElement, tile.health, tile.maxHealth);
-                    this.addLevelDisplay(tileElement, slotLevel);
-                    // 不再显示攻击力
                 } else {
                     tileElement.innerHTML = ITEM_ICONS.WEED;
-                    // 在普通模式下也显示等级
-                    this.addLevelDisplay(tileElement, slotLevel);
+                    // 确保添加回等级和攻击力徽章
+                    tileElement.appendChild(levelBadge);
+                    tileElement.appendChild(attackBadge);
                 }
                 break;
                 
             case TILE_TYPES.GROWING_CROP:
-                tileElement.classList.add('growing-crop-tile');
+                tileElement.classList.add('growing-crop');
                 tileElement.innerHTML = ITEM_ICONS.GROWING_CROP;
+                // 确保添加回等级和攻击力徽章
+                tileElement.appendChild(levelBadge);
+                tileElement.appendChild(attackBadge);
                 
                 // 添加生长进度
                 if (tile.crop) {
@@ -1144,45 +1175,24 @@ export class Game {
                     progressBar.style.width = `${progress}%`;
                     tileElement.appendChild(progressBar);
                 }
-                
-                // 在守卫模式下添加血量等信息显示
-                if (this.farm.guarding && tile.crop) {
-                    this.addHealthBar(tileElement, tile.crop.currentHealth, tile.crop.totalHealth);
-                    this.addLevelDisplay(tileElement, slotLevel);
-                    // 不再显示攻击力
-                } else if (tile.crop) {
-                    // 在普通模式下显示等级和血量
-                    this.addLevelDisplay(tileElement, slotLevel);
-                    this.addHealthBar(tileElement, tile.crop.currentHealth, tile.crop.totalHealth);
-                }
                 break;
                 
             case TILE_TYPES.MATURE_CROP:
-                tileElement.classList.add('mature-crop-tile');
+                tileElement.classList.add('mature-crop');
                 tileElement.innerHTML = ITEM_ICONS.MATURE_CROP;
                 tileElement.classList.add('pulse'); // 添加闪烁效果
-                
-                // 在守卫模式下添加血量等信息显示
-                if (this.farm.guarding && tile.crop) {
-                    this.addHealthBar(tileElement, tile.crop.currentHealth, tile.crop.totalHealth);
-                    this.addLevelDisplay(tileElement, slotLevel);
-                    // 不再显示攻击力
-                } else if (tile.crop) {
-                    // 在普通模式下显示等级和血量
-                    this.addLevelDisplay(tileElement, slotLevel);
-                    this.addHealthBar(tileElement, tile.crop.currentHealth, tile.crop.totalHealth);
-                }
+                // 确保添加回等级和攻击力徽章
+                tileElement.appendChild(levelBadge);
+                tileElement.appendChild(attackBadge);
                 break;
                 
             case TILE_TYPES.ITEM:
-                tileElement.classList.add('item-tile');
+                tileElement.classList.add('item');
                 
                 if (tile.item) {
                     switch (tile.item.name) {
                         case '种子':
                             tileElement.innerHTML = ITEM_ICONS.SEED;
-                            // 删除品质色显示，但保留品质概念
-                            // tileElement.classList.add(`quality-${tile.item.quality}`);
                             break;
                         case '小动物':
                             tileElement.innerHTML = ITEM_ICONS.ANIMAL;
@@ -1200,76 +1210,99 @@ export class Game {
                         default:
                             tileElement.innerHTML = ITEM_ICONS.UNKNOWN;
                     }
-                    
-                    // 在守卫模式下添加血量等信息显示，但遗物地块除外
-                    if (this.farm.guarding) {
-                        if (!(tile.item && tile.item.name === '遗物')) {
-                            this.addHealthBar(tileElement, tile.health, tile.maxHealth);
-                            this.addLevelDisplay(tileElement, slotLevel);
-                            // 不再显示攻击力
-                        }
-                    } else {
-                        // 在普通模式下也显示等级，但遗物地块除外
-                        if (!(tile.item && tile.item.name === '遗物')) {
-                            this.addLevelDisplay(tileElement, slotLevel);
-                        }
+                    // 确保添加回等级和攻击力徽章，但遗物地块除外
+                    if (!(tile.item && tile.item.name === '遗物')) {
+                        tileElement.appendChild(levelBadge);
+                        tileElement.appendChild(attackBadge);
                     }
                 } else {
                     tileElement.innerHTML = ITEM_ICONS.UNKNOWN;
-                    // 在普通模式下也显示等级
-                    this.addLevelDisplay(tileElement, slotLevel);
+                    // 确保添加回等级和攻击力徽章
+                    tileElement.appendChild(levelBadge);
+                    tileElement.appendChild(attackBadge);
                 }
                 break;
         }
         
-        // 数据属性用于存储地块信息
-        tileElement.dataset.index = index;
-        tileElement.dataset.type = tile.type;
-    }
-    
-    // 添加血量条显示方法
-    addHealthBar(tileElement, currentHealth, maxHealth) {
-        const healthBar = document.createElement('div');
-        healthBar.className = 'health-bar';
+        // 更新健康条
+        let healthBar = tileElement.querySelector('.health-bar');
+        let healthFill = null;
+        let healthText = null;
         
-        const healthFill = document.createElement('div');
-        healthFill.className = 'health-fill';
-        const healthPercent = Math.max(0, (currentHealth / maxHealth) * 100);
-        healthFill.style.width = `${healthPercent}%`;
-        
-        // 根据血量百分比添加不同的类
-        if (healthPercent > 70) {
-            healthFill.classList.add('high');
-        } else if (healthPercent > 30) {
-            healthFill.classList.add('medium');
+        if (!healthBar) {
+            // 创建健康条容器
+            healthBar = document.createElement('div');
+            healthBar.className = 'health-bar';
+            
+            // 创建健康条填充
+            healthFill = document.createElement('div');
+            healthFill.className = 'health-fill';
+            healthBar.appendChild(healthFill);
+            
+            // 创建健康值文本
+            healthText = document.createElement('div');
+            healthText.className = 'health-text';
+            
+            // 添加到地块元素
+            tileElement.appendChild(healthBar);
+            tileElement.appendChild(healthText);
         } else {
-            healthFill.classList.add('low');
+            healthFill = healthBar.querySelector('.health-fill');
+            healthText = tileElement.querySelector('.health-text');
         }
         
-        healthBar.appendChild(healthFill);
-        tileElement.appendChild(healthBar);
-        
-        // 添加文本显示实际血量
-        const healthText = document.createElement('div');
-        healthText.className = 'health-text';
-        healthText.textContent = `${Math.ceil(currentHealth)}/${maxHealth}`;
-        tileElement.appendChild(healthText);
-    }
-    
-    // 添加等级显示方法
-    addLevelDisplay(tileElement, level) {
-        const levelBadge = document.createElement('div');
-        levelBadge.className = 'level-badge';
-        levelBadge.textContent = `Lv${level}`;
-        tileElement.appendChild(levelBadge);
-    }
-    
-    // 添加攻击力显示方法
-    addAttackDisplay(tileElement, attackPower) {
-        const attackBadge = document.createElement('div');
-        attackBadge.className = 'attack-badge';
-        attackBadge.textContent = `攻击:${attackPower}`;
-        tileElement.appendChild(attackBadge);
+        // 根据地块类型更新健康显示
+        if (tile.type === TILE_TYPES.GROWING_CROP || tile.type === TILE_TYPES.MATURE_CROP) {
+            if (tile.crop) {
+                const healthPercent = (tile.crop.currentHealth / tile.crop.maxHealth) * 100;
+                healthFill.style.width = `${healthPercent}%`;
+                healthText.textContent = `${Math.ceil(tile.crop.currentHealth)}/${tile.crop.maxHealth}`;
+                
+                // 设置健康条颜色
+                if (healthPercent > 60) {
+                    healthFill.style.backgroundColor = '#4CAF50'; // 绿色
+                } else if (healthPercent > 30) {
+                    healthFill.style.backgroundColor = '#FFC107'; // 黄色
+                } else {
+                    healthFill.style.backgroundColor = '#F44336'; // 红色
+                }
+                
+                // 显示健康条和文本
+                healthBar.style.display = 'block';
+                healthText.style.display = 'block';
+            } else {
+                // 如果没有作物数据，隐藏健康条
+                healthBar.style.display = 'none';
+                healthText.style.display = 'none';
+            }
+        } else if (tile.health !== undefined && tile.maxHealth !== undefined) {
+            // 其他带有健康属性的地块
+            const healthPercent = (tile.health / tile.maxHealth) * 100;
+            healthFill.style.width = `${healthPercent}%`;
+            healthText.textContent = `${Math.ceil(tile.health)}/${tile.maxHealth}`;
+            
+            // 设置健康条颜色
+            if (healthPercent > 60) {
+                healthFill.style.backgroundColor = '#4CAF50'; // 绿色
+            } else if (healthPercent > 30) {
+                healthFill.style.backgroundColor = '#FFC107'; // 黄色
+            } else {
+                healthFill.style.backgroundColor = '#F44336'; // 红色
+            }
+            
+            // 显示健康条和文本（在守卫模式下）
+            if (this.farm.guardingMode) {
+                healthBar.style.display = 'block';
+                healthText.style.display = 'block';
+            } else {
+                healthBar.style.display = 'none';
+                healthText.style.display = 'none';
+            }
+        } else {
+            // 没有健康属性的地块，隐藏健康条
+            healthBar.style.display = 'none';
+            healthText.style.display = 'none';
+        }
     }
 
     updateUI() {
@@ -3876,6 +3909,190 @@ export class Game {
     // 寻找最近的野兽
     findClosestBeast(tileIndex) {
         return null; // 暂时不实现野兽查找
+    }
+
+    // 处理地块攻击野兽的视觉效果
+    processTileAttackEffects() {
+        // 如果不在守卫模式，不处理
+        if (!this.farm.guardingMode || !this.farm.beasts || this.farm.beasts.length === 0) {
+            return;
+        }
+
+        // 遍历所有地块
+        for (let i = 0; i < this.farm.tiles.length; i++) {
+            const tile = this.farm.tiles[i];
+            const attackPower = this.farm.getTileAttackPower(i);
+            
+            // 如果地块没有攻击力，跳过
+            if (attackPower <= 0) {
+                continue;
+            }
+            
+            // 查找最近的野兽
+            const tileRow = Math.floor(i / 10);
+            const tileCol = i % 10;
+            let nearestBeast = null;
+            let nearestDistance = Infinity;
+            let nearestBeastIndex = -1;
+            
+            // 遍历所有野兽
+            for (let j = 0; j < this.farm.beasts.length; j++) {
+                const beast = this.farm.beasts[j];
+                const beastRow = beast.position.row;
+                const beastCol = beast.position.col;
+                
+                // 计算距离
+                const distance = Math.abs(tileRow - beastRow) + Math.abs(tileCol - beastCol);
+                
+                // 如果在攻击范围内且距离更近，更新最近的野兽
+                if (distance <= 1 && distance < nearestDistance) {
+                    nearestBeast = beast;
+                    nearestDistance = distance;
+                    nearestBeastIndex = j;
+                }
+            }
+            
+            // 如果找到可攻击的野兽，显示攻击动画
+            if (nearestBeast && nearestBeastIndex >= 0) {
+                const beastPosition = nearestBeast.position;
+                const beastIndex = nearestBeastIndex;
+                
+                // 显示攻击动画（10%概率）
+                if (Math.random() < 0.1) {
+                    this.showTileAttackAnimation(i, beastIndex);
+                }
+            }
+        }
+    }
+    
+    // 显示地块攻击野兽的动画
+    showTileAttackAnimation(tileIndex, beastIndex) {
+        // 获取地块元素
+        const tileElement = document.querySelector(`.farm-tile[data-index="${tileIndex}"]`);
+        if (!tileElement) return;
+        
+        // 获取野兽元素
+        const beastElement = document.querySelector(`.beast[data-beast-index="${beastIndex}"]`);
+        if (!beastElement) return;
+        
+        // 创建攻击动画元素
+        const attackElement = document.createElement('div');
+        attackElement.className = 'tile-attack-animation';
+        
+        // 设置动画起点（地块中心）
+        const tileRect = tileElement.getBoundingClientRect();
+        const tileX = tileRect.left + tileRect.width / 2;
+        const tileY = tileRect.top + tileRect.height / 2;
+        
+        // 设置动画终点（野兽位置）
+        const beastRect = beastElement.getBoundingClientRect();
+        const beastX = beastRect.left + beastRect.width / 2;
+        const beastY = beastRect.top + beastRect.height / 2;
+        
+        // 计算动画的角度
+        const angle = Math.atan2(beastY - tileY, beastX - tileX) * 180 / Math.PI;
+        
+        // 设置动画样式
+        attackElement.style.position = 'absolute';
+        attackElement.style.left = `${tileX}px`;
+        attackElement.style.top = `${tileY}px`;
+        attackElement.style.transform = `rotate(${angle}deg)`;
+        attackElement.style.width = '20px';
+        attackElement.style.height = '4px';
+        attackElement.style.backgroundColor = 'rgba(255, 255, 0, 0.8)';
+        attackElement.style.boxShadow = '0 0 5px rgba(255, 255, 0, 0.6)';
+        attackElement.style.zIndex = '1000';
+        attackElement.style.animation = 'attack-animation 0.3s linear';
+        
+        // 添加动画元素到文档
+        document.body.appendChild(attackElement);
+        
+        // 动画结束后移除元素
+        setTimeout(() => {
+            if (attackElement.parentNode) {
+                attackElement.parentNode.removeChild(attackElement);
+            }
+        }, 300);
+        
+        // 获取地块攻击力
+        const attackPower = this.farm.getTileAttackPower(tileIndex);
+        
+        // 计算是否暴击（10%几率）
+        const isCritical = Math.random() < 0.1;
+        const damage = isCritical ? Math.floor(attackPower * 1.5) : attackPower;
+        
+        // 显示伤害数字
+        this.showDamageNumber(beastElement, damage, isCritical);
+    }
+    
+    // 显示伤害数字
+    showDamageNumber(targetElement, damage, isCritical = false) {
+        if (!targetElement) return;
+        
+        // 创建伤害数字元素
+        const damageElement = document.createElement('div');
+        damageElement.className = 'damage-number';
+        damageElement.innerText = `-${Math.round(damage)}`;
+        
+        // 暴击效果
+        if (isCritical) {
+            damageElement.classList.add('critical');
+            damageElement.innerText += '!';
+        }
+        
+        // 设置样式
+        const rect = targetElement.getBoundingClientRect();
+        damageElement.style.position = 'absolute';
+        damageElement.style.left = `${rect.left + rect.width / 2}px`;
+        damageElement.style.top = `${rect.top}px`;
+        damageElement.style.color = isCritical ? 'red' : 'white';
+        damageElement.style.fontWeight = 'bold';
+        damageElement.style.textShadow = '1px 1px 2px black';
+        damageElement.style.zIndex = '1001';
+        damageElement.style.animation = 'damage-number-animation 1s ease-out';
+        
+        // 添加到文档
+        document.body.appendChild(damageElement);
+        
+        // 动画结束后移除
+        setTimeout(() => {
+            if (damageElement.parentNode) {
+                damageElement.parentNode.removeChild(damageElement);
+            }
+        }, 1000);
+    }
+
+    // 为野兽添加健康条的辅助方法
+    addHealthBar(targetElement, currentHealth, maxHealth) {
+        if (!targetElement) return;
+        
+        // 创建健康条容器
+        const healthBar = document.createElement('div');
+        healthBar.className = 'health-bar';
+        
+        // 创建健康条填充
+        const healthFill = document.createElement('div');
+        healthFill.className = 'health-fill';
+        const healthPercent = Math.max(0, (currentHealth / maxHealth) * 100);
+        healthFill.style.width = `${healthPercent}%`;
+        
+        // 根据血量百分比添加不同的类
+        if (healthPercent > 70) {
+            healthFill.classList.add('high');
+        } else if (healthPercent > 30) {
+            healthFill.classList.add('medium');
+        } else {
+            healthFill.classList.add('low');
+        }
+        
+        healthBar.appendChild(healthFill);
+        targetElement.appendChild(healthBar);
+        
+        // 添加文本显示实际血量
+        const healthText = document.createElement('div');
+        healthText.className = 'health-text';
+        healthText.textContent = `${Math.ceil(currentHealth)}/${maxHealth}`;
+        targetElement.appendChild(healthText);
     }
 }
 
