@@ -865,7 +865,10 @@ export class Game {
         }
         
         // 激活守卫模式
-        this.farm.startGuarding();
+        const startResult = this.farm.startGuarding();
+        if (startResult.beasts) {
+            this.battleStats.startBeasts = startResult.beasts.length;
+        }
         
         // 添加守卫模式类
         document.getElementById('farm-grid').classList.add('guarding-mode');
@@ -874,7 +877,7 @@ export class Game {
         // 更新状态栏
         const currentStatusElement = document.getElementById('current-status');
         if (currentStatusElement) {
-            currentStatusElement.textContent = `守卫模式 L${this.farm.level}`;
+            currentStatusElement.textContent = `守卫模式 L${startResult.level}`;
             currentStatusElement.className = 'status-value guarding';
         }
         
@@ -889,11 +892,19 @@ export class Game {
             this.updateBattleTimer();
         }, 1000);
         
-        // 显示提示
-        this.showMessage(`开始守卫农场！当前层级: ${this.farm.level}`, 'warning');
+        // 启动野兽行动计时器
+        this.beastActionInterval = setInterval(() => {
+            // 更新野兽状态
+            this.farm.updateBeasts();
+            // 渲染野兽
+            this.renderBeasts();
+        }, 500); // 每500毫秒更新一次野兽状态
         
-        this.farm.guarding = true;
-        this.firstAidBar.show();
+        // 立即渲染一次野兽
+        this.renderBeasts();
+        
+        // 显示提示
+        this.showMessage(`开始守卫农场！当前层级: ${startResult.level}`, 'warning');
         
         return true;
     }
@@ -940,6 +951,22 @@ export class Game {
         
         // 移除所有轨迹和特效元素
         document.querySelectorAll('.attack-animation, .charge-effect, .target-indicator').forEach(element => element.remove());
+        
+        // 移除所有野兽元素
+        const beasts = document.querySelectorAll('.beast');
+        beasts.forEach(beast => {
+            if (beast.parentNode) {
+                beast.parentNode.removeChild(beast);
+            }
+        });
+        
+        // 移除所有野兽移动轨迹
+        const trails = document.querySelectorAll('.beast-movement-trail');
+        trails.forEach(trail => {
+            if (trail.parentNode) {
+                trail.parentNode.removeChild(trail);
+            }
+        });
         
         // 处理守卫结果
         const result = this.farm.endGuarding(success);
@@ -2040,20 +2067,66 @@ export class Game {
     }
     
     // 渲染野兽
-    renderBeasts(beasts) {
-        // 暂时不实现野兽渲染
-        return;
-    }
-
-    // 显示攻击动画
-    showAttackAnimation(tileIndex, targetPosition) {
-        // 暂时不实现攻击动画
-        return;
-    }
-    
-    // 寻找最近的野兽
-    findClosestBeast(tileIndex) {
-        return null; // 暂时不实现野兽查找
+    renderBeasts() {
+        // 清除所有现有的野兽显示
+        const existingBeasts = document.querySelectorAll('.beast');
+        existingBeasts.forEach(beast => beast.remove());
+        
+        // 如果没有野兽或者不在守卫模式，直接返回
+        if (!this.farm.beasts || this.farm.beasts.length === 0 || !this.farm.guardingMode) {
+            return;
+        }
+        
+        // 遍历所有野兽并渲染
+        for (let i = 0; i < this.farm.beasts.length; i++) {
+            const beast = this.farm.beasts[i];
+            const position = beast.position;
+            const tileIndex = position.row * 10 + position.col;
+            
+            // 获取对应的地块元素
+            const tileElement = document.querySelector(`.farm-tile[data-index="${tileIndex}"]`);
+            if (!tileElement) continue;
+            
+            // 创建野兽元素
+            const beastElement = document.createElement('div');
+            beastElement.className = 'beast';
+            beastElement.dataset.beastIndex = i;
+            
+            // 根据野兽类型设置不同的样式
+            let beastIcon = '🦊'; // 默认图标为狐狸
+            switch (beast.type) {
+                case '小狐狸':
+                    beastIcon = '🦊';
+                    beastElement.classList.add('beast-fox');
+                    break;
+                case '野猪':
+                    beastIcon = '🐗';
+                    beastElement.classList.add('beast-boar');
+                    break;
+                case '狼':
+                    beastIcon = '🐺';
+                    beastElement.classList.add('beast-wolf');
+                    break;
+                case '熊':
+                    beastIcon = '🐻';
+                    beastElement.classList.add('beast-bear');
+                    break;
+            }
+            
+            // 设置图标和内容
+            beastElement.innerHTML = beastIcon;
+            
+            // 如果野兽被困住，添加困住效果
+            if (beast.trapped) {
+                beastElement.classList.add('trapped');
+            }
+            
+            // 添加健康条
+            this.addHealthBar(beastElement, beast.health, beast.maxHealth);
+            
+            // 将野兽元素添加到地块
+            tileElement.appendChild(beastElement);
+        }
     }
 
     // 以下方法暂时不实现
@@ -3792,6 +3865,17 @@ export class Game {
         
         this.showMessage(`狂暴之力已激活，所有地块攻击速度提升${percentage*100}%，持续${duration}秒`);
         return true;
+    }
+
+    // 显示攻击动画
+    showAttackAnimation(tileIndex, targetPosition) {
+        // 暂时不实现攻击动画
+        return;
+    }
+
+    // 寻找最近的野兽
+    findClosestBeast(tileIndex) {
+        return null; // 暂时不实现野兽查找
     }
 }
 

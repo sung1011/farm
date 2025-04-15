@@ -1074,6 +1074,9 @@ button:hover {
 /* 野兽样式 */
 .beast {
     position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
     width: 40px;
     height: 40px;
     z-index: 100;
@@ -1081,43 +1084,85 @@ button:hover {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    transition: all 0.5s ease;
-}
-
-.beast-icon {
+    transition: all 0.3s ease;
     font-size: 24px;
-    margin-bottom: 2px;
+    animation: appear 0.5s ease-out;
 }
 
-.beast-health-bar {
-    width: 40px;
-    height: 4px;
-    background-color: #ccc;
-    border-radius: 2px;
-    overflow: hidden;
-}
-
-.beast-health {
-    height: 100%;
-    background-color: #f44336;
-    transition: width 0.3s ease;
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.5);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
 }
 
 /* 不同野兽类型样式 */
-.小狐狸-beast .beast-icon {
+.beast-fox {
     color: #ff9800;
+    filter: drop-shadow(0 0 3px rgba(255, 152, 0, 0.7));
 }
 
-.野猪-beast .beast-icon {
+.beast-boar {
     color: #795548;
+    filter: drop-shadow(0 0 3px rgba(121, 85, 72, 0.7));
 }
 
-.狼-beast .beast-icon {
+.beast-wolf {
     color: #607d8b;
+    filter: drop-shadow(0 0 3px rgba(96, 125, 139, 0.7));
 }
 
-.熊-beast .beast-icon {
+.beast-bear {
     color: #8b4513;
+    filter: drop-shadow(0 0 3px rgba(139, 69, 19, 0.7));
+}
+
+/* 野兽移动轨迹 */
+.beast-movement-trail {
+    position: absolute;
+    background-color: rgba(255, 152, 0, 0.7);
+    height: 2px;
+    z-index: 50;
+    pointer-events: none;
+}
+
+@keyframes trail-fade {
+    from {
+        opacity: 0.7;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+/* 被困住的野兽样式 */
+.beast.trapped {
+    opacity: 0.7;
+    filter: grayscale(0.7);
+}
+
+.beast.trapped::before {
+    content: '🔒';
+    position: absolute;
+    top: -15px;
+    right: -5px;
+    font-size: 16px;
+    animation: trapped-icon 1s infinite alternate;
+}
+
+@keyframes trapped-icon {
+    from {
+        transform: scale(1);
+        opacity: 0.7;
+    }
+    to {
+        transform: scale(1.2);
+        opacity: 1;
+    }
 }
 
 /* 战斗面板样式 */
