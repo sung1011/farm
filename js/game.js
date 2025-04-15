@@ -2435,9 +2435,7 @@ export class Game {
                         }
                         
                         if (attackResult.defeated) {
-                            // 野兽被击败，不再给予经验奖励
-                            // 移除野兽元素
-                            const beastElement = document.querySelector(`.beast[data-index="${closestBeast.index}"]`);
+                            // 野兽被击败，移除野兽元素
                             if (beastElement) {
                                 beastElement.classList.add('defeated');
                                 setTimeout(() => {
@@ -2449,46 +2447,42 @@ export class Game {
                             
                             // 显示击败提示
                             this.showMessage(`击败了野兽！`, 'success');
+                        }
+                        
+                        // 如果升级了，显示升级提示
+                        if (attackResult.levelUp) {
+                            this.showMessage(`地块升级了！当前等级: ${attackResult.newLevel}`, 'success');
                             
-                            // 如果升级了，显示升级提示
-                            if (attackResult.levelUp) {
-                                this.showMessage(`地块升级了！当前等级: ${attackResult.newLevel}`, 'success');
-                                
-                                // 添加升级动画
-                                const levelUpAnim = document.createElement('div');
-                                levelUpAnim.className = 'level-up-animation';
-                                levelUpAnim.textContent = 'LEVEL UP!';
-                                tileElement.appendChild(levelUpAnim);
-                                
-                                // 动画结束后移除
-                                setTimeout(() => {
-                                    if (levelUpAnim.parentNode === tileElement) {
-                                        tileElement.removeChild(levelUpAnim);
-                                    }
-                                }, 1500);
-                                
-                                // 更新地块视觉效果以显示新等级和攻击力
-                                this.updateTileVisual(tileIndex);
-                            }
+                            // 添加升级动画
+                            const levelUpAnim = document.createElement('div');
+                            levelUpAnim.className = 'level-up-animation';
+                            levelUpAnim.textContent = 'LEVEL UP!';
+                            tileElement.appendChild(levelUpAnim);
                             
-                            // 检查是否所有野兽都被击败
-                            if (this.farm.beasts.length === 0) {
-                                this.endDefending(true);
-                                return; // 立即结束更新
-                            }
-                        } else {
-                            // 野兽受伤但没有被击败
-                            const beast = this.farm.beasts[closestBeast.index];
-                            // this.showMessage(`${tile.type === TILE_TYPES.ITEM ? tile.item.name : '地块'}对${beast.type}造成了${attackPower}点伤害！`, 'info');
+                            // 动画结束后移除
+                            setTimeout(() => {
+                                if (levelUpAnim.parentNode === tileElement) {
+                                    tileElement.removeChild(levelUpAnim);
+                                }
+                            }, 1500);
+                            
+                            // 更新地块视觉效果以显示新等级和攻击力
+                            this.updateTileVisual(tileIndex);
+                        }
+                        
+                        // 检查是否所有野兽都被击败
+                        if (this.farm.beasts.length === 0) {
+                            this.endDefending(true);
+                            return; // 立即结束更新
                         }
                     } else {
-                        this.showMessage('这个地块没有攻击力！', 'error');
+                        this.showMessage('这个地块没有攻击力！', 'warning');
                     }
                 } else {
-                    this.showMessage('没有可攻击的野兽！', 'error');
+                    this.showMessage('没有可攻击的野兽！', 'warning');
                 }
             } else {
-                this.showMessage('空地无法攻击！', 'error');
+                this.showMessage('空地无法攻击！', 'warning');
             }
         } else if (event.target.classList.contains('beast') || event.target.closest('.beast')) {
             // 点击野兽，显示信息
