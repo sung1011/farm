@@ -1257,9 +1257,9 @@ export class Game {
         // 根据地块类型更新健康显示
         if (tile.type === TILE_TYPES.GROWING_CROP || tile.type === TILE_TYPES.MATURE_CROP) {
             if (tile.crop) {
-                const healthPercent = (tile.crop.currentHealth / tile.crop.maxHealth) * 100;
+                const healthPercent = (tile.crop.currentHealth / tile.crop.totalHealth) * 100;
                 healthFill.style.width = `${healthPercent}%`;
-                healthText.textContent = `${Math.ceil(tile.crop.currentHealth)}/${tile.crop.maxHealth}`;
+                healthText.textContent = `${Math.ceil(tile.crop.currentHealth)}/${tile.crop.totalHealth}`;
                 
                 // 设置健康条颜色
                 if (healthPercent > 60) {
