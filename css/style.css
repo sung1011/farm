@@ -2576,4 +2576,97 @@ button:hover {
     50% { transform: translateX(0); }
     75% { transform: translateX(2px); }
     100% { transform: translateX(0); }
+}
+
+/* 地块上有野兽的样式 */
+.tile-with-beast {
+    position: relative;
+    overflow: visible !important;
+    z-index: 10;
+}
+
+.tile-with-beast .beast-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 24px;
+    z-index: 20;
+    transition: all 0.3s ease;
+    filter: drop-shadow(0 0 3px rgba(0,0,0,0.5));
+}
+
+.tile-with-beast .beast-health-bar {
+    position: absolute;
+    bottom: 5px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 80%;
+    height: 6px;
+    background-color: rgba(0, 0, 0, 0.4);
+    border-radius: 3px;
+    overflow: hidden;
+    z-index: 15;
+}
+
+.tile-with-beast .beast-health-fill {
+    height: 100%;
+    background-color: #ff4444;
+    border-radius: 3px;
+    transition: width 0.3s ease;
+}
+
+.tile-with-beast .beast-health-fill.high {
+    background-color: #4caf50;
+}
+
+.tile-with-beast .beast-health-fill.medium {
+    background-color: #ff9800;
+}
+
+.tile-with-beast .beast-health-fill.low {
+    background-color: #f44336;
+}
+
+.tile-with-beast .beast-health-text {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    color: white;
+    text-shadow: 0 0 2px black;
+    z-index: 16;
+    white-space: nowrap;
+}
+
+.tile-with-beast .original-tile-icon {
+    position: absolute;
+    bottom: 3px;
+    right: 3px;
+    font-size: 12px;
+    opacity: 0.7;
+    z-index: 5;
+}
+
+/* 野兽动画效果 */
+.tile-with-beast:hover .beast-icon {
+    transform: translate(-50%, -50%) scale(1.2);
+}
+
+/* 不同类型野兽的样式 */
+.tile-with-beast[data-beast-type="小狐狸"] .beast-icon {
+    color: #ff9800;
+}
+
+.tile-with-beast[data-beast-type="野猪"] .beast-icon {
+    color: #795548;
+}
+
+.tile-with-beast[data-beast-type="狼"] .beast-icon {
+    color: #607d8b;
+}
+
+.tile-with-beast[data-beast-type="熊"] .beast-icon {
+    color: #8b4513;
 } 
