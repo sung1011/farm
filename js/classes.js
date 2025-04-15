@@ -814,15 +814,14 @@ export class Farm {
                     const position = this.getRandomEdgePosition();
                     this.beasts.push({
                         type: '田鼠',
-                        health: Math.floor(Math.random() * 11) + 15, // 15-25
-                        maxHealth: Math.floor(Math.random() * 11) + 15, // 15-25
-                        attackPower: Math.floor(Math.random() * 3) + 1, // 1-3
-                        moveSpeed: 2.0, // 快
+                        health: Math.floor(Math.random() * 11) + 10, // 10-20
+                        maxHealth: Math.floor(Math.random() * 11) + 10, // 10-20
+                        attackPower: Math.floor(Math.random() * 2) + 1, // 1-2
+                        moveSpeed: 1.5, // 中等速度
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
                         target: null,
-                        attackCount: 1, // 攻击段数
-                        specialAbility: 'seedAttack' // 专注攻击种子
+                        specialAbility: 'dig' // 能够挖掘扩大移动范围
                     });
                 }
                 break;
@@ -834,15 +833,14 @@ export class Farm {
                     const position = this.getRandomEdgePosition();
                     this.beasts.push({
                         type: '田鼠',
-                        health: Math.floor(Math.random() * 11) + 15, // 15-25
-                        maxHealth: Math.floor(Math.random() * 11) + 15, // 15-25
-                        attackPower: Math.floor(Math.random() * 3) + 1, // 1-3
-                        moveSpeed: 2.0, // 快
+                        health: Math.floor(Math.random() * 11) + 10, // 10-20
+                        maxHealth: Math.floor(Math.random() * 11) + 10, // 10-20
+                        attackPower: Math.floor(Math.random() * 2) + 1, // 1-2
+                        moveSpeed: 1.5, // 中等速度
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
                         target: null,
-                        attackCount: 1, // 攻击段数
-                        specialAbility: 'seedAttack' // 专注攻击种子
+                        specialAbility: 'dig' // 能够挖掘扩大移动范围
                     });
                 }
                 
@@ -857,7 +855,6 @@ export class Farm {
                     position: rabbitPosition,
                     currentTileIndex: rabbitPosition.row * 10 + rabbitPosition.col,
                     target: null,
-                    attackCount: 2, // 攻击段数
                     specialAbility: 'jump' // 可以跳跃2格移动
                 });
                 break;
@@ -869,15 +866,14 @@ export class Farm {
                     const position = this.getRandomEdgePosition();
                     this.beasts.push({
                         type: '田鼠',
-                        health: Math.floor(Math.random() * 11) + 15, // 15-25
-                        maxHealth: Math.floor(Math.random() * 11) + 15, // 15-25
-                        attackPower: Math.floor(Math.random() * 3) + 1, // 1-3
-                        moveSpeed: 2.0, // 快
+                        health: Math.floor(Math.random() * 11) + 10, // 10-20
+                        maxHealth: Math.floor(Math.random() * 11) + 10, // 10-20
+                        attackPower: Math.floor(Math.random() * 2) + 1, // 1-2
+                        moveSpeed: 1.5, // 中等速度
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
                         target: null,
-                        attackCount: 1, // 攻击段数
-                        specialAbility: 'seedAttack' // 专注攻击种子
+                        specialAbility: 'dig' // 能够挖掘扩大移动范围
                     });
                 }
                 
@@ -893,7 +889,6 @@ export class Farm {
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
                         target: null,
-                        attackCount: 2, // 攻击段数
                         specialAbility: 'jump' // 可以跳跃2格移动
                     });
                 }
@@ -909,7 +904,6 @@ export class Farm {
                     position: foxPosition,
                     currentTileIndex: foxPosition.row * 10 + foxPosition.col,
                     target: null,
-                    attackCount: 2, // 攻击段数
                     specialAbility: 'evade', // 能够闪避第一次攻击
                     firstAttackEvaded: false // 跟踪是否已经闪避过第一次攻击
                 });
@@ -929,7 +923,6 @@ export class Farm {
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
                         target: null,
-                        attackCount: 2, // 攻击段数
                         specialAbility: 'jump' // 可以跳跃2格移动
                     });
                 }
@@ -946,7 +939,6 @@ export class Farm {
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
                         target: null,
-                        attackCount: 2, // 攻击段数
                         specialAbility: 'evade', // 能够闪避第一次攻击
                         firstAttackEvaded: false // 跟踪是否已经闪避过第一次攻击
                     });
@@ -967,7 +959,6 @@ export class Farm {
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
                         target: null,
-                        attackCount: 2, // 攻击段数
                         specialAbility: 'jump' // 可以跳跃2格移动
                     });
                 }
@@ -984,7 +975,6 @@ export class Farm {
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
                         target: null,
-                        attackCount: 2, // 攻击段数
                         specialAbility: 'evade', // 能够闪避第一次攻击
                         firstAttackEvaded: false // 跟踪是否已经闪避过第一次攻击
                     });
@@ -1005,7 +995,6 @@ export class Farm {
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
                         target: null,
-                        attackCount: 2, // 攻击段数
                         specialAbility: 'evade', // 能够闪避第一次攻击
                         firstAttackEvaded: false // 跟踪是否已经闪避过第一次攻击
                     });
@@ -1022,7 +1011,6 @@ export class Farm {
                     position: boarPosition,
                     currentTileIndex: boarPosition.row * 10 + boarPosition.col,
                     target: null,
-                    attackCount: 3, // 攻击段数
                     specialAbility: 'charge', // 冲锋攻击
                     chargeReady: true, // 冲锋是否就绪
                     chargeCooldown: 0 // 冲锋冷却时间
@@ -1042,7 +1030,6 @@ export class Farm {
                     position: foxPosition7,
                     currentTileIndex: foxPosition7.row * 10 + foxPosition7.col,
                     target: null,
-                    attackCount: 2, // 攻击段数
                     specialAbility: 'evade', // 能够闪避第一次攻击
                     firstAttackEvaded: false // 跟踪是否已经闪避过第一次攻击
                 });
@@ -1058,7 +1045,6 @@ export class Farm {
                     position: boarPosition7,
                     currentTileIndex: boarPosition7.row * 10 + boarPosition7.col,
                     target: null,
-                    attackCount: 3, // 攻击段数
                     specialAbility: 'charge', // 冲锋攻击
                     chargeReady: true, // 冲锋是否就绪
                     chargeCooldown: 0 // 冲锋冷却时间
@@ -1075,7 +1061,6 @@ export class Farm {
                     position: wolfPosition,
                     currentTileIndex: wolfPosition.row * 10 + wolfPosition.col,
                     target: null,
-                    attackCount: 4, // 攻击段数
                     specialAbility: 'howl', // 嚎叫
                     howlCooldown: 0, // 嚎叫冷却时间
                     howlActive: false, // 嚎叫是否激活
@@ -1097,7 +1082,6 @@ export class Farm {
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
                         target: null,
-                        attackCount: 3, // 攻击段数
                         specialAbility: 'charge', // 冲锋攻击
                         chargeReady: true, // 冲锋是否就绪
                         chargeCooldown: 0 // 冲锋冷却时间
@@ -1115,7 +1099,6 @@ export class Farm {
                     position: wolfPosition8,
                     currentTileIndex: wolfPosition8.row * 10 + wolfPosition8.col,
                     target: null,
-                    attackCount: 4, // 攻击段数
                     specialAbility: 'howl', // 嚎叫
                     howlCooldown: 0, // 嚎叫冷却时间
                     howlActive: false, // 嚎叫是否激活
@@ -1133,7 +1116,6 @@ export class Farm {
                     position: snakePosition,
                     currentTileIndex: snakePosition.row * 10 + snakePosition.col,
                     target: null,
-                    attackCount: 3, // 攻击段数
                     specialAbility: 'poison', // 毒液
                     poisonDuration: 5 // 毒液持续5秒
                 });
@@ -1152,7 +1134,6 @@ export class Farm {
                     position: boarPosition9,
                     currentTileIndex: boarPosition9.row * 10 + boarPosition9.col,
                     target: null,
-                    attackCount: 3, // 攻击段数
                     specialAbility: 'charge', // 冲锋攻击
                     chargeReady: true, // 冲锋是否就绪
                     chargeCooldown: 0 // 冲锋冷却时间
@@ -1170,7 +1151,6 @@ export class Farm {
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
                         target: null,
-                        attackCount: 4, // 攻击段数
                         specialAbility: 'howl', // 嚎叫
                         howlCooldown: 0, // 嚎叫冷却时间
                         howlActive: false, // 嚎叫是否激活
@@ -1189,7 +1169,6 @@ export class Farm {
                     position: snakePosition9,
                     currentTileIndex: snakePosition9.row * 10 + snakePosition9.col,
                     target: null,
-                    attackCount: 3, // 攻击段数
                     specialAbility: 'poison', // 毒液
                     poisonDuration: 5 // 毒液持续5秒
                 });
@@ -1209,7 +1188,6 @@ export class Farm {
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
                         target: null,
-                        attackCount: 4, // 攻击段数
                         specialAbility: 'howl', // 嚎叫
                         howlCooldown: 0, // 嚎叫冷却时间
                         howlActive: false, // 嚎叫是否激活
@@ -1229,7 +1207,6 @@ export class Farm {
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
                         target: null,
-                        attackCount: 3, // 攻击段数
                         specialAbility: 'poison', // 毒液
                         poisonDuration: 5 // 毒液持续5秒
                     });
@@ -1254,7 +1231,6 @@ export class Farm {
                             position: position,
                             currentTileIndex: position.row * 10 + position.col,
                             target: null,
-                            attackCount: 2,
                             specialAbility: 'evade',
                             firstAttackEvaded: false
                         });
@@ -1268,7 +1244,6 @@ export class Farm {
                             position: position,
                             currentTileIndex: position.row * 10 + position.col,
                             target: null,
-                            attackCount: 3,
                             specialAbility: 'charge',
                             chargeReady: true,
                             chargeCooldown: 0
@@ -1283,7 +1258,6 @@ export class Farm {
                             position: position,
                             currentTileIndex: position.row * 10 + position.col,
                             target: null,
-                            attackCount: 4,
                             specialAbility: 'howl',
                             howlCooldown: 0,
                             howlActive: false,
@@ -1299,7 +1273,6 @@ export class Farm {
                             position: position,
                             currentTileIndex: position.row * 10 + position.col,
                             target: null,
-                            attackCount: 3,
                             specialAbility: 'poison',
                             poisonDuration: 5
                         });
@@ -2033,14 +2006,12 @@ export class Farm {
                     return state;
                 }
                 
-                // 每次攻击后增加计数
-                state.attackCount++;
-                
                 // 检查是否达到最大攻击次数
                 if (state.attackCount >= state.maxAttackCount) {
                     // 攻击段结束，回到探索阶段
                     state.state = 'exploring';
                     state.targetTile = null;
+                    state.attackCount = 0; // 重置攻击计数
                     state.lastStateChange = now;
                 }
                 

@@ -2755,7 +2755,8 @@ export class Game {
                             behaviorState.state = 'exploring';
                             behaviorState.targetTile = null;
                             behaviorState.lastStateChange = Date.now();
-                            continue;
+                            console.log(`野兽 ${i} 目标无效，返回探索状态`);
+                            continue; // 添加continue以立即切换目标
                         }
                         
                         // 检查是否达到最大攻击次数
@@ -2764,31 +2765,33 @@ export class Game {
                             behaviorState.state = 'exploring';
                             behaviorState.targetTile = null;
                             behaviorState.lastStateChange = Date.now();
-                            console.log(`野兽 ${i} 完成攻击序列`);
-                        } else {
-                            // 执行攻击
-                            let attackDamage = beast.attackPower;
+                            behaviorState.attackCount = 0; // 重置攻击计数
+                            console.log(`野兽 ${i} 完成攻击段数(${behaviorState.maxAttackCount}次)，切换目标`);
+                            continue; // 添加continue以立即切换目标
+                        }
+                        
+                        // 执行攻击
+                        let attackDamage = beast.attackPower;
+                        
+                        // 应用特殊攻击效果
+                        if (beast.type === '狼' && beast.specialAbility === 'howl' && 
+                            beast.howlActive && beast.howlDuration > 0) {
+                            // 狼嚎叫效果：攻击力增加25%
+                            attackDamage = Math.floor(attackDamage * 1.25);
+                        }
+                        
+                        const result = this.farm.beastAttackTile(i, behaviorState.targetTile, attackDamage);
+                        if (result.success) {
+                            // 应用伤害
+                            this.applyBeastDamageToTile(i, behaviorState.targetTile, result.damage);
+                            behaviorState.attackCount++;
+                            console.log(`野兽 ${i} 攻击成功，伤害: ${result.damage}，攻击次数: ${behaviorState.attackCount}/${behaviorState.maxAttackCount}`);
                             
-                            // 应用特殊攻击效果
-                            if (beast.type === '狼' && beast.specialAbility === 'howl' && 
-                                beast.howlActive && beast.howlDuration > 0) {
-                                // 狼嚎叫效果：攻击力增加25%
-                                attackDamage = Math.floor(attackDamage * 1.25);
-                            }
-                            
-                            const result = this.farm.beastAttackTile(i, behaviorState.targetTile, attackDamage);
-                            if (result.success) {
-                                // 应用伤害
-                                this.applyBeastDamageToTile(i, behaviorState.targetTile, result.damage);
-                                behaviorState.attackCount++;
-                                console.log(`野兽 ${i} 攻击成功，伤害: ${result.damage}`);
-                                
-                                // 应用蛇的毒液效果
-                                if (beast.type === '蛇' && beast.specialAbility === 'poison' && 
-                                    !behaviorState.poisonedTiles.includes(behaviorState.targetTile)) {
-                                    this.applyPoisonEffect(i, behaviorState.targetTile, beast.poisonDuration);
-                                    behaviorState.poisonedTiles.push(behaviorState.targetTile);
-                                }
+                            // 应用蛇的毒液效果
+                            if (beast.type === '蛇' && beast.specialAbility === 'poison' && 
+                                !behaviorState.poisonedTiles.includes(behaviorState.targetTile)) {
+                                this.applyPoisonEffect(i, behaviorState.targetTile, beast.poisonDuration);
+                                behaviorState.poisonedTiles.push(behaviorState.targetTile);
                             }
                         }
                     } else {
