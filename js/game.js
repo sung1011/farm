@@ -1817,14 +1817,29 @@ export class Game {
                 // 根据野兽类型设置不同的图标
                 let beastIcon = '🦊'; // 默认为狐狸
                 switch(beast.type) {
+                    case '田鼠':
+                        beastIcon = '🐭';
+                        break;
+                    case '野兔':
+                        beastIcon = '🐰';
+                        break;
+                    case '狐狸':
+                        beastIcon = '🦊';
+                        break;
                     case '野猪':
                         beastIcon = '🐗';
                         break;
                     case '狼':
                         beastIcon = '🐺';
                         break;
+                    case '蛇':
+                        beastIcon = '🐍';
+                        break;
                     case '熊':
                         beastIcon = '🐻';
+                        break;
+                    case '小狐狸': // 向后兼容
+                        beastIcon = '🦊';
                         break;
                 }
                 
@@ -2201,14 +2216,29 @@ export class Game {
             // 设置野兽图标
             let beastIcon = '🦊'; // 默认为狐狸
             switch(beast.type) {
+                case '田鼠':
+                    beastIcon = '🐭';
+                    break;
+                case '野兔':
+                    beastIcon = '🐰';
+                    break;
+                case '狐狸':
+                    beastIcon = '🦊';
+                    break;
                 case '野猪':
                     beastIcon = '🐗';
                     break;
                 case '狼':
                     beastIcon = '🐺';
                     break;
+                case '蛇':
+                    beastIcon = '🐍';
+                    break;
                 case '熊':
                     beastIcon = '🐻';
+                    break;
+                case '小狐狸': // 向后兼容
+                    beastIcon = '🦊';
                     break;
             }
             
@@ -2517,6 +2547,9 @@ export class Game {
                 continue;
             }
             
+            // 更新特殊能力冷却时间
+            this.updateBeastSpecialAbilities(i, beast);
+            
             // 获取当前位置
             const currentTileIndex = beast.currentTileIndex;
             
@@ -2531,19 +2564,42 @@ export class Game {
                         let bestTarget = null;
                         
                         for (let j = 0; j < valueMap.length; j++) {
-                            if (valueMap[j] > highestValue) {
-                                const targetRow = Math.floor(j / 10);
-                                const targetCol = j % 10;
-                                const distance = Math.abs(beast.position.row - targetRow) + 
-                                              Math.abs(beast.position.col - targetCol);
-                                
-                                // 计算综合分数（价值/距离）
-                                const score = valueMap[j] / (distance + 1);
-                                
-                                if (score > highestValue) {
-                                    highestValue = score;
-                                    bestTarget = j;
+                            const targetRow = Math.floor(j / 10);
+                            const targetCol = j % 10;
+                            const distance = Math.abs(beast.position.row - targetRow) + 
+                                          Math.abs(beast.position.col - targetCol);
+                            
+                            // 根据野兽类型调整目标价值
+                            let targetValue = valueMap[j];
+                            
+                            // 应用目标偏好
+                            if (behaviorState.targetPreference) {
+                                // 根据不同野兽的偏好调整目标价值
+                                const tile = this.farm.tiles[j];
+                                if (tile) {
+                                    if (behaviorState.targetPreference === 'seed' && 
+                                        tile.type === TILE_TYPES.ITEM && 
+                                        tile.item && tile.item.name === '种子') {
+                                        // 田鼠更喜欢攻击种子
+                                        targetValue *= 2;
+                                    } else if (behaviorState.targetPreference === 'growing_crop' && 
+                                               tile.type === TILE_TYPES.GROWING_CROP) {
+                                        // 野兔更喜欢攻击生长中的作物
+                                        targetValue *= 2;
+                                    } else if (behaviorState.targetPreference === 'mature_crop' && 
+                                               tile.type === TILE_TYPES.MATURE_CROP) {
+                                        // 狐狸更喜欢攻击果实
+                                        targetValue *= 2;
+                                    }
                                 }
+                            }
+                            
+                            // 计算综合分数（价值/距离）
+                            const score = targetValue / (distance + 1);
+                            
+                            if (score > highestValue) {
+                                highestValue = score;
+                                bestTarget = j;
                             }
                         }
                         
@@ -2574,32 +2630,113 @@ export class Game {
                         const targetCol = behaviorState.targetTile % 10;
                         const rowDiff = Math.abs(beast.position.row - targetRow);
                         const colDiff = Math.abs(beast.position.col - targetCol);
-                        if (rowDiff <= 1 && colDiff <= 1) {
+                        
+                        // 检查是否足够接近目标
+                        let canAttack = false;
+                        
+                        // 野兔可以从2格距离发起攻击（跳跃能力）
+                        if (beast.type === '野兔' && beast.specialAbility === 'jump' && 
+                            (rowDiff <= 2 && colDiff <= 2) && behaviorState.jumpCooldown <= 0) {
+                            canAttack = true;
+                            // 跳跃冷却
+                            behaviorState.jumpCooldown = 3; // 3秒冷却
+                        } else if (rowDiff <= 1 && colDiff <= 1) {
+                            // 其他野兽需要相邻才能攻击
+                            canAttack = true;
+                        }
+                        
+                        if (canAttack) {
                             // 已经靠近目标，进入攻击阶段
                             behaviorState.state = 'attacking';
                             behaviorState.attackCount = 0;
                             behaviorState.lastStateChange = Date.now();
                             console.log(`野兽 ${i} 进入攻击状态`);
                         } else {
-                            // 距离大于1，需要移动向目标
-                            // 确定移动方向
-                            const moveRow = beast.position.row < targetRow ? 1 : (beast.position.row > targetRow ? -1 : 0);
-                            const moveCol = beast.position.col < targetCol ? 1 : (beast.position.col > targetCol ? -1 : 0);
+                            // 尝试使用特殊移动能力
+                            let specialMoveUsed = false;
                             
-                            // 优先选择距离差值较大的方向移动
-                            let newRow = beast.position.row;
-                            let newCol = beast.position.col;
-                            
-                            if (rowDiff > colDiff) {
-                                newRow += moveRow;
-                            } else {
-                                newCol += moveCol;
+                            // 野猪冲锋能力
+                            if (beast.type === '野猪' && beast.specialAbility === 'charge' && 
+                                beast.chargeReady && beast.chargeCooldown <= 0) {
+                                const chargeDirection = {
+                                    row: beast.position.row < targetRow ? 1 : (beast.position.row > targetRow ? -1 : 0),
+                                    col: beast.position.col < targetCol ? 1 : (beast.position.col > targetCol ? -1 : 0)
+                                };
+                                
+                                // 冲锋最多移动3格
+                                const maxChargeDistance = 3;
+                                let currentRow = beast.position.row;
+                                let currentCol = beast.position.col;
+                                let chargeDistance = 0;
+                                let chargeEndIndex = -1;
+                                
+                                // 计算冲锋路径
+                                for (let d = 1; d <= maxChargeDistance; d++) {
+                                    const nextRow = currentRow + chargeDirection.row;
+                                    const nextCol = currentCol + chargeDirection.col;
+                                    
+                                    // 检查边界
+                                    if (nextRow < 0 || nextRow >= 10 || nextCol < 0 || nextCol >= 10) {
+                                        break;
+                                    }
+                                    
+                                    const nextIndex = nextRow * 10 + nextCol;
+                                    
+                                    // 检查是否可移动
+                                    if (this.canBeastMoveTo(nextIndex)) {
+                                        currentRow = nextRow;
+                                        currentCol = nextCol;
+                                        chargeEndIndex = nextIndex;
+                                        chargeDistance = d;
+                                    } else {
+                                        // 遇到障碍物，停止冲锋
+                                        break;
+                                    }
+                                    
+                                    // 如果到达目标，停止冲锋
+                                    if (nextIndex === behaviorState.targetTile) {
+                                        break;
+                                    }
+                                }
+                                
+                                // 执行冲锋
+                                if (chargeEndIndex >= 0) {
+                                    this.moveBeast(i, beast.currentTileIndex, chargeEndIndex);
+                                    
+                                    // 对路径上的所有地块造成小额伤害
+                                    this.applyChargeDamage(i, beast, beast.position.row, beast.position.col, chargeDirection, chargeDistance);
+                                    
+                                    // 冲锋冷却
+                                    beast.chargeReady = false;
+                                    beast.chargeCooldown = 5; // 5秒冷却
+                                    
+                                    console.log(`野猪 ${i} 冲锋到 ${chargeEndIndex}`);
+                                    specialMoveUsed = true;
+                                }
                             }
                             
-                            const newIndex = newRow * 10 + newCol;
-                            if (this.canBeastMoveTo(newIndex)) {
-                                this.moveBeast(i, beast.currentTileIndex, newIndex);
-                                console.log(`野兽 ${i} 向目标移动到 ${newIndex}`);
+                            // 如果没有使用特殊移动，则使用普通移动
+                            if (!specialMoveUsed) {
+                                // 距离大于1，需要移动向目标
+                                // 确定移动方向
+                                const moveRow = beast.position.row < targetRow ? 1 : (beast.position.row > targetRow ? -1 : 0);
+                                const moveCol = beast.position.col < targetCol ? 1 : (beast.position.col > targetCol ? -1 : 0);
+                                
+                                // 优先选择距离差值较大的方向移动
+                                let newRow = beast.position.row;
+                                let newCol = beast.position.col;
+                                
+                                if (rowDiff > colDiff) {
+                                    newRow += moveRow;
+                                } else {
+                                    newCol += moveCol;
+                                }
+                                
+                                const newIndex = newRow * 10 + newCol;
+                                if (this.canBeastMoveTo(newIndex)) {
+                                    this.moveBeast(i, beast.currentTileIndex, newIndex);
+                                    console.log(`野兽 ${i} 向目标移动到 ${newIndex}`);
+                                }
                             }
                         }
                     } else {
@@ -2630,12 +2767,28 @@ export class Game {
                             console.log(`野兽 ${i} 完成攻击序列`);
                         } else {
                             // 执行攻击
-                            const result = this.farm.beastAttackTile(i, behaviorState.targetTile);
+                            let attackDamage = beast.attackPower;
+                            
+                            // 应用特殊攻击效果
+                            if (beast.type === '狼' && beast.specialAbility === 'howl' && 
+                                beast.howlActive && beast.howlDuration > 0) {
+                                // 狼嚎叫效果：攻击力增加25%
+                                attackDamage = Math.floor(attackDamage * 1.25);
+                            }
+                            
+                            const result = this.farm.beastAttackTile(i, behaviorState.targetTile, attackDamage);
                             if (result.success) {
                                 // 应用伤害
                                 this.applyBeastDamageToTile(i, behaviorState.targetTile, result.damage);
                                 behaviorState.attackCount++;
                                 console.log(`野兽 ${i} 攻击成功，伤害: ${result.damage}`);
+                                
+                                // 应用蛇的毒液效果
+                                if (beast.type === '蛇' && beast.specialAbility === 'poison' && 
+                                    !behaviorState.poisonedTiles.includes(behaviorState.targetTile)) {
+                                    this.applyPoisonEffect(i, behaviorState.targetTile, beast.poisonDuration);
+                                    behaviorState.poisonedTiles.push(behaviorState.targetTile);
+                                }
                             }
                         }
                     } else {
@@ -2646,354 +2799,46 @@ export class Game {
                     break;
             }
         }
-
-        // 执行地块的自动攻击
-        this.updateTileAttacks();
-    }
-
-    // 更新地块的自动攻击
-    updateTileAttacks() {
-        // 遍历所有地块
-        for (let i = 0; i < this.farm.tiles.length; i++) {
-            const tile = this.farm.tiles[i];
-            if (!tile || !tile.attackPower) continue;  // 跳过没有攻击力的地块
-
-            // 获取当前时间
-            const now = Date.now();
-            
-            // 检查攻击冷却
-            if (!tile.lastAttackTime || now - tile.lastAttackTime >= 1000) {  // 1秒攻击间隔
-                // 寻找范围内的野兽
-                const nearestBeast = this.findNearestBeastInRange(i);
-                if (nearestBeast !== null) {
-                    // 执行攻击
-                    this.applyTileDamageToBeast(i, nearestBeast, tile.attackPower);
-                    // 更新最后攻击时间
-                    tile.lastAttackTime = now;
-                    // 显示攻击动画
-                    this.showAttackAnimation(i, this.farm.beasts[nearestBeast].currentTileIndex);
-                }
-            }
-        }
-    }
-
-    // 寻找范围内最近的野兽
-    findNearestBeastInRange(tileIndex) {
-        const tileRow = Math.floor(tileIndex / 10);
-        const tileCol = tileIndex % 10;
-        let nearestBeast = null;
-        let minDistance = Infinity;
-
-        // 遍历所有野兽
-        for (let i = 0; i < this.farm.beasts.length; i++) {
-            const beast = this.farm.beasts[i];
-            if (!beast) continue;
-
-            const beastRow = beast.position.row;
-            const beastCol = beast.position.col;
-
-            // 计算距离
-            const distance = Math.abs(beastRow - tileRow) + Math.abs(beastCol - tileCol);
-
-            // 移除距离限制，只要比当前最近的还近就可以
-            if (distance < minDistance) {
-                minDistance = distance;
-                nearestBeast = i;
-            }
-        }
-
-        return nearestBeast;
     }
     
-    // 恐惧状态下的野兽移动
-    moveBeastInFear(beastIndex, beast) {
-        const currentTileIndex = beast.currentTileIndex;
-        const fearDirection = this.calculateFearDirection(beastIndex);
-        
-        // 计算新的位置
-        const currentRow = Math.floor(currentTileIndex / 10);
-        const currentCol = currentTileIndex % 10;
-        const newRow = currentRow + fearDirection.row;
-        const newCol = currentCol + fearDirection.col;
-        
-        // 检查新位置是否有效
-        if (newRow >= 0 && newRow < 10 && newCol >= 0 && newCol < 10) {
-            const newIndex = newRow * 10 + newCol;
-            if (this.canBeastMoveTo(newIndex)) {
-                this.moveBeast(beastIndex, currentTileIndex, newIndex);
-                console.log(`野兽 ${beastIndex} 因恐惧移动到 ${newIndex}`);
-            }
-        }
-    }
-    
-    moveRandomly(beastIndex, beast) {
-        const currentTileIndex = beast.currentTileIndex;
-        const currentRow = Math.floor(currentTileIndex / 10);
-        const currentCol = currentTileIndex % 10;
-        
-        // 随机选择一个相邻的方向
-        const directions = [
-            {row: -1, col: 0}, {row: 1, col: 0},
-            {row: 0, col: -1}, {row: 0, col: 1}
-        ];
-        
-        // 随机打乱方向数组
-        for (let i = directions.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [directions[i], directions[j]] = [directions[j], directions[i]];
-        }
-        
-        // 尝试每个方向，直到找到一个有效的位置
-        for (const dir of directions) {
-            const newRow = currentRow + dir.row;
-            const newCol = currentCol + dir.col;
-            
-            if (newRow >= 0 && newRow < 10 && newCol >= 0 && newCol < 10) {
-                const newIndex = newRow * 10 + newCol;
-                if (this.canBeastMoveTo(newIndex)) {
-                    this.moveBeast(beastIndex, currentTileIndex, newIndex);
-                    console.log(`野兽 ${beastIndex} 随机移动到 ${newIndex}`);
-                    return;
-                }
-            }
-        }
-        
-        console.log(`野兽 ${beastIndex} 无法随机移动，当前位置: ${currentTileIndex}`);
-    }
-    
-    // 检查野兽是否可以移动到指定位置
-    canBeastMoveTo(index) {
-        // 检查目标位置是否在地图范围内
-        if (index < 0 || index >= 100) return false;
-        
-        const tile = this.farm.tiles[index];
-        if (!tile) return false;
-        
-        // 检查目标位置是否已经有其他野兽
-        const hasBeast = this.farm.beasts.some(beast => beast.currentTileIndex === index);
-        if (hasBeast) return false;
-        
-        // 在守卫模式下，野兽可以移动到任何未被摧毁的地块
-        return true;
-    }
-    
-    // 向诱饵移动的野兽行为
-    moveBeastTowardsDecoy(beastIndex, beast, decoyAttraction) {
-        const currentTileIndex = beast.currentTileIndex;
-        const currentRow = Math.floor(currentTileIndex / 10);
-        const currentCol = currentTileIndex % 10;
-        
-        // 计算朝向诱饵的方向
-        const decoyRow = Math.floor(decoyAttraction.position / 10);
-        const decoyCol = decoyAttraction.position % 10;
-        
-        const rowDiff = decoyRow - currentRow;
-        const colDiff = decoyCol - currentCol;
-        
-        // 决定移动方向（优先选择差异较大的方向）
-        let newRow = currentRow;
-        let newCol = currentCol;
-        
-        if (Math.abs(rowDiff) > Math.abs(colDiff)) {
-            // 垂直移动
-            newRow = currentRow + (rowDiff > 0 ? 1 : -1);
-        } else {
-            // 水平移动
-            newCol = currentCol + (colDiff > 0 ? 1 : -1);
-        }
-        
-        // 检查新位置是否有效
-        if (newRow >= 0 && newRow < 10 && newCol >= 0 && newCol < 10) {
-            const newIndex = newRow * 10 + newCol;
-            if (this.canBeastMoveTo(newIndex)) {
-                this.moveBeast(beastIndex, currentTileIndex, newIndex);
-                console.log(`野兽 ${beastIndex} 向诱饵移动: ${currentTileIndex} -> ${newIndex}`);
-                return;
-            }
-        }
-        
-        // 如果无法向诱饵移动，尝试随机移动
-        this.moveRandomly(beastIndex, beast);
-    }
-    
-    // 获取野兽屏幕位置
-    getBeastScreenPosition(index) {
-        const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
-        if (tileElement) {
-            const rect = tileElement.getBoundingClientRect();
-            return {
-                x: rect.left + rect.width/2,
-                y: rect.top + rect.height/2
-            };
-        }
-        return {x: 0, y: 0};
-    }
-    
-    // 当野兽收到伤害时的处理
-    applyDamageToBeast(index, damage, sourceIndex) {
-        const tile = this.farm.tiles[index];
-        if (!tile || tile.type !== TILE_TYPES.BEAST || !tile.beast) return 0;
-        
-        const beast = tile.beast;
-        const originalHealth = beast.health;
-        
-        // 应用伤害
-        beast.health -= damage;
-        
-        // 更新健康条
-        this.updateTileVisual(index);
-        
-        // 处理击杀
-        if (beast.health <= 0) {
-            this.killBeast(index);
-            this.showMessage(`野兽被击杀!`);
-            
-            // 更新战斗统计
-            this.battleStats.beatsDefeated++;
-            
-            // 添加回野兽类型伤害统计
-                            if (!this.battleStats.beastDamageByType[beast.type]) {
-                                this.battleStats.beastDamageByType[beast.type] = 0;
-                            }
-            this.battleStats.beastDamageByType[beast.type] += originalHealth;
-            
-            return originalHealth;
-        }
-        
-        // 更新战斗统计
-        this.battleStats.totalPlayerDamage += damage;
-        
-        // 添加回野兽类型伤害统计
-        if (!this.battleStats.beastDamageByType[beast.type]) {
-            this.battleStats.beastDamageByType[beast.type] = 0;
-        }
-        this.battleStats.beastDamageByType[beast.type] += damage;
-        
-        return damage;
-    }
-    
-    // 野兽攻击地块时的处理
-    applyBeastDamageToTile(beastIndex, targetIndex, baseDamage) {
-        const targetTile = this.farm.tiles[targetIndex];
-        const beast = this.farm.beasts[beastIndex];
-        
-        if (!targetTile || !beast) return;
-        
-        let damage = baseDamage;
-        
-        
-        // 应用实际伤害
-        if (targetTile.type === TILE_TYPES.GROWING_CROP || targetTile.type === TILE_TYPES.MATURE_CROP) {
-            if (targetTile.crop) {
-                const oldHealth = targetTile.crop.currentHealth;
-                targetTile.crop.takeDamage(damage);
-                targetTile.health = targetTile.crop.currentHealth;
-                
-                // 更新战斗统计
-                this.battleStats.totalBeastDamage += damage;
-                
-                // 检查作物是否被摧毁
-                if (targetTile.crop.currentHealth <= 0) {
-                    // 作物被摧毁
-                    this.destroyCrop(targetIndex);
-                    this.battleStats.tilesDestroyed++;
-                } else {
-                    // 更新健康条
-                    this.updateTileVisual(targetIndex);
-                }
-            }
-        } else {
-            // 对于有健康值的其他类型地块
-            const oldHealth = targetTile.health;
-            targetTile.health = Math.max(0, targetTile.health - damage);
-            
-            // 更新战斗统计
-            this.battleStats.totalBeastDamage += damage;
-            
-            // 检查地块是否被摧毁
-            if (targetTile.health <= 0) {
-                // 地块被摧毁
-                this.destroyTile(targetIndex);
-                this.battleStats.tilesDestroyed++;
-            } else {
-                // 更新健康条
-                this.updateTileVisual(targetIndex);
-            }
-        }
-        
-        // 显示攻击动画
-        this.showBeastAttackAnimation(beastIndex, targetIndex);
-    }
-    
-    // 计算地块对野兽的伤害
-    calculateTileAttackDamage(tileIndex, beastIndex) {
-        const tile = this.farm.tiles[tileIndex];
-        const beast = this.farm.beasts[beastIndex];
-        if (!tile || !beast) return 0;
-
-        // 基础伤害为地块的攻击力
-        let damage = tile.attackPower;
-
-        // 如果野兽有防御减伤，应用减伤效果
-        if (beast.damageReduction) {
-            damage *= (1 - beast.damageReduction);
-        }
-
-        // 如果地块有伤害增益，应用增益效果
-        if (tile.damageIncrease) {
-            damage *= (1 + tile.damageIncrease);
-        }
-
-        // 确保最小伤害为1
-        return Math.max(1, Math.floor(damage));
-    }
-
-    // 地块对野兽造成伤害
-    applyTileDamageToBeast(tileIndex, beastIndex, baseDamage) {
-        const beast = this.farm.beasts[beastIndex];
+    // 更新野兽特殊能力
+    updateBeastSpecialAbilities(beastIndex, beast) {
         if (!beast) return;
-
-        // 计算实际伤害
-        const damage = this.calculateTileAttackDamage(tileIndex, beastIndex);
         
-        // 应用伤害
-        beast.health = Math.max(0, beast.health - damage);
-
-        // 显示伤害数字
-        this.showDamageNumber(damage, beast.currentTileIndex, '#ff4444');
-
-        // 检查野兽是否死亡
-        if (beast.health <= 0) {
-            // 移除野兽
-            this.farm.beasts[beastIndex] = null;
-            
-            // 移除野兽显示
-            const beastElement = document.querySelector(`.beast[data-index="${beastIndex}"]`);
-            if (beastElement) {
-                beastElement.remove();
-            }
-
-            // 更新战斗统计
-            if (this.farm.battleStats) {
-                this.farm.battleStats.killedBeasts++;
-                this.farm.battleStats.totalDamageDealt += damage;
-            }
-
-            console.log(`野兽 ${beastIndex} 被消灭`);
-        } else {
-            // 更新战斗统计
-            if (this.farm.battleStats) {
-                this.farm.battleStats.totalDamageDealt += damage;
-            }
-            
-            console.log(`野兽 ${beastIndex} 受到 ${damage} 点伤害，剩余生命值: ${beast.health}`);
+        const behaviorState = this.farm.beastBehaviorStates[beastIndex];
+        if (!behaviorState) return;
+        
+        // 更新各种冷却时间
+        if (beast.type === '野兔' && behaviorState.jumpCooldown > 0) {
+            behaviorState.jumpCooldown--;
         }
-
-        return {
-            success: true,
-            damage: damage,
-            killed: beast.health <= 0
-        };
+        
+        if (beast.type === '野猪' && beast.chargeCooldown > 0) {
+            beast.chargeCooldown--;
+            if (beast.chargeCooldown <= 0) {
+                beast.chargeReady = true;
+            }
+        }
+        
+        if (beast.type === '狼' && beast.specialAbility === 'howl') {
+            // 更新嚎叫冷却
+            if (beast.howlCooldown > 0) {
+                beast.howlCooldown--;
+            }
+            
+            // 更新嚎叫持续时间
+            if (beast.howlActive && beast.howlDuration > 0) {
+                beast.howlDuration--;
+                if (beast.howlDuration <= 0) {
+                    beast.howlActive = false;
+                }
+            }
+            
+            // 尝试使用嚎叫能力
+            if (!beast.howlActive && beast.howlCooldown <= 0 && Math.random() < 0.1) { // 10%几率触发
+                this.triggerWolfHowl(beastIndex);
+            }
+        }
     }
 
     // 显示伤害数字
@@ -4718,6 +4563,345 @@ export class Game {
 
         // 更新UI
         this.updateUI();
+    }
+
+    // 野兽攻击地块时的处理
+    applyBeastDamageToTile(beastIndex, targetIndex, baseDamage) {
+        const targetTile = this.farm.tiles[targetIndex];
+        const beast = this.farm.beasts[beastIndex];
+        
+        if (!targetTile || !beast) return;
+        
+        let damage = baseDamage || beast.attackPower;
+        
+        // 应用实际伤害
+        if (targetTile.type === TILE_TYPES.GROWING_CROP || targetTile.type === TILE_TYPES.MATURE_CROP) {
+            if (targetTile.crop) {
+                const oldHealth = targetTile.crop.currentHealth;
+                targetTile.crop.takeDamage(damage);
+                targetTile.health = targetTile.crop.currentHealth;
+                
+                // 更新战斗统计
+                if (this.battleStats) {
+                    this.battleStats.totalBeastDamage += damage;
+                }
+                
+                // 检查作物是否被摧毁
+                if (targetTile.crop.currentHealth <= 0) {
+                    // 作物被摧毁
+                    this.destroyTile(targetIndex);
+                    if (this.battleStats) {
+                        this.battleStats.tilesDestroyed++;
+                    }
+                } else {
+                    // 更新健康条
+                    this.updateTileVisual(targetIndex);
+                }
+                
+                // 显示伤害数字
+                this.showDamageNumber(damage, targetIndex);
+            }
+        } else if (targetTile.type === TILE_TYPES.ITEM && targetTile.item) {
+            // 对于物品地块
+            const oldHealth = targetTile.health;
+            targetTile.health = Math.max(0, targetTile.health - damage);
+            
+            // 更新战斗统计
+            if (this.battleStats) {
+                this.battleStats.totalBeastDamage += damage;
+            }
+            
+            // 检查物品是否被摧毁
+            if (targetTile.health <= 0) {
+                // 物品被摧毁
+                this.destroyTile(targetIndex);
+                if (this.battleStats) {
+                    this.battleStats.tilesDestroyed++;
+                }
+            } else {
+                // 更新健康条
+                this.updateTileVisual(targetIndex);
+            }
+            
+            // 显示伤害数字
+            this.showDamageNumber(damage, targetIndex);
+        }
+        
+        // 显示攻击动画
+        this.showBeastAttackAnimation(beastIndex, targetIndex);
+        
+        return {
+            success: true,
+            damage: damage,
+            target: targetIndex
+        };
+    }
+
+    // 野猪冲锋伤害
+    applyChargeDamage(beastIndex, beast, startRow, startCol, direction, distance) {
+        // 对冲锋路径上的所有地块造成小额伤害
+        for (let d = 1; d <= distance; d++) {
+            const targetRow = startRow + (direction.row * d);
+            const targetCol = startCol + (direction.col * d);
+            
+            // 检查边界
+            if (targetRow < 0 || targetRow >= 10 || targetCol < 0 || targetCol >= 10) {
+                continue;
+            }
+            
+            const targetIndex = targetRow * 10 + targetCol;
+            const targetTile = this.farm.tiles[targetIndex];
+            
+            // 对路径上的地块造成较低伤害
+            if (targetTile && targetTile.type !== TILE_TYPES.EMPTY && targetTile.type !== TILE_TYPES.WEED) {
+                const chargeDamage = Math.floor(beast.attackPower * 0.5); // 50%伤害
+                this.applyBeastDamageToTile(beastIndex, targetIndex, chargeDamage);
+            }
+        }
+    }
+    
+    // 触发狼嚎叫
+    triggerWolfHowl(beastIndex) {
+        const beast = this.farm.beasts[beastIndex];
+        if (!beast || beast.type !== '狼') return;
+        
+        // 激活嚎叫效果
+        beast.howlActive = true;
+        beast.howlDuration = 10; // 持续10秒
+        beast.howlCooldown = 20; // 20秒冷却
+        
+        // 显示嚎叫效果
+        this.showWolfHowlEffect(beastIndex);
+        
+        // 对周围2格范围内的其他野兽提供攻击力加成
+        const affectedBeasts = this.findNearbyBeasts(beast.position.row, beast.position.col, 2);
+        for (const nearbyBeastIndex of affectedBeasts) {
+            if (nearbyBeastIndex !== beastIndex) { // 不包括自己
+                const nearbyBeast = this.farm.beasts[nearbyBeastIndex];
+                if (nearbyBeast) {
+                    // 嚎叫效果：攻击力提升25%
+                    nearbyBeast.howlActive = true;
+                    nearbyBeast.howlDuration = 10; // 持续10秒
+                }
+            }
+        }
+        
+        console.log(`狼 ${beastIndex} 发出嚎叫，增强周围野兽攻击力！`);
+    }
+    
+    // 查找附近的野兽
+    findNearbyBeasts(row, col, range) {
+        const nearbyBeasts = [];
+        
+        for (let i = 0; i < this.farm.beasts.length; i++) {
+            const beast = this.farm.beasts[i];
+            if (!beast) continue;
+            
+            const rowDiff = Math.abs(beast.position.row - row);
+            const colDiff = Math.abs(beast.position.col - col);
+            
+            if (rowDiff <= range && colDiff <= range) {
+                nearbyBeasts.push(i);
+            }
+        }
+        
+        return nearbyBeasts;
+    }
+    
+    // 显示狼嚎叫效果
+    showWolfHowlEffect(beastIndex) {
+        const beast = this.farm.beasts[beastIndex];
+        if (!beast) return;
+        
+        const beastElement = document.querySelector(`.beast[data-index="${beastIndex}"]`);
+        if (!beastElement) return;
+        
+        // 创建嚎叫效果元素
+        const howlEffect = document.createElement('div');
+        howlEffect.className = 'wolf-howl-effect';
+        howlEffect.textContent = '🔊';
+        
+        // 添加到野兽元素
+        beastElement.appendChild(howlEffect);
+        
+        // 添加动画类
+        beastElement.classList.add('howling');
+        
+        // 持续2秒后移除效果
+        setTimeout(() => {
+            if (howlEffect.parentNode) {
+                howlEffect.parentNode.removeChild(howlEffect);
+            }
+            beastElement.classList.remove('howling');
+        }, 2000);
+    }
+
+    // 应用蛇毒液效果
+    applyPoisonEffect(beastIndex, tileIndex, duration) {
+        const tile = this.farm.tiles[tileIndex];
+        if (!tile) return;
+        
+        // 创建毒液效果
+        const poisonEffect = {
+            duration: duration, // 持续5秒
+            damagePerSecond: Math.floor(Math.random() * 3) + 1, // 每秒1-3点伤害
+            tileIndex: tileIndex,
+            beastIndex: beastIndex,
+            lastTickTime: Date.now()
+        };
+        
+        // 将毒液效果添加到地块
+        if (!tile.poisonEffects) {
+            tile.poisonEffects = [];
+        }
+        tile.poisonEffects.push(poisonEffect);
+        
+        // 显示毒液视觉效果
+        this.showPoisonEffect(tileIndex);
+        
+        console.log(`蛇 ${beastIndex} 对地块 ${tileIndex} 施加毒液效果，持续 ${duration} 秒`);
+        
+        // 设置定时器更新毒液效果
+        if (!this.poisonUpdateInterval) {
+            this.poisonUpdateInterval = setInterval(() => {
+                this.updatePoisonEffects();
+            }, 1000); // 每秒更新一次
+        }
+    }
+    
+    // 更新所有毒液效果
+    updatePoisonEffects() {
+        const now = Date.now();
+        let hasActiveEffects = false;
+        
+        // 遍历所有地块
+        for (let i = 0; i < this.farm.tiles.length; i++) {
+            const tile = this.farm.tiles[i];
+            if (!tile || !tile.poisonEffects || tile.poisonEffects.length === 0) continue;
+            
+            hasActiveEffects = true;
+            
+            // 更新每个毒液效果
+            for (let j = tile.poisonEffects.length - 1; j >= 0; j--) {
+                const effect = tile.poisonEffects[j];
+                
+                // 检查是否应该造成伤害（每秒一次）
+                if (now - effect.lastTickTime >= 1000) {
+                    // 应用毒液伤害
+                    const beast = this.farm.beasts[effect.beastIndex];
+                    if (beast) {
+                        this.applyBeastDamageToTile(effect.beastIndex, effect.tileIndex, effect.damagePerSecond);
+                    }
+                    
+                    // 更新计时
+                    effect.lastTickTime = now;
+                    effect.duration--;
+                    
+                    console.log(`毒液对地块 ${effect.tileIndex} 造成 ${effect.damagePerSecond} 点伤害，剩余 ${effect.duration} 秒`);
+                    
+                    // 检查是否结束
+                    if (effect.duration <= 0) {
+                        tile.poisonEffects.splice(j, 1);
+                    }
+                }
+            }
+            
+            // 如果所有毒液效果都结束，清除毒液视觉效果
+            if (tile.poisonEffects.length === 0) {
+                this.clearPoisonEffect(i);
+            }
+        }
+        
+        // 如果没有活跃的毒液效果，清除定时器
+        if (!hasActiveEffects && this.poisonUpdateInterval) {
+            clearInterval(this.poisonUpdateInterval);
+            this.poisonUpdateInterval = null;
+        }
+    }
+    
+    // 显示毒液视觉效果
+    showPoisonEffect(tileIndex) {
+        const tileElement = document.querySelector(`.farm-tile[data-index="${tileIndex}"]`);
+        if (!tileElement) return;
+        
+        // 添加毒液类
+        tileElement.classList.add('poisoned');
+        
+        // 创建毒液图标
+        let poisonIcon = tileElement.querySelector('.poison-icon');
+        if (!poisonIcon) {
+            poisonIcon = document.createElement('div');
+            poisonIcon.className = 'poison-icon';
+            poisonIcon.textContent = '☠️';
+            tileElement.appendChild(poisonIcon);
+        }
+    }
+    
+    // 清除毒液视觉效果
+    clearPoisonEffect(tileIndex) {
+        const tileElement = document.querySelector(`.farm-tile[data-index="${tileIndex}"]`);
+        if (!tileElement) return;
+        
+        // 移除毒液类
+        tileElement.classList.remove('poisoned');
+        
+        // 移除毒液图标
+        const poisonIcon = tileElement.querySelector('.poison-icon');
+        if (poisonIcon) {
+            poisonIcon.parentNode.removeChild(poisonIcon);
+        }
+    }
+
+    // 野兽随机移动
+    moveRandomly(beastIndex, beast) {
+        const currentTileIndex = beast.currentTileIndex;
+        const currentRow = Math.floor(currentTileIndex / 10);
+        const currentCol = currentTileIndex % 10;
+        
+        // 随机选择一个相邻的方向
+        const directions = [
+            {row: -1, col: 0}, {row: 1, col: 0},
+            {row: 0, col: -1}, {row: 0, col: 1}
+        ];
+        
+        // 随机打乱方向数组
+        for (let i = directions.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [directions[i], directions[j]] = [directions[j], directions[i]];
+        }
+        
+        // 尝试每个方向，直到找到一个有效的位置
+        for (const dir of directions) {
+            const newRow = currentRow + dir.row;
+            const newCol = currentCol + dir.col;
+            
+            if (newRow >= 0 && newRow < 10 && newCol >= 0 && newCol < 10) {
+                const newIndex = newRow * 10 + newCol;
+                if (this.canBeastMoveTo(newIndex)) {
+                    this.moveBeast(beastIndex, currentTileIndex, newIndex);
+                    console.log(`野兽 ${beastIndex} 随机移动到 ${newIndex}`);
+                    return;
+                }
+            }
+        }
+        
+        console.log(`野兽 ${beastIndex} 无法随机移动，当前位置: ${currentTileIndex}`);
+    }
+    
+    // 检查野兽是否可以移动到指定位置
+    canBeastMoveTo(index) {
+        // 检查目标位置是否在地图范围内
+        if (index < 0 || index >= 100) return false;
+        
+        // 检查目标位置是否已经有其他野兽
+        for (const beast of this.farm.beasts) {
+            if (beast && beast.currentTileIndex === index) {
+                return false;
+            }
+        }
+        
+        // 在守卫模式下，野兽可以移动到任何地块
+        return true;
     }
 }
 

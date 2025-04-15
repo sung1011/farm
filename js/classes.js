@@ -808,100 +808,500 @@ export class Farm {
         // 根据层级创建不同数量和类型的野兽
         switch(this.level) {
             case 1:
-                // L1: 1只野猪
-                const position1 = this.getRandomEdgePosition();
+                // 第1层：2-3只田鼠
+                const mouseCount = Math.floor(Math.random() * 2) + 2; // 2-3只
+                for (let i = 0; i < mouseCount; i++) {
+                    const position = this.getRandomEdgePosition();
+                    this.beasts.push({
+                        type: '田鼠',
+                        health: Math.floor(Math.random() * 11) + 15, // 15-25
+                        maxHealth: Math.floor(Math.random() * 11) + 15, // 15-25
+                        attackPower: Math.floor(Math.random() * 3) + 1, // 1-3
+                        moveSpeed: 2.0, // 快
+                        position: position,
+                        currentTileIndex: position.row * 10 + position.col,
+                        target: null,
+                        attackCount: 1, // 攻击段数
+                        specialAbility: 'seedAttack' // 专注攻击种子
+                    });
+                }
+                break;
+                
+            case 2:
+                // 第2层：3-4只田鼠，1只野兔
+                const mouseCount2 = Math.floor(Math.random() * 2) + 3; // 3-4只田鼠
+                for (let i = 0; i < mouseCount2; i++) {
+                    const position = this.getRandomEdgePosition();
+                    this.beasts.push({
+                        type: '田鼠',
+                        health: Math.floor(Math.random() * 11) + 15, // 15-25
+                        maxHealth: Math.floor(Math.random() * 11) + 15, // 15-25
+                        attackPower: Math.floor(Math.random() * 3) + 1, // 1-3
+                        moveSpeed: 2.0, // 快
+                        position: position,
+                        currentTileIndex: position.row * 10 + position.col,
+                        target: null,
+                        attackCount: 1, // 攻击段数
+                        specialAbility: 'seedAttack' // 专注攻击种子
+                    });
+                }
+                
+                // 添加1只野兔
+                const rabbitPosition = this.getRandomEdgePosition();
                 this.beasts.push({
-                    type: '野猪',
-                    health: 5000, 
-                    maxHealth: 5000,
-                    attackPower: 15, 
-                    moveSpeed: 1.5,
-                    position: position1,
-                    currentTileIndex: position1.row * 10 + position1.col,
+                    type: '野兔',
+                    health: Math.floor(Math.random() * 16) + 20, // 20-35
+                    maxHealth: Math.floor(Math.random() * 16) + 20, // 20-35
+                    attackPower: Math.floor(Math.random() * 3) + 2, // 2-4
+                    moveSpeed: 2.5, // 非常快
+                    position: rabbitPosition,
+                    currentTileIndex: rabbitPosition.row * 10 + rabbitPosition.col,
                     target: null,
-                    specialAbility: 'charge' // 冲撞特殊能力
+                    attackCount: 2, // 攻击段数
+                    specialAbility: 'jump' // 可以跳跃2格移动
                 });
                 break;
-            case 2:
-                // L2: 2只熊
+                
+            case 3:
+                // 第3层：2只田鼠，2只野兔，1只狐狸
+                // 添加2只田鼠
                 for (let i = 0; i < 2; i++) {
                     const position = this.getRandomEdgePosition();
                     this.beasts.push({
-                        type: '熊',
-                        health: 7500, 
-                        maxHealth: 7500,
-                        attackPower: 25, 
-                        moveSpeed: 0.8,
+                        type: '田鼠',
+                        health: Math.floor(Math.random() * 11) + 15, // 15-25
+                        maxHealth: Math.floor(Math.random() * 11) + 15, // 15-25
+                        attackPower: Math.floor(Math.random() * 3) + 1, // 1-3
+                        moveSpeed: 2.0, // 快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
                         target: null,
-                        specialAbility: 'ignore' // 无视部分看门狗伤害
+                        attackCount: 1, // 攻击段数
+                        specialAbility: 'seedAttack' // 专注攻击种子
                     });
                 }
+                
+                // 添加2只野兔
+                for (let i = 0; i < 2; i++) {
+                    const position = this.getRandomEdgePosition();
+                    this.beasts.push({
+                        type: '野兔',
+                        health: Math.floor(Math.random() * 16) + 20, // 20-35
+                        maxHealth: Math.floor(Math.random() * 16) + 20, // 20-35
+                        attackPower: Math.floor(Math.random() * 3) + 2, // 2-4
+                        moveSpeed: 2.5, // 非常快
+                        position: position,
+                        currentTileIndex: position.row * 10 + position.col,
+                        target: null,
+                        attackCount: 2, // 攻击段数
+                        specialAbility: 'jump' // 可以跳跃2格移动
+                    });
+                }
+                
+                // 添加1只狐狸
+                const foxPosition = this.getRandomEdgePosition();
+                this.beasts.push({
+                    type: '狐狸',
+                    health: Math.floor(Math.random() * 21) + 30, // 30-50
+                    maxHealth: Math.floor(Math.random() * 21) + 30, // 30-50
+                    attackPower: Math.floor(Math.random() * 4) + 3, // 3-6
+                    moveSpeed: 2.0, // 快
+                    position: foxPosition,
+                    currentTileIndex: foxPosition.row * 10 + foxPosition.col,
+                    target: null,
+                    attackCount: 2, // 攻击段数
+                    specialAbility: 'evade', // 能够闪避第一次攻击
+                    firstAttackEvaded: false // 跟踪是否已经闪避过第一次攻击
+                });
                 break;
-            case 3:
-                // L3: 3只小狐狸
+                
+            case 4:
+                // 第4层：3只野兔，2只狐狸
+                // 添加3只野兔
                 for (let i = 0; i < 3; i++) {
                     const position = this.getRandomEdgePosition();
                     this.beasts.push({
-                        type: '小狐狸',
-                        health: 3000, 
-                        maxHealth: 3000,
-                        attackPower: 12, 
-                        moveSpeed: 2.5,
-                        position: position,
-                        currentTileIndex: position.row * 10 + position.col,
-                        target: null
-                    });
-                }
-                break;
-            case 4:
-                // L4: 4只狼
-                for (let i = 0; i < 4; i++) {
-                    const position = this.getRandomEdgePosition();
-                    this.beasts.push({
-                        type: '狼',
-                        health: 4000, 
-                        maxHealth: 4000,
-                        attackPower: 18, 
-                        moveSpeed: 2,
+                        type: '野兔',
+                        health: Math.floor(Math.random() * 16) + 20, // 20-35
+                        maxHealth: Math.floor(Math.random() * 16) + 20, // 20-35
+                        attackPower: Math.floor(Math.random() * 3) + 2, // 2-4
+                        moveSpeed: 2.5, // 非常快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
                         target: null,
-                        specialAbility: 'howl' // 嚎叫特殊能力
+                        attackCount: 2, // 攻击段数
+                        specialAbility: 'jump' // 可以跳跃2格移动
+                    });
+                }
+                
+                // 添加2只狐狸
+                for (let i = 0; i < 2; i++) {
+                    const position = this.getRandomEdgePosition();
+                    this.beasts.push({
+                        type: '狐狸',
+                        health: Math.floor(Math.random() * 21) + 30, // 30-50
+                        maxHealth: Math.floor(Math.random() * 21) + 30, // 30-50
+                        attackPower: Math.floor(Math.random() * 4) + 3, // 3-6
+                        moveSpeed: 2.0, // 快
+                        position: position,
+                        currentTileIndex: position.row * 10 + position.col,
+                        target: null,
+                        attackCount: 2, // 攻击段数
+                        specialAbility: 'evade', // 能够闪避第一次攻击
+                        firstAttackEvaded: false // 跟踪是否已经闪避过第一次攻击
                     });
                 }
                 break;
+                
+            case 5:
+                // 第5层：2只野兔，3只狐狸
+                // 添加2只野兔
+                for (let i = 0; i < 2; i++) {
+                    const position = this.getRandomEdgePosition();
+                    this.beasts.push({
+                        type: '野兔',
+                        health: Math.floor(Math.random() * 16) + 20, // 20-35
+                        maxHealth: Math.floor(Math.random() * 16) + 20, // 20-35
+                        attackPower: Math.floor(Math.random() * 3) + 2, // 2-4
+                        moveSpeed: 2.5, // 非常快
+                        position: position,
+                        currentTileIndex: position.row * 10 + position.col,
+                        target: null,
+                        attackCount: 2, // 攻击段数
+                        specialAbility: 'jump' // 可以跳跃2格移动
+                    });
+                }
+                
+                // 添加3只狐狸
+                for (let i = 0; i < 3; i++) {
+                    const position = this.getRandomEdgePosition();
+                    this.beasts.push({
+                        type: '狐狸',
+                        health: Math.floor(Math.random() * 21) + 30, // 30-50
+                        maxHealth: Math.floor(Math.random() * 21) + 30, // 30-50
+                        attackPower: Math.floor(Math.random() * 4) + 3, // 3-6
+                        moveSpeed: 2.0, // 快
+                        position: position,
+                        currentTileIndex: position.row * 10 + position.col,
+                        target: null,
+                        attackCount: 2, // 攻击段数
+                        specialAbility: 'evade', // 能够闪避第一次攻击
+                        firstAttackEvaded: false // 跟踪是否已经闪避过第一次攻击
+                    });
+                }
+                break;
+                
+            case 6:
+                // 第6层：2只狐狸，1只野猪
+                // 添加2只狐狸
+                for (let i = 0; i < 2; i++) {
+                    const position = this.getRandomEdgePosition();
+                    this.beasts.push({
+                        type: '狐狸',
+                        health: Math.floor(Math.random() * 21) + 30, // 30-50
+                        maxHealth: Math.floor(Math.random() * 21) + 30, // 30-50
+                        attackPower: Math.floor(Math.random() * 4) + 3, // 3-6
+                        moveSpeed: 2.0, // 快
+                        position: position,
+                        currentTileIndex: position.row * 10 + position.col,
+                        target: null,
+                        attackCount: 2, // 攻击段数
+                        specialAbility: 'evade', // 能够闪避第一次攻击
+                        firstAttackEvaded: false // 跟踪是否已经闪避过第一次攻击
+                    });
+                }
+                
+                // 添加1只野猪
+                const boarPosition = this.getRandomEdgePosition();
+                this.beasts.push({
+                    type: '野猪',
+                    health: Math.floor(Math.random() * 31) + 60, // 60-90
+                    maxHealth: Math.floor(Math.random() * 31) + 60, // 60-90
+                    attackPower: Math.floor(Math.random() * 4) + 5, // 5-8
+                    moveSpeed: 1.5, // 中等
+                    position: boarPosition,
+                    currentTileIndex: boarPosition.row * 10 + boarPosition.col,
+                    target: null,
+                    attackCount: 3, // 攻击段数
+                    specialAbility: 'charge', // 冲锋攻击
+                    chargeReady: true, // 冲锋是否就绪
+                    chargeCooldown: 0 // 冲锋冷却时间
+                });
+                break;
+                
+            case 7:
+                // 第7层：1只狐狸，1只野猪，1只狼
+                // 添加1只狐狸
+                const foxPosition7 = this.getRandomEdgePosition();
+                this.beasts.push({
+                    type: '狐狸',
+                    health: Math.floor(Math.random() * 21) + 30, // 30-50
+                    maxHealth: Math.floor(Math.random() * 21) + 30, // 30-50
+                    attackPower: Math.floor(Math.random() * 4) + 3, // 3-6
+                    moveSpeed: 2.0, // 快
+                    position: foxPosition7,
+                    currentTileIndex: foxPosition7.row * 10 + foxPosition7.col,
+                    target: null,
+                    attackCount: 2, // 攻击段数
+                    specialAbility: 'evade', // 能够闪避第一次攻击
+                    firstAttackEvaded: false // 跟踪是否已经闪避过第一次攻击
+                });
+                
+                // 添加1只野猪
+                const boarPosition7 = this.getRandomEdgePosition();
+                this.beasts.push({
+                    type: '野猪',
+                    health: Math.floor(Math.random() * 31) + 60, // 60-90
+                    maxHealth: Math.floor(Math.random() * 31) + 60, // 60-90
+                    attackPower: Math.floor(Math.random() * 4) + 5, // 5-8
+                    moveSpeed: 1.5, // 中等
+                    position: boarPosition7,
+                    currentTileIndex: boarPosition7.row * 10 + boarPosition7.col,
+                    target: null,
+                    attackCount: 3, // 攻击段数
+                    specialAbility: 'charge', // 冲锋攻击
+                    chargeReady: true, // 冲锋是否就绪
+                    chargeCooldown: 0 // 冲锋冷却时间
+                });
+                
+                // 添加1只狼
+                const wolfPosition = this.getRandomEdgePosition();
+                this.beasts.push({
+                    type: '狼',
+                    health: Math.floor(Math.random() * 31) + 70, // 70-100
+                    maxHealth: Math.floor(Math.random() * 31) + 70, // 70-100
+                    attackPower: Math.floor(Math.random() * 6) + 7, // 7-12
+                    moveSpeed: 2.0, // 快
+                    position: wolfPosition,
+                    currentTileIndex: wolfPosition.row * 10 + wolfPosition.col,
+                    target: null,
+                    attackCount: 4, // 攻击段数
+                    specialAbility: 'howl', // 嚎叫
+                    howlCooldown: 0, // 嚎叫冷却时间
+                    howlActive: false, // 嚎叫是否激活
+                    howlDuration: 0 // 嚎叫持续时间
+                });
+                break;
+                
+            case 8:
+                // 第8层：2只野猪，1只狼，1只蛇
+                // 添加2只野猪
+                for (let i = 0; i < 2; i++) {
+                    const position = this.getRandomEdgePosition();
+                    this.beasts.push({
+                        type: '野猪',
+                        health: Math.floor(Math.random() * 31) + 60, // 60-90
+                        maxHealth: Math.floor(Math.random() * 31) + 60, // 60-90
+                        attackPower: Math.floor(Math.random() * 4) + 5, // 5-8
+                        moveSpeed: 1.5, // 中等
+                        position: position,
+                        currentTileIndex: position.row * 10 + position.col,
+                        target: null,
+                        attackCount: 3, // 攻击段数
+                        specialAbility: 'charge', // 冲锋攻击
+                        chargeReady: true, // 冲锋是否就绪
+                        chargeCooldown: 0 // 冲锋冷却时间
+                    });
+                }
+                
+                // 添加1只狼
+                const wolfPosition8 = this.getRandomEdgePosition();
+                this.beasts.push({
+                    type: '狼',
+                    health: Math.floor(Math.random() * 31) + 70, // 70-100
+                    maxHealth: Math.floor(Math.random() * 31) + 70, // 70-100
+                    attackPower: Math.floor(Math.random() * 6) + 7, // 7-12
+                    moveSpeed: 2.0, // 快
+                    position: wolfPosition8,
+                    currentTileIndex: wolfPosition8.row * 10 + wolfPosition8.col,
+                    target: null,
+                    attackCount: 4, // 攻击段数
+                    specialAbility: 'howl', // 嚎叫
+                    howlCooldown: 0, // 嚎叫冷却时间
+                    howlActive: false, // 嚎叫是否激活
+                    howlDuration: 0 // 嚎叫持续时间
+                });
+                
+                // 添加1只蛇
+                const snakePosition = this.getRandomEdgePosition();
+                this.beasts.push({
+                    type: '蛇',
+                    health: Math.floor(Math.random() * 31) + 50, // 50-80
+                    maxHealth: Math.floor(Math.random() * 31) + 50, // 50-80
+                    attackPower: Math.floor(Math.random() * 8) + 8, // 8-15
+                    moveSpeed: 1.5, // 中等
+                    position: snakePosition,
+                    currentTileIndex: snakePosition.row * 10 + snakePosition.col,
+                    target: null,
+                    attackCount: 3, // 攻击段数
+                    specialAbility: 'poison', // 毒液
+                    poisonDuration: 5 // 毒液持续5秒
+                });
+                break;
+                
+            case 9:
+                // 第9层：1只野猪，2只狼，1只蛇
+                // 添加1只野猪
+                const boarPosition9 = this.getRandomEdgePosition();
+                this.beasts.push({
+                    type: '野猪',
+                    health: Math.floor(Math.random() * 31) + 60, // 60-90
+                    maxHealth: Math.floor(Math.random() * 31) + 60, // 60-90
+                    attackPower: Math.floor(Math.random() * 4) + 5, // 5-8
+                    moveSpeed: 1.5, // 中等
+                    position: boarPosition9,
+                    currentTileIndex: boarPosition9.row * 10 + boarPosition9.col,
+                    target: null,
+                    attackCount: 3, // 攻击段数
+                    specialAbility: 'charge', // 冲锋攻击
+                    chargeReady: true, // 冲锋是否就绪
+                    chargeCooldown: 0 // 冲锋冷却时间
+                });
+                
+                // 添加2只狼
+                for (let i = 0; i < 2; i++) {
+                    const position = this.getRandomEdgePosition();
+                    this.beasts.push({
+                        type: '狼',
+                        health: Math.floor(Math.random() * 31) + 70, // 70-100
+                        maxHealth: Math.floor(Math.random() * 31) + 70, // 70-100
+                        attackPower: Math.floor(Math.random() * 6) + 7, // 7-12
+                        moveSpeed: 2.0, // 快
+                        position: position,
+                        currentTileIndex: position.row * 10 + position.col,
+                        target: null,
+                        attackCount: 4, // 攻击段数
+                        specialAbility: 'howl', // 嚎叫
+                        howlCooldown: 0, // 嚎叫冷却时间
+                        howlActive: false, // 嚎叫是否激活
+                        howlDuration: 0 // 嚎叫持续时间
+                    });
+                }
+                
+                // 添加1只蛇
+                const snakePosition9 = this.getRandomEdgePosition();
+                this.beasts.push({
+                    type: '蛇',
+                    health: Math.floor(Math.random() * 31) + 50, // 50-80
+                    maxHealth: Math.floor(Math.random() * 31) + 50, // 50-80
+                    attackPower: Math.floor(Math.random() * 8) + 8, // 8-15
+                    moveSpeed: 1.5, // 中等
+                    position: snakePosition9,
+                    currentTileIndex: snakePosition9.row * 10 + snakePosition9.col,
+                    target: null,
+                    attackCount: 3, // 攻击段数
+                    specialAbility: 'poison', // 毒液
+                    poisonDuration: 5 // 毒液持续5秒
+                });
+                break;
+                
+            case 10:
+                // 第10层：2只狼，2只蛇
+                // 添加2只狼
+                for (let i = 0; i < 2; i++) {
+                    const position = this.getRandomEdgePosition();
+                    this.beasts.push({
+                        type: '狼',
+                        health: Math.floor(Math.random() * 31) + 70, // 70-100
+                        maxHealth: Math.floor(Math.random() * 31) + 70, // 70-100
+                        attackPower: Math.floor(Math.random() * 6) + 7, // 7-12
+                        moveSpeed: 2.0, // 快
+                        position: position,
+                        currentTileIndex: position.row * 10 + position.col,
+                        target: null,
+                        attackCount: 4, // 攻击段数
+                        specialAbility: 'howl', // 嚎叫
+                        howlCooldown: 0, // 嚎叫冷却时间
+                        howlActive: false, // 嚎叫是否激活
+                        howlDuration: 0 // 嚎叫持续时间
+                    });
+                }
+                
+                // 添加2只蛇
+                for (let i = 0; i < 2; i++) {
+                    const position = this.getRandomEdgePosition();
+                    this.beasts.push({
+                        type: '蛇',
+                        health: Math.floor(Math.random() * 31) + 50, // 50-80
+                        maxHealth: Math.floor(Math.random() * 31) + 50, // 50-80
+                        attackPower: Math.floor(Math.random() * 8) + 8, // 8-15
+                        moveSpeed: 1.5, // 中等
+                        position: position,
+                        currentTileIndex: position.row * 10 + position.col,
+                        target: null,
+                        attackCount: 3, // 攻击段数
+                        specialAbility: 'poison', // 毒液
+                        poisonDuration: 5 // 毒液持续5秒
+                    });
+                }
+                break;
+                
             default:
-                // L5及以上: 随机组合野兽，随关卡提升难度
+                // 超过10层：随机组合野兽，随关卡提升难度
                 const totalBeasts = Math.min(6, this.level + 1); // 随关卡提升，最多6只
-                const levelMultiplier = Math.min(3, 1 + (this.level - 5) * 0.2);
+                const levelMultiplier = Math.min(3, 1 + (this.level - 10) * 0.2);
                 
                 for (let i = 0; i < totalBeasts; i++) {
                     const position = this.getRandomEdgePosition();
                     const beastType = Math.random();
                     if (beastType < 0.25) {
                         this.beasts.push({
-                            type: '小狐狸',
-                            health: Math.floor(3000 * levelMultiplier), 
-                            maxHealth: Math.floor(3000 * levelMultiplier),
-                            attackPower: Math.floor(12 * levelMultiplier), 
-                            moveSpeed: 2.5,
+                            type: '狐狸',
+                            health: Math.floor(40 * levelMultiplier), 
+                            maxHealth: Math.floor(40 * levelMultiplier),
+                            attackPower: Math.floor(5 * levelMultiplier), 
+                            moveSpeed: 2.0,
                             position: position,
                             currentTileIndex: position.row * 10 + position.col,
-                            target: null
+                            target: null,
+                            attackCount: 2,
+                            specialAbility: 'evade',
+                            firstAttackEvaded: false
                         });
                     } else if (beastType < 0.5) {
                         this.beasts.push({
                             type: '野猪',
-                            health: Math.floor(5000 * levelMultiplier), 
-                            maxHealth: Math.floor(5000 * levelMultiplier),
-                            attackPower: Math.floor(15 * levelMultiplier), 
+                            health: Math.floor(75 * levelMultiplier), 
+                            maxHealth: Math.floor(75 * levelMultiplier),
+                            attackPower: Math.floor(7 * levelMultiplier), 
                             moveSpeed: 1.5,
                             position: position,
                             currentTileIndex: position.row * 10 + position.col,
                             target: null,
-                            specialAbility: 'charge'
+                            attackCount: 3,
+                            specialAbility: 'charge',
+                            chargeReady: true,
+                            chargeCooldown: 0
+                        });
+                    } else if (beastType < 0.75) {
+                        this.beasts.push({
+                            type: '狼',
+                            health: Math.floor(85 * levelMultiplier), 
+                            maxHealth: Math.floor(85 * levelMultiplier),
+                            attackPower: Math.floor(10 * levelMultiplier), 
+                            moveSpeed: 2.0,
+                            position: position,
+                            currentTileIndex: position.row * 10 + position.col,
+                            target: null,
+                            attackCount: 4,
+                            specialAbility: 'howl',
+                            howlCooldown: 0,
+                            howlActive: false,
+                            howlDuration: 0
+                        });
+                    } else {
+                        this.beasts.push({
+                            type: '蛇',
+                            health: Math.floor(65 * levelMultiplier), 
+                            maxHealth: Math.floor(65 * levelMultiplier),
+                            attackPower: Math.floor(12 * levelMultiplier), 
+                            moveSpeed: 1.5,
+                            position: position,
+                            currentTileIndex: position.row * 10 + position.col,
+                            target: null,
+                            attackCount: 3,
+                            specialAbility: 'poison',
+                            poisonDuration: 5
                         });
                     }
                 }
@@ -1490,19 +1890,40 @@ export class Farm {
             lastStateChange: Date.now() // 上次状态变更时间
         };
         
-        // 根据不同野兽类型设置最大攻击次数
+        // 根据不同野兽类型设置最大攻击次数和目标偏好
         const beast = this.beasts[beastIndex];
         switch(beast.type) {
-            case '小狐狸':
-                this.beastBehaviorStates[beastIndex].maxAttackCount = 2; // 快速但攻击次数少
+            case '田鼠':
+                this.beastBehaviorStates[beastIndex].maxAttackCount = 1; // 单次攻击
+                this.beastBehaviorStates[beastIndex].targetPreference = 'seed'; // 优先攻击种子
+                break;
+            case '野兔':
+                this.beastBehaviorStates[beastIndex].maxAttackCount = 2; // 两次攻击
+                this.beastBehaviorStates[beastIndex].targetPreference = 'growing_crop'; // 优先攻击生长中的作物
+                this.beastBehaviorStates[beastIndex].jumpCooldown = 0; // 跳跃冷却时间
+                break;
+            case '狐狸':
+                this.beastBehaviorStates[beastIndex].maxAttackCount = 2; // 两次攻击
+                this.beastBehaviorStates[beastIndex].targetPreference = 'mature_crop'; // 优先攻击果实
                 break;
             case '野猪':
-                this.beastBehaviorStates[beastIndex].maxAttackCount = 3; // 中等攻击次数
+                this.beastBehaviorStates[beastIndex].maxAttackCount = 3; // 三次攻击
+                this.beastBehaviorStates[beastIndex].chargeCooldown = 0; // 冲锋冷却
                 break;
             case '狼':
-                this.beastBehaviorStates[beastIndex].maxAttackCount = 4; // 狼群作战，攻击次数多
+                this.beastBehaviorStates[beastIndex].maxAttackCount = 4; // 四次攻击
+                this.beastBehaviorStates[beastIndex].howlCooldown = 0; // 嚎叫冷却
+                this.beastBehaviorStates[beastIndex].howlDuration = 0; // 嚎叫持续时间
                 break;
-            case '熊':
+            case '蛇':
+                this.beastBehaviorStates[beastIndex].maxAttackCount = 3; // 三次攻击
+                this.beastBehaviorStates[beastIndex].poisonCooldown = 0; // 毒液冷却
+                this.beastBehaviorStates[beastIndex].poisonedTiles = []; // 已经中毒的地块
+                break;
+            case '小狐狸': // 向后兼容
+                this.beastBehaviorStates[beastIndex].maxAttackCount = 2; // 快速但攻击次数少
+                break;
+            case '熊': // 向后兼容
                 this.beastBehaviorStates[beastIndex].maxAttackCount = 5; // 熊攻击次数最多，持续性破坏
                 break;
             default:
