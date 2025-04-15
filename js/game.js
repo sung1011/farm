@@ -2552,7 +2552,7 @@ export class Game {
                             behaviorState.targetTile = bestTarget;
                             behaviorState.lockTime = Date.now();
                             behaviorState.lastStateChange = Date.now();
-                            console.log(`野兽 ${i} 发现目标: ${bestTarget}`);
+                            console.log(`野兽 ${i} 发现目标: ${bestTarget} 类型: ${this.farm.tiles[bestTarget].type}`);
                         }
                     }
                     break;
@@ -2574,13 +2574,33 @@ export class Game {
                         const targetCol = behaviorState.targetTile % 10;
                         const rowDiff = Math.abs(beast.position.row - targetRow);
                         const colDiff = Math.abs(beast.position.col - targetCol);
-                        
                         if (rowDiff <= 1 && colDiff <= 1) {
                             // 已经靠近目标，进入攻击阶段
                             behaviorState.state = 'attacking';
                             behaviorState.attackCount = 0;
                             behaviorState.lastStateChange = Date.now();
                             console.log(`野兽 ${i} 进入攻击状态`);
+                        } else {
+                            // 距离大于1，需要移动向目标
+                            // 确定移动方向
+                            const moveRow = beast.position.row < targetRow ? 1 : (beast.position.row > targetRow ? -1 : 0);
+                            const moveCol = beast.position.col < targetCol ? 1 : (beast.position.col > targetCol ? -1 : 0);
+                            
+                            // 优先选择距离差值较大的方向移动
+                            let newRow = beast.position.row;
+                            let newCol = beast.position.col;
+                            
+                            if (rowDiff > colDiff) {
+                                newRow += moveRow;
+                            } else {
+                                newCol += moveCol;
+                            }
+                            
+                            const newIndex = newRow * 10 + newCol;
+                            if (this.canBeastMoveTo(newIndex)) {
+                                this.moveBeast(i, beast.currentTileIndex, newIndex);
+                                console.log(`野兽 ${i} 向目标移动到 ${newIndex}`);
+                            }
                         }
                     } else {
                         // 没有目标，返回探索状态
@@ -4481,28 +4501,42 @@ export class Game {
         const beast = this.farm.beasts[beastIndex];
         if (!beast) return;
 
-        // 更新野兽的位置
+        // 更新野兽的位置数据
         beast.currentTileIndex = toIndex;
+        beast.position = {
+            row: Math.floor(toIndex / 10),
+            col: toIndex % 10
+        };
         
-        // 更新地块上的野兽显示
-        const fromTile = this.farm.tiles[fromIndex];
-        const toTile = this.farm.tiles[toIndex];
-        
-        // 清除原位置的野兽显示
-        if (fromTile && fromTile.element) {
-            const beastElement = fromTile.element.querySelector('.beast');
-            if (beastElement) {
-                beastElement.remove();
-            }
-        }
-        
-        // 在新位置显示野兽
-        if (toTile && toTile.element) {
-            const beastElement = document.createElement('div');
+        // 获取或创建野兽元素
+        let beastElement = document.querySelector(`.beast[data-index="${beastIndex}"]`);
+        if (!beastElement) {
+            beastElement = document.createElement('div');
             beastElement.className = 'beast';
             beastElement.dataset.index = beastIndex;
-            toTile.element.appendChild(beastElement);
+            document.getElementById('farm-grid').appendChild(beastElement);
         }
+
+        // 获取目标地块的位置
+        const toTile = document.querySelector(`.farm-tile[data-index="${toIndex}"]`);
+        if (!toTile) return;
+
+        // 获取目标地块相对于farm-grid的位置
+        const gridRect = document.getElementById('farm-grid').getBoundingClientRect();
+        const tileRect = toTile.getBoundingClientRect();
+        
+        // 计算相对位置
+        const left = tileRect.left - gridRect.left;
+        const top = tileRect.top - gridRect.top;
+        
+        // 设置过渡动画
+        beastElement.style.transition = 'all 0.3s ease';
+        
+        // 更新野兽元素的位置
+        requestAnimationFrame(() => {
+            beastElement.style.left = left + 'px';
+            beastElement.style.top = top + 'px';
+        });
         
         console.log(`野兽 ${beastIndex} 从 ${fromIndex} 移动到 ${toIndex}`);
     }

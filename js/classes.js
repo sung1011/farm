@@ -1,8 +1,8 @@
 // 定义地块类型常量
 export const TILE_TYPES = {
     EMPTY: 'empty',
-    WEED: 'weed',
-    ITEM: 'item',
+    WEED: 'weed', // 杂草
+    ITEM: 'item', // 物品
     GROWING_CROP: 'growing_crop', // 作物
     MATURE_CROP: 'mature_crop', // 果实
     BEAST: 'beast', // 野兽

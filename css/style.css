@@ -1076,12 +1076,14 @@ button:hover {
     position: absolute;
     width: 40px;
     height: 40px;
+    background-image: url('../images/beast.png');
+    background-size: contain;
+    background-repeat: no-repeat;
     z-index: 100;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.5s ease;
+    pointer-events: none;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
 }
 
 .beast-icon {
