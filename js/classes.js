@@ -275,7 +275,6 @@ export class Farm {
         this.tiles[tempIndex].type = TILE_TYPES.ITEM;
         const potentialHealth = this.calculateTileHealth(tempIndex);
         this.tiles[tempIndex].type = tempType; // 恢复原始类型
-        console.log(`遗物潜在血量: ${potentialHealth}`);
     }
     
     generateHiddenItems() {
