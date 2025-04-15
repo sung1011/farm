@@ -795,6 +795,23 @@ export class Farm {
                     // 重置攻击时间
                     this.tiles[i].lastAttackTime = 0;
                 }
+                
+                // 胜利时，将所有非作物、非果实的地块重置为杂草
+                const tile = this.tiles[i];
+                if (tile.type !== TILE_TYPES.GROWING_CROP && tile.type !== TILE_TYPES.MATURE_CROP) {
+                    // 将地块设置为杂草
+                    tile.type = TILE_TYPES.WEED;
+                    
+                    // 计算并设置杂草血量
+                    tile.maxHealth = this.calculateTileHealth(i);
+                    tile.health = tile.maxHealth;
+                    
+                    // 设置攻击力为1（杂草默认攻击力）
+                    tile.attackPower = 1;
+                    
+                    // 清除物品
+                    tile.item = null;
+                }
             }
             
             return { 
