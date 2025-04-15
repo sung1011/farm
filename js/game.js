@@ -886,6 +886,9 @@ export class Game {
             this.updateTileVisual(i);
         }
         
+        // 显示急救栏
+        this.firstAidBar.show();
+        
         // 启动战斗计时器
         this.battleStartTime = Date.now();
         this.battleTimerInterval = setInterval(() => {
