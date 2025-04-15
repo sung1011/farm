@@ -1154,7 +1154,8 @@ export class Game {
                     switch (tile.item.name) {
                         case '种子':
                             tileElement.innerHTML = ITEM_ICONS.SEED;
-                            tileElement.classList.add(`quality-${tile.item.quality}`);
+                            // 删除品质色显示，但保留品质概念
+                            // tileElement.classList.add(`quality-${tile.item.quality}`);
                             break;
                         case '小动物':
                             tileElement.innerHTML = ITEM_ICONS.ANIMAL;
