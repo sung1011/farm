@@ -2320,7 +2320,7 @@ button:hover {
 
 .skill-slot {
     display: flex;
-    align-items: flex-start;
+    align-items: stretch;
     margin-bottom: 15px;
     padding: 12px;
     border-radius: 8px;
@@ -2332,19 +2332,38 @@ button:hover {
     background-color: #e8e8e8;
 }
 
-.skill-slot.selected {
-    background-color: #e0f7e0;
-    border-left: 4px solid #4caf50;
-}
-
 .skill-slot-number {
     font-weight: bold;
     margin-right: 15px;
     min-width: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10px;
+    color: white;
+    border-radius: 4px;
+}
+
+/* 给不同类别的槽位添加不同背景色 */
+.skill-slot[data-category="single"] .skill-slot-number {
+    background-color: #4caf50;
+}
+
+.skill-slot[data-category="area"] .skill-slot-number {
+    background-color: #42a5f5;
+}
+
+.skill-slot[data-category="control"] .skill-slot-number {
+    background-color: #ab47bc;
+}
+
+.skill-slot[data-category="support"] .skill-slot-number {
+    background-color: #ff9800;
 }
 
 .skill-slot-content {
     flex-grow: 1;
+    padding-right: 10px;
 }
 
 .skill-slot-name {
@@ -2355,13 +2374,14 @@ button:hover {
 .skill-slot-description {
     font-size: 0.9em;
     color: #666;
-    margin-bottom: 5px;
 }
 
-.skill-slot-category {
-    font-size: 0.8em;
-    color: #4caf50;
-    font-style: italic;
+/* 为"更换"按钮容器添加样式 */
+.button-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 70px;
 }
 
 /* 槽位更换按钮 */
@@ -2374,15 +2394,14 @@ button:hover {
     cursor: pointer;
     font-size: 0.9em;
     transition: background-color 0.2s;
-    align-self: center;
-    margin-left: 10px;
+    width: 100%;
+    text-align: center;
 }
 
 .slot-change-btn:hover {
     background-color: #3e8e41;
 }
 
-/* 技能选择面板样式 */
 .skill-selection-panel {
     position: fixed;
     top: 50%;

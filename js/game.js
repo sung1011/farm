@@ -3849,17 +3849,20 @@ export class Game {
             ${this.skillSlots.map((skill, index) => {
                 // 根据槽位索引确定技能类别
                 const categoryMap = ['single', 'area', 'control', 'support'];
+                const categoryNamesMap = ['单体', '群体', '控制', '辅助'];
                 const skillCategory = categoryMap[index];
+                const categoryName = categoryNamesMap[index];
                 
                 return `
                 <div class="skill-slot" data-slot="${index}" data-category="${skillCategory}">
-                    <div class="skill-slot-number">槽位 ${index + 1}</div>
+                    <div class="skill-slot-number">${categoryName}</div>
                     <div class="skill-slot-content">
                         <div class="skill-slot-name">${this.firstAidBar.selectedSkills[index].name}</div>
                         <div class="skill-slot-description">${this.firstAidBar.selectedSkills[index].description}</div>
-                        <div class="skill-slot-category">类别: ${this.getCategoryName(skillCategory)}</div>
                     </div>
-                    <button class="slot-change-btn" data-slot="${index}" data-category="${skillCategory}">更换</button>
+                    <div class="button-container">
+                        <button class="slot-change-btn" data-slot="${index}" data-category="${skillCategory}">更换</button>
+                    </div>
                 </div>
                 `;
             }).join('')}
@@ -5100,9 +5103,16 @@ export class Game {
         
         // 获取类别的名称
         const categoryName = this.getCategoryName(category);
+        // 映射简短的类别名
+        const shortCategoryNames = {
+            'single': '单体',
+            'area': '群体',
+            'control': '控制',
+            'support': '辅助'
+        };
         
         panel.innerHTML = `
-            <h3 style="margin-bottom: 15px; text-align: center;">选择${categoryName} - 槽位 ${slotIndex + 1}</h3>
+            <h3 style="margin-bottom: 15px; text-align: center;">选择${shortCategoryNames[category]}技能</h3>
             <div class="skill-list-container">
                 <div class="skill-list" data-category="${category}"></div>
             </div>
@@ -5134,8 +5144,8 @@ export class Game {
             // 如果技能已经被其他槽位使用，禁用该技能
             if (isUsedByOtherSlot) {
                 skillElement.classList.add('already-selected', 'disabled');
-                const slotNumber = selectedIndex + 1;
-                skillElement.setAttribute('title', `已在槽位 ${slotNumber} 中使用`);
+                const slotCategoryName = shortCategoryNames[['single', 'area', 'control', 'support'][selectedIndex]];
+                skillElement.setAttribute('title', `已在${slotCategoryName}槽位中使用`);
             } else if (isUsedByCurrentSlot) {
                 skillElement.classList.add('already-selected', 'current-slot');
                 skillElement.setAttribute('title', `当前已选择此技能`);
@@ -5144,13 +5154,13 @@ export class Game {
             skillElement.innerHTML = `
                 <div class="skill-name">${skill.name}</div>
                 <div class="skill-description">${skill.description}</div>
-                ${isUsedByOtherSlot ? '<div class="used-by-slot">已被槽位 ' + (selectedIndex + 1) + ' 使用</div>' : ''}
+                ${isUsedByOtherSlot ? '<div class="used-by-slot">已在' + shortCategoryNames[['single', 'area', 'control', 'support'][selectedIndex]] + '槽位使用</div>' : ''}
             `;
             
             skillElement.addEventListener('click', () => {
                 // 如果技能已被其他槽位使用，则不允许选择
                 if (isUsedByOtherSlot) {
-                    this.showMessage(`该技能已被槽位 ${selectedIndex + 1} 使用，每个技能只能被一个槽位使用`, 'warning');
+                    this.showMessage(`该技能已在${shortCategoryNames[['single', 'area', 'control', 'support'][selectedIndex]]}槽位使用，每个技能只能被一个槽位使用`, 'warning');
                     return;
                 }
                 
@@ -5170,7 +5180,7 @@ export class Game {
                 this.createSkillSlotsPanel();
                 document.getElementById('skill-slots-panel').classList.add('active');
                 
-                this.showMessage(`技能槽 ${slotIndex + 1} 已更换为 ${skill.name}`, 'success');
+                this.showMessage(`${shortCategoryNames[category]}技能已更换为 ${skill.name}`, 'success');
             });
             
             container.appendChild(skillElement);
