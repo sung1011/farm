@@ -38,7 +38,7 @@ function initializeOutsideClickHandler() {
         }
         
         // 检查当前页面上所有激活的弹框
-        const activeModals = document.querySelectorAll('.panel.active, .talent-panel.active, #skill-slots-panel.active, .skill-selection-panel, .battle-stats-panel');
+        const activeModals = document.querySelectorAll('.panel.active, .talent-panel.active, #skill-slots-panel.active, .skill-selection-panel, .battle-stats-panel, #season-panel.active');
         
         if (!activeModals.length) return; // 如果没有激活的弹框，不执行任何操作
         
@@ -97,7 +97,8 @@ function initializeOutsideClickHandler() {
                           node.classList.contains('talent-panel') || 
                           node.id === 'skill-slots-panel' || 
                           node.classList.contains('skill-selection-panel') || 
-                          node.classList.contains('battle-stats-panel')))) {
+                          node.classList.contains('battle-stats-panel') ||
+                          node.id === 'season-panel'))) {
                         // 确保弹框内的交互元素点击事件不冒泡
                         const buttons = node.querySelectorAll('button, select, input, .talent-button, .skill-button');
                         buttons.forEach(button => {

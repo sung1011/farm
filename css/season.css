@@ -1,0 +1,259 @@
+/* 赛季系统样式 */
+#season-panel {
+    max-width: 500px;
+    width: 90%;
+    background-color: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 1000;
+    display: none;
+    padding: 0;
+    overflow: hidden;
+}
+
+#season-panel.active {
+    display: block;
+}
+
+#season-panel .panel-header {
+    background: linear-gradient(135deg, #4CAF50, #8BC34A);
+    color: white;
+    padding: 15px 20px;
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+#season-panel h3 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+#season-panel .countdown {
+    background-color: rgba(255, 255, 255, 0.2);
+    padding: 5px 10px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+}
+
+#season-panel .countdown-icon {
+    margin-right: 5px;
+}
+
+#season-panel .countdown-text {
+    font-weight: bold;
+}
+
+#season-panel .close-btn {
+    position: absolute;
+    right: 15px;
+    top: 15px;
+    background: none;
+    border: none;
+    color: white;
+    font-size: 20px;
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.2);
+    transition: all 0.2s ease;
+}
+
+#season-panel .close-btn:hover {
+    background-color: rgba(255, 255, 255, 0.3);
+}
+
+#season-panel .panel-content {
+    padding: 20px;
+}
+
+#season-panel .season-info {
+    margin-bottom: 20px;
+    padding: 15px;
+    background-color: #f9f9f9;
+    border-radius: 10px;
+    border-left: 4px solid #4CAF50;
+}
+
+#season-panel .season-title {
+    font-size: 16px;
+    font-weight: bold;
+    color: #333;
+    margin-bottom: 5px;
+}
+
+#season-panel .season-description {
+    color: #666;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+#season-panel .rankings {
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #eee;
+}
+
+#season-panel .rankings-header {
+    background-color: #f5f5f5;
+    padding: 12px 15px;
+    display: grid;
+    grid-template-columns: 60px 1fr 1fr 100px;
+    font-weight: bold;
+    color: #555;
+    border-bottom: 1px solid #eee;
+}
+
+#season-panel .rankings-list {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+#season-panel .ranking-item {
+    padding: 12px 15px;
+    display: grid;
+    grid-template-columns: 60px 1fr 1fr 100px;
+    align-items: center;
+    border-bottom: 1px solid #eee;
+    transition: background-color 0.2s ease;
+}
+
+#season-panel .ranking-item:last-child {
+    border-bottom: none;
+}
+
+#season-panel .ranking-item:hover {
+    background-color: #f9f9f9;
+}
+
+#season-panel .ranking-item.current-player {
+    background-color: #e8f5e9;
+}
+
+#season-panel .rank {
+    font-weight: bold;
+    color: #333;
+    text-align: center;
+}
+
+#season-panel .rank-1 {
+    color: #FFD700; /* 金色 */
+}
+
+#season-panel .rank-2 {
+    color: #C0C0C0; /* 银色 */
+}
+
+#season-panel .rank-3 {
+    color: #CD7F32; /* 铜色 */
+}
+
+#season-panel .player-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#season-panel .player-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f0f8ff;
+    font-size: 16px;
+}
+
+#season-panel .player-name {
+    font-weight: 500;
+    color: #333;
+}
+
+#season-panel .level {
+    color: #4CAF50;
+    font-weight: 500;
+}
+
+#season-panel .reward {
+    color: #ff9800;
+    font-weight: 500;
+    text-align: right;
+}
+
+/* 工具栏中的赛季按钮 */
+#season-btn {
+    background-color: #ffecb3;
+    border-color: #ffd54f;
+}
+
+#season-btn .tool-icon {
+    color: #ff9800;
+}
+
+#season-btn:hover {
+    background-color: #ffe082;
+}
+
+/* 奖励详情 */
+#season-panel .rewards-section {
+    margin-top: 20px;
+}
+
+#season-panel .rewards-title {
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 10px;
+    color: #333;
+}
+
+#season-panel .rewards-list {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+}
+
+#season-panel .reward-item {
+    background-color: #f9f9f9;
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border: 1px solid #eee;
+    transition: transform 0.2s ease;
+}
+
+#season-panel .reward-item:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+}
+
+#season-panel .reward-rank {
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 5px;
+}
+
+#season-panel .reward-icon {
+    font-size: 24px;
+    margin: 5px 0;
+}
+
+#season-panel .reward-value {
+    font-weight: bold;
+    color: #ff9800;
+} 

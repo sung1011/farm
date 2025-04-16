@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/override.css">
     <link rel="stylesheet" href="/css/talent.css">
+    <link rel="stylesheet" href="/css/season.css">
 </head>
 <body>
     <div id="game-container">
@@ -85,6 +86,7 @@
             <button id="pet-btn"><span class="tool-icon">🐰</span>宠物</button>
             <button id="potion-btn"><span class="tool-icon">🧪</span>急救</button>
             <button id="talent-btn"><span class="tool-icon">🌟</span>天赋</button>
+            <button id="season-btn"><span class="tool-icon">🏅</span>赛季</button>
         </div>
 
         <button id="dev-btn" class="dev-btn-corner">GM</button>
@@ -120,6 +122,72 @@
     <div id="backpack-panel" class="panel">
         <h3>背包</h3>
         <div id="backpack-items"></div>
+    </div>
+
+    <!-- 赛季面板 -->
+    <div id="season-panel" class="panel">
+        <div class="panel-header">
+            <h3>赛季排行榜</h3>
+            <div class="countdown">
+                <span class="countdown-icon">⏱️</span>
+                <span class="countdown-text" id="season-countdown">21:30:45</span>
+            </div>
+            <button class="close-btn">×</button>
+        </div>
+        <div class="panel-content">
+            <div class="season-info">
+                <div class="season-title">当前赛季：重生挑战</div>
+                <div class="season-description">以历史最高重生层级为排名依据，每天22:00结算并重新分组，按照排名发放奖励。</div>
+            </div>
+            
+            <div class="rankings">
+                <div class="rankings-header">
+                    <div>排名</div>
+                    <div>玩家</div>
+                    <div>最高层级</div>
+                    <div>预计奖励</div>
+                </div>
+                <div class="rankings-list" id="rankings-list">
+                    <!-- 排名列表将通过JavaScript动态生成 -->
+                </div>
+            </div>
+            
+            <div class="rewards-section">
+                <div class="rewards-title">奖励预览</div>
+                <div class="rewards-list">
+                    <div class="reward-item">
+                        <div class="reward-rank">第1名</div>
+                        <div class="reward-icon">💰</div>
+                        <div class="reward-value">10000金币</div>
+                    </div>
+                    <div class="reward-item">
+                        <div class="reward-rank">第2名</div>
+                        <div class="reward-icon">💰</div>
+                        <div class="reward-value">5000金币</div>
+                    </div>
+                    <div class="reward-item">
+                        <div class="reward-rank">第3名</div>
+                        <div class="reward-icon">💰</div>
+                        <div class="reward-value">3000金币</div>
+                    </div>
+                    <div class="reward-item">
+                        <div class="reward-rank">第4-10名</div>
+                        <div class="reward-icon">💰</div>
+                        <div class="reward-value">1000金币</div>
+                    </div>
+                    <div class="reward-item">
+                        <div class="reward-rank">第11-20名</div>
+                        <div class="reward-icon">💰</div>
+                        <div class="reward-value">500金币</div>
+                    </div>
+                    <div class="reward-item">
+                        <div class="reward-rank">第21-50名</div>
+                        <div class="reward-icon">💰</div>
+                        <div class="reward-value">200金币</div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- 开发者面板 -->
@@ -173,6 +241,7 @@
     <script type="module" src="/js/classes.js"></script>
     <script type="module" src="/js/talent.js"></script>
     <script type="module" src="/js/game.js"></script>
+    <script type="module" src="/js/season.js"></script>
     <script src="/js/closeModalOnOutsideClick.js"></script>
 </body>
 </html> 
