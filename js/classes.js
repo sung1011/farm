@@ -768,6 +768,33 @@ export class Farm {
     endGuarding(success) {
         this.guarding = false;
         
+        // 不论胜负，将所有非作物、非果实的地块重置为杂草
+        for (let i = 0; i < this.tiles.length; i++) {
+            const tile = this.tiles[i];
+            
+            // 胜利或失败都会处理非作物、非果实地块
+            if (tile.type !== TILE_TYPES.GROWING_CROP && tile.type !== TILE_TYPES.MATURE_CROP) {
+                // 将地块设置为杂草
+                tile.type = TILE_TYPES.WEED;
+                
+                // 计算并设置杂草血量
+                tile.maxHealth = this.calculateTileHealth(i);
+                tile.health = tile.maxHealth;
+                
+                // 设置攻击力为1（杂草默认攻击力）
+                tile.attackPower = 1;
+                
+                // 清除物品，然后为杂草生成随机物品
+                tile.item = null;
+                
+                // 为杂草生成随机物品（与初始化时相同的逻辑）
+                this.generateRandomItem(i);
+            }
+            
+            // 重置攻击时间
+            tile.lastAttackTime = 0;
+        }
+        
         if (success) {
             // 增加遗物层级
             this.level++;
@@ -791,29 +818,6 @@ export class Farm {
                         this.slots[i].level++;
                         this.slots[i].exp = 0;
                     }
-                    
-                    // 重置攻击时间
-                    this.tiles[i].lastAttackTime = 0;
-                }
-                
-                // 胜利时，将所有非作物、非果实的地块重置为杂草
-                const tile = this.tiles[i];
-                if (tile.type !== TILE_TYPES.GROWING_CROP && tile.type !== TILE_TYPES.MATURE_CROP) {
-                    // 将地块设置为杂草
-                    tile.type = TILE_TYPES.WEED;
-                    
-                    // 计算并设置杂草血量
-                    tile.maxHealth = this.calculateTileHealth(i);
-                    tile.health = tile.maxHealth;
-                    
-                    // 设置攻击力为1（杂草默认攻击力）
-                    tile.attackPower = 1;
-                    
-                    // 清除物品，然后为杂草生成随机物品
-                    tile.item = null;
-                    
-                    // 为杂草生成随机物品（与初始化时相同的逻辑）
-                    this.generateRandomItem(i);
                 }
             }
             
@@ -844,26 +848,11 @@ export class Farm {
                         tile.crop.takeDamage(damageTaken);
                         tile.health = tile.crop.currentHealth;
                     }
-                } else if (tile.type !== TILE_TYPES.EMPTY) {
-                    // 非作物地块重置
-                    // 如果是杂草地块，重置血量
-                    if (tile.type === TILE_TYPES.WEED) {
-                        tile.health = tile.maxHealth = 100; // 将杂草血量从20调整为100，与initWeeds保持一致
-                    }
-                    // 如果是物品地块，根据物品类型重置血量和攻击力
-                    else if (tile.type === TILE_TYPES.ITEM && tile.item) {
-                        const itemName = tile.item.name;
-                        if (itemName === '种子' || itemName === '小动物' || 
-                            itemName === '炸弹' || itemName === '水壶' || 
-                            itemName === '遗物') {
-                            tile.health = tile.maxHealth;
-                        }
-                    }
                 }
-                
-                // 重置攻击时间
-                tile.lastAttackTime = 0;
             }
+            
+            // 确保至少有一个遗物
+            this.generateRelic();
             
             // 清空野兽数组
             this.beasts = [];
