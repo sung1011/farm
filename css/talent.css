@@ -94,6 +94,7 @@
     justify-content: space-around;
     flex-wrap: wrap;
     gap: 20px;
+    position: relative;
 }
 
 /* 天赋按钮样式 */
@@ -162,7 +163,7 @@
 /* 天赋提示框样式 */
 .talent-tooltip {
     position: absolute;
-    z-index: 10;
+    z-index: 1000;
     width: 250px;
     background-color: rgb(30, 40, 50);
     border: 1px solid #4CAF50;
@@ -171,9 +172,46 @@
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.3s ease;
-    left: 160px;
-    top: 0;
+    left: 50%;
+    bottom: 110%;
+    transform: translateX(-50%);
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+/* 确保提示框不会超出视口边缘 */
+.talent-button:first-child .talent-tooltip {
+    left: 0;
+    transform: none;
+}
+
+.talent-button:last-child .talent-tooltip {
+    left: auto;
+    right: 0;
+    transform: none;
+}
+
+.talent-button:first-child .talent-tooltip::after {
+    left: 20px;
+    margin-left: 0;
+}
+
+.talent-button:last-child .talent-tooltip::after {
+    left: auto;
+    right: 20px;
+    margin-left: 0;
+}
+
+.talent-tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -8px;
+    border-width: 8px;
+    border-style: solid;
+    border-color: #4CAF50 transparent transparent transparent;
 }
 
 .talent-button:hover .talent-tooltip {
@@ -214,4 +252,15 @@
     font-weight: bold;
     border-top: 1px solid rgba(139, 195, 74, 0.3);
     padding-top: 8px;
+}
+
+/* 添加前置条件状态到天赋提示框 */
+.tooltip-prerequisite {
+    font-size: 13px;
+    color: #FF9800;
+    margin-top: 5px;
+}
+
+.tooltip-prerequisite.fulfilled {
+    color: #8BC34A;
 } 

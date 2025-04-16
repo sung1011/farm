@@ -545,6 +545,18 @@ export class TalentSystem {
                 name.textContent = talent.name;
                 talentButton.appendChild(name);
                 
+                // 获取前置条件信息
+                let prerequisiteText = '';
+                let prerequisiteStatus = '';
+                if (talent.prerequisite) {
+                    const prereqTalent = tree.talents.find(t => t.id === talent.prerequisite.id);
+                    if (prereqTalent) {
+                        const isFulfilled = prereqTalent.currentLevel >= talent.prerequisite.points;
+                        prerequisiteText = `需要 ${prereqTalent.name} ${talent.prerequisite.points}级`;
+                        prerequisiteStatus = isFulfilled ? 'fulfilled' : '';
+                    }
+                }
+                
                 // 创建天赋描述提示
                 const tooltip = document.createElement('div');
                 tooltip.className = 'talent-tooltip';
@@ -554,6 +566,7 @@ export class TalentSystem {
                     <div class="tooltip-effect">${talent.effect}</div>
                     <div class="tooltip-level">当前等级: ${talent.currentLevel}/${talent.maxLevel}</div>
                     <div class="tooltip-current-effect">${talent.currentEffect || '当前效果: +0%'}</div>
+                    ${talent.prerequisite ? `<div class="tooltip-prerequisite ${prerequisiteStatus}">前置条件: ${prerequisiteText}</div>` : ''}
                 `;
                 talentButton.appendChild(tooltip);
                 
