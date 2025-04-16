@@ -298,21 +298,33 @@ body {
 }
 
 #toolbar button {
-    padding: 10px 15px;
-    border: none;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: bold;
-    min-width: 120px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    transition: all 0.2s ease;
+    padding: 8px 15px;
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    margin: 0 5px;
+    font-size: 14px;
+    transition: background-color 0.3s;
     position: relative;
-    overflow: hidden;
-    height: 60px;
+    min-width: 65px;
+}
+
+#toolbar button .tool-icon {
+    font-size: 24px;
+    margin-bottom: 5px;
+}
+
+#toolbar button small {
+    display: block;
+    font-size: 10px;
+    margin-top: 4px;
+    opacity: 0.8;
 }
 
 #water-btn {
@@ -2291,7 +2303,7 @@ button:hover {
     background: rgba(255, 255, 255, 0.1);
 }
 
-/* 药剂按钮样式 */
+/* 急救按钮样式 */
 #potion-btn {
     background-color: #9C27B0;
     color: white;
@@ -2842,4 +2854,86 @@ button:hover {
     pointer-events: none;
     z-index: 1000;
     white-space: nowrap;
+}
+
+/* 急救面板样式 */
+#potion-panel {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background-color: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+    z-index: 1000;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+
+.potion-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    margin: 5px 0;
+    border: 1px solid #eee;
+    border-radius: 5px;
+}
+
+.potion-item.selected {
+    border-color: #4CAF50;
+    background-color: rgba(76, 175, 80, 0.1);
+}
+
+.potion-item span {
+    margin-right: 10px;
+}
+
+.potion-info {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+}
+
+.potion-item button {
+    padding: 5px 10px;
+    background: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.potion-item button:hover {
+    background: #45a049;
+}
+
+.potion-item button:disabled,
+.potion-item button[disabled] {
+    background: #cccccc;
+    cursor: not-allowed;
+}
+
+.potion-panel-description {
+    margin: 10px 0;
+    padding: 10px;
+    background-color: #f5f5f5;
+    border-radius: 5px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.no-items-message {
+    text-align: center;
+    padding: 20px;
+    color: #666;
+    font-style: italic;
+}
+
+.tool-icon {
+    display: inline-block;
+    font-size: 20px;
+    margin-right: 5px;
+    vertical-align: middle;
 } 

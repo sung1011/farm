@@ -19,6 +19,7 @@ export const ITEM_ICONS = {
     BOMB: '💣', // '🎆',
     WATER: '🚰',
     RELIC: '🏺',
+    POTION: '🧪',
     UNKNOWN: '❓'
 };
 

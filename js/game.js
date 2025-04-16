@@ -466,6 +466,7 @@ export class Game {
         // 默认选择3级种子和看门狗
         this.selectedSeedQuality = 3;
         this.selectedPetType = '兔子';
+        this.selectedPotionType = '*';
         
         // 物品图鉴及用途说明
         this.itemGuide = {
@@ -480,6 +481,10 @@ export class Game {
             '宠物': {
                 icon: ITEM_ICONS.ANIMAL,
                 description: '放置在农场提供辅助能力。兔子可自动吃杂草，看门狗可减少野兽伤害，小鸡可增加作物生长速度。'
+            },
+            '急救': {
+                icon: ITEM_ICONS.POTION,
+                description: '用于守卫模式中的治疗和增益效果。消耗魔法值，不同类型的急救效果不同。'
             },
             '炸弹': {
                 icon: ITEM_ICONS.BOMB,
@@ -517,6 +522,12 @@ export class Game {
         };
         
         this.init();
+        
+        // 初始化工具栏按钮
+        this.updateWaterButton();
+        this.updateSeedButton();
+        this.updatePetButton();
+        this.updatePotionButton();
     }
 
     init() {
@@ -603,6 +614,10 @@ export class Game {
             this.showPetSelection();
         });
         
+        document.getElementById('potion-btn').addEventListener('click', () => {
+            document.getElementById('skill-slots-panel').classList.add('active');
+        });
+        
         document.getElementById('dev-btn').addEventListener('click', () => {
             this.toggleDevPanel();
         });
@@ -619,10 +634,6 @@ export class Game {
         // 添加帮助图标点击事件
         document.getElementById('help-icon').addEventListener('click', () => {
             this.showHelpPanel();
-        });
-
-        document.getElementById('potion-btn')?.addEventListener('click', () => {
-            document.getElementById('skill-slots-panel').classList.add('active');
         });
     }
 
@@ -1549,10 +1560,12 @@ export class Game {
     useItem(name, quality = null, type = null) {
         if (name === '种子') {
             this.showSeedSelection(quality);
+            this.updateSeedButton();
         } else if (name === '水壶') {
             this.setMode('water');
             this.selectedWaterType = type;
             this.showMessage(`已切换到浇水模式，使用${type}`);
+            this.updateWaterButton();
             document.getElementById('backpack-panel').classList.remove('active');
         } else if (name === '宠物') {
             // 直接启用宠物的辅助能力
@@ -1561,6 +1574,12 @@ export class Game {
             this.showMessage(`已启用${type}的辅助能力`);
             document.getElementById('backpack-panel').classList.remove('active');
             this.updatePetButton();
+        } else if (name === '急救') {
+            // 使用急救
+            this.selectedPotionType = type;
+            this.showMessage(`已使用${type}急救`);
+            document.getElementById('backpack-panel').classList.remove('active');
+            this.updatePotionButton();
         } else {
             this.showMessage(`使用了${name}`);
             document.getElementById('backpack-panel').classList.remove('active');
@@ -1946,60 +1965,20 @@ export class Game {
     }
 
     updateSeedButton() {
-        const seedBtn = document.getElementById('seed-btn');
+        const button = document.getElementById('seed-btn');
         if (this.selectedSeedQuality) {
-            // 计算当前等级种子的数量
-            const seeds = this.inventory.getItems().filter(item => 
-                item.name === '种子' && item.quality === this.selectedSeedQuality
-            );
-            const quantity = seeds.length > 0 ? seeds[0].quantity : 0;
-            seedBtn.innerHTML = `
-                <span>种子</span>
-                <small>(${this.selectedSeedQuality}级*${quantity})</small>
-            `;
+            button.innerHTML = `<span class="tool-icon">${this.itemGuide['种子'].icon}</span>种子<small>(${this.selectedSeedQuality}级)</small>`;
         } else {
-            seedBtn.innerHTML = `<span>种子</span>`;
+            button.innerHTML = `<span class="tool-icon">${this.itemGuide['种子'].icon}</span>种子`;
         }
     }
 
     updateWaterButton() {
-        const waterBtn = document.getElementById('water-btn');
-        const waterPots = this.inventory.getItems().filter(item => item.name === '水壶');
-        
-        if (waterPots.length > 0) {
-            // 假设每种水壶都有不同的type属性，如'普通水壶'、'大水壶'等
-            const waterPotsByType = {};
-            
-            waterPots.forEach(pot => {
-                if (!waterPotsByType[pot.type]) {
-                    waterPotsByType[pot.type] = 0;
-                }
-                waterPotsByType[pot.type] += pot.quantity;
-            });
-            
-            // 获取数量最多的水壶类型
-            let maxType = '';
-            let maxQuantity = 0;
-            
-            for (const [type, quantity] of Object.entries(waterPotsByType)) {
-                if (quantity > maxQuantity) {
-                    maxType = type;
-                    maxQuantity = quantity;
-                }
-            }
-            
-            if (maxType) {
-                // 简化水壶类型名，只保留前面的形容词
-                const simplifiedType = maxType.replace('水壶', '');
-                waterBtn.innerHTML = `
-                    <span>水壶</span>
-                    <small>(${simplifiedType}*${maxQuantity})</small>
-                `;
-            } else {
-                waterBtn.innerHTML = `<span>浇水</span>`;
-            }
+        const button = document.getElementById('water-btn');
+        if (this.selectedWaterPotType) {
+            button.innerHTML = `<span class="tool-icon">${this.itemGuide['水壶'].icon}</span>浇水<small>(${this.selectedWaterPotType})</small>`;
         } else {
-            waterBtn.innerHTML = `<span>浇水</span>`;
+            button.innerHTML = `<span class="tool-icon">${this.itemGuide['水壶'].icon}</span>浇水`;
         }
     }
 
@@ -2133,17 +2112,11 @@ export class Game {
     }
 
     updatePetButton() {
-        const petBtn = document.getElementById('pet-btn');
-        
-        // 获取当前激活的宠物
-        const activePet = this.farm.getActivePet();
-        if (activePet) {
-            petBtn.innerHTML = `
-                <span>宠物</span>
-                <small>(${activePet})</small>
-            `;
+        const button = document.getElementById('pet-btn');
+        if (this.selectedPetType) {
+            button.innerHTML = `<span class="tool-icon">${this.itemGuide['宠物'].icon}</span>宠物<small>(${this.selectedPetType})</small>`;
         } else {
-            petBtn.innerHTML = `<span>宠物</span>`;
+            button.innerHTML = `<span class="tool-icon">${this.itemGuide['宠物'].icon}</span>宠物`;
         }
     }
 
@@ -3826,6 +3799,7 @@ export class Game {
             button.addEventListener('click', () => {
                 this.selectedWaterPotType = type;
                 this.showMessage(`已选择${type}水壶`, 'info');
+                this.updateWaterButton();
                 panel.remove();
             });
             panel.appendChild(button);
@@ -3893,19 +3867,11 @@ export class Game {
     }
 
     updatePotionButton() {
-        const potionBtn = document.getElementById('potion-btn');
-        if (!potionBtn) {
-            const toolbar = document.getElementById('toolbar');
-            const newPotionBtn = document.createElement('button');
-            newPotionBtn.id = 'potion-btn';
-            newPotionBtn.innerHTML = `
-                <span>🧪</span>
-                <small>药剂</small>
-            `;
-            toolbar.appendChild(newPotionBtn);
-            newPotionBtn.addEventListener('click', () => {
-                document.getElementById('skill-slots-panel').classList.add('active');
-            });
+        const button = document.getElementById('potion-btn');
+        if (this.selectedPotionType) {
+            button.innerHTML = `<span class="tool-icon">🧪</span>急救<small>(${this.selectedPotionType})</small>`;
+        } else {
+            button.innerHTML = `<span class="tool-icon">🧪</span>急救`;
         }
     }
 
@@ -5185,6 +5151,10 @@ export class Game {
             
             container.appendChild(skillElement);
         });
+    }
+
+    updateBeastMovementTrail(beastIndex) {
+        // ...existing code...
     }
 }
 
