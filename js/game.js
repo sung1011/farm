@@ -467,6 +467,7 @@ export class Game {
         this.selectedSeedQuality = 3;
         this.selectedPetType = '兔子';
         this.selectedPotionType = '*';
+        this.selectedWaterPotType = '普通水壶';  // 初始化水壶类型
         
         // 物品图鉴及用途说明
         this.itemGuide = {
@@ -1564,6 +1565,7 @@ export class Game {
         } else if (name === '水壶') {
             this.setMode('water');
             this.selectedWaterType = type;
+            this.selectedWaterPotType = type;  // 确保设置正确的水壶类型
             this.showMessage(`已切换到浇水模式，使用${type}`);
             this.updateWaterButton();
             document.getElementById('backpack-panel').classList.remove('active');
@@ -1975,8 +1977,16 @@ export class Game {
 
     updateWaterButton() {
         const button = document.getElementById('water-btn');
+        
+        // 获取当前选择的水壶类型和数量
         if (this.selectedWaterPotType) {
-            button.innerHTML = `<span class="tool-icon">${this.itemGuide['水壶'].icon}</span>浇水<small>(${this.selectedWaterPotType})</small>`;
+            // 计算当前类型水壶的数量
+            const waterPots = this.inventory.getItems().filter(item => 
+                item.name === '水壶' && item.type === this.selectedWaterPotType
+            );
+            const quantity = waterPots.length > 0 ? waterPots[0].quantity : 0;
+            
+            button.innerHTML = `<span class="tool-icon">${this.itemGuide['水壶'].icon}</span>浇水<small>(${this.selectedWaterPotType}*${quantity})</small>`;
         } else {
             button.innerHTML = `<span class="tool-icon">${this.itemGuide['水壶'].icon}</span>浇水`;
         }
@@ -3792,14 +3802,15 @@ export class Game {
         
         // 为每种类型的水壶创建按钮
         uniqueTypes.forEach(type => {
-            const count = waterPots.filter(pot => pot.type === type).length;
+            const count = waterPots.filter(pot => pot.type === type).length > 0 ? 
+                          waterPots.filter(pot => pot.type === type)[0].quantity : 0;
             const button = document.createElement('button');
             button.className = 'selection-btn';
             button.innerHTML = `${type} x${count}`;
             button.addEventListener('click', () => {
                 this.selectedWaterPotType = type;
                 this.showMessage(`已选择${type}水壶`, 'info');
-                this.updateWaterButton();
+                this.updateWaterButton(); // 更新水壶按钮显示
                 panel.remove();
             });
             panel.appendChild(button);
