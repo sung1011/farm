@@ -1,4 +1,5 @@
 import { Farm, Inventory, Market, TILE_TYPES, ITEM_ICONS } from './classes.js';
+import { TalentSystem } from './talent.js';
 
 class FirstAidBar {
     constructor(game) {
@@ -433,6 +434,7 @@ export class Game {
         this.battleTimerInterval = null;
         this.beastActionInterval = null;
         this.firstAidBar = new FirstAidBar(this); // 添加急救栏实例
+        this.talentSystem = new TalentSystem(this); // 添加天赋系统实例
         this.skillSlots = [
             { name: '治疗', description: '恢复目标地块的生命值' },
             { name: '防御增益', description: '提高所有地块的防御力' },
@@ -617,6 +619,11 @@ export class Game {
         
         document.getElementById('potion-btn').addEventListener('click', () => {
             document.getElementById('skill-slots-panel').classList.add('active');
+        });
+        
+        // 添加天赋按钮事件监听器
+        document.getElementById('talent-btn').addEventListener('click', () => {
+            this.showTalentPanel();
         });
         
         document.getElementById('dev-btn').addEventListener('click', () => {
@@ -5177,6 +5184,11 @@ export class Game {
 
     updateBeastMovementTrail(beastIndex) {
         // ...existing code...
+    }
+
+    // 显示天赋面板
+    showTalentPanel() {
+        this.talentSystem.show();
     }
 }
 

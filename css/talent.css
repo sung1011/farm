@@ -1,0 +1,217 @@
+/* 天赋树面板样式 */
+.talent-panel {
+    width: 80%;
+    height: 80%;
+    max-width: 1000px;
+    background-color: rgba(20, 30, 40, 0.95);
+    border: 2px solid #4CAF50;
+    border-radius: 10px;
+    padding: 20px;
+    overflow-y: auto;
+    z-index: 1000;
+    color: #f0f0f0;
+}
+
+.talent-panel h3 {
+    text-align: center;
+    margin-bottom: 15px;
+    color: #8BC34A;
+    font-size: 24px;
+    border-bottom: 1px solid #4CAF50;
+    padding-bottom: 10px;
+}
+
+.talent-points-info {
+    text-align: center;
+    margin-bottom: 20px;
+    font-size: 18px;
+    padding: 10px;
+    background-color: rgba(76, 175, 80, 0.2);
+    border-radius: 5px;
+}
+
+.talent-points-info strong {
+    color: #CDDC39;
+    font-size: 22px;
+}
+
+/* 标签页样式 */
+.talent-tabs {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.talent-tab {
+    padding: 10px 20px;
+    margin: 0 5px;
+    cursor: pointer;
+    border-radius: 5px 5px 0 0;
+    background-color: rgba(255, 255, 255, 0.1);
+    transition: all 0.3s ease;
+}
+
+.talent-tab:hover {
+    background-color: rgba(139, 195, 74, 0.3);
+}
+
+.talent-tab.active {
+    background-color: rgba(139, 195, 74, 0.5);
+    color: white;
+    font-weight: bold;
+}
+
+/* 天赋树容器样式 */
+.talent-tree-container {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    padding: 20px;
+    background-color: rgba(0, 0, 0, 0.2);
+    border-radius: 8px;
+}
+
+/* 层级样式 */
+.talent-tier {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.tier-title {
+    font-size: 18px;
+    font-weight: bold;
+    color: #AED581;
+    text-align: center;
+    padding: 5px;
+    background-color: rgba(0, 0, 0, 0.3);
+    border-radius: 5px;
+}
+
+.tier-talents {
+    display: flex;
+    justify-content: space-around;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+/* 天赋按钮样式 */
+.talent-button {
+    position: relative;
+    width: 150px;
+    height: 100px;
+    background-color: rgba(50, 60, 70, 0.8);
+    border: 2px solid rgba(139, 195, 74, 0.3);
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.talent-button:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+    border-color: rgba(139, 195, 74, 0.8);
+}
+
+.talent-button.active {
+    background-color: rgba(76, 175, 80, 0.3);
+    border-color: #8BC34A;
+}
+
+.talent-button.disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.talent-button.disabled:hover {
+    transform: none;
+    border-color: rgba(139, 195, 74, 0.3);
+}
+
+.talent-icon {
+    font-size: 24px;
+    margin-bottom: 5px;
+}
+
+.talent-level {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    font-size: 12px;
+    background-color: rgba(0, 0, 0, 0.5);
+    padding: 2px 5px;
+    border-radius: 10px;
+    color: #CDDC39;
+}
+
+.talent-name {
+    font-size: 14px;
+    text-align: center;
+    font-weight: bold;
+    color: #e0e0e0;
+}
+
+/* 天赋提示框样式 */
+.talent-tooltip {
+    position: absolute;
+    z-index: 10;
+    width: 250px;
+    background-color: rgb(30, 40, 50);
+    border: 1px solid #4CAF50;
+    border-radius: 5px;
+    padding: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    left: 160px;
+    top: 0;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+}
+
+.talent-button:hover .talent-tooltip {
+    opacity: 1;
+}
+
+.tooltip-header {
+    font-size: 16px;
+    font-weight: bold;
+    color: #8BC34A;
+    margin-bottom: 5px;
+    border-bottom: 1px solid rgba(139, 195, 74, 0.5);
+    padding-bottom: 5px;
+}
+
+.tooltip-description {
+    font-size: 14px;
+    margin-bottom: 8px;
+    color: #e0e0e0;
+}
+
+.tooltip-effect {
+    font-size: 13px;
+    color: #AED581;
+    margin-bottom: 8px;
+}
+
+.tooltip-level {
+    font-size: 12px;
+    color: #CDDC39;
+    text-align: right;
+}
+
+.tooltip-current-effect {
+    font-size: 14px;
+    color: #FFEB3B;
+    margin-top: 8px;
+    font-weight: bold;
+    border-top: 1px solid rgba(139, 195, 74, 0.3);
+    padding-top: 8px;
+} 
