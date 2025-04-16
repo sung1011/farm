@@ -1566,7 +1566,7 @@ export class Game {
             this.setMode('water');
             this.selectedWaterType = type;
             this.selectedWaterPotType = type;  // 确保设置正确的水壶类型
-            this.showMessage(`已切换到浇水模式，使用${type}`);
+            this.showMessage(`已选择${type}，点击作物浇水`);
             this.updateWaterButton();
             document.getElementById('backpack-panel').classList.remove('active');
         } else if (name === '宠物') {
@@ -1986,9 +1986,9 @@ export class Game {
             );
             const quantity = waterPots.length > 0 ? waterPots[0].quantity : 0;
             
-            button.innerHTML = `<span class="tool-icon">${this.itemGuide['水壶'].icon}</span>浇水<small>(${this.selectedWaterPotType}*${quantity})</small>`;
+            button.innerHTML = `<span class="tool-icon">${this.itemGuide['水壶'].icon}</span>水壶<small>(${this.selectedWaterPotType}*${quantity})</small>`;
         } else {
-            button.innerHTML = `<span class="tool-icon">${this.itemGuide['水壶'].icon}</span>浇水`;
+            button.innerHTML = `<span class="tool-icon">${this.itemGuide['水壶'].icon}</span>水壶`;
         }
     }
 
@@ -3788,42 +3788,53 @@ export class Game {
 
     showWaterPotSelection() {
         const waterPots = this.inventory.getItems().filter(item => item.name === '水壶');
+        if (waterPots.length === 0) {
+            this.showMessage('背包中没有水壶！', 'error');
+            return;
+        }
+
+        // 使用面板而不是创建新元素
+        const waterPanel = document.getElementById('water-panel');
+        const waterItems = document.getElementById('water-items');
+        waterItems.innerHTML = '';
+        
+        // 获取所有不同类型的水壶
         const uniqueTypes = [...new Set(waterPots.map(pot => pot.type))];
         
-        // 创建水壶选择面板
-        const panel = document.createElement('div');
-        panel.className = 'selection-panel';
-        panel.id = 'water-pot-panel';
-        
-        const title = document.createElement('div');
-        title.className = 'panel-title';
-        title.textContent = '选择水壶';
-        panel.appendChild(title);
-        
-        // 为每种类型的水壶创建按钮
         uniqueTypes.forEach(type => {
-            const count = waterPots.filter(pot => pot.type === type).length > 0 ? 
-                          waterPots.filter(pot => pot.type === type)[0].quantity : 0;
-            const button = document.createElement('button');
-            button.className = 'selection-btn';
-            button.innerHTML = `${type} x${count}`;
-            button.addEventListener('click', () => {
-                this.selectedWaterPotType = type;
-                this.showMessage(`已选择${type}水壶`, 'info');
-                this.updateWaterButton(); // 更新水壶按钮显示
-                panel.remove();
-            });
-            panel.appendChild(button);
+            const pot = waterPots.find(p => p.type === type);
+            const waterElement = document.createElement('div');
+            waterElement.className = 'seed-item'; // 使用与种子相同的样式
+            
+            if (type === this.selectedWaterPotType) {
+                waterElement.classList.add('selected');
+            }
+            
+            waterElement.innerHTML = `
+                <span>${type} (${pot.quantity}个)</span>
+                <button onclick="window.game.selectWaterPot('${type}')">选择</button>
+            `;
+            waterItems.appendChild(waterElement);
         });
         
-        // 添加关闭按钮
-        const closeBtn = document.createElement('button');
-        closeBtn.className = 'close-btn';
-        closeBtn.textContent = '×';
-        closeBtn.addEventListener('click', () => panel.remove());
-        panel.appendChild(closeBtn);
+        waterPanel.classList.add('active');
         
-        document.body.appendChild(panel);
+        // 添加关闭按钮
+        const closeButton = document.createElement('button');
+        closeButton.textContent = '关闭';
+        closeButton.className = 'close-btn';
+        closeButton.addEventListener('click', () => {
+            waterPanel.classList.remove('active');
+        });
+        waterPanel.appendChild(closeButton);
+    }
+    
+    selectWaterPot(type) {
+        this.selectedWaterPotType = type;
+        this.selectedWaterType = type; // 保持兼容性
+        this.showMessage(`已选择${type}，点击作物浇水`);
+        document.getElementById('water-panel').classList.remove('active');
+        this.updateWaterButton();
     }
 
     createSkillSlotsPanel() {
