@@ -458,14 +458,14 @@ export class Game {
         // 初始化10个普通水壶
         this.inventory.addItem('水壶', 10, null, '普通水壶');
         
-        // 初始化小动物(看门狗和兔子各1个)
-        this.inventory.addItem('小动物', 1, null, '看门狗');
-        this.inventory.addItem('小动物', 1, null, '兔子');
-        this.inventory.addItem('小动物', 1, null, '小鸡');
+        // 初始化宠物(看门狗和兔子各1个)
+        this.inventory.addItem('宠物', 1, null, '看门狗');
+        this.inventory.addItem('宠物', 1, null, '兔子');
+        this.inventory.addItem('宠物', 1, null, '小鸡');
         
         // 默认选择3级种子和看门狗
         this.selectedSeedQuality = 3;
-        this.selectedAnimalType = '兔子';
+        this.selectedPetType = '兔子';
         
         // 物品图鉴及用途说明
         this.itemGuide = {
@@ -477,7 +477,7 @@ export class Game {
                 icon: ITEM_ICONS.WATER,
                 description: '用于浇水促进作物生长。不同类型的水壶效果不同，可减少作物成熟时间。'
             },
-            '小动物': {
+            '宠物': {
                 icon: ITEM_ICONS.ANIMAL,
                 description: '放置在农场提供辅助能力。兔子可自动吃杂草，看门狗可减少野兽伤害，小鸡可增加作物生长速度。'
             },
@@ -553,11 +553,11 @@ export class Game {
         this.startCropGrowth();
         
         // 检查背包中是否有看门狗，如果有则自动激活它
-        const animals = this.inventory.getItems().filter(item => item.name === '小动物');
-        const watchdog = animals.find(animal => animal.type === '看门狗');
+        const pets = this.inventory.getItems().filter(item => item.name === '宠物');
+        const watchdog = pets.find(pet => pet.type === '看门狗');
         if (watchdog) {
-            this.farm.activateAnimal('兔子');
-            this.updateAnimalButton();
+            this.farm.activatePet('兔子');
+            this.updatePetButton();
         }
         this.createSkillSlotsPanel();
     }
@@ -599,8 +599,8 @@ export class Game {
             this.showSeedSelection();
         });
         
-        document.getElementById('animal-btn').addEventListener('click', () => {
-            this.showAnimalSelection();
+        document.getElementById('pet-btn').addEventListener('click', () => {
+            this.showPetSelection();
         });
         
         document.getElementById('dev-btn').addEventListener('click', () => {
@@ -754,7 +754,7 @@ export class Game {
                                 let quality = '';
                                 if (itemName === '种子' && itemTile.item.quality) {
                                     quality = `(${itemTile.item.quality}级)`;
-                                } else if (itemName === '小动物' && itemTile.item.type) {
+                                } else if (itemName === '宠物' && itemTile.item.type) {
                                     quality = `(${itemTile.item.type})`;
                                 } else if (itemName === '水壶' && itemTile.item.type) {
                                     quality = `(${itemTile.item.type})`;
@@ -1120,7 +1120,7 @@ export class Game {
                         const quality = item.quality || 1;
                         itemCounts[item.name][quality] = (itemCounts[item.name][quality] || 0) + item.quantity;
                         this.inventory.addItem(item.name, item.quantity, quality);
-                    } else if (item.name === '水壶' || item.name === '小动物') {
+                    } else if (item.name === '水壶' || item.name === '宠物') {
                         if (!itemCounts[item.name]) {
                             itemCounts[item.name] = {};
                         }
@@ -1135,7 +1135,7 @@ export class Game {
                 
                 // 显示收集到的物品
                 Object.keys(itemCounts).forEach(itemName => {
-                    if (itemName === '种子' || itemName === '水壶' || itemName === '小动物') {
+                    if (itemName === '种子' || itemName === '水壶' || itemName === '宠物') {
                         Object.keys(itemCounts[itemName]).forEach(subType => {
                             let typeName = subType;
                             if (itemName === '种子') {
@@ -1288,7 +1288,7 @@ export class Game {
                         case '种子':
                             tileElement.innerHTML = ITEM_ICONS.SEED;
                             break;
-                        case '小动物':
+                        case '宠物':
                             tileElement.innerHTML = ITEM_ICONS.ANIMAL;
                             break;
                         case '炸弹':
@@ -1398,7 +1398,7 @@ export class Game {
         
         this.updateSeedButton();
         this.updateWaterButton();
-        this.updateAnimalButton();
+        this.updatePetButton();
         this.updateStatusBar();
         this.updatePotionButton();
     }
@@ -1514,7 +1514,7 @@ export class Game {
             
             if (item.quality) {
                 itemName += ` (${item.quality}级)`;
-            } else if (item.type && (item.name === '水壶' || item.name === '小动物')) {
+            } else if (item.type && (item.name === '水壶' || item.name === '宠物')) {
                 itemName += ` (${item.type})`;
             }
             
@@ -1554,13 +1554,13 @@ export class Game {
             this.selectedWaterType = type;
             this.showMessage(`已切换到浇水模式，使用${type}`);
             document.getElementById('backpack-panel').classList.remove('active');
-        } else if (name === '小动物') {
-            // 直接启用小动物的辅助能力
-            this.selectedAnimalType = type;
-            this.farm.activateAnimal(type);
+        } else if (name === '宠物') {
+            // 直接启用宠物的辅助能力
+            this.selectedPetType = type;
+            this.farm.activatePet(type);
             this.showMessage(`已启用${type}的辅助能力`);
             document.getElementById('backpack-panel').classList.remove('active');
-            this.updateAnimalButton();
+            this.updatePetButton();
         } else {
             this.showMessage(`使用了${name}`);
             document.getElementById('backpack-panel').classList.remove('active');
@@ -1742,11 +1742,11 @@ export class Game {
                 
                 // 使用requestAnimationFrame来优化动画性能
                 requestAnimationFrame(() => {
-                    // 更新小动物效果并获取兔子清理结果
-                    const rabbitResult = this.farm.updateTileWithAnimals();
+                    // 更新宠物效果并获取兔子清理结果
+                    const rabbitResult = this.farm.updateTileWithPets();
                     
                     // 如果兔子清理了杂草，显示动画效果
-                    if (rabbitResult && this.farm.getActiveAnimal() === '兔子' && rabbitResult.success) {
+                    if (rabbitResult && this.farm.getActivePet() === '兔子' && rabbitResult.success) {
                         this.showRabbitCleanAnimation(rabbitResult.index);
                     }
                     
@@ -2039,77 +2039,77 @@ export class Game {
         panel.classList.add('active');
     }
 
-    showAnimalSelection() {
+    showPetSelection() {
         // 防止频繁点击导致的重复执行
-        if (this.isShowingAnimalPanel) {
+        if (this.isShowingPetPanel) {
             return;
         }
         
-        this.isShowingAnimalPanel = true;
+        this.isShowingPetPanel = true;
         
-        const animals = this.inventory.getItems().filter(item => item.name === '小动物');
-        if (animals.length === 0) {
-            this.showMessage('背包中没有小动物！', 'error');
-            this.isShowingAnimalPanel = false;
+        const pets = this.inventory.getItems().filter(item => item.name === '宠物');
+        if (pets.length === 0) {
+            this.showMessage('背包中没有宠物！', 'error');
+            this.isShowingPetPanel = false;
             return;
         }
 
-        // 使用小动物选择面板
-        const animalPanel = document.getElementById('animal-panel');
-        const animalItems = document.getElementById('animal-items');
-        animalItems.innerHTML = '';
+        // 使用宠物选择面板
+        const petPanel = document.getElementById('pet-panel');
+        const petItems = document.getElementById('pet-items');
+        petItems.innerHTML = '';
         
-        // 获取当前激活的小动物
-        const activeAnimal = this.farm.getActiveAnimal();
+        // 获取当前激活的宠物
+        const activePet = this.farm.getActivePet();
 
-        animals.forEach(animal => {
-            const animalElement = document.createElement('div');
-            animalElement.className = 'animal-item';
+        pets.forEach(pet => {
+            const petElement = document.createElement('div');
+            petElement.className = 'pet-item';
             
             // 检查该动物是否已激活
-            if (activeAnimal === animal.type) {
-                animalElement.classList.add('selected');
+            if (activePet === pet.type) {
+                petElement.classList.add('selected');
             }
             
             let buttonText = '启用';
-            let buttonAction = `onclick="window.game.selectAnimal('${animal.type}')"`;
+            let buttonAction = `onclick="window.game.selectPet('${pet.type}')"`;
             
             // 如果已经激活，显示"已启用"
-            if (activeAnimal === animal.type) {
+            if (activePet === pet.type) {
                 buttonText = '已启用';
                 buttonAction = '';
             }
             
-            animalElement.innerHTML = `
-                <span>${animal.type} (${animal.quantity}个)</span>
-                <div class="animal-info">
-                    ${this.getAnimalDescription(animal.type)}
+            petElement.innerHTML = `
+                <span>${pet.type} (${pet.quantity}个)</span>
+                <div class="pet-info">
+                    ${this.getPetDescription(pet.type)}
                 </div>
                 <button ${buttonAction}>${buttonText}</button>
             `;
-            animalItems.appendChild(animalElement);
+            petItems.appendChild(petElement);
         });
         
-        animalPanel.classList.add('active');
+        petPanel.classList.add('active');
         
         // 添加关闭按钮
         const closeButton = document.createElement('button');
         closeButton.textContent = '关闭';
         closeButton.className = 'close-btn';
         closeButton.addEventListener('click', () => {
-            animalPanel.classList.remove('active');
-            this.isShowingAnimalPanel = false;
+            petPanel.classList.remove('active');
+            this.isShowingPetPanel = false;
         });
-        animalPanel.appendChild(closeButton);
+        petPanel.appendChild(closeButton);
         
         // 设置一个延时，确保panel关闭后才能再次打开
         setTimeout(() => {
-            this.isShowingAnimalPanel = false;
+            this.isShowingPetPanel = false;
         }, 300);
     }
     
-    // 获取小动物的描述
-    getAnimalDescription(type) {
+    // 获取宠物的描述
+    getPetDescription(type) {
         switch(type) {
             case '兔子':
                 return '每x秒自动清理一块杂草';
@@ -2122,28 +2122,28 @@ export class Game {
         }
     }
 
-    selectAnimal(type) {
-        this.selectedAnimalType = type;
-        this.farm.activateAnimal(type);
+    selectPet(type) {
+        this.selectedPetType = type;
+        this.farm.activatePet(type);
         this.showMessage(`已启用${type}的辅助能力`);
         
-        document.getElementById('animal-panel').classList.remove('active');
-        this.updateAnimalButton();
-        this.isShowingAnimalPanel = false;
+        document.getElementById('pet-panel').classList.remove('active');
+        this.updatePetButton();
+        this.isShowingPetPanel = false;
     }
 
-    updateAnimalButton() {
-        const animalBtn = document.getElementById('animal-btn');
+    updatePetButton() {
+        const petBtn = document.getElementById('pet-btn');
         
-        // 获取当前激活的小动物
-        const activeAnimal = this.farm.getActiveAnimal();
-        if (activeAnimal) {
-            animalBtn.innerHTML = `
-                <span>小动物</span>
-                <small>(${activeAnimal}已启用)</small>
+        // 获取当前激活的宠物
+        const activePet = this.farm.getActivePet();
+        if (activePet) {
+            petBtn.innerHTML = `
+                <span>宠物</span>
+                <small>(${activePet}已启用)</small>
             `;
         } else {
-            animalBtn.innerHTML = `<span>小动物</span>`;
+            petBtn.innerHTML = `<span>宠物</span>`;
         }
     }
 
@@ -2799,8 +2799,8 @@ export class Game {
                         case '炸弹':
                             attackCooldown = 3500; // 炸弹攻击间隔长但威力大
                             break;
-                        case '小动物':
-                            attackCooldown = 1000; // 小动物攻击间隔短
+                        case '宠物':
+                            attackCooldown = 1000; // 宠物攻击间隔短
                             break;
                         case '种子':
                             attackCooldown = 2500; // 种子攻击间隔较长
@@ -3221,7 +3221,7 @@ export class Game {
                         
                         if (itemName === '种子' && itemTile.item.quality) {
                             quality = `(${itemTile.item.quality}级)`;
-                        } else if (itemName === '小动物' && itemTile.item.type) {
+                        } else if (itemName === '宠物' && itemTile.item.type) {
                             quality = `(${itemTile.item.type})`;
                         } else if (itemName === '水壶' && itemTile.item.type) {
                             quality = `(${itemTile.item.type})`;
@@ -3330,13 +3330,13 @@ export class Game {
                 this.updateStatusBar();
                 break;
                 
-            case 'unlockAllAnimals':
+            case 'unlockAllPets':
                 // 解锁所有动物
-                const animalTypes = ['兔子', '看门狗', '小鸡'];
-                animalTypes.forEach(type => {
-                    this.inventory.addItem('小动物', 1, null, type);
+                const petTypes = ['兔子', '看门狗', '小鸡'];
+                petTypes.forEach(type => {
+                    this.inventory.addItem('宠物', 1, null, type);
                 });
-                this.showMessage('开发者模式：已解锁所有小动物！', 'success');
+                this.showMessage('开发者模式：已解锁所有宠物！', 'success');
                 this.updateBackpackButton();
                 break;
                 

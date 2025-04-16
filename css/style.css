@@ -325,7 +325,7 @@ body {
     color: white;
 }
 
-#animal-btn {
+#pet-btn {
     background-color: #FF9800;
     color: white;
 }
@@ -732,8 +732,8 @@ button:hover {
     background-color: #f57c00;
 }
 
-/* 小动物面板样式 */
-#animal-panel {
+/* 宠物面板样式 */
+#pet-panel {
     position: fixed;
     top: 50%;
     left: 50%;
@@ -745,7 +745,7 @@ button:hover {
     z-index: 1000;
 }
 
-.animal-item {
+.pet-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -756,17 +756,17 @@ button:hover {
     flex-wrap: wrap;
 }
 
-.animal-item.selected {
+.pet-item.selected {
     background-color: #e8f5e9;
     border-color: #4CAF50;
 }
 
-.animal-item span {
+.pet-item span {
     font-weight: bold;
     width: 150px;
 }
 
-.animal-info {
+.pet-info {
     color: #666;
     font-size: 14px;
     font-style: italic;
@@ -774,7 +774,7 @@ button:hover {
     width: 100%;
 }
 
-.animal-item button {
+.pet-item button {
     padding: 5px 10px;
     background-color: #4CAF50;
     color: white;
@@ -784,18 +784,18 @@ button:hover {
     min-width: 80px;
 }
 
-.animal-item button:hover {
+.pet-item button:hover {
     background-color: #45a049;
 }
 
-.animal-item button:disabled,
-.animal-item button[disabled] {
+.pet-item button:disabled,
+.pet-item button[disabled] {
     background-color: #cccccc;
     color: #666666;
     cursor: not-allowed;
 }
 
-.animal-panel-description {
+.pet-panel-description {
     margin-bottom: 15px;
     padding: 10px;
     background-color: #fff3e0;

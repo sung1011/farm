@@ -37,7 +37,7 @@ export class Inventory {
                 this.items[name][quality] = 0;
             }
             this.items[name][quality] += quantity;
-        } else if ((name === '水壶' || name === '小动物') && type !== null) {
+        } else if ((name === '水壶' || name === '宠物') && type !== null) {
             if (!this.items[name].types) {
                 this.items[name].types = {};
             }
@@ -80,7 +80,7 @@ export class Inventory {
                         quality: parseInt(quality)
                     });
                 }
-            } else if (itemName === '水壶' || itemName === '小动物') {
+            } else if (itemName === '水壶' || itemName === '宠物') {
                 // 按类型分组
                 if (this.items[itemName].types) {
                     for (const type in this.items[itemName].types) {
@@ -184,7 +184,7 @@ export class Farm {
             growth: 0,
             item: null,
             crop: null, // 添加作物属性
-            animal: null, // 添加小动物属性
+            pet: null, // 添加宠物属性
             health: 0, // 当前血量
             maxHealth: 0, // 最大血量
             attackPower: 0, // 攻击力
@@ -198,7 +198,7 @@ export class Farm {
         this.uncollectedItems = [];
         this.maxCrops = 10; // 最大同时种植作物数量
         this.activeCrops = 0; // 当前活跃作物数量
-        this.activeAnimal = null; // 存储当前激活的小动物
+        this.activePet = null; // 存储当前激活的宠物
         this.lastRelicCollection = 0; // 上次收集遗物的时间
         this.lastRabbitActionTime = 0; // 兔子上次行动时间
         this.lastChickenActionTime = 0; // 小鸡上次行动时间
@@ -294,7 +294,7 @@ export class Farm {
         
         // 分别设置各个物品的概率，总和不超过1
         const seedProbability = 0.2;       // 20% 种子
-        const animalProbability = 0.02;   // 2% 小动物
+        const petProbability = 0.02;   // 2% 宠物
         const bombProbability = 0.1;       // 10% 炸弹
         const waterPotProbability = 0.1;   // 10% 水壶
         
@@ -316,15 +316,15 @@ export class Farm {
             // 初始化攻击时间
             this.tiles[index].lastAttackTime = 0;
             
-        } else if (random < seedProbability + animalProbability) { // 2% 概率获得小动物
-            const animalTypes = ['兔子', '看门狗', '小鸡']; // 添加小鸡
-            const animalType = animalTypes[Math.floor(Math.random() * animalTypes.length)];
+        } else if (random < seedProbability + petProbability) { // 2% 概率获得宠物
+            const petTypes = ['兔子', '看门狗', '小鸡']; // 添加小鸡
+            const petType = petTypes[Math.floor(Math.random() * petTypes.length)];
             this.tiles[index].item = {
-                name: '小动物',
+                name: '宠物',
                 quantity: 1,
-                type: animalType
+                type: petType
             };
-            // 小动物地块初始化攻击力
+            // 宠物地块初始化攻击力
             this.tiles[index].attackPower = 3; // 攻击力保持不变
             
             // 使用calculateTileHealth计算血量
@@ -334,7 +334,7 @@ export class Farm {
             // 初始化攻击时间
             this.tiles[index].lastAttackTime = 0;
             
-        } else if (random < seedProbability + animalProbability + bombProbability) { // 10% 概率获得炸弹
+        } else if (random < seedProbability + petProbability + bombProbability) { // 10% 概率获得炸弹
             this.tiles[index].item = {
                 name: '炸弹',
                 quantity: 1
@@ -349,7 +349,7 @@ export class Farm {
             // 初始化攻击时间
             this.tiles[index].lastAttackTime = 0;
             
-        } else if (random < seedProbability + animalProbability + bombProbability + waterPotProbability) { // 10% 概率获得水壶
+        } else if (random < seedProbability + petProbability + bombProbability + waterPotProbability) { // 10% 概率获得水壶
             const waterType = Math.random() < 0.5 ? '普通水壶' : (Math.random() < 0.7 ? '大水壶' : '超级水壶');
             this.tiles[index].item = {
                 name: '水壶',
@@ -386,7 +386,7 @@ export class Farm {
                 // 设置攻击力
                 if (item.name === '炸弹') {
                     this.tiles[index].attackPower = 5;
-                } else if (item.name === '小动物') {
+                } else if (item.name === '宠物') {
                     this.tiles[index].attackPower = 3;
                 } else if (item.name === '种子') {
                     this.tiles[index].attackPower = 2;
@@ -638,15 +638,15 @@ export class Farm {
             }));
     }
 
-    // 在空地上放置小动物
-    placeAnimal(index, animalType) {
+    // 在空地上放置宠物
+    placePet(index, petType) {
         if (this.tiles[index].type === TILE_TYPES.EMPTY) {
             this.tiles[index].type = TILE_TYPES.ITEM;
             this.tiles[index].item = {
-                name: '小动物',
-                type: animalType,
+                name: '宠物',
+                type: petType,
                 quantity: 1,
-                health: 100, // 小动物健康值
+                health: 100, // 宠物健康值
                 placedTime: Date.now() // 放置时间
             };
             return true;
@@ -654,10 +654,10 @@ export class Farm {
         return false;
     }
 
-    updateTileWithAnimals() {
-        // 基于激活的小动物应用效果
+    updateTileWithPets() {
+        // 基于激活的宠物应用效果
         // 兔子 - 自动清理杂草
-        if (this.activeAnimal === '兔子') {
+        if (this.activePet === '兔子') {
             const now = Date.now();
             const cleanInterval = 60 * 1000;
             
@@ -673,7 +673,7 @@ export class Farm {
         }
         
         // 小鸡 - 提高所有作物生长速度
-        if (this.activeAnimal === '小鸡') {
+        if (this.activePet === '小鸡') {
             // 只在需要时更新，避免频繁重置
             const now = Date.now();
             const chickenInterval = 3 * 1000; // 每3秒应用一次小鸡效果
@@ -727,23 +727,23 @@ export class Farm {
         }
     }
 
-    // 激活小动物的辅助能力
-    activateAnimal(animalType) {
-        // 设置当前激活的小动物
-        this.activeAnimal = animalType;
+    // 激活宠物的辅助能力
+    activatePet(petType) {
+        // 设置当前激活的宠物
+        this.activePet = petType;
         // 如果是兔子，重置最后行动时间，使它能立即行动
-        if (animalType === '兔子') {
+        if (petType === '兔子') {
             this.lastRabbitActionTime = 0;
         }
         // 如果是小鸡，重置最后行动时间
-        if (animalType === '小鸡') {
+        if (petType === '小鸡') {
             this.lastChickenActionTime = 0;
         }
     }
     
-    // 获取当前激活的小动物
-    getActiveAnimal() {
-        return this.activeAnimal;
+    // 获取当前激活的宠物
+    getActivePet() {
+        return this.activePet;
     }
 
     // 开始守卫农场
@@ -1454,7 +1454,7 @@ export class Farm {
             }
             
             // 如果有看门狗激活，减少伤害
-            if (this.activeAnimal === '看门狗') {
+            if (this.activePet === '看门狗') {
                 damage = Math.max(1, Math.floor(damage * 0.7)); // 减少30%伤害
             }
             
@@ -1627,10 +1627,10 @@ export class Farm {
                 return slotLevel;
             } else if (tile.type === TILE_TYPES.ITEM && tile.item) {
                 // 物品地块
-                if (tile.item.name === '水壶' || tile.item.name === '小动物' || 
+                if (tile.item.name === '水壶' || tile.item.name === '宠物' || 
                     tile.item.name === '炸弹' || tile.item.name === '遗物' || 
                     tile.item.name === '种子') {
-                    // 水壶, 小动物, 炸弹, 遗物, 种子：初始1级, 血量5, 攻击力1。每次升级, 血量+1, 攻击力+1
+                    // 水壶, 宠物, 炸弹, 遗物, 种子：初始1级, 血量5, 攻击力1。每次升级, 血量+1, 攻击力+1
                     return slotLevel;
                 }
             }
@@ -1685,7 +1685,7 @@ export class Farm {
                     if (tile.item.name === '炸弹') {
                         tile.health = Math.min(tile.health + 15, tile.maxHealth);
                         tile.attackPower += 2;
-                    } else if (tile.item.name === '小动物') {
+                    } else if (tile.item.name === '宠物') {
                         tile.health = Math.min(tile.health + 25, tile.maxHealth);
                         tile.attackPower += 1;
                     } else if (tile.item.name === '种子' || tile.item.name === '水壶') {
@@ -1751,7 +1751,7 @@ export class Farm {
                             baseHealth = 150;
                             return baseHealth + levelBonus;
                             
-                        case '小动物':
+                        case '宠物':
                             baseHealth = 200;
                             return baseHealth + levelBonus;
                             
@@ -1897,7 +1897,7 @@ export class Farm {
                     case '水壶':
                         value = 50 + (slotLevel * 3);
                         break;
-                    case '小动物':
+                    case '宠物':
                         value = 60 + (slotLevel * 4);
                         break;
                     case '炸弹':
