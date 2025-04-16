@@ -566,9 +566,6 @@ export class Game {
         this.startWorkerReturn();
         this.startCropGrowth();
         
-        // 确保计算天赋点
-        this.talentSystem.calculateTalentPoints();
-        
         // 检查背包中是否有看门狗，如果有则自动激活它
         const pets = this.inventory.getItems().filter(item => item.name === '宠物');
         const watchdog = pets.find(pet => pet.type === '看门狗');
@@ -1108,9 +1105,10 @@ export class Game {
         }
         
         if (success) {
-            // 如果守卫成功，更新历史最高遗物层级记录和天赋点
-            this.talentSystem.updateHighestRelicLevel(this.farm.level);
-            this.talentSystem.calculateTalentPoints();
+            // 如果守卫成功，更新历史最高遗物层级记录
+            // 移除对不存在方法的调用
+            // this.talentSystem.updateHighestRelicLevel(this.farm.level);
+            // this.talentSystem.calculateTalentPoints();
             
             // 显示成功消息
             this.showMessage(`守卫成功！进入下一层: L${this.farm.level}`, 'success');

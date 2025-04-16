@@ -5,59 +5,33 @@ import { TILE_TYPES } from './classes.js';
 export class TalentSystem {
     constructor(game) {
         this.game = game;
-        this.talentPoints = 0; // 初始化为0，稍后会通过历史最高遗物层级计算
-        this.usedTalentPoints = 0;
-        this.highestRelicLevel = 1; // 历史最高遗物层级
+        this.talentPoints = 0; // 可用天赋点
+        this.usedTalentPoints = 0; // 已使用的天赋点
+        this.highestRelicLevel = 1; // 历史最高重生层级
+        this.lastRebirthLevel = 0; // 上一次重生时的层级
         this.talentTrees = {
             planting: this.createPlantingTree(),
             firstAid: this.createFirstAidTree(),
             pet: this.createPetTree()
         };
         this.selectedTree = 'planting'; // 默认选中种植系
-        
-        // 从本地存储加载历史最高遗物层级
-        this.loadHighestRelicLevel();
-        
-        // 计算初始天赋点
-        this.calculateTalentPoints();
     }
-    
-    // 加载历史最高遗物层级
-    loadHighestRelicLevel() {
-        const savedLevel = localStorage.getItem('highestRelicLevel');
-        if (savedLevel) {
-            this.highestRelicLevel = parseInt(savedLevel, 10);
-        }
-    }
-    
-    // 保存历史最高遗物层级
-    saveHighestRelicLevel() {
-        localStorage.setItem('highestRelicLevel', this.highestRelicLevel.toString());
-    }
-    
-    // 更新历史最高遗物层级
-    updateHighestRelicLevel(currentLevel) {
-        if (currentLevel > this.highestRelicLevel) {
-            this.highestRelicLevel = currentLevel;
-            this.saveHighestRelicLevel();
-        }
-    }
-    
-    // 计算天赋点（基于当前遗物层级）
-    calculateTalentPoints() {
-        const currentRelicLevel = this.game.farm.level;
-        // 更新历史最高记录
-        this.updateHighestRelicLevel(currentRelicLevel);
-        // 计算天赋点: 当前层级-1（即层级1没有天赋点）
-        const newPoints = Math.max(0, currentRelicLevel - 1);
-        // 如果有已使用的天赋点，保留已使用的点数
-        this.talentPoints = newPoints + this.usedTalentPoints;
-    }
-    
+
     // 执行重生操作
     rebirth() {
-        // 更新历史最高遗物层级（在重生前）
-        this.updateHighestRelicLevel(this.game.farm.level);
+        const currentLevel = this.game.farm.level;
+        
+        // 计算本次重生获得的天赋点
+        // 获得的天赋点 = 当前层级 - 历史最高重生层级
+        const earnedPoints = Math.max(0, currentLevel - this.highestRelicLevel);
+        
+        // 更新上一次重生时的层级
+        this.lastRebirthLevel = currentLevel;
+        
+        // 如果本次重生的层级高于历史记录，更新历史最高重生层级
+        if (currentLevel > this.highestRelicLevel) {
+            this.highestRelicLevel = currentLevel;
+        }
         
         // 重置遗物层级为1
         this.game.farm.level = 1;
@@ -76,15 +50,17 @@ export class TalentSystem {
         // 重置当前活跃作物数量
         this.game.farm.activeCrops = 0;
         
-        // 计算新的天赋点数
-        this.calculateTalentPoints();
+        // 添加新获得的天赋点
+        if (earnedPoints > 0) {
+            this.talentPoints += earnedPoints;
+        }
         
         // 更新UI
         this.game.updateUI();
         this.updateTalentUI();
         
         // 显示重生成功消息
-        this.game.showMessage(`重生成功！遗物层级重置为1，当前可用天赋点：${this.getAvailableTalentPoints()}`, 'success');
+        this.game.showMessage(`重生成功！遗物层级重置为1，获得了 ${earnedPoints} 点天赋点，当前可用天赋点：${this.getAvailableTalentPoints()}`, 'success');
     }
 
     // 获取剩余可用天赋点
@@ -462,8 +438,8 @@ export class TalentSystem {
 
     // 显示天赋树面板
     show() {
-        // 先更新天赋点数（确保最新）
-        this.calculateTalentPoints();
+        // 不再需要更新天赋点数，因为现在只在重生时计算
+        // this.calculateTalentPoints();
         
         // 创建天赋树面板
         this.createTalentPanel();
@@ -503,7 +479,10 @@ export class TalentSystem {
             </div>
             <div class="talent-info-row">
                 <span>当前遗物层级: <strong>L${this.game.farm.level}</strong></span>
-                <span>历史最高层级: <strong>L${this.highestRelicLevel}</strong></span>
+                <span>历史最高重生层级: <strong>L${this.highestRelicLevel}</strong></span>
+            </div>
+            <div class="talent-info-row">
+                <span>上次重生层级: <strong>${this.lastRebirthLevel > 0 ? 'L' + this.lastRebirthLevel : '未重生过'}</strong></span>
             </div>
         `;
         panel.appendChild(pointsInfo);
@@ -527,7 +506,7 @@ export class TalentSystem {
         // 重生说明
         const rebirthInfo = document.createElement('div');
         rebirthInfo.className = 'rebirth-info';
-        rebirthInfo.textContent = `重生后遗物层级回到1层，天赋树不重置。获得的天赋点 = 本次重生遗物层级 - 历史最高遗物层级. 即 ${this.game.farm.level} - ${this.highestRelicLevel} = ${this.game.farm.level - this.highestRelicLevel} 点`;
+        rebirthInfo.textContent = `重生说明：重生后遗物层级回到1层，天赋树不重置。天赋点仅在重生时获得，计算方式为：当前层级 - 历史最高重生层级。当前层级 ${this.game.farm.level} ${this.game.farm.level > this.highestRelicLevel ? '> ' + this.highestRelicLevel + '，重生可获得 ' + (this.game.farm.level - this.highestRelicLevel) + ' 点天赋点' : '<= ' + this.highestRelicLevel + '，重生将不会获得天赋点'}。上次重生层级：${this.lastRebirthLevel > 0 ? 'L' + this.lastRebirthLevel : '未重生过'}`;
         rebirthContainer.appendChild(rebirthInfo);
         
         panel.appendChild(rebirthContainer);
@@ -706,7 +685,10 @@ export class TalentSystem {
                 </div>
                 <div class="talent-info-row">
                     <span>当前遗物层级: <strong>L${this.game.farm.level}</strong></span>
-                    <span>历史最高层级: <strong>L${this.highestRelicLevel}</strong></span>
+                    <span>历史最高重生层级: <strong>L${this.highestRelicLevel}</strong></span>
+                </div>
+                <div class="talent-info-row">
+                    <span>上次重生层级: <strong>${this.lastRebirthLevel > 0 ? 'L' + this.lastRebirthLevel : '未重生过'}</strong></span>
                 </div>
             `;
         }
