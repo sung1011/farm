@@ -1384,8 +1384,8 @@ export class Game {
         const oldCropCount = parseInt(document.getElementById('crop-count').textContent.split('/')[0]) || this.farm.activeCrops;
         
         // 更新值
-        document.getElementById('stamina-value').textContent = `${this.workers - this.busyWorkers}/${this.maxWorkers}`;
-        document.getElementById('stamina-bar').style.width = `${((this.workers - this.busyWorkers) / this.maxWorkers) * 100}%`;
+        document.getElementById('stamina-value').textContent = `${this.workers - this.busyWorkers}/${this.workers}`;
+        document.getElementById('stamina-bar').style.width = `${((this.workers - this.busyWorkers) / this.workers) * 100}%`;
         document.getElementById('gold-value').textContent = this.gold;
         document.getElementById('score-value').textContent = this.score;
         document.getElementById('crop-count').textContent = `${this.farm.activeCrops}/${this.farm.maxCrops}`;
@@ -2140,7 +2140,7 @@ export class Game {
         if (activePet) {
             petBtn.innerHTML = `
                 <span>宠物</span>
-                <small>(${activePet}已启用)</small>
+                <small>(${activePet})</small>
             `;
         } else {
             petBtn.innerHTML = `<span>宠物</span>`;
