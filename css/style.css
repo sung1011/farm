@@ -312,7 +312,9 @@ body {
     font-size: 14px;
     transition: background-color 0.3s;
     position: relative;
-    min-width: 65px;
+    min-width: 80px; /* 统一按钮宽度 */
+    width: 80px; /* 固定按钮宽度 */
+    height: 70px; /* 固定按钮高度 */
 }
 
 #toolbar button .tool-icon {
@@ -320,11 +322,9 @@ body {
     margin-bottom: 5px;
 }
 
+/* 移除small标签样式，不再显示小字 */
 #toolbar button small {
-    display: block;
-    font-size: 10px;
-    margin-top: 4px;
-    opacity: 0.8;
+    display: none;
 }
 
 #water-btn {
@@ -339,6 +339,16 @@ body {
 
 #pet-btn {
     background-color: #FF9800;
+    color: white;
+}
+
+#potion-btn {
+    background-color: #9C27B0;
+    color: white;
+}
+
+#talent-btn {
+    background-color: #FF5722;
     color: white;
 }
 
@@ -365,14 +375,6 @@ body {
 #toolbar button:hover {
     transform: translateY(-2px);
     box-shadow: 0 4px 8px rgba(0,0,0,0.2);
-}
-
-#toolbar button small {
-    font-size: 12px;
-    opacity: 0.9;
-    font-weight: normal;
-    margin-top: 4px;
-    white-space: nowrap;
 }
 
 #toolbar button span {

@@ -24,15 +24,25 @@
 .talent-points-info {
     text-align: center;
     margin-bottom: 20px;
-    font-size: 18px;
-    padding: 10px;
+    font-size: 16px;
+    padding: 15px;
     background-color: rgba(76, 175, 80, 0.2);
-    border-radius: 5px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.talent-info-row {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
 }
 
 .talent-points-info strong {
     color: #CDDC39;
-    font-size: 22px;
+    font-size: 20px;
+    margin-left: 5px;
 }
 
 /* 标签页样式 */
@@ -263,4 +273,48 @@
 
 .tooltip-prerequisite.fulfilled {
     color: #8BC34A;
+}
+
+/* 重生功能样式 */
+.rebirth-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 15px;
+    margin-bottom: 25px;
+    background-color: rgba(233, 30, 99, 0.15);
+    border-radius: 8px;
+    border: 1px dashed rgba(233, 30, 99, 0.5);
+}
+
+.rebirth-btn {
+    background: linear-gradient(135deg, #E91E63 0%, #9C27B0 100%);
+    color: white;
+    padding: 10px 25px;
+    font-size: 18px;
+    font-weight: bold;
+    border: none;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 10px rgba(233, 30, 99, 0.4);
+    margin-bottom: 10px;
+}
+
+.rebirth-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 7px 15px rgba(233, 30, 99, 0.6);
+}
+
+.rebirth-btn:active {
+    transform: translateY(1px);
+    box-shadow: 0 2px 5px rgba(233, 30, 99, 0.4);
+}
+
+.rebirth-info {
+    font-size: 14px;
+    color: #f48fb1;
+    text-align: center;
+    max-width: 80%;
+    line-height: 1.4;
 } 

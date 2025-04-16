@@ -566,6 +566,9 @@ export class Game {
         this.startWorkerReturn();
         this.startCropGrowth();
         
+        // 确保计算天赋点
+        this.talentSystem.calculateTalentPoints();
+        
         // 检查背包中是否有看门狗，如果有则自动激活它
         const pets = this.inventory.getItems().filter(item => item.name === '宠物');
         const watchdog = pets.find(pet => pet.type === '看门狗');
@@ -1105,6 +1108,10 @@ export class Game {
         }
         
         if (success) {
+            // 如果守卫成功，更新历史最高遗物层级记录和天赋点
+            this.talentSystem.updateHighestRelicLevel(this.farm.level);
+            this.talentSystem.calculateTalentPoints();
+            
             // 显示成功消息
             this.showMessage(`守卫成功！进入下一层: L${this.farm.level}`, 'success');
         
@@ -1975,28 +1982,12 @@ export class Game {
 
     updateSeedButton() {
         const button = document.getElementById('seed-btn');
-        if (this.selectedSeedQuality) {
-            button.innerHTML = `<span class="tool-icon">${this.itemGuide['种子'].icon}</span>种子<small>(${this.selectedSeedQuality}级)</small>`;
-        } else {
-            button.innerHTML = `<span class="tool-icon">${this.itemGuide['种子'].icon}</span>种子`;
-        }
+        button.innerHTML = `<span class="tool-icon">${this.itemGuide['种子'].icon}</span>种子`;
     }
 
     updateWaterButton() {
         const button = document.getElementById('water-btn');
-        
-        // 获取当前选择的水壶类型和数量
-        if (this.selectedWaterPotType) {
-            // 计算当前类型水壶的数量
-            const waterPots = this.inventory.getItems().filter(item => 
-                item.name === '水壶' && item.type === this.selectedWaterPotType
-            );
-            const quantity = waterPots.length > 0 ? waterPots[0].quantity : 0;
-            
-            button.innerHTML = `<span class="tool-icon">${this.itemGuide['水壶'].icon}</span>水壶<small>(${this.selectedWaterPotType}*${quantity})</small>`;
-        } else {
-            button.innerHTML = `<span class="tool-icon">${this.itemGuide['水壶'].icon}</span>水壶`;
-        }
+        button.innerHTML = `<span class="tool-icon">${this.itemGuide['水壶'].icon}</span>水壶`;
     }
 
     showHelpPanel() {
@@ -2130,11 +2121,7 @@ export class Game {
 
     updatePetButton() {
         const button = document.getElementById('pet-btn');
-        if (this.selectedPetType) {
-            button.innerHTML = `<span class="tool-icon">${this.itemGuide['宠物'].icon}</span>宠物<small>(${this.selectedPetType})</small>`;
-        } else {
-            button.innerHTML = `<span class="tool-icon">${this.itemGuide['宠物'].icon}</span>宠物`;
-        }
+        button.innerHTML = `<span class="tool-icon">${this.itemGuide['宠物'].icon}</span>宠物`;
     }
 
     // 刷新整个农场的显示
@@ -3897,11 +3884,7 @@ export class Game {
 
     updatePotionButton() {
         const button = document.getElementById('potion-btn');
-        if (this.selectedPotionType) {
-            button.innerHTML = `<span class="tool-icon">🧪</span>急救<small>(${this.selectedPotionType})</small>`;
-        } else {
-            button.innerHTML = `<span class="tool-icon">🧪</span>急救`;
-        }
+        button.innerHTML = `<span class="tool-icon">🧪</span>急救`;
     }
 
     // 单体技能方法 ===================================================

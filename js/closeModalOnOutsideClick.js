@@ -6,8 +6,37 @@
 
 // 当文档加载完成后初始化
 document.addEventListener('DOMContentLoaded', () => {
+    // 使用setTimeout确保在游戏实例完全初始化后执行
+    setTimeout(() => {
+        initializeOutsideClickHandler();
+    }, 500);
+});
+
+// 初始化外部点击处理函数
+function initializeOutsideClickHandler() {
+    // 特别处理help-icon的点击事件，确保它能正常工作
+    const helpIcon = document.getElementById('help-icon');
+    if (helpIcon) {
+        const gameInstance = window.game; // 获取游戏实例
+        
+        helpIcon.addEventListener('click', (e) => {
+            // 确保事件不会冒泡到文档
+            e.stopPropagation();
+            
+            // 直接调用游戏实例的showHelpPanel方法
+            if (gameInstance && typeof gameInstance.showHelpPanel === 'function') {
+                gameInstance.showHelpPanel();
+            }
+        }, true);
+    }
+    
     // 使用事件委托，给文档添加点击事件
     document.addEventListener('click', (event) => {
+        // 检查是否点击的是help-icon或其内部元素，如果是则不处理
+        if (event.target.closest('#help-icon')) {
+            return;
+        }
+        
         // 检查当前页面上所有激活的弹框
         const activeModals = document.querySelectorAll('.panel.active, .talent-panel.active, #skill-slots-panel.active, .skill-selection-panel, .battle-stats-panel');
         
@@ -87,4 +116,4 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // 开始在整个文档上观察变化
     observer.observe(document.body, config);
-}); 
+} 
