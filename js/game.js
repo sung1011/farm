@@ -2409,6 +2409,27 @@ export class Game {
             currentStatusElement.className = 'status-value guarding';
         }
         
+        // 检查农场内是否只剩下遗物、作物或果实中的任意一种
+        let hasOtherTiles = false;
+        for (let i = 0; i < this.farm.tiles.length; i++) {
+            const tile = this.farm.tiles[i];
+            
+            // 检查是否遗物 作物 果实
+            if ((tile.type === TILE_TYPES.ITEM && tile.item && tile.item.name !== '遗物') 
+                && (tile.type !== TILE_TYPES.GROWING_CROP) && (tile.type !== TILE_TYPES.MATURE_CROP)) {
+                    hasOtherTiles = true;
+                    break
+            }
+       }
+        
+        // 如果没有遗物 作物 果实 之外的其他类型的地块，则判定为失败
+        if (!hasOtherTiles) {
+            this.showBattleStatsPanel(false);
+            this.endDefending(false);
+            clearInterval(this.battleTimerInterval);
+            return;
+        }
+        
         // 只有当时间到且还有野兽存活时才算失败
         if (remaining <= 0 && this.farm.beasts.length > 0) {
             this.showBattleStatsPanel(false);
