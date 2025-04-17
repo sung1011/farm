@@ -262,7 +262,7 @@ export class Farm {
         this.lastChickenActionTime = 0; // 小鸡上次行动时间
         this.level = 1; // 当前遗物层级
         this.guarding = false; // 是否处于守卫状态
-        this.beasts = []; // 野兽数组
+        this.beasts = new Map(); // 重置为空Map
         this.defenseBoostActive = false; // 是否激活防御增益
         this.defenseBoostValue = 0; // 防御增益值，如0.25表示减少25%伤害
         this.beastBehaviorStates = {}; // 存储野兽当前行为状态
@@ -270,6 +270,7 @@ export class Farm {
         this.valueTileMap = null;      // 价值地图缓存
         this.lastValueMapUpdate = 0;   // 上次更新价值地图的时间
         this.initWeeds();
+        this.nextBeastId = 1; // 初始化野兽ID
     }
 
     initWeeds() {
@@ -793,7 +794,7 @@ export class Farm {
         
         return { 
             success: true, 
-            beasts: this.beasts,
+            beasts: [...this.beasts.values()],
             level: this.level
         };
     }
@@ -874,7 +875,7 @@ export class Farm {
             this.generateRelic();
             
             // 清空野兽数组
-            this.beasts = [];
+            this.beasts.clear();
             
             return { 
                 success: false, 
@@ -886,50 +887,68 @@ export class Farm {
     
     // 根据当前层级创建野兽
     createBeasts() {
-        this.beasts = [];
+        this.beasts = new Map(); // 重置为空Map
+        this.beastBehaviorStates = {}; // 重置行为状态
         
-        // 根据层级创建不同数量和类型的野兽
         switch(this.level) {
             case 1:
-                // 第1层：2-3只田鼠
-                const mouseCount = Math.floor(Math.random() * 2) + 2; // 2-3只
-                for (let i = 0; i < mouseCount; i++) {
+                // 第1层：1只田鼠
+                const mousePosition = this.getRandomEdgePosition();
+                const mouseId = this.nextBeastId++;
+                this.beasts.set(mouseId, {
+                    id: mouseId,
+                    type: '田鼠',
+                    health: Math.floor(Math.random() * 22) + 30, // 30-51 (原来是 15-25)
+                    maxHealth: Math.floor(Math.random() * 22) + 30, // 30-51 (原来是 15-25)
+                    attackPower: Math.floor(Math.random() * 3) + 8, // 8-10 (原攻击力大幅提升)
+                    moveSpeed: 1.5, // 中等
+                    position: mousePosition,
+                    currentTileIndex: mousePosition.row * 10 + mousePosition.col,
+                    target: null
+                });
+                break;
+                
+            case 2:
+                // 第2层：2只田鼠
+                for (let i = 0; i < 2; i++) {
                     const position = this.getRandomEdgePosition();
-                    this.beasts.push({
+                    const mouseId = this.nextBeastId++;
+                    this.beasts.set(mouseId, {
+                        id: mouseId,
                         type: '田鼠',
-                        health: Math.floor(Math.random() * 16) + 20, // 20-35 (原来是 10-20)
-                        maxHealth: Math.floor(Math.random() * 16) + 20, // 20-35 (原来是 10-20)
-                        attackPower: Math.floor(Math.random() * 3) + 15, // 15-17 (原攻击力大幅提升)
-                        moveSpeed: 1.5, // 中等速度
+                        health: Math.floor(Math.random() * 22) + 30, // 30-51 (原来是 15-25)
+                        maxHealth: Math.floor(Math.random() * 22) + 30, // 30-51 (原来是 15-25)
+                        attackPower: Math.floor(Math.random() * 3) + 8, // 8-10 (原攻击力大幅提升)
+                        moveSpeed: 1.5, // 中等
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
-                        target: null,
-                        specialAbility: 'dig' // 能够挖掘扩大移动范围
+                        target: null
                     });
                 }
                 break;
                 
-            case 2:
-                // 第2层：3-4只田鼠，1只野兔
-                const mouseCount2 = Math.floor(Math.random() * 2) + 3; // 3-4只田鼠
-                for (let i = 0; i < mouseCount2; i++) {
-                    const position = this.getRandomEdgePosition();
-                    this.beasts.push({
-                        type: '田鼠',
-                        health: Math.floor(Math.random() * 16) + 20, // 20-35 (原来是 10-20)
-                        maxHealth: Math.floor(Math.random() * 16) + 20, // 20-35 (原来是 10-20)
-                        attackPower: Math.floor(Math.random() * 3) + 15, // 15-17 (原攻击力大幅提升)
-                        moveSpeed: 1.5, // 中等速度
-                        position: position,
-                        currentTileIndex: position.row * 10 + position.col,
-                        target: null,
-                        specialAbility: 'dig' // 能够挖掘扩大移动范围
-                    });
-                }
+            case 3:
+                // 第3层：1只田鼠，1只野兔，1只狐狸
+                // 添加1只田鼠
+                const mousePosition3 = this.getRandomEdgePosition();
+                const mouseId3 = this.nextBeastId++;
+                this.beasts.set(mouseId3, {
+                    id: mouseId3,
+                    type: '田鼠',
+                    health: Math.floor(Math.random() * 22) + 30, // 30-51 (原来是 15-25)
+                    maxHealth: Math.floor(Math.random() * 22) + 30, // 30-51 (原来是 15-25)
+                    attackPower: Math.floor(Math.random() * 3) + 8, // 8-10 (原攻击力大幅提升)
+                    moveSpeed: 1.5, // 中等
+                    position: mousePosition3,
+                    currentTileIndex: mousePosition3.row * 10 + mousePosition3.col,
+                    target: null
+                });
                 
                 // 添加1只野兔
                 const rabbitPosition = this.getRandomEdgePosition();
-                this.beasts.push({
+                const rabbitId = this.nextBeastId++;
+                this.beasts.set(rabbitId, {
+                    id: rabbitId,
                     type: '野兔',
                     health: Math.floor(Math.random() * 42) + 70, // 70-111 (原来是 35-55)
                     maxHealth: Math.floor(Math.random() * 42) + 70, // 70-111 (原来是 35-55)
@@ -940,45 +959,12 @@ export class Farm {
                     target: null,
                     specialAbility: 'jump' // 可以跳跃2格移动
                 });
-                break;
-                
-            case 3:
-                // 第3层：2只田鼠，2只野兔，1只狐狸
-                // 添加2只田鼠
-                for (let i = 0; i < 2; i++) {
-                    const position = this.getRandomEdgePosition();
-                    this.beasts.push({
-                        type: '田鼠',
-                        health: Math.floor(Math.random() * 16) + 20, // 20-35 (原来是 10-20)
-                        maxHealth: Math.floor(Math.random() * 16) + 20, // 20-35 (原来是 10-20)
-                        attackPower: Math.floor(Math.random() * 3) + 15, // 15-17 (原攻击力大幅提升)
-                        moveSpeed: 1.5, // 中等速度
-                        position: position,
-                        currentTileIndex: position.row * 10 + position.col,
-                        target: null,
-                        specialAbility: 'dig' // 能够挖掘扩大移动范围
-                    });
-                }
-                
-                // 添加2只野兔
-                for (let i = 0; i < 2; i++) {
-                    const position = this.getRandomEdgePosition();
-                    this.beasts.push({
-                        type: '野兔',
-                        health: Math.floor(Math.random() * 42) + 70, // 70-111 (原来是 35-55)
-                        maxHealth: Math.floor(Math.random() * 42) + 70, // 70-111 (原来是 35-55)
-                        attackPower: Math.floor(Math.random() * 5) + 20, // 20-24 (原攻击力大幅提升)
-                        moveSpeed: 2.5, // 非常快
-                        position: position,
-                        currentTileIndex: position.row * 10 + position.col,
-                        target: null,
-                        specialAbility: 'jump' // 可以跳跃2格移动
-                    });
-                }
                 
                 // 添加1只狐狸
                 const foxPosition = this.getRandomEdgePosition();
-                this.beasts.push({
+                const foxId = this.nextBeastId++;
+                this.beasts.set(foxId, {
+                    id: foxId,
                     type: '狐狸',
                     health: Math.floor(Math.random() * 52) + 100, // 100-151 (原来是 50-75)
                     maxHealth: Math.floor(Math.random() * 52) + 100, // 100-151 (原来是 50-75)
@@ -997,7 +983,9 @@ export class Farm {
                 // 添加3只野兔
                 for (let i = 0; i < 3; i++) {
                     const position = this.getRandomEdgePosition();
-                    this.beasts.push({
+                    const rabbitId = this.nextBeastId++;
+                    this.beasts.set(rabbitId, {
+                        id: rabbitId,
                         type: '野兔',
                         health: Math.floor(Math.random() * 42) + 70, // 70-111 (原来是 35-55)
                         maxHealth: Math.floor(Math.random() * 42) + 70, // 70-111 (原来是 35-55)
@@ -1013,7 +1001,9 @@ export class Farm {
                 // 添加2只狐狸
                 for (let i = 0; i < 2; i++) {
                     const position = this.getRandomEdgePosition();
-                    this.beasts.push({
+                    const foxId = this.nextBeastId++;
+                    this.beasts.set(foxId, {
+                        id: foxId,
                         type: '狐狸',
                         health: Math.floor(Math.random() * 52) + 100, // 100-151 (原来是 50-75)
                         maxHealth: Math.floor(Math.random() * 52) + 100, // 100-151 (原来是 50-75)
@@ -1033,7 +1023,9 @@ export class Farm {
                 // 添加2只野兔
                 for (let i = 0; i < 2; i++) {
                     const position = this.getRandomEdgePosition();
-                    this.beasts.push({
+                    const rabbitId = this.nextBeastId++;
+                    this.beasts.set(rabbitId, {
+                        id: rabbitId,
                         type: '野兔',
                         health: Math.floor(Math.random() * 42) + 70, // 70-111 (原来是 35-55)
                         maxHealth: Math.floor(Math.random() * 42) + 70, // 70-111 (原来是 35-55)
@@ -1049,7 +1041,9 @@ export class Farm {
                 // 添加3只狐狸
                 for (let i = 0; i < 3; i++) {
                     const position = this.getRandomEdgePosition();
-                    this.beasts.push({
+                    const foxId = this.nextBeastId++;
+                    this.beasts.set(foxId, {
+                        id: foxId,
                         type: '狐狸',
                         health: Math.floor(Math.random() * 52) + 100, // 100-151 (原来是 50-75)
                         maxHealth: Math.floor(Math.random() * 52) + 100, // 100-151 (原来是 50-75)
@@ -1058,8 +1052,7 @@ export class Farm {
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
                         target: null,
-                        specialAbility: 'evade', // 能够闪避第一次攻击
-                        firstAttackEvaded: false // 跟踪是否已经闪避过第一次攻击
+                        specialAbility: 'jump' // 可以跳跃2格移动
                     });
                 }
                 break;
@@ -1069,7 +1062,9 @@ export class Farm {
                 // 添加2只狐狸
                 for (let i = 0; i < 2; i++) {
                     const position = this.getRandomEdgePosition();
-                    this.beasts.push({
+                    const foxId = this.nextBeastId++;
+                    this.beasts.set(foxId, {
+                        id: foxId,
                         type: '狐狸',
                         health: Math.floor(Math.random() * 52) + 100, // 100-151 (原来是 50-75)
                         maxHealth: Math.floor(Math.random() * 52) + 100, // 100-151 (原来是 50-75)
@@ -1085,7 +1080,9 @@ export class Farm {
                 
                 // 添加1只野猪
                 const boarPosition = this.getRandomEdgePosition();
-                this.beasts.push({
+                const boarId = this.nextBeastId++;
+                this.beasts.set(boarId, {
+                    id: boarId,
                     type: '野猪',
                     health: Math.floor(Math.random() * 82) + 180, // 180-261 (原来是 90-130)
                     maxHealth: Math.floor(Math.random() * 82) + 180, // 180-261 (原来是 90-130)
@@ -1104,7 +1101,9 @@ export class Farm {
                 // 第7层：1只狐狸，1只野猪，1只狼
                 // 添加1只狐狸
                 const foxPosition7 = this.getRandomEdgePosition();
-                this.beasts.push({
+                const foxId7 = this.nextBeastId++;
+                this.beasts.set(foxId7, {
+                    id: foxId7,
                     type: '狐狸',
                     health: Math.floor(Math.random() * 52) + 100, // 100-151 (原来是 50-75)
                     maxHealth: Math.floor(Math.random() * 52) + 100, // 100-151 (原来是 50-75)
@@ -1119,7 +1118,9 @@ export class Farm {
                 
                 // 添加1只野猪
                 const boarPosition7 = this.getRandomEdgePosition();
-                this.beasts.push({
+                const boarId7 = this.nextBeastId++;
+                this.beasts.set(boarId7, {
+                    id: boarId7,
                     type: '野猪',
                     health: Math.floor(Math.random() * 82) + 180, // 180-261 (原来是 90-130)
                     maxHealth: Math.floor(Math.random() * 82) + 180, // 180-261 (原来是 90-130)
@@ -1135,7 +1136,9 @@ export class Farm {
                 
                 // 添加1只狼
                 const wolfPosition = this.getRandomEdgePosition();
-                this.beasts.push({
+                const wolfId = this.nextBeastId++;
+                this.beasts.set(wolfId, {
+                    id: wolfId,
                     type: '狼',
                     health: Math.floor(Math.random() * 82) + 200, // 200-281 (原来是 100-140)
                     maxHealth: Math.floor(Math.random() * 82) + 200, // 200-281 (原来是 100-140)
@@ -1156,7 +1159,9 @@ export class Farm {
                 // 添加2只野猪
                 for (let i = 0; i < 2; i++) {
                     const position = this.getRandomEdgePosition();
-                    this.beasts.push({
+                    const boarId = this.nextBeastId++;
+                    this.beasts.set(boarId, {
+                        id: boarId,
                         type: '野猪',
                         health: Math.floor(Math.random() * 82) + 150, // 150-231 (原来是 75-115)
                         maxHealth: Math.floor(Math.random() * 82) + 150, // 150-231 (原来是 75-115)
@@ -1172,7 +1177,9 @@ export class Farm {
                 
                 // 添加1只狼
                 const wolfPosition8 = this.getRandomEdgePosition();
-                this.beasts.push({
+                const wolfId8 = this.nextBeastId++;
+                this.beasts.set(wolfId8, {
+                    id: wolfId8,
                     type: '狼',
                     health: Math.floor(Math.random() * 82) + 200, // 200-281 (原来是 100-140)
                     maxHealth: Math.floor(Math.random() * 82) + 200, // 200-281 (原来是 100-140)
@@ -1189,7 +1196,9 @@ export class Farm {
                 
                 // 添加1只蛇
                 const snakePosition = this.getRandomEdgePosition();
-                this.beasts.push({
+                const snakeId = this.nextBeastId++;
+                this.beasts.set(snakeId, {
+                    id: snakeId,
                     type: '蛇',
                     health: Math.floor(Math.random() * 82) + 150, // 150-231 (原来是 75-115)
                     maxHealth: Math.floor(Math.random() * 82) + 150, // 150-231 (原来是 75-115)
@@ -1207,7 +1216,9 @@ export class Farm {
                 // 第9层：1只野猪，2只狼，1只蛇
                 // 添加1只野猪
                 const boarPosition9 = this.getRandomEdgePosition();
-                this.beasts.push({
+                const boarId9 = this.nextBeastId++;
+                this.beasts.set(boarId9, {
+                    id: boarId9,
                     type: '野猪',
                     health: Math.floor(Math.random() * 82) + 180, // 180-261 (原来是 90-130)
                     maxHealth: Math.floor(Math.random() * 82) + 180, // 180-261 (原来是 90-130)
@@ -1224,7 +1235,9 @@ export class Farm {
                 // 添加2只狼
                 for (let i = 0; i < 2; i++) {
                     const position = this.getRandomEdgePosition();
-                    this.beasts.push({
+                    const wolfId = this.nextBeastId++;
+                    this.beasts.set(wolfId, {
+                        id: wolfId,
                         type: '狼',
                         health: Math.floor(Math.random() * 82) + 200, // 200-281 (原来是 100-140)
                         maxHealth: Math.floor(Math.random() * 82) + 200, // 200-281 (原来是 100-140)
@@ -1242,7 +1255,9 @@ export class Farm {
                 
                 // 添加1只蛇
                 const snakePosition9 = this.getRandomEdgePosition();
-                this.beasts.push({
+                const snakeId9 = this.nextBeastId++;
+                this.beasts.set(snakeId9, {
+                    id: snakeId9,
                     type: '蛇',
                     health: Math.floor(Math.random() * 82) + 150, // 150-231 (原来是 75-115)
                     maxHealth: Math.floor(Math.random() * 82) + 150, // 150-231 (原来是 75-115)
@@ -1261,7 +1276,9 @@ export class Farm {
                 // 添加2只狼
                 for (let i = 0; i < 2; i++) {
                     const position = this.getRandomEdgePosition();
-                    this.beasts.push({
+                    const wolfId = this.nextBeastId++;
+                    this.beasts.set(wolfId, {
+                        id: wolfId,
                         type: '狼',
                         health: Math.floor(Math.random() * 82) + 200, // 200-281 (原来是 100-140)
                         maxHealth: Math.floor(Math.random() * 82) + 200, // 200-281 (原来是 100-140)
@@ -1280,7 +1297,9 @@ export class Farm {
                 // 添加2只蛇
                 for (let i = 0; i < 2; i++) {
                     const position = this.getRandomEdgePosition();
-                    this.beasts.push({
+                    const snakeId = this.nextBeastId++;
+                    this.beasts.set(snakeId, {
+                        id: snakeId,
                         type: '蛇',
                         health: Math.floor(Math.random() * 82) + 150, // 150-231 (原来是 75-115)
                         maxHealth: Math.floor(Math.random() * 82) + 150, // 150-231 (原来是 75-115)
@@ -1323,7 +1342,9 @@ export class Farm {
                     const position = this.getRandomEdgePosition();
                     const beastType = Math.random();
                     if (beastType < 0.25) {
-                        this.beasts.push({
+                        const foxId = this.nextBeastId++;
+                        this.beasts.set(foxId, {
+                            id: foxId,
                             type: '狐狸',
                             health: Math.floor(120 * levelMultiplier), // 提高了基础值，从60提高到120
                             maxHealth: Math.floor(120 * levelMultiplier), // 提高了基础值，从60提高到120
@@ -1336,7 +1357,9 @@ export class Farm {
                             firstAttackEvaded: false
                         });
                     } else if (beastType < 0.5) {
-                        this.beasts.push({
+                        const boarId = this.nextBeastId++;
+                        this.beasts.set(boarId, {
+                            id: boarId,
                             type: '野猪',
                             health: Math.floor(220 * levelMultiplier), // 提高了基础值，从110提高到220
                             maxHealth: Math.floor(220 * levelMultiplier), // 提高了基础值，从110提高到220
@@ -1350,7 +1373,9 @@ export class Farm {
                             chargeCooldown: 0
                         });
                     } else if (beastType < 0.75) {
-                        this.beasts.push({
+                        const wolfId = this.nextBeastId++;
+                        this.beasts.set(wolfId, {
+                            id: wolfId,
                             type: '狼',
                             health: Math.floor(250 * levelMultiplier), // 提高了基础值，从125提高到250
                             maxHealth: Math.floor(250 * levelMultiplier), // 提高了基础值，从125提高到250
@@ -1365,7 +1390,9 @@ export class Farm {
                             howlDuration: 0
                         });
                     } else {
-                        this.beasts.push({
+                        const snakeId = this.nextBeastId++;
+                        this.beasts.set(snakeId, {
+                            id: snakeId,
                             type: '蛇',
                             health: Math.floor(190 * levelMultiplier), // 提高了基础值，从95提高到190
                             maxHealth: Math.floor(190 * levelMultiplier), // 提高了基础值，从95提高到190
@@ -1382,11 +1409,11 @@ export class Farm {
         }
         
         // 初始化所有野兽的行为状态
-        this.beasts.forEach((beast, index) => {
-            this.initBeastBehaviorState(index);
-        });
+        for (const [beastId, beast] of this.beasts) {
+            this.initBeastBehaviorState(beastId);
+        }
         
-        return this.beasts;
+        return [...this.beasts.values()]; // 返回所有野兽对象的数组，便于现有代码兼容
     }
     
     // 获取随机边缘位置（用于野兽出现的位置）
@@ -1419,230 +1446,220 @@ export class Farm {
     }
     
     // 攻击野兽
-    attackBeast(beastIndex, damage) {
-        if (beastIndex >= 0 && beastIndex < this.beasts.length) {
-            this.beasts[beastIndex].health -= damage;
-            
-            // 检查是否击败
-            if (this.beasts[beastIndex].health <= 0) {
-                // 先保存野兽信息用于返回
-                const defeatedBeast = {
-                    type: this.beasts[beastIndex].type
-                };
-                
-                // 准备返回结果
-                const result = { 
-                    defeated: true,
-                    beast: defeatedBeast
-                };
-                
-                // 从数组中移除野兽
-                this.beasts.splice(beastIndex, 1);
-                
-                // 返回结果
-                return result;
-            }
-            
+    attackBeast(beastId, damage) {
+        if (!this.beasts.has(beastId)) {
+            return { success: false, message: '野兽不存在' };
+        }
+        
+        const beast = this.beasts.get(beastId);
+        
+        // 如果野兽具有闪避能力且尚未闪避过第一次攻击
+        if (beast.specialAbility === 'evade' && !beast.firstAttackEvaded) {
+            beast.firstAttackEvaded = true; // 标记为已闪避
             return { 
-                defeated: false, 
-                remainingHealth: this.beasts[beastIndex].health,
-                maxHealth: this.beasts[beastIndex].maxHealth
+                success: true, 
+                damage: 0, 
+                evaded: true,
+                killed: false,
+                beast: beast
             };
         }
         
-        return { error: '野兽不存在' };
+        // 减少野兽血量
+        beast.health -= damage;
+        
+        // 检查野兽是否死亡
+        if (beast.health <= 0) {
+            // 移除野兽
+            this.beasts.delete(beastId);
+            
+            // 如果野兽数量为0，守卫模式结束
+            if (this.beasts.size === 0) {
+                this.guarding = false;
+            }
+            
+            return { 
+                success: true, 
+                damage: damage, 
+                killed: true,
+                beast: beast
+            };
+        }
+        
+        return { 
+            success: true, 
+            damage: damage, 
+            killed: false,
+            beast: beast
+        };
     }
     
     // 野兽攻击地块
-    beastAttackTile(beastIndex, tileIndex) {
-        if (beastIndex >= 0 && beastIndex < this.beasts.length && tileIndex >= 0 && tileIndex < this.tiles.length) {
-            const beast = this.beasts[beastIndex];
-            const tile = this.tiles[tileIndex];
+    beastAttackTile(beastId, tileIndex) {
+        if (!this.beasts.has(beastId) || tileIndex < 0 || tileIndex >= this.tiles.length) {
+            return {
+                damage: 0,
+                criticalHit: false,
+                killed: false
+            };
+        }
+        
+        const beast = this.beasts.get(beastId);
+        const tile = this.tiles[tileIndex];
+        
+        // 如果野兽被困住，不能攻击
+        if (beast.trapped) {
+            return {
+                damage: 0,
+                criticalHit: false,
+                killed: false
+            };
+        }
+        
+        // 随机产生10%的闪避概率
+        if (Math.random() < 0.1) {
+            return {
+                damage: 0,
+                criticalHit: false,
+                killed: false,
+                dodged: true
+            };
+        }
+        
+        let damage = beast.attackPower;
+        
+        // 随机产生暴击伤害（20%概率）
+        const criticalHit = Math.random() < 0.2;
+        if (criticalHit) {
+            damage = Math.ceil(damage * 1.5); // 向上取整暴击伤害
+        }
+        
+        // 应用防御增益
+        if (this.defenseBoostActive) {
+            damage = Math.max(1, Math.ceil(damage * (1 - this.defenseBoostValue))); // 向上取整
+        }
+        
+        // 如果有看门狗激活，减少伤害
+        if (this.activePet === '看门狗') {
+            // 使用基于等级的看门狗防御效果
+            damage = this.applyDogDefenseEffect(damage);
+        }
+        
+        // 检查是否是遗物地块，遗物地块与空地一样，不能被攻击
+        if (tile.type === TILE_TYPES.ITEM && tile.item && tile.item.name === '遗物') {
+            return { 
+                success: false, 
+                message: '遗物不能被攻击',
+                damage: 0,
+                destroyed: false 
+            };
+        }
+        
+        // 检查是否是空地，空地不能被攻击
+        if (tile.type === TILE_TYPES.EMPTY) {
+            return { 
+                success: false, 
+                message: '空地不能被攻击',
+                damage: 0,
+                destroyed: false 
+            };
+        }
+        
+        // 减少地块健康值
+        tile.health -= damage;
+        
+        // 检查地块是否被摧毁
+        if (tile.health <= 0) {
+            // 根据不同类型的地块，执行不同的摧毁逻辑
             
-            // 如果野兽被困住，不能攻击
-            if (beast.trapped) {
-                return {
-                    damage: 0,
-                    criticalHit: false,
-                    killed: false
-                };
-            }
-            
-            // 随机产生10%的闪避概率
-            if (Math.random() < 0.1) {
-                return {
-                    damage: 0,
-                    criticalHit: false,
-                    killed: false,
-                    dodged: true
-                };
-            }
-            
-            let damage = beast.attackPower;
-            
-            // 随机产生暴击伤害（20%概率）
-            const criticalHit = Math.random() < 0.2;
-            if (criticalHit) {
-                damage = Math.ceil(damage * 1.5); // 向上取整暴击伤害
-            }
-            
-            // 应用防御增益
-            if (this.defenseBoostActive) {
-                damage = Math.max(1, Math.ceil(damage * (1 - this.defenseBoostValue))); // 向上取整
-            }
-            
-            // 如果有看门狗激活，减少伤害
-            if (this.activePet === '看门狗') {
-                // 使用基于等级的看门狗防御效果
-                damage = this.applyDogDefenseEffect(damage);
-            }
-            
-            // 检查是否是遗物地块，遗物地块与空地一样，不能被攻击
-            if (tile.type === TILE_TYPES.ITEM && tile.item && tile.item.name === '遗物') {
-                return { 
-                    success: false, 
-                    message: '遗物不能被攻击',
-                    damage: 0,
-                    destroyed: false 
-                };
-            }
-            
-            // 根据不同地块类型处理攻击
-            switch (tile.type) {
+            // 当野兽破坏地块时，需要处理不同的情况
+            switch(tile.type) {
                 case TILE_TYPES.WEED:
-                    // 杂草受到伤害
-                    tile.health -= damage;
-                    
-                    // 如果杂草血量降为0，则销毁，如果有隐藏物品则显示
-                    if (tile.health <= 0) {
-                        // 在清除之前保存状态用于返回结果
-                        const result = { 
-                            success: true, 
-                            message: '杂草被摧毁', 
-                            damage: damage,
-                            destroyed: true 
-                        };
-                        
-                        // 保存地块等级和经验值
-                        const tileLevel = tile.level || 1;
-                        const tileExp = tile.exp || 0;
-                        
-                        // 清除杂草
-                        this.clearTile(tileIndex);
-                        
-                        // 恢复地块等级和经验值
-                        this.tiles[tileIndex].level = tileLevel;
-                        this.tiles[tileIndex].exp = tileExp;
-                        
-                        // 返回结果
-                        return result;
-                    }
-                    
-                    return { 
-                        success: true, 
-                        message: '杂草受到伤害', 
-                        remainingHealth: tile.health,
-                        maxHealth: tile.maxHealth,
-                        damage: damage,
-                        destroyed: false
-                    };
-                    
-                case TILE_TYPES.GROWING_CROP:
-                case TILE_TYPES.MATURE_CROP:
-                    // 作物受到伤害
-                    if (tile.crop) {
-                        tile.crop.takeDamage(damage);
-                        tile.health = tile.crop.currentHealth;
-                        
-                        // 记录最后受到伤害的时间
-                        tile.lastDamageTime = Date.now();
-                        
-                        // 如果作物死亡，变为空地
-                        if (tile.crop.currentHealth <= 0) {
-                            // 保存地块等级和经验值
-                            const tileLevel = tile.level || 1;
-                            const tileExp = tile.exp || 0;
-                            
-                            tile.type = TILE_TYPES.EMPTY;
-                            tile.crop = null;
-                            tile.health = 0;
-                            tile.maxHealth = 0;
-                            tile.attackPower = 0;
-                            
-                            // 恢复地块等级和经验值
-                            tile.level = tileLevel;
-                            tile.exp = tileExp;
-                            
-                            return { 
-                                success: true, 
-                                message: '作物被摧毁', 
-                                damage: damage,
-                                destroyed: true 
-                            };
-                        }
-                        
+                    // 如果是杂草，检查是否有隐藏物品
+                    if (tile.item) {
+                        // 将地块变为物品类型
+                        tile.type = TILE_TYPES.ITEM;
                         return { 
                             success: true, 
-                            message: '作物受到伤害', 
-                            remainingHealth: tile.crop.currentHealth,
-                            maxHealth: tile.crop.totalHealth,
                             damage: damage,
-                            destroyed: false
+                            criticalHit: criticalHit,
+                            destroyedType: 'weed',
+                            revealedItem: tile.item,
+                            destroyed: true 
+                        };
+                    } else {
+                        // 没有隐藏物品，变为空地
+                        tile.type = TILE_TYPES.EMPTY;
+                        tile.health = 0;
+                        tile.maxHealth = 0;
+                        tile.item = null;
+                        return { 
+                            success: true, 
+                            damage: damage,
+                            criticalHit: criticalHit,
+                            destroyedType: 'weed',
+                            destroyed: true 
+                        };
+                    }
+                    
+                case TILE_TYPES.CROP:
+                    // 如果是作物，破坏作物
+                    if (tile.crop) {
+                        const cropQuality = tile.crop.quality;
+                        tile.type = TILE_TYPES.EMPTY;
+                        tile.health = 0;
+                        tile.maxHealth = 0;
+                        tile.crop = null;
+                        this.activeCrops--;
+                        return { 
+                            success: true, 
+                            damage: damage,
+                            criticalHit: criticalHit,
+                            destroyedType: 'crop',
+                            cropQuality: cropQuality,
+                            destroyed: true 
                         };
                     }
                     break;
                     
                 case TILE_TYPES.ITEM:
-                    // 其他物品受到伤害
-                    tile.health -= damage;
-                    
-                    // 如果物品血量降为0，则销毁
-                    if (tile.health <= 0) {
-                        // 保存地块等级和经验值
-                        const tileLevel = tile.level || 1;
-                        const tileExp = tile.exp || 0;
-                        
-                        tile.type = TILE_TYPES.EMPTY;
-                        tile.item = null;
-                        tile.health = 0;
-                        tile.maxHealth = 0;
-                        tile.attackPower = 0;
-                        
-                        // 恢复地块等级和经验值
-                        tile.level = tileLevel;
-                        tile.exp = tileExp;
-                        
-                        return { 
-                            success: true, 
-                            message: '物品被摧毁', 
-                            damage: damage,
-                            destroyed: true 
-                        };
-                    }
-                    
+                    // 如果是物品，移除物品
+                    const itemName = tile.item ? tile.item.name : 'unknown';
+                    tile.type = TILE_TYPES.EMPTY;
+                    tile.health = 0;
+                    tile.maxHealth = 0;
+                    tile.item = null;
                     return { 
                         success: true, 
-                        message: '物品受到伤害', 
-                        remainingHealth: tile.health,
-                        maxHealth: tile.maxHealth,
                         damage: damage,
-                        destroyed: false
+                        criticalHit: criticalHit,
+                        destroyedType: 'item',
+                        itemName: itemName,
+                        destroyed: true 
                     };
                     
-                default:
+                case TILE_TYPES.PET:
+                    // 如果是宠物，移除宠物
+                    const petType = tile.pet ? tile.pet.type : 'unknown';
+                    tile.type = TILE_TYPES.EMPTY;
+                    tile.health = 0;
+                    tile.maxHealth = 0;
+                    tile.pet = null;
                     return { 
-                        success: false, 
-                        message: '无法攻击空地',
-                        damage: 0,
-                        destroyed: false 
+                        success: true, 
+                        damage: damage,
+                        criticalHit: criticalHit,
+                        destroyedType: 'pet',
+                        petType: petType,
+                        destroyed: true 
                     };
             }
         }
         
         return { 
-            success: false, 
-            message: '无效的攻击',
-            damage: 0,
+            success: true, 
+            damage: damage,
+            criticalHit: criticalHit,
             destroyed: false 
         };
     }
@@ -1839,45 +1856,37 @@ export class Farm {
     }
 
     // 处理野兽被陷阱困住
-    trapBeast(index) {
-        for (let i = 0; i < this.beasts.length; i++) {
-            // 检查野兽位置是否与指定位置匹配
-            if (this.beasts[i].position === index) {
-                this.beasts[i].trapped = true;
-                this.beasts[i].trappedTime = 15; // 15秒不能移动
-                // 更新地块中的野兽状态
-                if (this.tiles[index].type === TILE_TYPES.BEAST && this.tiles[index].beast) {
-                    this.tiles[index].beast.trapped = true;
-                    this.tiles[index].beast.trappedTime = 15;
-                }
-                return true;
-            }
+    trapBeast(beastId) {
+        if (!this.beasts.has(beastId)) {
+            return { success: false, message: '野兽不存在' };
         }
-        return false;
+        
+        const beast = this.beasts.get(beastId);
+        
+        // 设置野兽为被困住状态
+        beast.trapped = true;
+        beast.trapDuration = 5; // 困住5秒
+        
+        return { 
+            success: true, 
+            message: `${beast.type}被困住了！`,
+            beast: beast
+        };
     }
 
     // 处理野兽被困状态
     updateTrappedBeasts() {
-        // 更新所有被困住的野兽状态
-        this.beasts.forEach(beast => {
-            if (beast.trapped && beast.trappedTime > 0) {
-                beast.trappedTime -= 1;
+        for (const [beastId, beast] of this.beasts) {
+            if (beast.trapped && beast.trapDuration) {
+                beast.trapDuration--;
                 
-                // 如果困住时间结束，解除困住状态
-                if (beast.trappedTime <= 0) {
+                // 如果陷阱持续时间结束，解除困住状态
+                if (beast.trapDuration <= 0) {
                     beast.trapped = false;
-                    beast.trappedTime = 0;
-                    
-                    // 更新地块中的野兽状态
-                    const beastPosition = beast.position;
-                    if (this.tiles[beastPosition].type === TILE_TYPES.BEAST && 
-                        this.tiles[beastPosition].beast) {
-                        this.tiles[beastPosition].beast.trapped = false;
-                        this.tiles[beastPosition].beast.trappedTime = 0;
-                    }
+                    beast.trapDuration = 0;
                 }
             }
-        });
+        }
     }
 
     // 应用防御增益时调用此方法
@@ -1924,45 +1933,43 @@ export class Farm {
             // 获取槽位等级
             const slotLevel = this.slots[i].level || 1;
             
-            // 根据地块类型和槽位等级计算价值
-            if (tile.type === TILE_TYPES.MATURE_CROP) {
-                // 成熟作物最高价值
-                value = 100 + (slotLevel * 10);
-            } else if (tile.type === TILE_TYPES.GROWING_CROP) {
-                // 生长中作物次高价值，且越接近成熟价值越高
-                const growthPercent = tile.crop ? (tile.crop.currentHealth / tile.crop.totalHealth) : 0.5;
-                
-                // 如果作物血量低于20%，在10秒内将其价值设为0，避免野兽攻击
-                if (growthPercent < 0.2) {
-                    const lastDamageTime = tile.lastDamageTime || 0;
-                    if (now - lastDamageTime < 10000) { // 10秒内
-                        value = 0;
-                        continue;
+            // 根据地块类型和内容设置价值
+            switch(tile.type) {
+                case TILE_TYPES.CROP:
+                    if (tile.crop) {
+                        // 生长中的作物价值与生长进度成正比
+                        const growthProgress = tile.crop.getGrowthProgress();
+                        // 成熟的作物价值较高
+                        if (growthProgress >= 100) {
+                            value = (50 + tile.crop.quality * 10) * slotLevel; // 成熟作物，基础值为50+质量*10
+                        } else {
+                            value = (20 + growthProgress * 0.3) * slotLevel; // 生长中作物，基础值为20+进度*0.3
+                        }
                     }
-                }
-                
-                value = 70 + (slotLevel * 5) + (growthPercent * 20);
-            } else if (tile.type === TILE_TYPES.ITEM) {
-                // 物品价值根据类型确定
-                switch (tile.item.name) {
-                    case '水壶':
-                        value = 50 + (slotLevel * 3);
-                        break;
-                    case '宠物':
-                        value = 60 + (slotLevel * 4);
-                        break;
-                    case '炸弹':
-                        value = 40 + (slotLevel * 3);
-                        break;
-                    case '种子':
-                        value = 30 + (slotLevel * 2);
-                        break;
-                    default:
-                        value = 30;
-                }
+                    break;
+                    
+                case TILE_TYPES.ITEM:
+                    if (tile.item) {
+                        if (tile.item.name === '种子') {
+                            value = (15 + (tile.item.quality || 1) * 5) * slotLevel; // 种子，基础值为15+质量*5
+                        } else if (tile.item.name === '水壶') {
+                            value = 25 * slotLevel; // 水壶，基础值为25
+                        } else if (tile.item.name === '炸弹') {
+                            value = 20 * slotLevel; // 炸弹，基础值为20
+                        } else if (tile.item.name === '宠物') {
+                            value = 40 * slotLevel; // 宠物，基础值为40
+                        }
+                    }
+                    break;
+                    
+                case TILE_TYPES.PET:
+                    if (tile.pet) {
+                        value = 35 * slotLevel; // 宠物，基础值为35
+                    }
+                    break;
             }
             
-            // 将价值写入价值地图
+            // 设置价值到地图
             this.valueTileMap[i] = value;
         }
         
@@ -1970,9 +1977,9 @@ export class Farm {
     }
     
     // 初始化野兽的行为状态（在创建野兽时调用）
-    initBeastBehaviorState(beastIndex) {
+    initBeastBehaviorState(beastId) {
         // 初始化为探索阶段
-        this.beastBehaviorStates[beastIndex] = {
+        this.beastBehaviorStates[beastId] = {
             state: 'exploring', // 探索、锁定、攻击三种状态
             targetTile: null,   // 当前目标地块
             lockTime: 0,        // 锁定目标的时间
@@ -1982,315 +1989,270 @@ export class Farm {
         };
         
         // 根据不同野兽类型设置最大攻击次数和目标偏好
-        const beast = this.beasts[beastIndex];
+        const beast = this.beasts.get(beastId);
         switch(beast.type) {
             case '田鼠':
-                this.beastBehaviorStates[beastIndex].maxAttackCount = 1; // 单次攻击
-                this.beastBehaviorStates[beastIndex].targetPreference = 'seed'; // 优先攻击种子
+                this.beastBehaviorStates[beastId].maxAttackCount = 1; // 单次攻击
+                this.beastBehaviorStates[beastId].targetPreference = 'seed'; // 优先攻击种子
                 break;
             case '野兔':
-                this.beastBehaviorStates[beastIndex].maxAttackCount = 2; // 两次攻击
-                this.beastBehaviorStates[beastIndex].targetPreference = 'growing_crop'; // 优先攻击生长中的作物
-                this.beastBehaviorStates[beastIndex].jumpCooldown = 0; // 跳跃冷却时间
+                this.beastBehaviorStates[beastId].maxAttackCount = 2; // 两次攻击
+                this.beastBehaviorStates[beastId].targetPreference = 'growing_crop'; // 优先攻击生长中的作物
+                this.beastBehaviorStates[beastId].jumpCooldown = 0; // 跳跃冷却时间
                 break;
             case '狐狸':
-                this.beastBehaviorStates[beastIndex].maxAttackCount = 2; // 两次攻击
-                this.beastBehaviorStates[beastIndex].targetPreference = 'mature_crop'; // 优先攻击果实
+                this.beastBehaviorStates[beastId].maxAttackCount = 2; // 两次攻击
+                this.beastBehaviorStates[beastId].targetPreference = 'mature_crop'; // 优先攻击果实
                 break;
             case '野猪':
-                this.beastBehaviorStates[beastIndex].maxAttackCount = 3; // 三次攻击
-                this.beastBehaviorStates[beastIndex].chargeCooldown = 0; // 冲锋冷却
+                this.beastBehaviorStates[beastId].maxAttackCount = 3; // 三次攻击
+                this.beastBehaviorStates[beastId].chargeCooldown = 0; // 冲锋冷却
                 break;
             case '狼':
-                this.beastBehaviorStates[beastIndex].maxAttackCount = 4; // 四次攻击
-                this.beastBehaviorStates[beastIndex].howlCooldown = 0; // 嚎叫冷却
-                this.beastBehaviorStates[beastIndex].howlDuration = 0; // 嚎叫持续时间
+                this.beastBehaviorStates[beastId].maxAttackCount = 2; // 两次攻击
+                this.beastBehaviorStates[beastId].howlCooldown = 0; // 嚎叫冷却
                 break;
             case '蛇':
-                this.beastBehaviorStates[beastIndex].maxAttackCount = 3; // 三次攻击
-                this.beastBehaviorStates[beastIndex].poisonCooldown = 0; // 毒液冷却
-                this.beastBehaviorStates[beastIndex].poisonedTiles = []; // 已经中毒的地块
+                this.beastBehaviorStates[beastId].maxAttackCount = 2; // 两次攻击
+                this.beastBehaviorStates[beastId].poisonCooldown = 0; // 毒液冷却
                 break;
-            case '小狐狸': // 向后兼容
-                this.beastBehaviorStates[beastIndex].maxAttackCount = 2; // 快速但攻击次数少
+            case '熊':
+                this.beastBehaviorStates[beastId].maxAttackCount = 4; // 四次攻击
+                this.beastBehaviorStates[beastId].rageCooldown = 0; // 狂暴冷却
                 break;
-            case '熊': // 向后兼容
-                this.beastBehaviorStates[beastIndex].maxAttackCount = 5; // 熊攻击次数最多，持续性破坏
-                break;
-            default:
-                this.beastBehaviorStates[beastIndex].maxAttackCount = 3; // 默认攻击次数
         }
-        
-        return this.beastBehaviorStates[beastIndex];
     }
     
     // 更新野兽行为状态
-    updateBeastBehaviorState(beastIndex) {
-        if (!this.beasts[beastIndex] || !this.beastBehaviorStates[beastIndex]) {
-            return null;
+    updateBeastBehaviorState(beastId) {
+        if (!this.beasts.has(beastId) || !this.beastBehaviorStates[beastId]) {
+            return;
         }
         
-        const beast = this.beasts[beastIndex];
-        const state = this.beastBehaviorStates[beastIndex];
+        const beast = this.beasts.get(beastId);
+        const behaviorState = this.beastBehaviorStates[beastId];
+        
+        // 如果野兽被困住，不更新行为
+        if (beast.trapped) {
+            return;
+        }
+        
         const now = Date.now();
         
-        // 如果被困住，无法改变状态
-        if (beast.trapped) {
-            return state;
-        }
-        
-        // 根据当前状态执行相应逻辑
-        switch (state.state) {
+        // 根据当前状态更新行为
+        switch(behaviorState.state) {
             case 'exploring':
-                // 在探索阶段寻找高价值目标
-                const valueMap = this.generateValueMap();
-                if (!valueMap) return state;
-                
-                // 找到最高价值的几个地块
-                const targets = [];
-                for (let i = 0; i < valueMap.length; i++) {
-                    if (valueMap[i] > 0) {
-                        targets.push({
-                            index: i,
-                            value: valueMap[i],
-                            row: Math.floor(i / 10),
-                            col: i % 10,
-                            distance: Math.abs(beast.position.row - Math.floor(i / 10)) + 
-                                     Math.abs(beast.position.col - (i % 10))
-                        });
+                // 探索状态下，每3秒尝试寻找一次新目标
+                if (now - behaviorState.lastStateChange >= 3000) {
+                    const valueMap = this.generateValueMap();
+                    
+                    if (valueMap) {
+                        // 找到最高价值的目标
+                        let highestValue = 0;
+                        let bestTarget = null;
+                        
+                        for (let i = 0; i < valueMap.length; i++) {
+                            const targetValue = valueMap[i];
+                            
+                            if (targetValue > highestValue) {
+                                const targetRow = Math.floor(i / 10);
+                                const targetCol = i % 10;
+                                const distance = Math.abs(beast.position.row - targetRow) + 
+                                               Math.abs(beast.position.col - targetCol);
+                                
+                                // 根据距离调整价值，距离越远价值越低
+                                const adjustedValue = targetValue - (distance * 2);
+                                
+                                if (adjustedValue > highestValue) {
+                                    highestValue = adjustedValue;
+                                    bestTarget = i;
+                                }
+                            }
+                        }
+                        
+                        if (bestTarget !== null && highestValue > 0) {
+                            // 找到目标，切换到锁定状态
+                            behaviorState.state = 'locked';
+                            behaviorState.targetTile = bestTarget;
+                            behaviorState.lockTime = now;
+                            behaviorState.lastStateChange = now;
+                        }
                     }
+                    
+                    // 无论是否找到目标，都更新探索时间
+                    behaviorState.lastStateChange = now;
                 }
+                break;
                 
-                // 如果没有目标，继续探索
-                if (targets.length === 0) {
-                    return state;
+            case 'locked':
+                // 锁定状态下，检查目标是否仍然有效
+                if (behaviorState.targetTile !== null) {
+                    const targetTile = this.tiles[behaviorState.targetTile];
+                    
+                    // 如果目标地块变为空地或杂草，或者被完全破坏，取消锁定
+                    if (targetTile.type === TILE_TYPES.EMPTY || 
+                        targetTile.health <= 0) {
+                        behaviorState.state = 'exploring';
+                        behaviorState.targetTile = null;
+                        behaviorState.lastStateChange = now;
+                        return;
+                    }
+                    
+                    // 计算野兽和目标之间的距离
+                    const targetRow = Math.floor(behaviorState.targetTile / 10);
+                    const targetCol = behaviorState.targetTile % 10;
+                    const distance = Math.abs(beast.position.row - targetRow) + 
+                                    Math.abs(beast.position.col - targetCol);
+                    
+                    // 如果野兽已经到达目标附近（距离为1），进入攻击状态
+                    if (distance <= 1) {
+                        behaviorState.state = 'attacking';
+                        behaviorState.attackCount = 0;
+                        behaviorState.lastStateChange = now;
+                    }
+                } else {
+                    // 如果没有目标，回到探索状态
+                    behaviorState.state = 'exploring';
+                    behaviorState.lastStateChange = now;
                 }
-                
-                // 排序：40%基于价值，60%基于距离（价值高且近的优先）
-                targets.sort((a, b) => {
-                    const scoreA = (a.value * 0.4) - (a.distance * 0.6);
-                    const scoreB = (b.value * 0.4) - (b.distance * 0.6);
-                    return scoreB - scoreA;
-                });
-                
-                // 随机选择前3个目标中的一个（增加一些随机性）
-                const targetIndex = Math.floor(Math.random() * Math.min(3, targets.length));
-                const selectedTarget = targets[targetIndex];
-                
-                // 进入锁定阶段
-                state.state = 'locking';
-                state.targetTile = selectedTarget.index;
-                state.lockTime = now;
-                state.lastStateChange = now;
-                
-                return state;
-                
-            case 'locking':
-                // 检查目标是否仍然有效
-                if (state.targetTile === null || 
-                    this.tiles[state.targetTile].type === TILE_TYPES.EMPTY || 
-                    this.tiles[state.targetTile].type === TILE_TYPES.WEED) {
-                    // 目标无效，回到探索阶段
-                    state.state = 'exploring';
-                    state.targetTile = null;
-                    state.lastStateChange = now;
-                    return state;
-                }
-                
-                // 检查是否到达目标位置（曼哈顿距离为0或1）
-                const targetRow = Math.floor(state.targetTile / 10);
-                const targetCol = state.targetTile % 10;
-                const manhattan = Math.abs(beast.position.row - targetRow) + 
-                                 Math.abs(beast.position.col - targetCol);
-                
-                if (manhattan <= 1) {
-                    // 进入攻击阶段
-                    state.state = 'attacking';
-                    state.attackCount = 0;
-                    state.lastStateChange = now;
-                }
-                
-                return state;
+                break;
                 
             case 'attacking':
-                // 检查目标是否仍然有效
-                if (state.targetTile === null || 
-                    this.tiles[state.targetTile].type === TILE_TYPES.EMPTY || 
-                    this.tiles[state.targetTile].type === TILE_TYPES.WEED) {
-                    // 目标无效，回到探索阶段
-                    state.state = 'exploring';
-                    state.targetTile = null;
-                    state.lastStateChange = now;
-                    return state;
+                // 如果目标不再有效，回到探索状态
+                if (behaviorState.targetTile === null || 
+                    this.tiles[behaviorState.targetTile].type === TILE_TYPES.EMPTY || 
+                    this.tiles[behaviorState.targetTile].health <= 0) {
+                    behaviorState.state = 'exploring';
+                    behaviorState.targetTile = null;
+                    behaviorState.lastStateChange = now;
+                    return;
                 }
                 
-                // 检查是否达到最大攻击次数
-                if (state.attackCount >= state.maxAttackCount) {
-                    // 攻击段结束，回到探索阶段
-                    state.state = 'exploring';
-                    state.targetTile = null;
-                    state.attackCount = 0; // 重置攻击计数
-                    state.lastStateChange = now;
+                // 检查是否完成了足够次数的攻击
+                if (behaviorState.attackCount >= behaviorState.maxAttackCount) {
+                    // 攻击完成，回到探索状态
+                    behaviorState.state = 'exploring';
+                    behaviorState.targetTile = null;
+                    behaviorState.lastStateChange = now;
                 }
-                
-                return state;
+                break;
         }
-        
-        return state;
     }
     
     // 获取野兽下一步应该移动的方向（基于当前行为状态）
-    getBeastNextMove(beastIndex) {
-        if (!this.beasts[beastIndex] || !this.beastBehaviorStates[beastIndex]) {
+    getBeastNextMove(beastId) {
+        if (!this.beasts.has(beastId) || !this.beastBehaviorStates[beastId]) {
             return null;
         }
         
-        const beast = this.beasts[beastIndex];
-        const state = this.beastBehaviorStates[beastIndex];
+        const beast = this.beasts.get(beastId);
+        const behaviorState = this.beastBehaviorStates[beastId];
         
-        // 如果被困住，不能移动
+        // 如果野兽被困住，不能移动
         if (beast.trapped) {
-            return null;
+            return { action: 'trapped' };
         }
         
-        // 根据状态决定移动策略
-        switch (state.state) {
+        // 更新野兽行为状态
+        this.updateBeastBehaviorState(beastId);
+        
+        // 根据当前状态决定行动
+        switch(behaviorState.state) {
             case 'exploring':
-                // 探索阶段：偏向于作物密集区域的随机移动
-                // 生成价值热图
-                const valueMap = this.generateValueMap();
-                if (!valueMap) {
-                    // 没有价值地图，纯随机移动
-                    return this.getRandomMove(beast.position);
-                }
+                // 探索状态，随机移动
+                return this.getRandomMove(beast.position);
                 
-                // 计算每个方向的价值总和
-                const directions = [
-                    { name: 'up', rowDiff: -1, colDiff: 0 },
-                    { name: 'right', rowDiff: 0, colDiff: 1 },
-                    { name: 'down', rowDiff: 1, colDiff: 0 },
-                    { name: 'left', rowDiff: 0, colDiff: -1 }
-                ];
-                
-                // 为每个方向计算价值
-                directions.forEach(dir => {
-                    dir.value = 0;
+            case 'locked':
+                // 锁定状态，向目标移动
+                if (behaviorState.targetTile !== null) {
+                    const targetRow = Math.floor(behaviorState.targetTile / 10);
+                    const targetCol = behaviorState.targetTile % 10;
                     
-                    // 计算该方向3步内的价值和
-                    for (let steps = 1; steps <= 3; steps++) {
-                        const newRow = beast.position.row + (dir.rowDiff * steps);
-                        const newCol = beast.position.col + (dir.colDiff * steps);
+                    // 计算距离
+                    const distance = Math.abs(beast.position.row - targetRow) + 
+                                    Math.abs(beast.position.col - targetCol);
+                    
+                    // 如果距离大于1，移动向目标
+                    if (distance > 1) {
+                        // 计算移动方向
+                        let moveRow = beast.position.row;
+                        let moveCol = beast.position.col;
                         
-                        // 检查边界
-                        if (newRow < 0 || newRow > 9 || newCol < 0 || newCol > 9) {
-                            continue;
+                        // 优先移动行
+                        if (beast.position.row < targetRow) {
+                            moveRow += 1;
+                        } else if (beast.position.row > targetRow) {
+                            moveRow -= 1;
+                        }
+                        // 如果行已经对齐，移动列
+                        else if (beast.position.col < targetCol) {
+                            moveCol += 1;
+                        } else if (beast.position.col > targetCol) {
+                            moveCol -= 1;
                         }
                         
-                        const tileIndex = newRow * 10 + newCol;
-                        dir.value += valueMap[tileIndex] / steps; // 距离越远价值衰减越多
-                    }
-                });
-                
-                // 按价值排序
-                directions.sort((a, b) => b.value - a.value);
-                
-                // 60%概率选择价值最高的方向，40%概率随机选择
-                if (Math.random() < 0.6 && directions[0].value > 0) {
-                    const bestDirection = directions[0];
-                    return {
-                        row: beast.position.row + bestDirection.rowDiff,
-                        col: beast.position.col + bestDirection.colDiff
-                    };
-                } else {
-                    // 随机选择方向
-                    return this.getRandomMove(beast.position);
-                }
-                
-            case 'locking':
-                // 锁定阶段：快速向目标移动（最短路径）
-                if (state.targetTile === null) {
-                    return this.getRandomMove(beast.position);
-                }
-                
-                const targetRow = Math.floor(state.targetTile / 10);
-                const targetCol = state.targetTile % 10;
-                
-                // 使用A*或简单的贪婪算法计算最短路径
-                // 这里使用简化版的贪婪算法
-                const rowDiff = targetRow - beast.position.row;
-                const colDiff = targetCol - beast.position.col;
-                
-                let newRow = beast.position.row;
-                let newCol = beast.position.col;
-                
-                // 优先移动差距较大的方向
-                if (Math.abs(rowDiff) > Math.abs(colDiff)) {
-                    newRow += rowDiff > 0 ? 1 : -1;
-                } else {
-                    newCol += colDiff > 0 ? 1 : -1;
-                }
-                
-                // 确保不超出边界
-                newRow = Math.max(0, Math.min(9, newRow));
-                newCol = Math.max(0, Math.min(9, newCol));
-                
-                // 速度加快（锁定目标阶段）
-                if (beast.moveSpeed && beast.moveSpeed > 1.5) {
-                    // 对于快速野兽（如小狐狸），可以在同一回合额外移动
-                    const result = { 
-                        row: newRow, 
-                        col: newCol,
-                        extraMove: {
-                            row: newRow,
-                            col: newCol
+                        // 检查目标位置是否有其他野兽
+                        const targetIndex = moveRow * 10 + moveCol;
+                        let targetHasBeast = false;
+                        
+                        for (const [id, otherBeast] of this.beasts) {
+                            if (id !== beastId && otherBeast.currentTileIndex === targetIndex) {
+                                targetHasBeast = true;
+                                break;
+                            }
                         }
-                    };
-                    
-                    // 计算额外移动
-                    if (Math.abs(targetRow - newRow) > Math.abs(targetCol - newCol)) {
-                        result.extraMove.row += targetRow - newRow > 0 ? 1 : -1;
+                        
+                        // 如果目标位置没有其他野兽，移动
+                        if (!targetHasBeast) {
+                            return {
+                                action: 'move',
+                                position: { row: moveRow, col: moveCol },
+                                index: moveRow * 10 + moveCol
+                            };
+                        } else {
+                            // 如果有其他野兽，进行随机移动
+                            return this.getRandomMove(beast.position);
+                        }
                     } else {
-                        result.extraMove.col += targetCol - newCol > 0 ? 1 : -1;
+                        // 已经到达目标附近，切换到攻击状态
+                        behaviorState.state = 'attacking';
+                        behaviorState.attackCount = 0;
+                        behaviorState.lastStateChange = Date.now();
+                        
+                        // 返回攻击行动
+                        return {
+                            action: 'attack',
+                            targetIndex: behaviorState.targetTile
+                        };
                     }
-                    
-                    // 确保额外移动不超出边界
-                    result.extraMove.row = Math.max(0, Math.min(9, result.extraMove.row));
-                    result.extraMove.col = Math.max(0, Math.min(9, result.extraMove.col));
-                    
-                    return result;
+                } else {
+                    // 没有目标，随机移动
+                    return this.getRandomMove(beast.position);
                 }
-                
-                return { row: newRow, col: newCol };
                 
             case 'attacking':
-                // 攻击阶段：专注在目标周围，不会离开
-                if (state.targetTile === null) {
+                // 攻击状态，攻击目标
+                if (behaviorState.targetTile !== null && 
+                    this.tiles[behaviorState.targetTile].type !== TILE_TYPES.EMPTY && 
+                    this.tiles[behaviorState.targetTile].health > 0) {
+                    
+                    // 增加攻击计数
+                    behaviorState.attackCount++;
+                    
+                    // 返回攻击行动
+                    return {
+                        action: 'attack',
+                        targetIndex: behaviorState.targetTile
+                    };
+                } else {
+                    // 目标无效，回到探索状态
+                    behaviorState.state = 'exploring';
+                    behaviorState.targetTile = null;
+                    behaviorState.lastStateChange = Date.now();
+                    
+                    // 随机移动
                     return this.getRandomMove(beast.position);
                 }
-                
-                const atkTargetRow = Math.floor(state.targetTile / 10);
-                const atkTargetCol = state.targetTile % 10;
-                
-                // 计算与目标的距离
-                const distance = Math.abs(beast.position.row - atkTargetRow) + 
-                                Math.abs(beast.position.col - atkTargetCol);
-                
-                // 如果已经相邻，不需要移动
-                if (distance <= 1) {
-                    return { row: beast.position.row, col: beast.position.col, stayInPlace: true };
-                }
-                
-                // 否则向目标移动
-                let moveRow = beast.position.row;
-                let moveCol = beast.position.col;
-                
-                if (beast.position.row !== atkTargetRow) {
-                    moveRow += beast.position.row < atkTargetRow ? 1 : -1;
-                } else if (beast.position.col !== atkTargetCol) {
-                    moveCol += beast.position.col < atkTargetCol ? 1 : -1;
-                }
-                
-                return { row: moveRow, col: moveCol };
         }
         
         // 默认随机移动
