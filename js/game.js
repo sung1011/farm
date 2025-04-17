@@ -2539,19 +2539,18 @@ export class Game {
             beastElement.classList.add('attacking');
             targetElement.classList.add('under-attack');
             
-            // 计算攻击轨迹的起点和终点
-            const tileSize = 50; // 假设每个地块是50px
-            const beast = this.farm.beasts[beastIndex];
+            // 获取野兽元素的当前位置（考虑可能发生的移动）
+            const beastRect = beastElement.getBoundingClientRect();
+            const farmGridRect = document.getElementById('farm-grid').getBoundingClientRect();
             
-            if (!beast) return;
+            // 计算野兽元素中心相对于farm-grid的位置
+            const beastLeft = beastRect.left - farmGridRect.left + beastRect.width / 2;
+            const beastTop = beastRect.top - farmGridRect.top + beastRect.height / 2;
             
-            const beastLeft = beast.position.col * tileSize + tileSize / 2;
-            const beastTop = beast.position.row * tileSize + tileSize / 2;
-            
-            const targetRow = Math.floor(targetIndex / 10);
-            const targetCol = targetIndex % 10;
-            const targetLeft = targetCol * tileSize + tileSize / 2;
-            const targetTop = targetRow * tileSize + tileSize / 2;
+            // 获取目标地块位置
+            const targetRect = targetElement.getBoundingClientRect();
+            const targetLeft = targetRect.left - farmGridRect.left + targetRect.width / 2;
+            const targetTop = targetRect.top - farmGridRect.top + targetRect.height / 2;
             
             // 计算攻击轨迹长度和角度
             const length = Math.sqrt(Math.pow(targetLeft - beastLeft, 2) + Math.pow(targetTop - beastTop, 2));
@@ -2560,7 +2559,10 @@ export class Game {
             // 根据野兽类型设置不同的攻击轨迹颜色和特效
             let attackColor = 'rgba(244, 67, 54, 0.8)'; // 默认红色
             let trailHeight = 6; // 增加轨迹高度
-            let impactSize = 50; // 增加冲击效果大小
+            let impactSize = 50;
+            
+            const beast = this.farm.beasts[beastIndex];
+            if (!beast) return;
             
             switch (beast.type) {
                 case '野猪':
@@ -2657,12 +2659,20 @@ export class Game {
     
     // 创建二次攻击效果（狼的特效）
     createSecondaryAttackEffect(x, y, targetElement, color) {
+        // 获取目标地块的位置（确保特效始终跟随目标）
         const farmGrid = document.getElementById('farm-grid');
+        const targetRect = targetElement.getBoundingClientRect();
+        const farmGridRect = farmGrid.getBoundingClientRect();
+        
+        // 计算目标位置（使用传入的x、y作为备选）
+        const targetLeft = targetRect ? (targetRect.left - farmGridRect.left + targetRect.width / 2) : x;
+        const targetTop = targetRect ? (targetRect.top - farmGridRect.top + targetRect.height / 2) : y;
+        
         const secondaryImpact = document.createElement('div');
         secondaryImpact.className = 'beast-attack-impact';
         secondaryImpact.style.position = 'absolute';
-        secondaryImpact.style.left = `${x - 25}px`;
-        secondaryImpact.style.top = `${y - 25}px`;
+        secondaryImpact.style.left = `${targetLeft - 20}px`;
+        secondaryImpact.style.top = `${targetTop - 20}px`;
         secondaryImpact.style.width = '40px';
         secondaryImpact.style.height = '40px';
         secondaryImpact.style.borderRadius = '50%';
@@ -2683,12 +2693,20 @@ export class Game {
     
     // 创建毒液效果（蛇的特效）
     createPoisonEffect(x, y, targetElement) {
+        // 获取目标地块的位置（确保特效始终跟随目标）
         const farmGrid = document.getElementById('farm-grid');
+        const targetRect = targetElement.getBoundingClientRect();
+        const farmGridRect = farmGrid.getBoundingClientRect();
+        
+        // 计算目标位置（使用传入的x、y作为备选）
+        const targetLeft = targetRect ? (targetRect.left - farmGridRect.left + targetRect.width / 2) : x;
+        const targetTop = targetRect ? (targetRect.top - farmGridRect.top + targetRect.height / 2) : y;
+        
         const poisonEffect = document.createElement('div');
         poisonEffect.className = 'poison-effect';
         poisonEffect.style.position = 'absolute';
-        poisonEffect.style.left = `${x - 30}px`;
-        poisonEffect.style.top = `${y - 30}px`;
+        poisonEffect.style.left = `${targetLeft - 30}px`;
+        poisonEffect.style.top = `${targetTop - 30}px`;
         poisonEffect.style.width = '60px';
         poisonEffect.style.height = '60px';
         poisonEffect.style.background = 'radial-gradient(circle, rgba(46, 125, 50, 0.6) 0%, rgba(46, 125, 50, 0.1) 70%)';
@@ -2715,7 +2733,14 @@ export class Game {
     
     // 创建快速攻击效果（狐狸/野兔特效）
     createFastAttackEffect(x, y, targetElement, color) {
+        // 获取目标地块的位置（确保特效始终跟随目标）
         const farmGrid = document.getElementById('farm-grid');
+        const targetRect = targetElement.getBoundingClientRect();
+        const farmGridRect = farmGrid.getBoundingClientRect();
+        
+        // 计算目标位置（使用传入的x、y作为备选）
+        const targetLeft = targetRect ? (targetRect.left - farmGridRect.left + targetRect.width / 2) : x;
+        const targetTop = targetRect ? (targetRect.top - farmGridRect.top + targetRect.height / 2) : y;
         
         // 创建多个小冲击效果
         for (let i = 0; i < 3; i++) {
@@ -2726,8 +2751,8 @@ export class Game {
                 const fastImpact = document.createElement('div');
                 fastImpact.className = 'fast-attack-impact';
                 fastImpact.style.position = 'absolute';
-                fastImpact.style.left = `${x + offsetX - 15}px`;
-                fastImpact.style.top = `${y + offsetY - 15}px`;
+                fastImpact.style.left = `${targetLeft + offsetX - 15}px`;
+                fastImpact.style.top = `${targetTop + offsetY - 15}px`;
                 fastImpact.style.width = '30px';
                 fastImpact.style.height = '30px';
                 fastImpact.style.borderRadius = '50%';
