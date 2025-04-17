@@ -2557,6 +2557,47 @@ export class Game {
             const length = Math.sqrt(Math.pow(targetLeft - beastLeft, 2) + Math.pow(targetTop - beastTop, 2));
             const angle = Math.atan2(targetTop - beastTop, targetLeft - beastLeft) * 180 / Math.PI;
             
+            // 根据野兽类型设置不同的攻击轨迹颜色和特效
+            let attackColor = 'rgba(244, 67, 54, 0.8)'; // 默认红色
+            let trailHeight = 6; // 增加轨迹高度
+            let impactSize = 50; // 增加冲击效果大小
+            
+            switch (beast.type) {
+                case '野猪':
+                    attackColor = 'rgba(183, 28, 28, 0.8)'; // 深红色
+                    trailHeight = 8; // 野猪轨迹更粗
+                    impactSize = 60; // 野猪冲击更大
+                    break;
+                case '狼':
+                    attackColor = 'rgba(26, 35, 126, 0.8)'; // 深蓝色
+                    trailHeight = 7;
+                    // 狼有双重攻击特效
+                    setTimeout(() => {
+                        this.createSecondaryAttackEffect(targetLeft, targetTop, targetElement, 'rgba(26, 35, 126, 0.6)');
+                    }, 150);
+                    break;
+                case '熊':
+                    attackColor = 'rgba(62, 39, 35, 0.8)'; // 褐色
+                    trailHeight = 10; // 熊轨迹最粗
+                    impactSize = 70; // 熊冲击最大
+                    break;
+                case '蛇':
+                    attackColor = 'rgba(46, 125, 50, 0.8)'; // 绿色
+                    // 蛇有毒液特效
+                    setTimeout(() => {
+                        this.createPoisonEffect(targetLeft, targetTop, targetElement);
+                    }, 200);
+                    break;
+                case '野兔':
+                case '狐狸':
+                    attackColor = 'rgba(255, 140, 0, 0.8)'; // 橙色
+                    // 速度型野兽有多重攻击
+                    setTimeout(() => {
+                        this.createFastAttackEffect(targetLeft, targetTop, targetElement, attackColor);
+                    }, 100);
+                    break;
+            }
+            
             // 创建攻击轨迹元素
             const attackTrail = document.createElement('div');
             attackTrail.className = 'beast-attack-trail';
@@ -2564,27 +2605,11 @@ export class Game {
             attackTrail.style.left = `${beastLeft}px`;
             attackTrail.style.top = `${beastTop}px`;
             attackTrail.style.width = `${length}px`;
-            attackTrail.style.height = '3px';
+            attackTrail.style.height = `${trailHeight}px`;
             attackTrail.style.transformOrigin = 'left center';
             attackTrail.style.transform = `rotate(${angle}deg)`;
-            
-            // 根据野兽类型设置不同的攻击轨迹颜色
-            let attackColor = 'rgba(244, 67, 54, 0.8)'; // 默认红色
-            
-            switch (beast.type) {
-                case '野猪':
-                    attackColor = 'rgba(183, 28, 28, 0.8)'; // 深红色
-                    break;
-                case '狼':
-                    attackColor = 'rgba(26, 35, 126, 0.8)'; // 深蓝色
-                    break;
-                case '熊':
-                    attackColor = 'rgba(62, 39, 35, 0.8)'; // 褐色
-                    break;
-            }
-            
             attackTrail.style.background = attackColor;
-            attackTrail.style.boxShadow = `0 0 8px ${attackColor}`;
+            attackTrail.style.boxShadow = `0 0 15px ${attackColor}`;
             attackTrail.style.zIndex = '60';
             
             // 添加到农场网格
@@ -2595,18 +2620,24 @@ export class Game {
             const attackImpact = document.createElement('div');
             attackImpact.className = 'beast-attack-impact';
             attackImpact.style.position = 'absolute';
-            attackImpact.style.left = `${targetLeft - 15}px`;
-            attackImpact.style.top = `${targetTop - 15}px`;
-            attackImpact.style.width = '30px';
-            attackImpact.style.height = '30px';
+            attackImpact.style.left = `${targetLeft - impactSize/2}px`;
+            attackImpact.style.top = `${targetTop - impactSize/2}px`;
+            attackImpact.style.width = `${impactSize}px`;
+            attackImpact.style.height = `${impactSize}px`;
             attackImpact.style.borderRadius = '50%';
             attackImpact.style.background = attackColor;
-            attackImpact.style.boxShadow = `0 0 15px ${attackColor}`;
-            attackImpact.style.animation = 'attack-impact 0.5s ease-out';
+            attackImpact.style.boxShadow = `0 0 20px ${attackColor}`;
+            attackImpact.style.animation = 'attack-impact-enhanced 0.6s ease-out';
             attackImpact.style.zIndex = '70';
             
             // 添加到农场网格
             farmGrid.appendChild(attackImpact);
+            
+            // 添加地块震动效果
+            targetElement.style.animation = 'none';
+            setTimeout(() => {
+                targetElement.style.animation = 'under-attack-effect 0.5s ease';
+            }, 10);
             
             // 动画结束后移除动画类和轨迹元素
             setTimeout(() => {
@@ -2620,7 +2651,100 @@ export class Game {
                 if (attackImpact.parentNode) {
                     attackImpact.parentNode.removeChild(attackImpact);
                 }
-            }, 500);
+            }, 600); // 增加持续时间
+        }
+    }
+    
+    // 创建二次攻击效果（狼的特效）
+    createSecondaryAttackEffect(x, y, targetElement, color) {
+        const farmGrid = document.getElementById('farm-grid');
+        const secondaryImpact = document.createElement('div');
+        secondaryImpact.className = 'beast-attack-impact';
+        secondaryImpact.style.position = 'absolute';
+        secondaryImpact.style.left = `${x - 25}px`;
+        secondaryImpact.style.top = `${y - 25}px`;
+        secondaryImpact.style.width = '40px';
+        secondaryImpact.style.height = '40px';
+        secondaryImpact.style.borderRadius = '50%';
+        secondaryImpact.style.background = color;
+        secondaryImpact.style.boxShadow = `0 0 15px ${color}`;
+        secondaryImpact.style.animation = 'attack-impact-enhanced 0.5s ease-out';
+        secondaryImpact.style.zIndex = '69';
+        
+        farmGrid.appendChild(secondaryImpact);
+        
+        // 动画结束后移除元素
+        setTimeout(() => {
+            if (secondaryImpact.parentNode) {
+                secondaryImpact.parentNode.removeChild(secondaryImpact);
+            }
+        }, 500);
+    }
+    
+    // 创建毒液效果（蛇的特效）
+    createPoisonEffect(x, y, targetElement) {
+        const farmGrid = document.getElementById('farm-grid');
+        const poisonEffect = document.createElement('div');
+        poisonEffect.className = 'poison-effect';
+        poisonEffect.style.position = 'absolute';
+        poisonEffect.style.left = `${x - 30}px`;
+        poisonEffect.style.top = `${y - 30}px`;
+        poisonEffect.style.width = '60px';
+        poisonEffect.style.height = '60px';
+        poisonEffect.style.background = 'radial-gradient(circle, rgba(46, 125, 50, 0.6) 0%, rgba(46, 125, 50, 0.1) 70%)';
+        poisonEffect.style.borderRadius = '50%';
+        poisonEffect.style.boxShadow = '0 0 10px rgba(46, 125, 50, 0.5)';
+        poisonEffect.style.animation = 'poison-pulse 1.5s ease-out';
+        poisonEffect.style.zIndex = '68';
+        
+        farmGrid.appendChild(poisonEffect);
+        
+        // 添加毒液样式到目标元素
+        targetElement.style.boxShadow = '0 0 15px rgba(46, 125, 50, 0.8)';
+        targetElement.style.filter = 'hue-rotate(90deg) brightness(1.1)';
+        
+        // 动画结束后移除元素
+        setTimeout(() => {
+            if (poisonEffect.parentNode) {
+                poisonEffect.parentNode.removeChild(poisonEffect);
+            }
+            targetElement.style.boxShadow = '';
+            targetElement.style.filter = '';
+        }, 1500);
+    }
+    
+    // 创建快速攻击效果（狐狸/野兔特效）
+    createFastAttackEffect(x, y, targetElement, color) {
+        const farmGrid = document.getElementById('farm-grid');
+        
+        // 创建多个小冲击效果
+        for (let i = 0; i < 3; i++) {
+            const offsetX = (Math.random() - 0.5) * 30;
+            const offsetY = (Math.random() - 0.5) * 30;
+            
+            setTimeout(() => {
+                const fastImpact = document.createElement('div');
+                fastImpact.className = 'fast-attack-impact';
+                fastImpact.style.position = 'absolute';
+                fastImpact.style.left = `${x + offsetX - 15}px`;
+                fastImpact.style.top = `${y + offsetY - 15}px`;
+                fastImpact.style.width = '30px';
+                fastImpact.style.height = '30px';
+                fastImpact.style.borderRadius = '50%';
+                fastImpact.style.background = color;
+                fastImpact.style.boxShadow = `0 0 10px ${color}`;
+                fastImpact.style.animation = 'fast-attack-impact 0.4s ease-out';
+                fastImpact.style.zIndex = '67';
+                
+                farmGrid.appendChild(fastImpact);
+                
+                // 动画结束后移除元素
+                setTimeout(() => {
+                    if (fastImpact.parentNode) {
+                        fastImpact.parentNode.removeChild(fastImpact);
+                    }
+                }, 400);
+            }, i * 100);
         }
     }
     
@@ -3151,31 +3275,71 @@ export class Game {
         const tileElement = document.querySelector(`.farm-tile[data-index="${tileIndex}"]`);
         if (!tileElement) return;
 
-        const damageElement = document.createElement('div');
-        damageElement.className = 'damage-number';
-        damageElement.style.color = color;
-        damageElement.textContent = amount;
-
-        // 设置初始位置
-        damageElement.style.position = 'absolute';
-        damageElement.style.top = '50%';
-        damageElement.style.left = '50%';
-        damageElement.style.transform = 'translate(-50%, -50%)';
-        damageElement.style.fontSize = '16px';
-        damageElement.style.fontWeight = 'bold';
-        damageElement.style.textShadow = '1px 1px 2px rgba(0,0,0,0.5)';
-        damageElement.style.zIndex = '1000';
-        damageElement.style.pointerEvents = 'none';
-        damageElement.style.animation = 'damage-float 1s ease-out forwards';
-
-        tileElement.appendChild(damageElement);
-
-        // 移除元素
+        // 添加受伤类名
+        tileElement.classList.add('damaged');
         setTimeout(() => {
-            if (damageElement.parentNode) {
-                damageElement.parentNode.removeChild(damageElement);
-            }
-        }, 1000);
+            tileElement.classList.remove('damaged');
+        }, 500);
+
+        // 增加伤害数字的大小与颜色，根据伤害大小调整
+        let fontSize = 16;
+        let displayColor = color;
+        
+        // 伤害越高，数字越大
+        if (amount >= 20) {
+            fontSize = 28;
+            displayColor = '#ff0000'; // 红色
+        } else if (amount >= 10) {
+            fontSize = 24;
+            displayColor = '#ff2222'; // 亮红色
+        } else if (amount >= 5) {
+            fontSize = 20;
+            displayColor = '#ff3333'; // 红色
+        }
+        
+        // 创建不止一个伤害数字，增加视觉效果
+        const createDamageNumber = (offsetX = 0, offsetY = 0, delay = 0, scale = 1) => {
+            const damageElement = document.createElement('div');
+            damageElement.className = 'damage-number';
+            damageElement.style.color = displayColor;
+            damageElement.textContent = amount;
+            
+            // 设置初始位置
+            damageElement.style.position = 'absolute';
+            damageElement.style.top = `calc(50% + ${offsetY}px)`;
+            damageElement.style.left = `calc(50% + ${offsetX}px)`;
+            damageElement.style.transform = `translate(-50%, -50%) scale(${scale})`;
+            damageElement.style.fontSize = `${fontSize}px`;
+            damageElement.style.fontWeight = 'bold';
+            damageElement.style.textShadow = '2px 2px 4px rgba(0,0,0,0.8), -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000';
+            damageElement.style.zIndex = '1000';
+            damageElement.style.pointerEvents = 'none';
+            
+            // 设置动画并添加延迟
+            damageElement.style.animationDelay = `${delay}s`;
+            damageElement.style.animation = 'damage-float-enhanced 1.2s ease-out forwards';
+            
+            tileElement.appendChild(damageElement);
+            
+            // 移除元素
+            setTimeout(() => {
+                if (damageElement.parentNode) {
+                    damageElement.parentNode.removeChild(damageElement);
+                }
+            }, 1200 + delay * 1000);
+        };
+        
+        // 创建主伤害数字
+        createDamageNumber(0, 0, 0, 1);
+        
+        // 对于高伤害，创建额外的伤害数字
+        if (amount >= 10) {
+            createDamageNumber(5, -5, 0.1, 0.8);
+        }
+        
+        if (amount >= 20) {
+            createDamageNumber(-5, -8, 0.2, 0.7);
+        }
     }
     
     // 选择野兽攻击目标

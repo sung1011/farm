@@ -1360,22 +1360,125 @@ button:hover {
 .farm-tile.under-attack {
     z-index: 100;
     transform-origin: center center;
+    animation: under-attack-effect 0.5s ease;
+    box-shadow: 0 0 20px rgba(255, 0, 0, 0.8) !important;
+    filter: brightness(1.3) contrast(1.2) !important;
 }
 
-/* 攻击的野兽 */
-.beast.attacking {
-    animation: beast-attack 0.5s ease;
-}
-
-@keyframes beast-attack {
+@keyframes under-attack-effect {
     0% {
         transform: scale(1);
+        filter: brightness(1);
+    }
+    30% {
+        transform: scale(1.1);
+        filter: brightness(1.5) contrast(1.3);
     }
     50% {
-        transform: scale(1.2);
+        transform: scale(0.95);
+        filter: brightness(1.3) contrast(1.2);
+    }
+    70% {
+        transform: scale(1.05);
+        filter: brightness(1.4) contrast(1.25);
     }
     100% {
         transform: scale(1);
+        filter: brightness(1.3) contrast(1.2);
+    }
+}
+
+/* 增强野兽攻击动画 */
+.beast.attacking {
+    animation: beast-attack-enhanced 0.5s ease;
+    z-index: 150;
+    filter: saturate(1.5) contrast(1.3);
+}
+
+@keyframes beast-attack-enhanced {
+    0% {
+        transform: scale(1);
+    }
+    30% {
+        transform: scale(1.3) rotate(-5deg);
+    }
+    60% {
+        transform: scale(1.2) rotate(5deg);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+/* 野兽攻击轨迹样式 */
+.beast-attack-trail {
+    animation: beast-attack-trail-enhanced 0.5s ease-out;
+    height: 6px !important;
+    box-shadow: 0 0 15px currentColor !important;
+    opacity: 0.9 !important;
+}
+
+@keyframes beast-attack-trail-enhanced {
+    0% {
+        opacity: 0;
+        width: 0;
+    }
+    50% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0.3;
+    }
+}
+
+/* 攻击效果加强 */
+.beast-attack-impact {
+    animation: attack-impact-enhanced 0.6s ease-out;
+    pointer-events: none;
+    width: 50px !important;
+    height: 50px !important;
+    box-shadow: 0 0 25px currentColor !important;
+}
+
+@keyframes attack-impact-enhanced {
+    0% {
+        transform: scale(0.3);
+        opacity: 0.7;
+    }
+    40% {
+        transform: scale(1.5);
+        opacity: 0.9;
+    }
+    100% {
+        transform: scale(2);
+        opacity: 0;
+    }
+}
+
+/* 伤害数字动画加强 */
+.damage-number {
+    position: absolute;
+    pointer-events: none;
+    z-index: 1000;
+    white-space: nowrap;
+    font-size: 24px !important;
+    font-weight: bold !important;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.8), -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000 !important;
+    animation: damage-float-enhanced 1.2s ease-out forwards !important;
+}
+
+@keyframes damage-float-enhanced {
+    0% {
+        transform: translate(-50%, -50%) scale(0.8);
+        opacity: 0;
+    }
+    20% {
+        transform: translate(-50%, -60%) scale(1.5);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(-50%, -150%) scale(1);
+        opacity: 0;
     }
 }
 
@@ -3114,3 +3217,63 @@ button:hover {
 }
 
 /* 其他动画样式... */
+/* 其他动画样式... */
+
+/* 添加毒液效果动画 */
+@keyframes poison-pulse {
+    0% {
+        transform: scale(0.8);
+        opacity: 0.3;
+    }
+    30% {
+        transform: scale(1.3);
+        opacity: 0.8;
+    }
+    70% {
+        transform: scale(1.1);
+        opacity: 0.5;
+    }
+    100% {
+        transform: scale(1.5);
+        opacity: 0;
+    }
+}
+
+/* 添加快速攻击特效动画 */
+@keyframes fast-attack-impact {
+    0% {
+        transform: scale(0.5);
+        opacity: 0.7;
+    }
+    50% {
+        transform: scale(1.2);
+        opacity: 0.9;
+    }
+    100% {
+        transform: scale(0.8);
+        opacity: 0;
+    }
+}
+
+/* 受到伤害的地块闪烁效果 */
+.farm-tile.damaged {
+    animation: damage-flash 0.5s ease;
+}
+
+@keyframes damage-flash {
+    0% {
+        filter: brightness(1);
+    }
+    25% {
+        filter: brightness(1.5) contrast(1.3) saturate(1.5);
+    }
+    50% {
+        filter: brightness(1.2) contrast(1.1) saturate(1.2);
+    }
+    75% {
+        filter: brightness(1.3) contrast(1.2) saturate(1.3);
+    }
+    100% {
+        filter: brightness(1);
+    }
+}
