@@ -455,12 +455,15 @@ export class Game {
         };
         
         // 初始化10个3级种子
-        this.inventory.addItem('种子', 10, 3);
+        // this.inventory.addItem('种子', 10, 3);
         
         // 初始化10个普通水壶
-        this.inventory.addItem('水壶', 10, null, '普通水壶');
+        // this.inventory.addItem('水壶', 10, null, '普通水壶');
         
-        // 初始化宠物(看门狗和兔子各1个)
+        // 初始化宠物
+        // this.inventory.addItem('宠物', 1, null, '看门狗');   
+        // this.inventory.addItem('宠物', 1, null, '兔子');
+        // this.inventory.addItem('宠物', 1, null, '小鸡');
         
         // 默认选择3级种子和看门狗
         this.selectedSeedQuality = 3;
@@ -528,6 +531,17 @@ export class Game {
         this.updateSeedButton();
         this.updatePetButton();
         this.updatePotionButton();
+        
+        // 设置物品更新回调
+        this.inventory.onItemsUpdated = (itemName) => {
+            if (itemName === '种子') {
+                this.updateSeedButton();
+            } else if (itemName === '水壶') {
+                this.updateWaterButton();
+            } else if (itemName === '宠物') {
+                this.updatePetButton();
+            }
+        };
     }
 
     init() {
@@ -805,6 +819,7 @@ export class Game {
                 this.showMessage(`种植成功！使用了${this.selectedSeedQuality}级种子`, 'success');
                 this.updateTileVisual(index);
                 this.updateBackpackButton();
+                this.updateSeedButton(); // 更新种子按钮状态
                 this.updateStatusBar();
             } else {
                 this.showMessage(result.message, 'error');
@@ -1975,12 +1990,36 @@ export class Game {
 
     updateSeedButton() {
         const button = document.getElementById('seed-btn');
-        button.innerHTML = `<span class="tool-icon">${this.itemGuide['种子'].icon}</span>种子`;
+        
+        // 检查是否有种子
+        const seeds = this.inventory.getItems().filter(item => item.name === '种子');
+        
+        if (seeds.length === 0 || seeds.reduce((sum, seed) => sum + seed.quantity, 0) <= 0) {
+            // 没有种子时显示灰色按钮
+            button.innerHTML = `<span class="tool-icon">${this.itemGuide['种子'].icon}</span>种子`;
+            button.classList.add('no-seeds');
+        } else {
+            // 有种子，正常显示
+            button.innerHTML = `<span class="tool-icon">${this.itemGuide['种子'].icon}</span>种子`;
+            button.classList.remove('no-seeds');
+        }
     }
 
     updateWaterButton() {
         const button = document.getElementById('water-btn');
-        button.innerHTML = `<span class="tool-icon">${this.itemGuide['水壶'].icon}</span>水壶`;
+        
+        // 检查是否有水壶
+        const waterPots = this.inventory.getItems().filter(item => item.name === '水壶');
+        
+        if (waterPots.length === 0 || waterPots.reduce((sum, pot) => sum + pot.quantity, 0) <= 0) {
+            // 没有水壶时显示灰色按钮
+            button.innerHTML = `<span class="tool-icon">${this.itemGuide['水壶'].icon}</span>水壶`;
+            button.classList.add('no-waterpots');
+        } else {
+            // 有水壶，正常显示
+            button.innerHTML = `<span class="tool-icon">${this.itemGuide['水壶'].icon}</span>水壶`;
+            button.classList.remove('no-waterpots');
+        }
     }
 
     showHelpPanel() {

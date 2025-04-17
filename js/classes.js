@@ -26,6 +26,7 @@ export const ITEM_ICONS = {
 export class Inventory {
     constructor() {
         this.items = {};
+        this.onItemsUpdated = null; // 添加回调函数
     }
 
     addItem(name, quantity = 1, quality = null, type = null) {
@@ -66,6 +67,11 @@ export class Inventory {
                 this.items[name].quantity = 0;
             }
             this.items[name].quantity += quantity;
+        }
+        
+        // 如果有回调函数，则调用它
+        if (this.onItemsUpdated && typeof this.onItemsUpdated === 'function') {
+            this.onItemsUpdated(name);
         }
     }
 
