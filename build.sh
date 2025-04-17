@@ -28,13 +28,38 @@ if [ ! -d "dist" ]; then
   exit 1
 fi
 
+# 创建目录结构
+echo "创建目录结构..."
+mkdir -p dist/js
+mkdir -p dist/css
+
 # 确保复制_routes.json到dist目录
-echo "复制_routes.json到dist目录..."
+echo "复制配置文件到dist目录..."
 if [ -f "_routes.json" ]; then
   cp _routes.json dist/
 else
   echo "警告：未找到_routes.json文件"
 fi
+
+# 复制js目录下的文件
+echo "复制js文件到dist目录..."
+if [ -d "js" ]; then
+  cp -r js/* dist/js/
+  echo "已复制js文件"
+else
+  echo "警告：未找到js目录"
+fi
+
+# 复制css目录下的文件
+echo "复制css文件到dist目录..."
+if [ -d "css" ]; then
+  cp -r css/* dist/css/
+  echo "已复制css文件"
+fi
+
+# 复制_redirects文件（用于Cloudflare Pages的SPA路由）
+echo "创建_redirects文件..."
+echo "/* /index.html 200" > dist/_redirects
 
 # 创建zip压缩包
 echo "正在创建压缩包..."

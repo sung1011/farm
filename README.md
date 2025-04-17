@@ -91,6 +91,18 @@ npm run wrangler:publish
 npm run wrangler:dev
 ```
 
+## 资源文件管理
+
+项目使用两种方式管理资源文件：
+
+1. **Vite打包资源**：通过`import`或`type="module"`标记的脚本会被Vite处理并打包
+2. **直接复制资源**：非模块化的资源（如CSS、图片等）将通过构建脚本直接复制到`dist`目录
+
+特别注意：
+- 所有脚本标签都应添加`type="module"`属性，以确保正确打包
+- `build-pages.sh`脚本会复制`js`和`css`目录到构建目录
+- 如果添加新的资源目录，请更新构建脚本以包含这些目录
+
 ## 配置文件说明
 
 - `wrangler.jsonc`: Cloudflare Workers配置
@@ -132,4 +144,8 @@ npm run wrangler:dev
 2. 确保已经安装正确版本的`@cloudflare/kv-asset-handler`依赖
 3. 如果遇到包版本不匹配的问题，运行`npm install`更新package-lock.json
 4. 对于Cloudflare Pages部署，使用`npm run pages:build`脚本
-5. 检查Cloudflare账户是否有正确的访问权限 
+5. 检查Cloudflare账户是否有正确的访问权限
+6. 如果资源文件未找到，检查以下几点：
+   - HTML中的脚本标签是否有`type="module"`属性
+   - 资源路径是否正确（应使用相对路径）
+   - 构建脚本是否正确复制了所有必要的资源文件 
