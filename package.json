@@ -11,13 +11,17 @@
     "deploy": "./build.sh --deploy",
     "preview-package": "./build.sh --preview",
     "wrangler:dev": "npx wrangler dev",
-    "wrangler:publish": "npx wrangler publish"
+    "wrangler:publish": "npx wrangler publish",
+    "pages:build": "./build-pages.sh"
   },
   "devDependencies": {
     "vite": "^5.0.0",
     "wrangler": "^3.114.6"
   },
   "dependencies": {
-    "@cloudflare/kv-asset-handler": "^0.3.0"
+    "@cloudflare/kv-asset-handler": "^0.4.0"
+  },
+  "engines": {
+    "node": ">=16.0.0"
   }
 }

@@ -68,6 +68,23 @@ npm run deploy
 npm run wrangler:publish
 ```
 
+### 部署到Cloudflare Pages
+
+该项目也支持直接部署到Cloudflare Pages：
+
+1. 在Cloudflare Pages控制台创建新项目
+2. 连接您的Git仓库
+3. 构建设置:
+   - 构建命令: `npm run pages:build`
+   - 构建输出目录: `dist`
+   - Node.js版本: 16或更高
+
+所有必要的配置文件已经添加到项目中：
+- `netlify.toml`
+- `.cloudflare/pages.json`
+- `_routes.json`
+- `_redirects`（自动生成）
+
 ### 本地测试Cloudflare Worker部署
 
 ```bash
@@ -90,7 +107,11 @@ npm run wrangler:dev
   - 配置静态资源的路由规则
   - 支持SPA应用的客户端路由
 
-- `build.sh`: 打包和部署脚本
+- `.cloudflare/pages.json`: Cloudflare Pages特有配置
+  - 指定构建命令和输出目录
+  - 设置兼容性选项
+
+- `build.sh` & `build-pages.sh`: 打包和部署脚本
   - 支持本地构建和打包
   - 支持部署到Cloudflare
   - 支持本地预览
@@ -108,6 +129,7 @@ npm run wrangler:dev
 如果部署过程中遇到问题：
 
 1. 确保`workers-site/index.js`文件存在且内容正确
-2. 确保已经安装`@cloudflare/kv-asset-handler`依赖
-3. 尝试使用`npx wrangler dev`本地测试
-4. 检查Cloudflare账户是否有正确的访问权限 
+2. 确保已经安装正确版本的`@cloudflare/kv-asset-handler`依赖
+3. 如果遇到包版本不匹配的问题，运行`npm install`更新package-lock.json
+4. 对于Cloudflare Pages部署，使用`npm run pages:build`脚本
+5. 检查Cloudflare账户是否有正确的访问权限 

@@ -1,0 +1,10 @@
+{
+  "buildConfig": {
+    "command": "npm run pages:build",
+    "directory": "dist",
+    "skipFirstBuild": false,
+    "buildEnvVars": {}
+  },
+  "compatibilityDate": "2023-04-17",
+  "compatibilityFlags": []
+} 
