@@ -562,6 +562,10 @@ export class Game {
         
         this.initEventListeners();
         this.createFarmGrid();
+        
+        // 重写Farm类的getActivePetLevel方法，以使用Game类的宠物等级获取逻辑
+        this.overrideFarmPetLevelMethod();
+        
         this.updateUI();
         this.startWorkerReturn();
         this.startCropGrowth();
@@ -2066,7 +2070,7 @@ export class Game {
             }
             
             petElement.innerHTML = `
-                <span>${pet.type} (${pet.quantity}个)</span>
+                <span>${pet.type} (${pet.level}级)</span>
                 <div class="pet-info">
                     ${this.getPetDescription(pet.type)}
                 </div>
@@ -2095,22 +2099,63 @@ export class Game {
     
     // 获取宠物的描述
     getPetDescription(type) {
+        // 获取宠物的等级
+        const petLevel = this.getPetLevel(type);
+        const levelStr = petLevel > 0 ? `(${petLevel}级)` : '';
+
         switch(type) {
             case '兔子':
-                return '每x秒自动清理一块杂草';
+                // 基础效果：每60秒清理一块杂草
+                // 每级增加10%几率清理额外的杂草，最高50%
+                const extraChance = Math.min(0.5, (petLevel - 1) * 0.1) * 100;
+                const rabbitDesc = petLevel > 1 ? 
+                    `每60秒自动清理一块杂草，${extraChance.toFixed(0)}%几率清理额外杂草` : 
+                    '每60秒自动清理一块杂草';
+                return rabbitDesc;
             case '看门狗':
-                return '防御野兽攻击，减少30%的伤害';
+                // 基础效果：减少30%的伤害
+                // 每级额外增加3%减伤，最高60%
+                const defenseRate = (0.3 + Math.min(0.3, (petLevel - 1) * 0.03)) * 100;
+                return `防御野兽攻击，减少${defenseRate.toFixed(0)}%的伤害`;
             case '小鸡':
-                return '增加作物生长速度20%';
+                // 基础效果：增加20%的生长速度
+                // 每级额外增加4%生长速度，最高60%
+                const growthBoost = (0.2 + Math.min(0.4, (petLevel - 1) * 0.04)) * 100;
+                return `增加作物生长速度${growthBoost.toFixed(0)}%`;
             default:
                 return '';
         }
     }
 
+    // 获取指定类型宠物的等级
+    getPetLevel(type) {
+        const pets = this.inventory.getItems().filter(item => item.name === '宠物' && item.type === type);
+        return pets.length > 0 ? pets[0].level : 0;
+    }
+
+    // 获取当前激活宠物的等级
+    getActivePetLevel() {
+        const activePet = this.farm.getActivePet();
+        return activePet ? this.getPetLevel(activePet) : 0;
+    }
+
+    // 修改Farm类的getActivePetLevel方法以使用Game类的方法
+    overrideFarmPetLevelMethod() {
+        // 使用闭包保留this引用
+        const self = this;
+        // 重写Farm类的getActivePetLevel方法
+        this.farm.getActivePetLevel = function() {
+            return self.getActivePetLevel();
+        };
+    }
+
     selectPet(type) {
         this.selectedPetType = type;
         this.farm.activatePet(type);
-        this.showMessage(`已启用${type}的辅助能力`);
+        
+        // 获取宠物等级
+        const petLevel = this.getPetLevel(type);
+        this.showMessage(`已启用${type}(${petLevel}级)的辅助能力`);
         
         document.getElementById('pet-panel').classList.remove('active');
         this.updatePetButton();

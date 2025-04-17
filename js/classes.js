@@ -38,7 +38,7 @@ export class Inventory {
                 this.items[name][quality] = 0;
             }
             this.items[name][quality] += quantity;
-        } else if ((name === '水壶' || name === '宠物') && type !== null) {
+        } else if (name === '水壶' && type !== null) {
             if (!this.items[name].types) {
                 this.items[name].types = {};
             }
@@ -46,6 +46,20 @@ export class Inventory {
                 this.items[name].types[type] = 0;
             }
             this.items[name].types[type] += quantity;
+        } else if (name === '宠物' && type !== null) {
+            if (!this.items[name].types) {
+                this.items[name].types = {};
+            }
+            if (!this.items[name].types[type]) {
+                this.items[name].types[type] = {
+                    level: 1,
+                    quantity: 0
+                };
+            }
+            // 宠物不再增加数量，而是增加等级
+            this.items[name].types[type].level += quantity;
+            // 仍然记录总遇到次数，但不用于显示
+            this.items[name].types[type].quantity += quantity;
         } else {
             if (!this.items[name].quantity) {
                 this.items[name].quantity = 0;
@@ -81,7 +95,7 @@ export class Inventory {
                         quality: parseInt(quality)
                     });
                 }
-            } else if (itemName === '水壶' || itemName === '宠物') {
+            } else if (itemName === '水壶') {
                 // 按类型分组
                 if (this.items[itemName].types) {
                     for (const type in this.items[itemName].types) {
@@ -97,7 +111,24 @@ export class Inventory {
                         quantity: this.items[itemName].quantity,
                     });
                 }
-            }  else {
+            } else if (itemName === '宠物') {
+                // 宠物按类型分组，但返回等级而不是数量
+                if (this.items[itemName].types) {
+                    for (const type in this.items[itemName].types) {
+                        items.push({
+                            name: itemName,
+                            level: this.items[itemName].types[type].level,
+                            quantity: 1, // 为了兼容旧代码，保留quantity字段但值恒为1
+                            type: type
+                        });
+                    }
+                } else if (this.items[itemName].quantity) {
+                    items.push({
+                        name: itemName,
+                        quantity: this.items[itemName].quantity,
+                    });
+                }
+            } else {
                 items.push({
                     name: itemName,
                     quantity: this.items[itemName].quantity || 0
@@ -691,43 +722,6 @@ export class Farm {
         return null;
     }
     
-    // 随机清理一个杂草（兔子效果）
-    clearRandomWeed() {
-        // 找出所有杂草地块，但排除正在被清理的地块
-        const weedTiles = this.tiles
-            .map((tile, index) => ({ tile, index }))
-            .filter(item => {
-                if (item.tile.type !== TILE_TYPES.WEED) return false;
-                
-                // 检查地块是否正在被工人清理
-                const tileElement = document.querySelector(`.farm-tile[data-index="${item.index}"]`);
-                if (tileElement && tileElement.classList.contains('cleaning')) {
-                    return false; // 排除正在被清理的地块
-                }
-                
-                return true;
-            });
-            
-        if (weedTiles.length > 0) {
-            const randomWeedTile = weedTiles[Math.floor(Math.random() * weedTiles.length)];
-            const result = this.clearTile(randomWeedTile.index);
-            return { success: true, index: randomWeedTile.index };
-        } else {
-            return { success: false, reason: '没有杂草可清理' };
-        }
-    }
-    
-    // 提高所有作物生长速度（小鸡效果）
-    boostAllCropsGrowth() {
-        for (let i = 0; i < this.tiles.length; i++) {
-            const tile = this.tiles[i];
-            if (tile.type === TILE_TYPES.GROWING_CROP && tile.crop) {
-                // 增加生长速度（不累加，每次都设置固定的提升值）
-                tile.crop.growthRate = 1.2; // 提高20%的生长速度
-            }
-        }
-    }
-
     // 激活宠物的辅助能力
     activatePet(petType) {
         // 设置当前激活的宠物
@@ -745,6 +739,13 @@ export class Farm {
     // 获取当前激活的宠物
     getActivePet() {
         return this.activePet;
+    }
+
+    // 获取激活宠物的等级（从库存中获取）
+    getActivePetLevel() {
+        // 需要访问inventory，但Farm类没有直接访问inventory的方式
+        // 因此我们返回一个默认值，让Game类在调用该方法时替换为正确的值
+        return 1; // 默认等级
     }
 
     // 开始守卫农场
@@ -1456,7 +1457,8 @@ export class Farm {
             
             // 如果有看门狗激活，减少伤害
             if (this.activePet === '看门狗') {
-                damage = Math.max(1, Math.floor(damage * 0.7)); // 减少30%伤害
+                // 使用基于等级的看门狗防御效果
+                damage = this.applyDogDefenseEffect(damage);
             }
             
             // 检查是否是遗物地块，遗物地块与空地一样，不能被攻击
@@ -2285,6 +2287,83 @@ export class Farm {
         const totalExp = Math.floor(baseExp * (1 + levelBonus));
         
         return totalExp;
+    }
+
+    // 随机清理一个杂草（兔子效果）
+    clearRandomWeed() {
+        // 获取兔子级别的增强系数 
+        // 这个函数调用将在Game类中被替换为正确的值
+        const rabbitLevel = this.getActivePetLevel(); 
+        
+        // 找出所有杂草地块，但排除正在被清理的地块
+        const weedTiles = this.tiles
+            .map((tile, index) => ({ tile, index }))
+            .filter(item => {
+                if (item.tile.type !== TILE_TYPES.WEED) return false;
+                
+                // 检查地块是否正在被工人清理
+                const tileElement = document.querySelector(`.farm-tile[data-index="${item.index}"]`);
+                if (tileElement && tileElement.classList.contains('cleaning')) {
+                    return false; // 排除正在被清理的地块
+                }
+                
+                return true;
+            });
+            
+        if (weedTiles.length > 0) {
+            const randomWeedTile = weedTiles[Math.floor(Math.random() * weedTiles.length)];
+            const result = this.clearTile(randomWeedTile.index);
+            
+            // 根据等级，有几率清理额外的杂草
+            const extraChance = Math.min(0.5, (rabbitLevel - 1) * 0.1); // 每级增加10%几率，最高50%
+            if (rabbitLevel > 1 && Math.random() < extraChance && weedTiles.length > 1) {
+                // 找到另一个随机杂草进行清理
+                const remainingWeedTiles = weedTiles.filter(item => item.index !== randomWeedTile.index);
+                if (remainingWeedTiles.length > 0) {
+                    const extraWeedTile = remainingWeedTiles[Math.floor(Math.random() * remainingWeedTiles.length)];
+                    this.clearTile(extraWeedTile.index);
+                }
+            }
+            
+            return { success: true, index: randomWeedTile.index };
+        } else {
+            return { success: false, reason: '没有杂草可清理' };
+        }
+    }
+    
+    // 提高所有作物生长速度（小鸡效果）
+    boostAllCropsGrowth() {
+        // 获取小鸡级别的增强系数
+        // 这个函数调用将在Game类中被替换为正确的值
+        const chickenLevel = this.getActivePetLevel(); 
+        
+        // 基础增长速度提升20%，每级额外增加4%，最高可达60%提升（10级）
+        const growthRateBoost = 1.2 + Math.min(0.4, (chickenLevel - 1) * 0.04);
+        
+        for (let i = 0; i < this.tiles.length; i++) {
+            const tile = this.tiles[i];
+            if (tile.type === TILE_TYPES.GROWING_CROP && tile.crop) {
+                // 增加生长速度
+                tile.crop.growthRate = growthRateBoost;
+            }
+        }
+    }
+
+    // 击退野兽时判断是否应用看门狗减伤效果
+    applyDogDefenseEffect(damage) {
+        if (this.activePet === '看门狗') {
+            // 获取看门狗级别的增强系数
+            // 这个函数调用将在Game类中被替换为正确的值
+            const dogLevel = this.getActivePetLevel();
+            
+            // 基础减伤30%，每级额外增加3%，最高可达60%减伤（10级）
+            const defenseRate = 0.3 + Math.min(0.3, (dogLevel - 1) * 0.03);
+            const reducedDamage = damage * (1 - defenseRate);
+            
+            return reducedDamage;
+        }
+        
+        return damage; // 如果没有激活看门狗，返回原始伤害
     }
 }
 
