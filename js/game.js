@@ -2100,11 +2100,11 @@ export class Game {
                 </div>
                 <div class="help-intro-item help-intro-indented">
                     <div class="help-intro-title">水壶:</div>
-                    <div class="help-intro-desc">(种植)加快作物生长, (守卫)恢复作物血量</div>
+                    <div class="help-intro-desc">(种植模式)加快作物生长, (守卫模式)恢复作物血量</div>
                 </div>
                 <div class="help-intro-item help-intro-indented">
                     <div class="help-intro-title">种子:</div>
-                    <div class="help-intro-desc">种植作物</div>
+                    <div class="help-intro-desc">种植作物, 收获作物地块升级</div>
                 </div>
                 <div class="help-intro-item help-intro-indented">
                     <div class="help-intro-title">遗物:</div>
