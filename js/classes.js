@@ -802,12 +802,19 @@ export class Farm {
     endGuarding(success) {
         this.guarding = false;
         
+        const collectedItems = [];
         // 不论胜负，将所有非作物、非果实的地块重置为杂草
         for (let i = 0; i < this.tiles.length; i++) {
             const tile = this.tiles[i];
-            
+
             // 胜利或失败都会处理非作物、非果实地块
             if (tile.type !== TILE_TYPES.GROWING_CROP && tile.type !== TILE_TYPES.MATURE_CROP) {
+                // 领取可领取物品
+                const collectResult = this.collectItem(i);
+                if (collectResult) {
+                    collectedItems.push(collectResult);
+                }
+
                 // 将地块设置为杂草
                 tile.type = TILE_TYPES.WEED;
                 
@@ -833,36 +840,14 @@ export class Farm {
             // 增加遗物层级
             this.level++;
             
-            // 计算胜利经验值和金币奖励
-            const expReward = this.getBattleSuccessExp();
-            
-            // 更新所有非空地块的槽位经验
-            for (let i = 0; i < this.tiles.length; i++) {
-                if (this.tiles[i].type !== TILE_TYPES.EMPTY) {
-                    // 经验奖励根据槽位当前等级进行缩放
-                    const slotLevel = this.slots[i].level || 1;
-                    const scaledExp = Math.floor(expReward * (1 + (slotLevel - 1) * 0.1));
-                    
-                    // 增加经验值
-                    this.slots[i].exp += scaledExp;
-                    
-                    // 检查是否升级
-                    const expForNextLevel = 100 * Math.pow(1.5, this.slots[i].level - 1);
-                    if (this.slots[i].exp >= expForNextLevel) {
-                        this.slots[i].level++;
-                        this.slots[i].exp = 0;
-                    }
-                }
-            }
-            
             // 确保至少有一个遗物
             this.generateRelic();
             
             return { 
                 success: true, 
                 message: '守卫成功！遗物层级升至' + this.level,
-                expReward: expReward,
-                nextLevel: this.level
+                nextLevel: this.level,
+                items: collectedItems // 添加收集到的物品
             };
         } else {
             // 失败时，作物受到伤害，失去一些血量
@@ -893,7 +878,8 @@ export class Farm {
             
             return { 
                 success: false, 
-                message: `守卫失败，农场恢复正常。作物损失${Math.round(damageRatio * 100)}%血量` 
+                message: `守卫失败，农场恢复正常。作物损失${Math.round(damageRatio * 100)}%血量`,
+                items: collectedItems // 添加收集到的物品
             };
         }
     }
