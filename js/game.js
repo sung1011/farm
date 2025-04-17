@@ -511,6 +511,100 @@ export class Game {
             }
         };
         
+        // 野兽图鉴及特性说明
+        this.beastGuide = {
+            '野狼': {
+                icon: '🐺',
+                type: '普通',
+                health: '中等',
+                damage: '中等',
+                speed: '较快',
+                special: '嚎叫：吸引周围野兽一起攻击，增加友军攻击力。',
+                strategy: '尽早消灭，防止其召集援军。使用控制技能阻止其嚎叫。'
+            },
+            '熊': {
+                icon: '🐻',
+                type: '精英',
+                health: '高',
+                damage: '高',
+                speed: '较慢',
+                special: '重击：对目标造成双倍伤害，并击退防御地块。',
+                strategy: '远程攻击，避免正面对抗。优先使用减速和陷阱控制其行动。'
+            },
+            '毒蛇': {
+                icon: '🐍',
+                type: '普通',
+                health: '低',
+                damage: '中等',
+                speed: '快',
+                special: '毒液：攻击时有概率使地块中毒，持续受到伤害。',
+                strategy: '优先消灭，避免毒素蔓延。若地块已中毒，及时使用治疗技能。'
+            },
+            '猫头鹰': {
+                icon: '🦉',
+                type: '侦察',
+                health: '低',
+                damage: '低',
+                speed: '非常快',
+                special: '侦查：发现农场弱点，标记低血量地块，引导其他野兽攻击。',
+                strategy: '迅速击杀，防止其标记重要地块。或使用恐惧技能驱赶。'
+            },
+            '蜘蛛': {
+                icon: '🕷️',
+                type: '群居',
+                health: '低',
+                damage: '低',
+                speed: '中等',
+                special: '网阱：减缓地块攻击速度，使周围野兽对该地块造成更多伤害。',
+                strategy: '使用范围技能清除成群的蜘蛛。被网住的地块应优先治疗。'
+            },
+            '野猪': {
+                icon: '🐗',
+                type: '重装',
+                health: '高',
+                damage: '中等',
+                speed: '中等',
+                special: '冲撞：直线冲锋，对路径上所有地块造成伤害。',
+                strategy: '预判冲锋路线，放置陷阱阻止其前进。或使用减速技能降低冲锋伤害。'
+            },
+            '狐狸': {
+                icon: '🦊',
+                type: '迷惑',
+                health: '中等',
+                damage: '中等',
+                speed: '快',
+                special: '诱骗：吸引防御地块攻击自己，而非其他威胁更大的野兽。',
+                strategy: '不要被其分散注意力，优先处理其他威胁。可使用控制技能解除诱骗效果。'
+            },
+            '乌鸦': {
+                icon: '🐦',
+                type: '飞行',
+                health: '低',
+                damage: '低',
+                speed: '极快',
+                special: '警报：当受到攻击时，会增加附近野兽的移动速度。',
+                strategy: '一击必杀，不要留下残血。或使用群体攻击同时消灭多只。'
+            },
+            '狂暴兽': {
+                icon: '👹',
+                type: '首领',
+                health: '极高',
+                damage: '极高',
+                speed: '中等',
+                special: '狂化：血量低于50%时，进入狂暴状态，攻击力和移动速度大幅提升。',
+                strategy: '集中火力快速击杀，或保持其血量在50%以上慢慢消耗。使用护盾保护重要地块。'
+            },
+            '幽灵兽': {
+                icon: '👻',
+                type: '特殊',
+                health: '中等',
+                damage: '高',
+                speed: '中等',
+                special: '虚化：周期性地进入无敌状态，持续短时间，期间移动速度提升。',
+                strategy: '在其实体化时集中攻击。使用持续性伤害技能，即使在虚化状态也能造成伤害。'
+            }
+        };
+        
         // 技能效果记录
         this.activeEffects = {
             shields: {},          // 盾效果
@@ -2052,10 +2146,12 @@ export class Game {
         const panel = document.getElementById('help-panel');
         const itemsContainer = document.getElementById('help-items');
         const introContainer = document.getElementById('help-intro');
+        const beastsContainer = document.getElementById('help-beasts');
         
         // 清空容器
         itemsContainer.innerHTML = '';
         introContainer.innerHTML = '';
+        beastsContainer.innerHTML = '';
         
         // 添加关闭按钮
         const closeButton = document.createElement('button');
@@ -2148,6 +2244,55 @@ export class Game {
             `;
             
             itemsContainer.appendChild(itemElement);
+        }
+        
+        // 添加野兽图鉴信息
+        beastsContainer.innerHTML = `
+            <div class="beast-guide-intro">
+                <p>在守卫模式中，各种野兽会尝试攻击你的农场。了解它们的特性和弱点，可以更好地保护你的作物。</p>
+            </div>
+            <div class="beast-guide-container"></div>
+        `;
+        
+        const beastGuideContainer = beastsContainer.querySelector('.beast-guide-container');
+        
+        for (const [beastName, info] of Object.entries(this.beastGuide)) {
+            const beastElement = document.createElement('div');
+            beastElement.className = 'beast-item';
+            
+            beastElement.innerHTML = `
+                <div class="beast-item-header">
+                    <div class="beast-item-icon">${info.icon}</div>
+                    <div class="beast-item-title">
+                        <div class="beast-item-name">${beastName}</div>
+                        <div class="beast-item-type">${info.type}型</div>
+                    </div>
+                </div>
+                <div class="beast-item-stats">
+                    <div class="beast-stat">
+                        <span class="stat-label">生命值:</span>
+                        <span class="stat-value">${info.health}</span>
+                    </div>
+                    <div class="beast-stat">
+                        <span class="stat-label">伤害:</span>
+                        <span class="stat-value">${info.damage}</span>
+                    </div>
+                    <div class="beast-stat">
+                        <span class="stat-label">速度:</span>
+                        <span class="stat-value">${info.speed}</span>
+                    </div>
+                </div>
+                <div class="beast-item-special">
+                    <div class="special-title">特殊能力</div>
+                    <div class="special-desc">${info.special}</div>
+                </div>
+                <div class="beast-item-strategy">
+                    <div class="strategy-title">应对策略</div>
+                    <div class="strategy-desc">${info.strategy}</div>
+                </div>
+            `;
+            
+            beastGuideContainer.appendChild(beastElement);
         }
         
         // 显示面板

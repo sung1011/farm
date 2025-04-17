@@ -3277,3 +3277,132 @@ button:hover {
         filter: brightness(1);
     }
 }
+
+/* 野兽图鉴样式 */
+.beast-guide-intro {
+    margin-bottom: 20px;
+    padding: 10px;
+    background-color: rgba(0, 0, 0, 0.05);
+    border-radius: 5px;
+}
+
+.beast-guide-intro p {
+    margin: 0;
+    line-height: 1.5;
+}
+
+.beast-guide-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 15px;
+    max-height: 65vh;
+    overflow-y: auto;
+    padding-right: 10px;
+}
+
+.beast-item {
+    background-color: #f7f7f7;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    padding: 15px;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.beast-item:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+
+.beast-item-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #e0e0e0;
+    padding-bottom: 10px;
+}
+
+.beast-item-icon {
+    font-size: 2rem;
+    margin-right: 15px;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.beast-item-title {
+    flex-grow: 1;
+}
+
+.beast-item-name {
+    font-size: 1.2rem;
+    font-weight: bold;
+    margin-bottom: 3px;
+}
+
+.beast-item-type {
+    font-size: 0.85rem;
+    color: #666;
+    background-color: rgba(0, 0, 0, 0.05);
+    padding: 2px 8px;
+    border-radius: 10px;
+    display: inline-block;
+}
+
+.beast-item-stats {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    background-color: rgba(0, 0, 0, 0.02);
+    padding: 8px;
+    border-radius: 5px;
+}
+
+.beast-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.stat-label {
+    font-size: 0.8rem;
+    color: #666;
+    margin-bottom: 3px;
+}
+
+.stat-value {
+    font-weight: bold;
+    font-size: 0.9rem;
+}
+
+.beast-item-special, .beast-item-strategy {
+    margin-bottom: 10px;
+}
+
+.special-title, .strategy-title {
+    font-weight: bold;
+    margin-bottom: 5px;
+    font-size: 0.9rem;
+    color: #333;
+}
+
+.special-desc, .strategy-desc {
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: #444;
+}
+
+.beast-item-special {
+    background-color: rgba(227, 66, 52, 0.05);
+    padding: 8px;
+    border-radius: 5px;
+    margin-bottom: 10px;
+}
+
+.beast-item-strategy {
+    background-color: rgba(56, 142, 60, 0.05);
+    padding: 8px;
+    border-radius: 5px;
+}

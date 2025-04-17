@@ -899,7 +899,7 @@ export class Farm {
                         type: '田鼠',
                         health: Math.floor(Math.random() * 16) + 20, // 20-35 (原来是 10-20)
                         maxHealth: Math.floor(Math.random() * 16) + 20, // 20-35 (原来是 10-20)
-                        attackPower: Math.floor(Math.random() * 2) + 2, // 2-3 (原来是 1-2)
+                        attackPower: Math.floor(Math.random() * 2) + 5, 
                         moveSpeed: 1.5, // 中等速度
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -918,7 +918,7 @@ export class Farm {
                         type: '田鼠',
                         health: Math.floor(Math.random() * 16) + 20, // 20-35 (原来是 10-20)
                         maxHealth: Math.floor(Math.random() * 16) + 20, // 20-35 (原来是 10-20)
-                        attackPower: Math.floor(Math.random() * 2) + 2, // 2-3 (原来是 1-2)
+                        attackPower: Math.floor(Math.random() * 2) + 5, // 2-3 (原来是 1-2)
                         moveSpeed: 1.5, // 中等速度
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
