@@ -3083,7 +3083,7 @@ export class Game {
                             behaviorState.state = 'exploring';
                             behaviorState.targetTile = null;
                             behaviorState.lastStateChange = Date.now();
-                            continue;
+                            continue; // 添加continue以立即切换目标
                         }
                         
                         // 计算与目标的距离
@@ -3241,12 +3241,28 @@ export class Game {
                             attackDamage = Math.floor(attackDamage * 1.25);
                         }
                         
-                        const result = this.farm.beastAttackTile(i, behaviorState.targetTile, attackDamage);
-                        if (result.success) {
-                            // 应用伤害
-                            this.applyBeastDamageToTile(i, behaviorState.targetTile, result.damage);
+                        // 检查目标地块是否还存在
+                        // 使用targetExists代替重复声明targetTile
+                        const targetExists = this.farm.tiles[behaviorState.targetTile] && 
+                                           this.farm.tiles[behaviorState.targetTile].type !== TILE_TYPES.EMPTY;
+                        
+                        if (!targetExists) {
+                            // 目标已消失，跳过此次攻击
+                            behaviorState.state = 'exploring';
+                            behaviorState.targetTile = null;
+                            behaviorState.lastStateChange = Date.now();
+                            behaviorState.attackCount = 0;
+                            console.log(`野兽 ${i} 目标已消失，切换目标`);
+                            continue;
+                        }
+                        
+                        // 直接应用伤害，不再调用beastAttackTile后再调用applyBeastDamageToTile
+                        // 避免重复计算伤害
+                        const attackResult = this.applyBeastDamageToTile(i, behaviorState.targetTile, attackDamage);
+                        
+                        if (attackResult && attackResult.success) {
                             behaviorState.attackCount++;
-                            console.log(`野兽 ${i} 攻击成功，伤害: ${result.damage}，攻击次数: ${behaviorState.attackCount}/${behaviorState.maxAttackCount}`);
+                            console.log(`野兽 ${i} 攻击成功，伤害: ${attackResult.damage}，攻击次数: ${behaviorState.attackCount}/${behaviorState.maxAttackCount}`);
                             
                             // 应用蛇的毒液效果
                             if (beast.type === '蛇' && beast.specialAbility === 'poison' && 
@@ -5240,9 +5256,44 @@ export class Game {
         
         if (!targetTile || !beast) return;
         
+        // 随机产生10%的闪避概率
+        if (Math.random() < 0.1) {
+            return {
+                success: false,
+                damage: 0,
+                dodged: true
+            };
+        }
+        
         let damage = baseDamage || beast.attackPower;
         // 确保伤害值为整数
         damage = Math.ceil(damage);
+        
+        // 随机产生暴击伤害（20%概率）
+        const criticalHit = Math.random() < 0.2;
+        if (criticalHit) {
+            damage = Math.ceil(damage * 1.5); // 向上取整暴击伤害
+            console.log(`野兽 ${beastIndex} 暴击！伤害: ${damage}`);
+        }
+        
+        // 应用防御增益
+        if (this.farm.defenseBoostActive) {
+            damage = Math.max(1, Math.ceil(damage * (1 - this.farm.defenseBoostValue))); // 向上取整
+        }
+        
+        // 如果看门狗激活，减少伤害
+        if (this.farm.activePet === '看门狗') {
+            damage = this.farm.applyDogDefenseEffect(damage);
+        }
+        
+        // 检查是否是遗物地块，遗物地块与空地一样，不能被攻击
+        if (targetTile.type === TILE_TYPES.ITEM && targetTile.item && targetTile.item.name === '遗物') {
+            return { 
+                success: false, 
+                message: '遗物不能被攻击',
+                damage: 0
+            };
+        }
         
         // 应用实际伤害
         if (targetTile.type === TILE_TYPES.GROWING_CROP || targetTile.type === TILE_TYPES.MATURE_CROP) {
@@ -5275,13 +5326,26 @@ export class Game {
                     if (this.battleStats) {
                         this.battleStats.tilesDestroyed++;
                     }
+                    
+                    // 显示伤害数字
+                    this.showDamageNumber(damage, targetIndex, '#ff0000'); // 红色表示致命伤害
                 } else {
                     // 更新健康条
                     this.updateTileVisual(targetIndex);
+                    
+                    // 显示伤害数字
+                    this.showDamageNumber(damage, targetIndex);
                 }
                 
-                // 显示伤害数字
-                this.showDamageNumber(damage, targetIndex);
+                // 显示攻击动画
+                this.showBeastAttackAnimation(beastIndex, targetIndex);
+                
+                return {
+                    success: true,
+                    damage: damage,
+                    target: targetIndex,
+                    destroyed: targetTile.crop.currentHealth <= 0
+                };
             }
         } else if (targetTile.type === TILE_TYPES.ITEM && targetTile.item) {
             // 对于物品地块
@@ -5305,29 +5369,98 @@ export class Game {
                 }
             }
             
-            // 检查物品是否被摧毁
+            // 检查物品是否被摧毁 - 确保血量为0的地块被立即销毁
             if (targetTile.health <= 0) {
                 // 物品被摧毁
                 this.destroyTile(targetIndex);
                 if (this.battleStats) {
                     this.battleStats.tilesDestroyed++;
                 }
+                
+                // 显示伤害数字
+                this.showDamageNumber(damage, targetIndex, '#ff0000'); // 红色表示致命伤害
             } else {
                 // 更新健康条
                 this.updateTileVisual(targetIndex);
+                
+                // 显示伤害数字
+                this.showDamageNumber(damage, targetIndex);
             }
             
-            // 显示伤害数字
-            this.showDamageNumber(damage, targetIndex);
+            // 显示攻击动画
+            this.showBeastAttackAnimation(beastIndex, targetIndex);
+            
+            return {
+                success: true,
+                damage: damage,
+                target: targetIndex,
+                destroyed: targetTile.health <= 0
+            };
+        } else if (targetTile.type === TILE_TYPES.WEED) {
+            // 杂草受到伤害
+            const oldHealth = targetTile.health;
+            targetTile.health = Math.max(0, targetTile.health - damage);
+            
+            // 更新战斗统计
+            if (this.battleStats) {
+                this.battleStats.totalBeastDamage += damage;
+            }
+            
+            // 检查杂草是否被摧毁
+            if (targetTile.health <= 0) {
+                // 保存地块等级和经验值
+                const tileLevel = targetTile.level || 1;
+                const tileExp = targetTile.exp || 0;
+                
+                // 清除杂草
+                this.farm.clearTile(targetIndex);
+                
+                // 恢复地块等级和经验值
+                this.farm.tiles[targetIndex].level = tileLevel;
+                this.farm.tiles[targetIndex].exp = tileExp;
+                
+                // 更新地块显示
+                this.updateTileVisual(targetIndex);
+                
+                // 显示伤害数字
+                this.showDamageNumber(damage, targetIndex, '#ff0000');
+                
+                // 显示攻击动画
+                this.showBeastAttackAnimation(beastIndex, targetIndex);
+                
+                if (this.battleStats) {
+                    this.battleStats.tilesDestroyed++;
+                }
+                
+                return {
+                    success: true,
+                    damage: damage,
+                    target: targetIndex,
+                    destroyed: true
+                };
+            } else {
+                // 更新地块显示
+                this.updateTileVisual(targetIndex);
+                
+                // 显示伤害数字
+                this.showDamageNumber(damage, targetIndex);
+                
+                // 显示攻击动画
+                this.showBeastAttackAnimation(beastIndex, targetIndex);
+                
+                return {
+                    success: true,
+                    damage: damage,
+                    target: targetIndex,
+                    destroyed: false
+                };
+            }
         }
         
-        // 显示攻击动画
-        this.showBeastAttackAnimation(beastIndex, targetIndex);
-        
         return {
-            success: true,
-            damage: damage,
-            target: targetIndex
+            success: false,
+            message: '无法攻击该地块',
+            damage: 0
         };
     }
 
