@@ -1090,7 +1090,6 @@ button:hover {
     position: absolute;
     width: 40px;
     height: 40px;
-    background-image: url('../images/beast.png');
     background-size: contain;
     background-repeat: no-repeat;
     z-index: 100;
@@ -2938,4 +2937,105 @@ button:hover {
     font-size: 20px;
     margin-right: 5px;
     vertical-align: middle;
-} 
+}
+
+/* 杂草清理完成特效 */
+@keyframes clearingFlash {
+    0% {
+        opacity: 1;
+        transform: scale(0.2);
+    }
+    50% {
+        opacity: 0.9;
+        transform: scale(1.2);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(1.5);
+    }
+}
+
+@keyframes clearingParticle {
+    0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+    50% {
+        opacity: 0.9;
+        transform: translate(calc(-50% + var(--end-x) * 0.5), calc(-50% + var(--end-y) * 0.5)) scale(1.2);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--end-x)), calc(-50% + var(--end-y))) scale(0);
+    }
+}
+
+.clearing-completion-effect {
+    z-index: 100;
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.clearing-flash {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 5px;
+    background: radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(152,251,152,0.8) 50%, rgba(152,251,152,0) 100%);
+    animation: clearingFlash 1s ease-out forwards;
+    z-index: 101;
+    box-shadow: 0 0 25px rgba(152, 251, 152, 0.9);
+}
+
+.clearing-particle {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: #4CAF50;
+    box-shadow: 0 0 10px #4CAF50, 0 0 5px #98FB98 !important;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 102;
+    animation-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1) !important;
+}
+
+/* 杂草清理完成特效的更多样式 */
+@keyframes cleared-tile-effect {
+    0% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.1);
+        box-shadow: 0 0 20px rgba(152, 251, 152, 0.8);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+.cleared-tile {
+    animation: cleared-tile-effect 0.3s ease-out;
+    z-index: 90;
+    position: relative;
+}
+
+/* 让粒子更加明显 */
+.clearing-particle {
+    animation-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1) !important;
+    box-shadow: 0 0 8px #4CAF50 !important;
+}
+
+/* 特效更明亮 */
+.clearing-flash {
+    box-shadow: 0 0 25px rgba(152, 251, 152, 0.9);
+}
+
+/* 其他动画样式... */

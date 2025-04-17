@@ -897,9 +897,9 @@ export class Farm {
                     const position = this.getRandomEdgePosition();
                     this.beasts.push({
                         type: '田鼠',
-                        health: Math.floor(Math.random() * 11) + 10, // 10-20
-                        maxHealth: Math.floor(Math.random() * 11) + 10, // 10-20
-                        attackPower: Math.floor(Math.random() * 1.5) + 1, // 1-2 略微降低上限
+                        health: Math.floor(Math.random() * 16) + 20, // 20-35 (原来是 10-20)
+                        maxHealth: Math.floor(Math.random() * 16) + 20, // 20-35 (原来是 10-20)
+                        attackPower: Math.floor(Math.random() * 2) + 2, // 2-3 (原来是 1-2)
                         moveSpeed: 1.5, // 中等速度
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -916,9 +916,9 @@ export class Farm {
                     const position = this.getRandomEdgePosition();
                     this.beasts.push({
                         type: '田鼠',
-                        health: Math.floor(Math.random() * 11) + 10, // 10-20
-                        maxHealth: Math.floor(Math.random() * 11) + 10, // 10-20
-                        attackPower: Math.floor(Math.random() * 1.5) + 1, // 1-2 略微降低上限
+                        health: Math.floor(Math.random() * 16) + 20, // 20-35 (原来是 10-20)
+                        maxHealth: Math.floor(Math.random() * 16) + 20, // 20-35 (原来是 10-20)
+                        attackPower: Math.floor(Math.random() * 2) + 2, // 2-3 (原来是 1-2)
                         moveSpeed: 1.5, // 中等速度
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -931,9 +931,9 @@ export class Farm {
                 const rabbitPosition = this.getRandomEdgePosition();
                 this.beasts.push({
                     type: '野兔',
-                    health: Math.floor(Math.random() * 16) + 20, // 20-35
-                    maxHealth: Math.floor(Math.random() * 16) + 20, // 20-35
-                    attackPower: Math.floor(Math.random() * 2) + 2, // 2-3 降低
+                    health: Math.floor(Math.random() * 21) + 35, // 35-55 (原来是 20-35)
+                    maxHealth: Math.floor(Math.random() * 21) + 35, // 35-55 (原来是 20-35)
+                    attackPower: Math.floor(Math.random() * 2) + 3, // 3-4 (原来是 2-3)
                     moveSpeed: 2.5, // 非常快
                     position: rabbitPosition,
                     currentTileIndex: rabbitPosition.row * 10 + rabbitPosition.col,
@@ -949,9 +949,9 @@ export class Farm {
                     const position = this.getRandomEdgePosition();
                     this.beasts.push({
                         type: '田鼠',
-                        health: Math.floor(Math.random() * 11) + 10, // 10-20
-                        maxHealth: Math.floor(Math.random() * 11) + 10, // 10-20
-                        attackPower: Math.floor(Math.random() * 1.5) + 1, // 1-2 略微降低上限
+                        health: Math.floor(Math.random() * 16) + 20, // 20-35 (原来是 10-20)
+                        maxHealth: Math.floor(Math.random() * 16) + 20, // 20-35 (原来是 10-20)
+                        attackPower: Math.floor(Math.random() * 2) + 2, // 2-3 (原来是 1-2)
                         moveSpeed: 1.5, // 中等速度
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -965,9 +965,9 @@ export class Farm {
                     const position = this.getRandomEdgePosition();
                     this.beasts.push({
                         type: '野兔',
-                        health: Math.floor(Math.random() * 16) + 20, // 20-35
-                        maxHealth: Math.floor(Math.random() * 16) + 20, // 20-35
-                        attackPower: Math.floor(Math.random() * 2) + 2, // 2-3 降低
+                        health: Math.floor(Math.random() * 21) + 35, // 35-55 (原来是 20-35)
+                        maxHealth: Math.floor(Math.random() * 21) + 35, // 35-55 (原来是 20-35)
+                        attackPower: Math.floor(Math.random() * 2) + 3, // 3-4 (原来是 2-3)
                         moveSpeed: 2.5, // 非常快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -980,9 +980,9 @@ export class Farm {
                 const foxPosition = this.getRandomEdgePosition();
                 this.beasts.push({
                     type: '狐狸',
-                    health: Math.floor(Math.random() * 21) + 30, // 30-50
-                    maxHealth: Math.floor(Math.random() * 21) + 30, // 30-50
-                    attackPower: Math.floor(Math.random() * 3) + 3, // 3-5 略微降低上限
+                    health: Math.floor(Math.random() * 26) + 50, // 50-75 (原来是 30-50)
+                    maxHealth: Math.floor(Math.random() * 26) + 50, // 50-75 (原来是 30-50)
+                    attackPower: Math.floor(Math.random() * 3) + 4, // 4-6 (原来是 3-5)
                     moveSpeed: 2.0, // 快
                     position: foxPosition,
                     currentTileIndex: foxPosition.row * 10 + foxPosition.col,
@@ -999,9 +999,9 @@ export class Farm {
                     const position = this.getRandomEdgePosition();
                     this.beasts.push({
                         type: '野兔',
-                        health: Math.floor(Math.random() * 16) + 20, // 20-35
-                        maxHealth: Math.floor(Math.random() * 16) + 20, // 20-35
-                        attackPower: Math.floor(Math.random() * 2) + 2, // 2-3 降低
+                        health: Math.floor(Math.random() * 21) + 35, // 35-55 (原来是 20-35)
+                        maxHealth: Math.floor(Math.random() * 21) + 35, // 35-55 (原来是 20-35)
+                        attackPower: Math.floor(Math.random() * 2) + 3, // 3-4 (原来是 2-3)
                         moveSpeed: 2.5, // 非常快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1015,9 +1015,9 @@ export class Farm {
                     const position = this.getRandomEdgePosition();
                     this.beasts.push({
                         type: '狐狸',
-                        health: Math.floor(Math.random() * 21) + 30, // 30-50
-                        maxHealth: Math.floor(Math.random() * 21) + 30, // 30-50
-                        attackPower: Math.floor(Math.random() * 3) + 3, // 3-5 略微降低上限
+                        health: Math.floor(Math.random() * 26) + 50, // 50-75 (原来是 30-50)
+                        maxHealth: Math.floor(Math.random() * 26) + 50, // 50-75 (原来是 30-50)
+                        attackPower: Math.floor(Math.random() * 3) + 4, // 4-6 (原来是 3-5)
                         moveSpeed: 2.0, // 快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1035,9 +1035,9 @@ export class Farm {
                     const position = this.getRandomEdgePosition();
                     this.beasts.push({
                         type: '野兔',
-                        health: Math.floor(Math.random() * 16) + 20, // 20-35
-                        maxHealth: Math.floor(Math.random() * 16) + 20, // 20-35
-                        attackPower: Math.floor(Math.random() * 2) + 2, // 2-3 降低
+                        health: Math.floor(Math.random() * 21) + 35, // 35-55 (原来是 20-35)
+                        maxHealth: Math.floor(Math.random() * 21) + 35, // 35-55 (原来是 20-35)
+                        attackPower: Math.floor(Math.random() * 2) + 3, // 3-4 (原来是 2-3)
                         moveSpeed: 2.5, // 非常快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1051,9 +1051,9 @@ export class Farm {
                     const position = this.getRandomEdgePosition();
                     this.beasts.push({
                         type: '狐狸',
-                        health: Math.floor(Math.random() * 21) + 30, // 30-50
-                        maxHealth: Math.floor(Math.random() * 21) + 30, // 30-50
-                        attackPower: Math.floor(Math.random() * 3) + 3, // 3-5 略微降低上限
+                        health: Math.floor(Math.random() * 26) + 50, // 50-75 (原来是 30-50)
+                        maxHealth: Math.floor(Math.random() * 26) + 50, // 50-75 (原来是 30-50)
+                        attackPower: Math.floor(Math.random() * 3) + 4, // 4-6 (原来是 3-5)
                         moveSpeed: 2.0, // 快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1071,9 +1071,9 @@ export class Farm {
                     const position = this.getRandomEdgePosition();
                     this.beasts.push({
                         type: '狐狸',
-                        health: Math.floor(Math.random() * 21) + 30, // 30-50
-                        maxHealth: Math.floor(Math.random() * 21) + 30, // 30-50
-                        attackPower: Math.floor(Math.random() * 3) + 3, // 3-5 略微降低上限
+                        health: Math.floor(Math.random() * 21) + 35, // 35-55 (原来是 20-35)
+                        maxHealth: Math.floor(Math.random() * 21) + 35, // 35-55 (原来是 20-35)
+                        attackPower: Math.floor(Math.random() * 3) + 4, // 4-6 (原来是 3-5)
                         moveSpeed: 2.0, // 快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1087,9 +1087,9 @@ export class Farm {
                 const boarPosition = this.getRandomEdgePosition();
                 this.beasts.push({
                     type: '野猪',
-                    health: Math.floor(Math.random() * 31) + 60, // 60-90
-                    maxHealth: Math.floor(Math.random() * 31) + 60, // 60-90
-                    attackPower: Math.floor(Math.random() * 3) + 5, // 5-7 略微降低上限
+                    health: Math.floor(Math.random() * 41) + 90, // 90-130 (原来是 60-90)
+                    maxHealth: Math.floor(Math.random() * 41) + 90, // 90-130 (原来是 60-90)
+                    attackPower: Math.floor(Math.random() * 3) + 6, // 6-8 (原来是 5-7)
                     moveSpeed: 1.5, // 中等
                     position: boarPosition,
                     currentTileIndex: boarPosition.row * 10 + boarPosition.col,
@@ -1106,9 +1106,9 @@ export class Farm {
                 const foxPosition7 = this.getRandomEdgePosition();
                 this.beasts.push({
                     type: '狐狸',
-                    health: Math.floor(Math.random() * 21) + 30, // 30-50
-                    maxHealth: Math.floor(Math.random() * 21) + 30, // 30-50
-                    attackPower: Math.floor(Math.random() * 3) + 3, // 3-5 略微降低上限
+                    health: Math.floor(Math.random() * 26) + 50, // 50-75 (原来是 30-50)
+                    maxHealth: Math.floor(Math.random() * 26) + 50, // 50-75 (原来是 30-50)
+                    attackPower: Math.floor(Math.random() * 3) + 4, // 4-6 (原来是 3-5)
                     moveSpeed: 2.0, // 快
                     position: foxPosition7,
                     currentTileIndex: foxPosition7.row * 10 + foxPosition7.col,
@@ -1121,9 +1121,9 @@ export class Farm {
                 const boarPosition7 = this.getRandomEdgePosition();
                 this.beasts.push({
                     type: '野猪',
-                    health: Math.floor(Math.random() * 31) + 60, // 60-90
-                    maxHealth: Math.floor(Math.random() * 31) + 60, // 60-90
-                    attackPower: Math.floor(Math.random() * 3) + 5, // 5-7 略微降低上限
+                    health: Math.floor(Math.random() * 41) + 90, // 90-130 (原来是 60-90)
+                    maxHealth: Math.floor(Math.random() * 41) + 90, // 90-130 (原来是 60-90)
+                    attackPower: Math.floor(Math.random() * 3) + 6, // 6-8 (原来是 5-7)
                     moveSpeed: 1.5, // 中等
                     position: boarPosition7,
                     currentTileIndex: boarPosition7.row * 10 + boarPosition7.col,
@@ -1137,9 +1137,9 @@ export class Farm {
                 const wolfPosition = this.getRandomEdgePosition();
                 this.beasts.push({
                     type: '狼',
-                    health: Math.floor(Math.random() * 31) + 70, // 70-100
-                    maxHealth: Math.floor(Math.random() * 31) + 70, // 70-100
-                    attackPower: Math.floor(Math.random() * 4) + 6, // 6-9 略微降低上限
+                    health: Math.floor(Math.random() * 41) + 100, // 100-140 (原来是 70-100)
+                    maxHealth: Math.floor(Math.random() * 41) + 100, // 100-140 (原来是 70-100)
+                    attackPower: Math.floor(Math.random() * 4) + 8, // 8-11 (原来是 6-9)
                     moveSpeed: 2.0, // 快
                     position: wolfPosition,
                     currentTileIndex: wolfPosition.row * 10 + wolfPosition.col,
@@ -1158,9 +1158,9 @@ export class Farm {
                     const position = this.getRandomEdgePosition();
                     this.beasts.push({
                         type: '野猪',
-                        health: Math.floor(Math.random() * 31) + 60, // 60-90
-                        maxHealth: Math.floor(Math.random() * 31) + 60, // 60-90
-                        attackPower: Math.floor(Math.random() * 3) + 5, // 5-7 略微降低上限
+                        health: Math.floor(Math.random() * 41) + 90, // 90-130 (原来是 60-90)
+                        maxHealth: Math.floor(Math.random() * 41) + 90, // 90-130 (原来是 60-90)
+                        attackPower: Math.floor(Math.random() * 3) + 6, // 6-8 (原来是 5-7)
                         moveSpeed: 1.5, // 中等
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1175,9 +1175,9 @@ export class Farm {
                 const wolfPosition8 = this.getRandomEdgePosition();
                 this.beasts.push({
                     type: '狼',
-                    health: Math.floor(Math.random() * 31) + 70, // 70-100
-                    maxHealth: Math.floor(Math.random() * 31) + 70, // 70-100
-                    attackPower: Math.floor(Math.random() * 4) + 6, // 6-9 略微降低上限
+                    health: Math.floor(Math.random() * 41) + 100, // 100-140 (原来是 70-100)
+                    maxHealth: Math.floor(Math.random() * 41) + 100, // 100-140 (原来是 70-100)
+                    attackPower: Math.floor(Math.random() * 4) + 8, // 8-11 (原来是 6-9)
                     moveSpeed: 2.0, // 快
                     position: wolfPosition8,
                     currentTileIndex: wolfPosition8.row * 10 + wolfPosition8.col,
@@ -1192,9 +1192,9 @@ export class Farm {
                 const snakePosition = this.getRandomEdgePosition();
                 this.beasts.push({
                     type: '蛇',
-                    health: Math.floor(Math.random() * 31) + 50, // 50-80
-                    maxHealth: Math.floor(Math.random() * 31) + 50, // 50-80
-                    attackPower: Math.floor(Math.random() * 6) + 7, // 7-12 略微降低上限
+                    health: Math.floor(Math.random() * 41) + 75, // 75-115 (原来是 50-80)
+                    maxHealth: Math.floor(Math.random() * 41) + 75, // 75-115 (原来是 50-80)
+                    attackPower: Math.floor(Math.random() * 6) + 9, // 9-14 (原来是 7-12)
                     moveSpeed: 1.5, // 中等
                     position: snakePosition,
                     currentTileIndex: snakePosition.row * 10 + snakePosition.col,
@@ -1210,9 +1210,9 @@ export class Farm {
                 const boarPosition9 = this.getRandomEdgePosition();
                 this.beasts.push({
                     type: '野猪',
-                    health: Math.floor(Math.random() * 31) + 60, // 60-90
-                    maxHealth: Math.floor(Math.random() * 31) + 60, // 60-90
-                    attackPower: Math.floor(Math.random() * 3) + 5, // 5-7 略微降低上限
+                    health: Math.floor(Math.random() * 41) + 90, // 90-130 (原来是 60-90)
+                    maxHealth: Math.floor(Math.random() * 41) + 90, // 90-130 (原来是 60-90)
+                    attackPower: Math.floor(Math.random() * 3) + 6, // 6-8 (原来是 5-7)
                     moveSpeed: 1.5, // 中等
                     position: boarPosition9,
                     currentTileIndex: boarPosition9.row * 10 + boarPosition9.col,
@@ -1227,9 +1227,9 @@ export class Farm {
                     const position = this.getRandomEdgePosition();
                     this.beasts.push({
                         type: '狼',
-                        health: Math.floor(Math.random() * 31) + 70, // 70-100
-                        maxHealth: Math.floor(Math.random() * 31) + 70, // 70-100
-                        attackPower: Math.floor(Math.random() * 4) + 6, // 6-9 略微降低上限
+                        health: Math.floor(Math.random() * 41) + 100, // 100-140 (原来是 70-100)
+                        maxHealth: Math.floor(Math.random() * 41) + 100, // 100-140 (原来是 70-100)
+                        attackPower: Math.floor(Math.random() * 4) + 8, // 8-11 (原来是 6-9)
                         moveSpeed: 2.0, // 快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1245,9 +1245,9 @@ export class Farm {
                 const snakePosition9 = this.getRandomEdgePosition();
                 this.beasts.push({
                     type: '蛇',
-                    health: Math.floor(Math.random() * 31) + 50, // 50-80
-                    maxHealth: Math.floor(Math.random() * 31) + 50, // 50-80
-                    attackPower: Math.floor(Math.random() * 6) + 7, // 7-12 略微降低上限
+                    health: Math.floor(Math.random() * 41) + 75, // 75-115 (原来是 50-80)
+                    maxHealth: Math.floor(Math.random() * 41) + 75, // 75-115 (原来是 50-80)
+                    attackPower: Math.floor(Math.random() * 6) + 9, // 9-14 (原来是 7-12)
                     moveSpeed: 1.5, // 中等
                     position: snakePosition9,
                     currentTileIndex: snakePosition9.row * 10 + snakePosition9.col,
@@ -1264,9 +1264,9 @@ export class Farm {
                     const position = this.getRandomEdgePosition();
                     this.beasts.push({
                         type: '狼',
-                        health: Math.floor(Math.random() * 31) + 70, // 70-100
-                        maxHealth: Math.floor(Math.random() * 31) + 70, // 70-100
-                        attackPower: Math.floor(Math.random() * 4) + 6, // 6-9 略微降低上限
+                        health: Math.floor(Math.random() * 41) + 100, // 100-140 (原来是 70-100)
+                        maxHealth: Math.floor(Math.random() * 41) + 100, // 100-140 (原来是 70-100)
+                        attackPower: Math.floor(Math.random() * 4) + 8, // 8-11 (原来是 6-9)
                         moveSpeed: 2.0, // 快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1283,9 +1283,9 @@ export class Farm {
                     const position = this.getRandomEdgePosition();
                     this.beasts.push({
                         type: '蛇',
-                        health: Math.floor(Math.random() * 31) + 50, // 50-80
-                        maxHealth: Math.floor(Math.random() * 31) + 50, // 50-80
-                        attackPower: Math.floor(Math.random() * 6) + 7, // 7-12 略微降低上限
+                        health: Math.floor(Math.random() * 41) + 75, // 75-115 (原来是 50-80)
+                        maxHealth: Math.floor(Math.random() * 41) + 75, // 75-115 (原来是 50-80)
+                        attackPower: Math.floor(Math.random() * 6) + 9, // 9-14 (原来是 7-12)
                         moveSpeed: 1.5, // 中等
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1305,20 +1305,20 @@ export class Farm {
                 let levelMultiplier;
                 if (this.level <= 15) {
                     // 10-15层：比较平缓的增长
-                    levelMultiplier = 1 + (this.level - 10) * 0.1;
+                    levelMultiplier = 1.3 + (this.level - 10) * 0.15; // 提高了基础系数和增长率
                 } else if (this.level <= 20) {
                     // 16-20层：稍快的增长
-                    levelMultiplier = 1.5 + (this.level - 15) * 0.15;
+                    levelMultiplier = 2.05 + (this.level - 15) * 0.2; // 提高了基础系数和增长率
                 } else if (this.level <= 25) {
                     // 21-25层：更快的增长
-                    levelMultiplier = 2.25 + (this.level - 20) * 0.2;
+                    levelMultiplier = 3.05 + (this.level - 20) * 0.25; // 提高了基础系数和增长率
                 } else {
                     // 26层以上：最高难度增长
-                    levelMultiplier = 3.25 + (this.level - 25) * 0.25;
+                    levelMultiplier = 4.3 + (this.level - 25) * 0.3; // 提高了基础系数和增长率
                 }
                 
                 // 确保乘数有上限，防止数值过大
-                levelMultiplier = Math.min(5, levelMultiplier);
+                levelMultiplier = Math.min(7, levelMultiplier); // 提高了上限，从5提高到7
                 
                 for (let i = 0; i < totalBeasts; i++) {
                     const position = this.getRandomEdgePosition();
@@ -1326,9 +1326,9 @@ export class Farm {
                     if (beastType < 0.25) {
                         this.beasts.push({
                             type: '狐狸',
-                            health: Math.floor(40 * levelMultiplier), 
-                            maxHealth: Math.floor(40 * levelMultiplier),
-                            attackPower: Math.floor(4 * levelMultiplier), 
+                            health: Math.floor(60 * levelMultiplier), // 提高了基础值，从40提高到60
+                            maxHealth: Math.floor(60 * levelMultiplier), // 提高了基础值，从40提高到60
+                            attackPower: Math.floor(5 * levelMultiplier), // 提高了基础值，从4提高到5
                             moveSpeed: 2.0,
                             position: position,
                             currentTileIndex: position.row * 10 + position.col,
@@ -1339,9 +1339,9 @@ export class Farm {
                     } else if (beastType < 0.5) {
                         this.beasts.push({
                             type: '野猪',
-                            health: Math.floor(75 * levelMultiplier), 
-                            maxHealth: Math.floor(75 * levelMultiplier),
-                            attackPower: Math.floor(6 * levelMultiplier), 
+                            health: Math.floor(110 * levelMultiplier), // 提高了基础值，从75提高到110
+                            maxHealth: Math.floor(110 * levelMultiplier), // 提高了基础值，从75提高到110
+                            attackPower: Math.floor(7 * levelMultiplier), // 提高了基础值，从6提高到7
                             moveSpeed: 1.5,
                             position: position,
                             currentTileIndex: position.row * 10 + position.col,
@@ -1353,9 +1353,9 @@ export class Farm {
                     } else if (beastType < 0.75) {
                         this.beasts.push({
                             type: '狼',
-                            health: Math.floor(85 * levelMultiplier), 
-                            maxHealth: Math.floor(85 * levelMultiplier),
-                            attackPower: Math.floor(8 * levelMultiplier), 
+                            health: Math.floor(125 * levelMultiplier), // 提高了基础值，从85提高到125
+                            maxHealth: Math.floor(125 * levelMultiplier), // 提高了基础值，从85提高到125
+                            attackPower: Math.floor(9 * levelMultiplier), // 提高了基础值，从8提高到9
                             moveSpeed: 2.0,
                             position: position,
                             currentTileIndex: position.row * 10 + position.col,
@@ -1368,9 +1368,9 @@ export class Farm {
                     } else {
                         this.beasts.push({
                             type: '蛇',
-                            health: Math.floor(65 * levelMultiplier), 
-                            maxHealth: Math.floor(65 * levelMultiplier),
-                            attackPower: Math.floor(10 * levelMultiplier), 
+                            health: Math.floor(95 * levelMultiplier), // 提高了基础值，从65提高到95
+                            maxHealth: Math.floor(95 * levelMultiplier), // 提高了基础值，从65提高到95
+                            attackPower: Math.floor(11 * levelMultiplier), // 提高了基础值，从10提高到11
                             moveSpeed: 1.5,
                             position: position,
                             currentTileIndex: position.row * 10 + position.col,
@@ -1484,12 +1484,12 @@ export class Farm {
             // 随机产生暴击伤害（20%概率）
             const criticalHit = Math.random() < 0.2;
             if (criticalHit) {
-                damage *= 1.5;
+                damage = Math.ceil(damage * 1.5); // 向上取整暴击伤害
             }
             
             // 应用防御增益
             if (this.defenseBoostActive) {
-                damage = Math.max(1, Math.floor(damage * (1 - this.defenseBoostValue)));
+                damage = Math.max(1, Math.ceil(damage * (1 - this.defenseBoostValue))); // 向上取整
             }
             
             // 如果有看门狗激活，减少伤害
@@ -2400,19 +2400,15 @@ export class Farm {
 
     // 击退野兽时判断是否应用看门狗减伤效果
     applyDogDefenseEffect(damage) {
-        if (this.activePet === '看门狗') {
-            // 获取看门狗级别的增强系数
-            // 这个函数调用将在Game类中被替换为正确的值
-            const dogLevel = this.getActivePetLevel();
-            
-            // 基础减伤30%，每级额外增加3%，最高可达60%减伤（10级）
-            const defenseRate = 0.3 + Math.min(0.3, (dogLevel - 1) * 0.03);
-            const reducedDamage = damage * (1 - defenseRate);
-            
-            return reducedDamage;
-        }
+        // 宠物等级越高，防御效果越好
+        const dogLevel = this.getActivePetLevel();
+        const defenseRatio = 0.7 - ((dogLevel - 1) * 0.05); // 每级提升5%防御效果
         
-        return damage; // 如果没有激活看门狗，返回原始伤害
+        // 确保防御比例不会低于30%（即减少最多70%的伤害）
+        const finalDefenseRatio = Math.max(0.3, defenseRatio);
+        
+        // 向上取整，确保没有小数伤害
+        return Math.ceil(Math.max(1, damage * finalDefenseRatio));
     }
 }
 

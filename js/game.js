@@ -796,21 +796,27 @@ export class Game {
                         
                         // 执行清理逻辑
                         if (this.farm.clearTile(index)) {
-                            const itemTile = this.farm.tiles[index];
-                            if (itemTile.type === TILE_TYPES.ITEM && itemTile.item) {
-                                const itemName = itemTile.item.name;
-                                let quality = '';
-                                if (itemName === '种子' && itemTile.item.quality) {
-                                    quality = `(${itemTile.item.quality}级)`;
-                                } else if (itemName === '宠物' && itemTile.item.type) {
-                                    quality = `(${itemTile.item.type})`;
-                                } else if (itemName === '水壶' && itemTile.item.type) {
-                                    quality = `(${itemTile.item.type})`;
+                            // 添加清理完成特效
+                            this.showClearingCompletionEffect(index);
+                            
+                            // 延迟显示物品消息，给特效留出时间
+                            setTimeout(() => {
+                                const itemTile = this.farm.tiles[index];
+                                if (itemTile.type === TILE_TYPES.ITEM && itemTile.item) {
+                                    const itemName = itemTile.item.name;
+                                    let quality = '';
+                                    if (itemName === '种子' && itemTile.item.quality) {
+                                        quality = `(${itemTile.item.quality}级)`;
+                                    } else if (itemName === '宠物' && itemTile.item.type) {
+                                        quality = `(${itemTile.item.type})`;
+                                    } else if (itemName === '水壶' && itemTile.item.type) {
+                                        quality = `(${itemTile.item.type})`;
+                                    }
+                                    this.showMessage(`发现${itemName}${quality}！`, 'success');
                                 }
-                                this.showMessage(`发现${itemName}${quality}！`, 'success');
-                            }
-                            this.updateTileVisual(index);
-                            this.updateStatusBar();
+                                this.updateTileVisual(index);
+                                this.updateStatusBar();
+                            }, 300); // 稍微延迟，让特效先显示
                         }
                     }
                 }, 1000);
@@ -4843,6 +4849,8 @@ export class Game {
         if (!targetTile || !beast) return;
         
         let damage = baseDamage || beast.attackPower;
+        // 确保伤害值为整数
+        damage = Math.ceil(damage);
         
         // 应用实际伤害
         if (targetTile.type === TILE_TYPES.GROWING_CROP || targetTile.type === TILE_TYPES.MATURE_CROP) {
@@ -5303,6 +5311,81 @@ export class Game {
     // 显示天赋面板
     showTalentPanel() {
         this.talentSystem.show();
+    }
+
+    // 显示杂草清理完成的特效
+    showClearingCompletionEffect(index) {
+        const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
+        if (!tileElement) return;
+        
+        // 创建特效容器
+        const effectContainer = document.createElement('div');
+        effectContainer.className = 'clearing-completion-effect';
+        
+        // 创建闪光效果
+        const flashEffect = document.createElement('div');
+        flashEffect.className = 'clearing-flash';
+        effectContainer.appendChild(flashEffect);
+        
+        // 创建粒子效果
+        for (let i = 0; i < 15; i++) {
+            const particle = document.createElement('div');
+            particle.className = 'clearing-particle';
+            
+            // 随机位置和方向
+            const angle = Math.random() * Math.PI * 2;
+            const distance = Math.random() * 25;
+            const delay = Math.random() * 0.3;
+            
+            // 设置动画结束位置 (注意：必须在添加到DOM之前设置CSS变量)
+            particle.style.setProperty('--end-x', `${Math.cos(angle) * distance}px`);
+            particle.style.setProperty('--end-y', `${Math.sin(angle) * distance}px`);
+            
+            // 添加飞出动画 (确保设置了CSS变量后再设置动画)
+            particle.style.animation = `clearingParticle 0.8s ${delay}s ease-out forwards`;
+            
+            effectContainer.appendChild(particle);
+        }
+        
+        // 确保添加到地块元素之前先清理之前的特效
+        const oldEffect = tileElement.querySelector('.clearing-completion-effect');
+        if (oldEffect) {
+            tileElement.removeChild(oldEffect);
+        }
+        
+        // 添加到地块元素
+        tileElement.appendChild(effectContainer);
+        
+        // 播放音效（如果有的话）
+        this.playSound('clearing');
+        
+        // 添加一个短暂的放大效果 (先移除再添加类，确保动画重新触发)
+        tileElement.classList.remove('cleared-tile');
+        // 强制重绘
+        void tileElement.offsetWidth;
+        tileElement.classList.add('cleared-tile');
+        
+        // 设置z-index确保特效可见
+        tileElement.style.zIndex = '100';
+        
+        setTimeout(() => {
+            tileElement.classList.remove('cleared-tile');
+            // 重置z-index
+            tileElement.style.zIndex = '';
+        }, 300);
+        
+        // 一定时间后删除特效
+        setTimeout(() => {
+            if (effectContainer.parentNode === tileElement) {
+                tileElement.removeChild(effectContainer);
+            }
+        }, 1500);
+    }
+    
+    // 播放音效的方法（如果游戏中有音效系统）
+    playSound(soundName) {
+        // 如果没有音效系统，这个方法可以是空的
+        // 如果有音效系统，可以在这里调用相关方法
     }
 }
 
