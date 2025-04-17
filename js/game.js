@@ -533,13 +533,33 @@ export class Game {
         this.updatePotionButton();
         
         // 设置物品更新回调
-        this.inventory.onItemsUpdated = (itemName) => {
+        this.inventory.onItemsUpdated = (itemName, autoActivateInfo) => {
             if (itemName === '种子') {
                 this.updateSeedButton();
+                
+                // 自动激活第一个获得的种子
+                if (autoActivateInfo && autoActivateInfo.quality) {
+                    this.selectedSeedQuality = autoActivateInfo.quality;
+                    this.showMessage(`已自动选择${autoActivateInfo.quality}级种子，点击空地即可种植`, 'success');
+                }
             } else if (itemName === '水壶') {
                 this.updateWaterButton();
+                
+                // 自动激活第一个获得的水壶
+                if (autoActivateInfo && autoActivateInfo.type) {
+                    this.selectedWaterPotType = autoActivateInfo.type;
+                    this.selectedWaterType = autoActivateInfo.type;
+                    this.showMessage(`已自动选择${autoActivateInfo.type}，点击作物即可浇水`, 'success');
+                }
             } else if (itemName === '宠物') {
                 this.updatePetButton();
+                
+                // 自动激活第一个获得的宠物
+                if (autoActivateInfo && autoActivateInfo.type) {
+                    this.selectedPetType = autoActivateInfo.type;
+                    this.farm.activatePet(autoActivateInfo.type);
+                    this.showMessage(`已自动启用${autoActivateInfo.type}的辅助能力`, 'success');
+                }
             }
         };
     }

@@ -30,9 +30,20 @@ export class Inventory {
     }
 
     addItem(name, quantity = 1, quality = null, type = null) {
+        // 检查是否是首次获得该类型物品
+        const isFirstTimeGetting = !this.items[name] || 
+            (name === '种子' && Object.keys(this.items[name]).length === 0) ||
+            (name === '水壶' && (!this.items[name].types || Object.keys(this.items[name].types).length === 0)) ||
+            (name === '宠物' && (!this.items[name].types || Object.keys(this.items[name].types).length === 0));
+        
         if (!this.items[name]) {
             this.items[name] = {};
         }
+        
+        // 记录当前类型物品的首次获得状态
+        const isFirstSpecificItem = (name === '种子' && quality !== null && !this.items[name][quality]) ||
+                                    (name === '水壶' && type !== null && (!this.items[name].types || !this.items[name].types[type])) ||
+                                    (name === '宠物' && type !== null && (!this.items[name].types || !this.items[name].types[type]));
         
         if (name === '种子' && quality !== null) {
             if (!this.items[name][quality]) {
@@ -69,9 +80,17 @@ export class Inventory {
             this.items[name].quantity += quantity;
         }
         
+        // 如果是首次获得特定物品且数量为正（真正添加物品，不是消耗），记录自动激活信息
+        const shouldAutoActivate = (isFirstTimeGetting || isFirstSpecificItem) && quantity > 0;
+        const autoActivateInfo = shouldAutoActivate ? {
+            name: name,
+            quality: quality,
+            type: type
+        } : null;
+        
         // 如果有回调函数，则调用它
         if (this.onItemsUpdated && typeof this.onItemsUpdated === 'function') {
-            this.onItemsUpdated(name);
+            this.onItemsUpdated(name, autoActivateInfo);
         }
     }
 
