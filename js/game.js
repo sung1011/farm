@@ -24,7 +24,7 @@ class FirstAidBar {
             { id: 8, name: '恐惧', description: '使目标野兽恐惧并向相反方向逃跑，持续5秒', cd: 15, magicCost: 25, targetType: 'beast', category: 'control' },
             { id: 9, name: '定身陷阱', description: '在指定位置创建陷阱, 陷阱面积为3*3, 困住踩到的野兽，持续7秒', cd: 18, magicCost: 30, targetType: 'area', category: 'control' },
             { id: 10, name: '减速光环', description: '在指定区域创建减速光环，范围内的野兽移动速度降低50%，持续8秒', cd: 20, magicCost: 35, targetType: 'area', category: 'control' },
-            { id: 11, name: '诱饵陷阱', description: '在指定位置放置诱饵，吸引范围内的野兽前往攻击，持续10秒', cd: 25, magicCost: 40, targetType: 'area', category: 'control' },
+            { id: 11, name: '诱导陷阱', description: '施放后所有野兽立刻重新选择攻击目标', cd: 25, magicCost: 40, targetType: 'global', category: 'control' },
             
             // 辅助技能
             { id: 12, name: '护盾术', description: '为指定地块创建护盾，减少受到的伤害30%，持续12秒', cd: 20, magicCost: 30, targetType: 'single', category: 'support' },
@@ -34,9 +34,9 @@ class FirstAidBar {
 
         // 默认选择4个技能(每个类别一个)
         this.selectedSkills = [
-            this.skills[0], // 快速治疗
+            this.skills[3], // 紧急救治
             this.skills[5], // 十字修复
-            this.skills[8], // 恐惧
+            this.skills[10], // 诱导陷阱
             this.skills[12] // 护盾术
         ];
 
@@ -316,9 +316,9 @@ class FirstAidBar {
                     this.game.createSlowAura(targetIndex, 0.5, 8);
                 }
                 break;
-            case 11: // 诱饵陷阱
-                if (targetIndex !== null && this.game) {
-                    this.game.createDecoy(targetIndex, 10);
+            case 11: // 诱导陷阱
+                if (this.game) {
+                    this.game.createDecoyTrap();
                 }
                 break;
                 
@@ -5014,40 +5014,7 @@ export class Game {
         return 1; // 不在减速区域内，返回1表示不减速
     }
     
-    // 创建诱饵陷阱
-    createDecoy(index, duration) {
-        const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
-        if (!tileElement) return false;
-        
-        // 创建诱饵视觉效果
-        const decoyElement = document.createElement('div');
-        decoyElement.className = 'decoy-effect';
-        tileElement.appendChild(decoyElement);
-        
-        // 记录诱饵信息
-        this.activeEffects.decoys[index] = {
-            position: {
-                x: tileElement.getBoundingClientRect().left + tileElement.getBoundingClientRect().width/2,
-                y: tileElement.getBoundingClientRect().top + tileElement.getBoundingClientRect().height/2
-            },
-            duration: duration,
-            timestamp: Date.now(),
-            effectElement: decoyElement,
-            attractRadius: 200 // 诱饵吸引半径
-        };
-        
-        // 持续时间结束后移除
-        setTimeout(() => {
-            if (decoyElement.parentNode) {
-                decoyElement.parentNode.removeChild(decoyElement);
-            }
-            delete this.activeEffects.decoys[index];
-        }, duration * 1000);
-        
-        this.showMessage(`在位置 ${index} 放置了诱饵陷阱，持续${duration}秒`);
-        return true;
-    }
-    
+
     // 检查诱饵对野兽的吸引
     getDecoyAttractionForBeast(beastPosition) {
         for (const key in this.activeEffects.decoys) {
@@ -5811,6 +5778,68 @@ export class Game {
     playSound(soundName) {
         // 如果没有音效系统，这个方法可以是空的
         // 如果有音效系统，可以在这里调用相关方法
+    }
+
+    // 创建诱导陷阱 - 让所有野兽立刻重新选择目标
+    createDecoyTrap() {
+        // 创建全屏特效容器
+        const effectContainer = document.createElement('div');
+        effectContainer.className = 'global-decoy-effect';
+        document.body.appendChild(effectContainer);
+        
+        // 创建多个星星状光点效果
+        for (let i = 0; i < 12; i++) {
+            const sparkle = document.createElement('div');
+            sparkle.className = 'decoy-sparkle';
+            
+            // 随机位置
+            const randomX = Math.floor(Math.random() * 100);
+            const randomY = Math.floor(Math.random() * 100);
+            sparkle.style.left = `${randomX}%`;
+            sparkle.style.top = `${randomY}%`;
+            
+            // 随机大小
+            const randomSize = 8 + Math.floor(Math.random() * 12);
+            sparkle.style.width = `${randomSize}px`;
+            sparkle.style.height = `${randomSize}px`;
+            
+            // 随机动画延迟
+            const randomDelay = Math.random() * 0.5;
+            sparkle.style.animationDelay = `${randomDelay}s`;
+            
+            effectContainer.appendChild(sparkle);
+        }
+        
+        // 创建脉冲波效果
+        const pulseWave = document.createElement('div');
+        pulseWave.className = 'decoy-pulse-wave';
+        effectContainer.appendChild(pulseWave);
+        
+        // 让所有野兽重新选择目标
+        for (let i = 0; i < this.farm.beasts.length; i++) {
+            const beast = this.farm.beasts[i];
+            if (!beast || beast.trapped) continue;
+            
+            // 获取当前行为状态
+            let behaviorState = this.farm.beastBehaviorStates[i];
+            if (!behaviorState) continue;
+            
+            // 重置为探索状态，强制重新选择目标
+            behaviorState.state = 'exploring';
+            behaviorState.targetTile = null;
+            behaviorState.lastStateChange = Date.now();
+            behaviorState.attackCount = 0;
+        }
+        
+        // 3秒后移除视觉效果
+        setTimeout(() => {
+            if (effectContainer.parentNode) {
+                effectContainer.parentNode.removeChild(effectContainer);
+            }
+        }, 3000);
+        
+        this.showMessage(`诱导陷阱已启动，所有野兽正在重新选择目标！`);
+        return true;
     }
 }
 
