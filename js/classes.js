@@ -913,7 +913,7 @@ export class Farm {
                         type: '田鼠',
                         health: Math.floor(Math.random() * 11) + 10, // 10-20
                         maxHealth: Math.floor(Math.random() * 11) + 10, // 10-20
-                        attackPower: Math.floor(Math.random() * 2) + 1, // 1-2
+                        attackPower: Math.floor(Math.random() * 1.5) + 1, // 1-2 略微降低上限
                         moveSpeed: 1.5, // 中等速度
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -932,7 +932,7 @@ export class Farm {
                         type: '田鼠',
                         health: Math.floor(Math.random() * 11) + 10, // 10-20
                         maxHealth: Math.floor(Math.random() * 11) + 10, // 10-20
-                        attackPower: Math.floor(Math.random() * 2) + 1, // 1-2
+                        attackPower: Math.floor(Math.random() * 1.5) + 1, // 1-2 略微降低上限
                         moveSpeed: 1.5, // 中等速度
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -947,7 +947,7 @@ export class Farm {
                     type: '野兔',
                     health: Math.floor(Math.random() * 16) + 20, // 20-35
                     maxHealth: Math.floor(Math.random() * 16) + 20, // 20-35
-                    attackPower: Math.floor(Math.random() * 3) + 2, // 2-4
+                    attackPower: Math.floor(Math.random() * 2) + 2, // 2-3 降低
                     moveSpeed: 2.5, // 非常快
                     position: rabbitPosition,
                     currentTileIndex: rabbitPosition.row * 10 + rabbitPosition.col,
@@ -965,7 +965,7 @@ export class Farm {
                         type: '田鼠',
                         health: Math.floor(Math.random() * 11) + 10, // 10-20
                         maxHealth: Math.floor(Math.random() * 11) + 10, // 10-20
-                        attackPower: Math.floor(Math.random() * 2) + 1, // 1-2
+                        attackPower: Math.floor(Math.random() * 1.5) + 1, // 1-2 略微降低上限
                         moveSpeed: 1.5, // 中等速度
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -981,7 +981,7 @@ export class Farm {
                         type: '野兔',
                         health: Math.floor(Math.random() * 16) + 20, // 20-35
                         maxHealth: Math.floor(Math.random() * 16) + 20, // 20-35
-                        attackPower: Math.floor(Math.random() * 3) + 2, // 2-4
+                        attackPower: Math.floor(Math.random() * 2) + 2, // 2-3 降低
                         moveSpeed: 2.5, // 非常快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -996,7 +996,7 @@ export class Farm {
                     type: '狐狸',
                     health: Math.floor(Math.random() * 21) + 30, // 30-50
                     maxHealth: Math.floor(Math.random() * 21) + 30, // 30-50
-                    attackPower: Math.floor(Math.random() * 4) + 3, // 3-6
+                    attackPower: Math.floor(Math.random() * 3) + 3, // 3-5 略微降低上限
                     moveSpeed: 2.0, // 快
                     position: foxPosition,
                     currentTileIndex: foxPosition.row * 10 + foxPosition.col,
@@ -1015,7 +1015,7 @@ export class Farm {
                         type: '野兔',
                         health: Math.floor(Math.random() * 16) + 20, // 20-35
                         maxHealth: Math.floor(Math.random() * 16) + 20, // 20-35
-                        attackPower: Math.floor(Math.random() * 3) + 2, // 2-4
+                        attackPower: Math.floor(Math.random() * 2) + 2, // 2-3 降低
                         moveSpeed: 2.5, // 非常快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1031,7 +1031,7 @@ export class Farm {
                         type: '狐狸',
                         health: Math.floor(Math.random() * 21) + 30, // 30-50
                         maxHealth: Math.floor(Math.random() * 21) + 30, // 30-50
-                        attackPower: Math.floor(Math.random() * 4) + 3, // 3-6
+                        attackPower: Math.floor(Math.random() * 3) + 3, // 3-5 略微降低上限
                         moveSpeed: 2.0, // 快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1051,7 +1051,7 @@ export class Farm {
                         type: '野兔',
                         health: Math.floor(Math.random() * 16) + 20, // 20-35
                         maxHealth: Math.floor(Math.random() * 16) + 20, // 20-35
-                        attackPower: Math.floor(Math.random() * 3) + 2, // 2-4
+                        attackPower: Math.floor(Math.random() * 2) + 2, // 2-3 降低
                         moveSpeed: 2.5, // 非常快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1067,7 +1067,7 @@ export class Farm {
                         type: '狐狸',
                         health: Math.floor(Math.random() * 21) + 30, // 30-50
                         maxHealth: Math.floor(Math.random() * 21) + 30, // 30-50
-                        attackPower: Math.floor(Math.random() * 4) + 3, // 3-6
+                        attackPower: Math.floor(Math.random() * 3) + 3, // 3-5 略微降低上限
                         moveSpeed: 2.0, // 快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1087,7 +1087,7 @@ export class Farm {
                         type: '狐狸',
                         health: Math.floor(Math.random() * 21) + 30, // 30-50
                         maxHealth: Math.floor(Math.random() * 21) + 30, // 30-50
-                        attackPower: Math.floor(Math.random() * 4) + 3, // 3-6
+                        attackPower: Math.floor(Math.random() * 3) + 3, // 3-5 略微降低上限
                         moveSpeed: 2.0, // 快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1103,7 +1103,7 @@ export class Farm {
                     type: '野猪',
                     health: Math.floor(Math.random() * 31) + 60, // 60-90
                     maxHealth: Math.floor(Math.random() * 31) + 60, // 60-90
-                    attackPower: Math.floor(Math.random() * 4) + 5, // 5-8
+                    attackPower: Math.floor(Math.random() * 3) + 5, // 5-7 略微降低上限
                     moveSpeed: 1.5, // 中等
                     position: boarPosition,
                     currentTileIndex: boarPosition.row * 10 + boarPosition.col,
@@ -1122,7 +1122,7 @@ export class Farm {
                     type: '狐狸',
                     health: Math.floor(Math.random() * 21) + 30, // 30-50
                     maxHealth: Math.floor(Math.random() * 21) + 30, // 30-50
-                    attackPower: Math.floor(Math.random() * 4) + 3, // 3-6
+                    attackPower: Math.floor(Math.random() * 3) + 3, // 3-5 略微降低上限
                     moveSpeed: 2.0, // 快
                     position: foxPosition7,
                     currentTileIndex: foxPosition7.row * 10 + foxPosition7.col,
@@ -1137,7 +1137,7 @@ export class Farm {
                     type: '野猪',
                     health: Math.floor(Math.random() * 31) + 60, // 60-90
                     maxHealth: Math.floor(Math.random() * 31) + 60, // 60-90
-                    attackPower: Math.floor(Math.random() * 4) + 5, // 5-8
+                    attackPower: Math.floor(Math.random() * 3) + 5, // 5-7 略微降低上限
                     moveSpeed: 1.5, // 中等
                     position: boarPosition7,
                     currentTileIndex: boarPosition7.row * 10 + boarPosition7.col,
@@ -1153,7 +1153,7 @@ export class Farm {
                     type: '狼',
                     health: Math.floor(Math.random() * 31) + 70, // 70-100
                     maxHealth: Math.floor(Math.random() * 31) + 70, // 70-100
-                    attackPower: Math.floor(Math.random() * 6) + 7, // 7-12
+                    attackPower: Math.floor(Math.random() * 4) + 6, // 6-9 略微降低上限
                     moveSpeed: 2.0, // 快
                     position: wolfPosition,
                     currentTileIndex: wolfPosition.row * 10 + wolfPosition.col,
@@ -1174,7 +1174,7 @@ export class Farm {
                         type: '野猪',
                         health: Math.floor(Math.random() * 31) + 60, // 60-90
                         maxHealth: Math.floor(Math.random() * 31) + 60, // 60-90
-                        attackPower: Math.floor(Math.random() * 4) + 5, // 5-8
+                        attackPower: Math.floor(Math.random() * 3) + 5, // 5-7 略微降低上限
                         moveSpeed: 1.5, // 中等
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1191,7 +1191,7 @@ export class Farm {
                     type: '狼',
                     health: Math.floor(Math.random() * 31) + 70, // 70-100
                     maxHealth: Math.floor(Math.random() * 31) + 70, // 70-100
-                    attackPower: Math.floor(Math.random() * 6) + 7, // 7-12
+                    attackPower: Math.floor(Math.random() * 4) + 6, // 6-9 略微降低上限
                     moveSpeed: 2.0, // 快
                     position: wolfPosition8,
                     currentTileIndex: wolfPosition8.row * 10 + wolfPosition8.col,
@@ -1208,7 +1208,7 @@ export class Farm {
                     type: '蛇',
                     health: Math.floor(Math.random() * 31) + 50, // 50-80
                     maxHealth: Math.floor(Math.random() * 31) + 50, // 50-80
-                    attackPower: Math.floor(Math.random() * 8) + 8, // 8-15
+                    attackPower: Math.floor(Math.random() * 6) + 7, // 7-12 略微降低上限
                     moveSpeed: 1.5, // 中等
                     position: snakePosition,
                     currentTileIndex: snakePosition.row * 10 + snakePosition.col,
@@ -1226,7 +1226,7 @@ export class Farm {
                     type: '野猪',
                     health: Math.floor(Math.random() * 31) + 60, // 60-90
                     maxHealth: Math.floor(Math.random() * 31) + 60, // 60-90
-                    attackPower: Math.floor(Math.random() * 4) + 5, // 5-8
+                    attackPower: Math.floor(Math.random() * 3) + 5, // 5-7 略微降低上限
                     moveSpeed: 1.5, // 中等
                     position: boarPosition9,
                     currentTileIndex: boarPosition9.row * 10 + boarPosition9.col,
@@ -1243,7 +1243,7 @@ export class Farm {
                         type: '狼',
                         health: Math.floor(Math.random() * 31) + 70, // 70-100
                         maxHealth: Math.floor(Math.random() * 31) + 70, // 70-100
-                        attackPower: Math.floor(Math.random() * 6) + 7, // 7-12
+                        attackPower: Math.floor(Math.random() * 4) + 6, // 6-9 略微降低上限
                         moveSpeed: 2.0, // 快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1261,7 +1261,7 @@ export class Farm {
                     type: '蛇',
                     health: Math.floor(Math.random() * 31) + 50, // 50-80
                     maxHealth: Math.floor(Math.random() * 31) + 50, // 50-80
-                    attackPower: Math.floor(Math.random() * 8) + 8, // 8-15
+                    attackPower: Math.floor(Math.random() * 6) + 7, // 7-12 略微降低上限
                     moveSpeed: 1.5, // 中等
                     position: snakePosition9,
                     currentTileIndex: snakePosition9.row * 10 + snakePosition9.col,
@@ -1280,7 +1280,7 @@ export class Farm {
                         type: '狼',
                         health: Math.floor(Math.random() * 31) + 70, // 70-100
                         maxHealth: Math.floor(Math.random() * 31) + 70, // 70-100
-                        attackPower: Math.floor(Math.random() * 6) + 7, // 7-12
+                        attackPower: Math.floor(Math.random() * 4) + 6, // 6-9 略微降低上限
                         moveSpeed: 2.0, // 快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1299,7 +1299,7 @@ export class Farm {
                         type: '蛇',
                         health: Math.floor(Math.random() * 31) + 50, // 50-80
                         maxHealth: Math.floor(Math.random() * 31) + 50, // 50-80
-                        attackPower: Math.floor(Math.random() * 8) + 8, // 8-15
+                        attackPower: Math.floor(Math.random() * 6) + 7, // 7-12 略微降低上限
                         moveSpeed: 1.5, // 中等
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1312,8 +1312,27 @@ export class Farm {
                 
             default:
                 // 超过10层：随机组合野兽，随关卡提升难度
-                const totalBeasts = Math.min(6, this.level + 1); // 随关卡提升，最多6只
-                const levelMultiplier = Math.min(3, 1 + (this.level - 10) * 0.2);
+                const totalBeasts = Math.min(6, Math.floor(this.level * 0.3) + 2); // 更合理的野兽数量增长
+                
+                // 优化等级乘数，使难度梯度更加平滑
+                // 使用分段函数根据不同层级范围计算不同的增长系数
+                let levelMultiplier;
+                if (this.level <= 15) {
+                    // 10-15层：比较平缓的增长
+                    levelMultiplier = 1 + (this.level - 10) * 0.1;
+                } else if (this.level <= 20) {
+                    // 16-20层：稍快的增长
+                    levelMultiplier = 1.5 + (this.level - 15) * 0.15;
+                } else if (this.level <= 25) {
+                    // 21-25层：更快的增长
+                    levelMultiplier = 2.25 + (this.level - 20) * 0.2;
+                } else {
+                    // 26层以上：最高难度增长
+                    levelMultiplier = 3.25 + (this.level - 25) * 0.25;
+                }
+                
+                // 确保乘数有上限，防止数值过大
+                levelMultiplier = Math.min(5, levelMultiplier);
                 
                 for (let i = 0; i < totalBeasts; i++) {
                     const position = this.getRandomEdgePosition();
@@ -1323,7 +1342,7 @@ export class Farm {
                             type: '狐狸',
                             health: Math.floor(40 * levelMultiplier), 
                             maxHealth: Math.floor(40 * levelMultiplier),
-                            attackPower: Math.floor(5 * levelMultiplier), 
+                            attackPower: Math.floor(4 * levelMultiplier), 
                             moveSpeed: 2.0,
                             position: position,
                             currentTileIndex: position.row * 10 + position.col,
@@ -1336,7 +1355,7 @@ export class Farm {
                             type: '野猪',
                             health: Math.floor(75 * levelMultiplier), 
                             maxHealth: Math.floor(75 * levelMultiplier),
-                            attackPower: Math.floor(7 * levelMultiplier), 
+                            attackPower: Math.floor(6 * levelMultiplier), 
                             moveSpeed: 1.5,
                             position: position,
                             currentTileIndex: position.row * 10 + position.col,
@@ -1350,7 +1369,7 @@ export class Farm {
                             type: '狼',
                             health: Math.floor(85 * levelMultiplier), 
                             maxHealth: Math.floor(85 * levelMultiplier),
-                            attackPower: Math.floor(10 * levelMultiplier), 
+                            attackPower: Math.floor(8 * levelMultiplier), 
                             moveSpeed: 2.0,
                             position: position,
                             currentTileIndex: position.row * 10 + position.col,
@@ -1365,7 +1384,7 @@ export class Farm {
                             type: '蛇',
                             health: Math.floor(65 * levelMultiplier), 
                             maxHealth: Math.floor(65 * levelMultiplier),
-                            attackPower: Math.floor(12 * levelMultiplier), 
+                            attackPower: Math.floor(10 * levelMultiplier), 
                             moveSpeed: 1.5,
                             position: position,
                             currentTileIndex: position.row * 10 + position.col,
@@ -1658,15 +1677,17 @@ export class Farm {
             
             // 根据地块类型和槽位等级计算攻击力
             if (tile.type === TILE_TYPES.GROWING_CROP || tile.type === TILE_TYPES.MATURE_CROP) {
-                // 作物和果实：初始1级, 血量5, 攻击力1。每次升级, 血量+5, 攻击力+1
-                return slotLevel;
+                // 作物和果实：初始1级攻击力1。降低增长率，每次升级攻击力+0.5
+                return Math.floor(1 + (slotLevel - 1) * 0.5);
             } else if (tile.type === TILE_TYPES.ITEM && tile.item) {
                 // 物品地块
                 if (tile.item.name === '水壶' || tile.item.name === '宠物' || 
-                    tile.item.name === '炸弹' || tile.item.name === '遗物' || 
-                    tile.item.name === '种子') {
-                    // 水壶, 宠物, 炸弹, 遗物, 种子：初始1级, 血量5, 攻击力1。每次升级, 血量+1, 攻击力+1
-                    return slotLevel;
+                    tile.item.name === '遗物' || tile.item.name === '种子') {
+                    // 水壶, 宠物, 遗物, 种子：初始1级攻击力1。降低增长率，每次升级攻击力+0.5
+                    return Math.floor(1 + (slotLevel - 1) * 0.5);
+                } else if (tile.item.name === '炸弹') {
+                    // 炸弹攻击力略高一些，但也降低增长率
+                    return Math.floor(2 + (slotLevel - 1) * 0.7);
                 }
             }
             
@@ -1711,7 +1732,10 @@ export class Farm {
                     tile.maxHealth = this.calculateTileHealth(tileIndex);
                     tile.health = Math.min(tile.health + 50, tile.maxHealth);
                     tile.attackPower = tile.attackPower || 1;
-                    tile.attackPower += 1;
+                    // 降低攻击力增长，每次升级只增加0.5点
+                    if (slot.level % 2 === 0) {
+                        tile.attackPower += 0.5;
+                    }
                 } else if (tile.type === TILE_TYPES.ITEM && tile.item) {
                     // 根据物品类型不同设置不同的提升
                     tile.maxHealth = this.calculateTileHealth(tileIndex);
@@ -1719,13 +1743,20 @@ export class Farm {
                     
                     if (tile.item.name === '炸弹') {
                         tile.health = Math.min(tile.health + 15, tile.maxHealth);
-                        tile.attackPower += 2;
+                        // 炸弹攻击力略高，每次增加0.7
+                        tile.attackPower += 0.7;
                     } else if (tile.item.name === '宠物') {
                         tile.health = Math.min(tile.health + 25, tile.maxHealth);
-                        tile.attackPower += 1;
+                        // 宠物每2级增加0.5攻击力
+                        if (slot.level % 2 === 0) {
+                            tile.attackPower += 0.5;
+                        }
                     } else if (tile.item.name === '种子' || tile.item.name === '水壶') {
                         tile.health = Math.min(tile.health + 10, tile.maxHealth);
-                        tile.attackPower += 1;
+                        // 种子和水壶每2级增加0.5攻击力
+                        if (slot.level % 2 === 0) {
+                            tile.attackPower += 0.5;
+                        }
                     }
                 } else if (tile.type === TILE_TYPES.WEED) {
                     // 杂草：更新血量
