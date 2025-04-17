@@ -461,9 +461,6 @@ export class Game {
         this.inventory.addItem('水壶', 10, null, '普通水壶');
         
         // 初始化宠物(看门狗和兔子各1个)
-        this.inventory.addItem('宠物', 1, null, '看门狗');
-        this.inventory.addItem('宠物', 1, null, '兔子');
-        this.inventory.addItem('宠物', 1, null, '小鸡');
         
         // 默认选择3级种子和看门狗
         this.selectedSeedQuality = 3;
@@ -570,13 +567,7 @@ export class Game {
         this.startWorkerReturn();
         this.startCropGrowth();
         
-        // 检查背包中是否有看门狗，如果有则自动激活它
-        const pets = this.inventory.getItems().filter(item => item.name === '宠物');
-        const watchdog = pets.find(pet => pet.type === '看门狗');
-        if (watchdog) {
-            this.farm.activatePet('兔子');
-            this.updatePetButton();
-        }
+        // 初始状态不自动激活宠物，因为没有宠物
         this.createSkillSlotsPanel();
     }
 
@@ -2051,33 +2042,47 @@ export class Game {
         // 获取当前激活的宠物
         const activePet = this.farm.getActivePet();
 
-        pets.forEach(pet => {
-            const petElement = document.createElement('div');
-            petElement.className = 'pet-item';
-            
-            // 检查该动物是否已激活
-            if (activePet === pet.type) {
-                petElement.classList.add('selected');
-            }
-            
-            let buttonText = '启用';
-            let buttonAction = `onclick="window.game.selectPet('${pet.type}')"`;
-            
-            // 如果已经激活，显示"已启用"
-            if (activePet === pet.type) {
-                buttonText = '已启用';
-                buttonAction = '';
-            }
-            
-            petElement.innerHTML = `
-                <span>${pet.type} (${pet.level}级)</span>
+        if (pets.length === 0) {
+            // 如果没有宠物，显示提示信息
+            const emptyElement = document.createElement('div');
+            emptyElement.className = 'pet-item empty';
+            emptyElement.innerHTML = `
+                <span class="empty-text">您还没有宠物</span>
                 <div class="pet-info">
-                    ${this.getPetDescription(pet.type)}
+                    通过清理杂草有机会发现宠物
                 </div>
-                <button ${buttonAction}>${buttonText}</button>
             `;
-            petItems.appendChild(petElement);
-        });
+            petItems.appendChild(emptyElement);
+        } else {
+            // 有宠物，正常显示
+            pets.forEach(pet => {
+                const petElement = document.createElement('div');
+                petElement.className = 'pet-item';
+                
+                // 检查该动物是否已激活
+                if (activePet === pet.type) {
+                    petElement.classList.add('selected');
+                }
+                
+                let buttonText = '启用';
+                let buttonAction = `onclick="window.game.selectPet('${pet.type}')"`;
+                
+                // 如果已经激活，显示"已启用"
+                if (activePet === pet.type) {
+                    buttonText = '已启用';
+                    buttonAction = '';
+                }
+                
+                petElement.innerHTML = `
+                    <span>${pet.type} (${pet.level}级)</span>
+                    <div class="pet-info">
+                        ${this.getPetDescription(pet.type)}
+                    </div>
+                    <button ${buttonAction}>${buttonText}</button>
+                `;
+                petItems.appendChild(petElement);
+            });
+        }
         
         petPanel.classList.add('active');
         
@@ -2101,27 +2106,35 @@ export class Game {
     getPetDescription(type) {
         // 获取宠物的等级
         const petLevel = this.getPetLevel(type);
-        const levelStr = petLevel > 0 ? `(${petLevel}级)` : '';
 
         switch(type) {
             case '兔子':
                 // 基础效果：每60秒清理一块杂草
-                // 每级增加10%几率清理额外的杂草，最高50%
-                const extraChance = Math.min(0.5, (petLevel - 1) * 0.1) * 100;
-                const rabbitDesc = petLevel > 1 ? 
-                    `每60秒自动清理一块杂草，${extraChance.toFixed(0)}%几率清理额外杂草` : 
-                    '每60秒自动清理一块杂草';
-                return rabbitDesc;
+                // 每级额外增加10%几率清理额外的杂草，最高50%
+                if (petLevel <= 1) {
+                    return '每60秒自动清理一块杂草';
+                } else {
+                    const extraChance = Math.min(0.5, (petLevel - 1) * 0.1) * 100;
+                    return `每60秒自动清理一块杂草，${extraChance.toFixed(0)}%几率清理额外杂草`;
+                }
             case '看门狗':
                 // 基础效果：减少30%的伤害
                 // 每级额外增加3%减伤，最高60%
                 const defenseRate = (0.3 + Math.min(0.3, (petLevel - 1) * 0.03)) * 100;
-                return `防御野兽攻击，减少${defenseRate.toFixed(0)}%的伤害`;
+                if (petLevel <= 1) {
+                    return '防御野兽攻击，减少30%的伤害';
+                } else {
+                    return `防御野兽攻击，减少${defenseRate.toFixed(0)}%的伤害`;
+                }
             case '小鸡':
                 // 基础效果：增加20%的生长速度
                 // 每级额外增加4%生长速度，最高60%
                 const growthBoost = (0.2 + Math.min(0.4, (petLevel - 1) * 0.04)) * 100;
-                return `增加作物生长速度${growthBoost.toFixed(0)}%`;
+                if (petLevel <= 1) {
+                    return '增加作物生长速度20%';
+                } else {
+                    return `增加作物生长速度${growthBoost.toFixed(0)}%`;
+                }
             default:
                 return '';
         }
@@ -2164,7 +2177,23 @@ export class Game {
 
     updatePetButton() {
         const button = document.getElementById('pet-btn');
-        button.innerHTML = `<span class="tool-icon">${this.itemGuide['宠物'].icon}</span>宠物`;
+        const pets = this.inventory.getItems().filter(item => item.name === '宠物');
+        const activePet = this.farm.getActivePet();
+        
+        if (pets.length === 0) {
+            // 没有宠物时显示灰色按钮
+            button.innerHTML = `<span class="tool-icon">${this.itemGuide['宠物'].icon}</span>宠物`;
+            button.classList.add('no-pets');
+        } else if (activePet) {
+            // 有已激活的宠物
+            const activePetLevel = this.getPetLevel(activePet);
+            button.innerHTML = `<span class="tool-icon">${this.itemGuide['宠物'].icon}</span>${activePet} (${activePetLevel}级)`;
+            button.classList.remove('no-pets');
+        } else {
+            // 有宠物但没有激活
+            button.innerHTML = `<span class="tool-icon">${this.itemGuide['宠物'].icon}</span>宠物`;
+            button.classList.remove('no-pets');
+        }
     }
 
     // 刷新整个农场的显示

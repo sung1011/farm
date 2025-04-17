@@ -51,15 +51,16 @@ export class Inventory {
                 this.items[name].types = {};
             }
             if (!this.items[name].types[type]) {
+                // 第一次获得宠物时，设置为1级
                 this.items[name].types[type] = {
                     level: 1,
-                    quantity: 0
+                    quantity: 1
                 };
+            } else {
+                // 之后再获得相同宠物时，等级+1
+                this.items[name].types[type].level += 1;
+                this.items[name].types[type].quantity += 1;
             }
-            // 宠物不再增加数量，而是增加等级
-            this.items[name].types[type].level += quantity;
-            // 仍然记录总遇到次数，但不用于显示
-            this.items[name].types[type].quantity += quantity;
         } else {
             if (!this.items[name].quantity) {
                 this.items[name].quantity = 0;
@@ -230,7 +231,7 @@ export class Farm {
         this.uncollectedItems = [];
         this.maxCrops = 10; // 最大同时种植作物数量
         this.activeCrops = 0; // 当前活跃作物数量
-        this.activePet = null; // 存储当前激活的宠物
+        this.activePet = null; // 存储当前激活的宠物，初始为null
         this.lastRelicCollection = 0; // 上次收集遗物的时间
         this.lastRabbitActionTime = 0; // 兔子上次行动时间
         this.lastChickenActionTime = 0; // 小鸡上次行动时间
@@ -322,24 +323,32 @@ export class Farm {
     }
     
     generateRandomItem(index) {
+        // 随机生成物品的概率
         const random = Math.random();
         
-        // 分别设置各个物品的概率，总和不超过1
-        const seedProbability = 0.2;       // 20% 种子
-        const petProbability = 0.02;   // 2% 宠物
-        const bombProbability = 0.1;       // 10% 炸弹
-        const waterPotProbability = 0.1;   // 10% 水壶
+        // 各类物品的概率
+        const seedProbability = 0.15; // 15%概率掉落种子
+        const petProbability = 0.05;  // 5%概率掉落宠物（调整概率，使宠物更稀有）
+        const bombProbability = 0.05; // 5%概率掉落炸弹
+        const waterPotProbability = 0.1; // 10% 概率获得水壶
         
-        // 使用直观的概率区间判断
-        if (random < seedProbability) { // 20% 概率获得种子
-            const quality = Math.floor(Math.random() * 10) + 1; // 1-10级品质
+        if (random < seedProbability) { // 15% 概率获得种子
+            // 根据当前遗物层级生成随机品质的种子
+            const level = this.level || 1;
+            let maxQuality = Math.min(5, Math.floor(level / 2) + 1);
+            let minQuality = Math.max(1, maxQuality - 2);
+            
+            // 随机生成品质在minQuality和maxQuality之间的种子
+            const quality = Math.floor(Math.random() * (maxQuality - minQuality + 1)) + minQuality;
+            
             this.tiles[index].item = {
                 name: '种子',
                 quantity: 1,
                 quality: quality
             };
-            // 种子地块初始化攻击力
-            this.tiles[index].attackPower = 2; // 攻击力保持不变
+            
+            // 种子地块初始化攻击力和血量
+            this.tiles[index].attackPower = 3; // 种子地块攻击力
             
             // 使用calculateTileHealth计算血量
             this.tiles[index].maxHealth = this.calculateTileHealth(index);
@@ -348,16 +357,19 @@ export class Farm {
             // 初始化攻击时间
             this.tiles[index].lastAttackTime = 0;
             
-        } else if (random < seedProbability + petProbability) { // 2% 概率获得宠物
-            const petTypes = ['兔子', '看门狗', '小鸡']; // 添加小鸡
+        } else if (random < seedProbability + petProbability) { // 5% 概率获得宠物
+            // 随机选择宠物类型
+            const petTypes = ['兔子', '看门狗', '小鸡'];
             const petType = petTypes[Math.floor(Math.random() * petTypes.length)];
+            
             this.tiles[index].item = {
                 name: '宠物',
                 quantity: 1,
                 type: petType
             };
+            
             // 宠物地块初始化攻击力
-            this.tiles[index].attackPower = 3; // 攻击力保持不变
+            this.tiles[index].attackPower = 5; // 宠物地块攻击力
             
             // 使用calculateTileHealth计算血量
             this.tiles[index].maxHealth = this.calculateTileHealth(index);
@@ -365,14 +377,13 @@ export class Farm {
             
             // 初始化攻击时间
             this.tiles[index].lastAttackTime = 0;
-            
-        } else if (random < seedProbability + petProbability + bombProbability) { // 10% 概率获得炸弹
+        } else if (random < seedProbability + petProbability + bombProbability) { // 5% 概率获得炸弹
             this.tiles[index].item = {
                 name: '炸弹',
                 quantity: 1
             };
             // 炸弹地块初始化攻击力
-            this.tiles[index].attackPower = 5; // 攻击力保持不变
+            this.tiles[index].attackPower = 4; // 炸弹地块攻击力
             
             // 使用calculateTileHealth计算血量
             this.tiles[index].maxHealth = this.calculateTileHealth(index);
@@ -397,11 +408,7 @@ export class Farm {
             
             // 初始化攻击时间
             this.tiles[index].lastAttackTime = 0;
-            
-        } else {
-            // 没有物品的杂草保持默认设置
         }
-        // 如果没有匹配到任何物品，则该杂草下没有隐藏物品 (约58%的概率)
     }
 
     clearTile(index) {

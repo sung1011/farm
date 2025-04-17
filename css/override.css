@@ -11,4 +11,32 @@
 .quality-10 {
     border: none !important;
     animation: none !important;
+}
+
+/* 宠物按钮灰色样式 */
+#pet-btn.no-pets {
+    opacity: 0.7;
+    background-color: #f0f0f0;
+    color: #888;
+    cursor: pointer;
+}
+
+/* 宠物面板空状态样式 */
+.pet-item.empty {
+    background-color: #f8f8f8;
+    border: 1px dashed #ccc;
+    text-align: center;
+    padding: 20px;
+}
+
+.pet-item.empty .empty-text {
+    font-size: 16px;
+    color: #888;
+    display: block;
+    margin-bottom: 10px;
+}
+
+.pet-item.empty .pet-info {
+    color: #999;
+    font-style: italic;
 } 
