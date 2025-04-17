@@ -6,9 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "package": "./build.sh",
+    "deploy": "./build.sh --deploy",
+    "preview-package": "./build.sh --preview",
+    "wrangler:dev": "wrangler dev",
+    "wrangler:publish": "wrangler publish"
   },
   "devDependencies": {
-    "vite": "^5.0.0"
+    "vite": "^5.0.0",
+    "wrangler": "^3.114.6"
   }
-} 
+}

@@ -1,0 +1,32 @@
+{
+  // wrangler.jsonc - 配置Cloudflare Workers部署
+  // 名称需要在Cloudflare上全局唯一，建议使用您的具体项目名称
+  "name": "farm-game",
+  "type": "webpack",
+  "workers_dev": true,
+  
+  // 配置静态网站
+  "site": {
+    "bucket": "./dist",  // 指定构建输出目录
+    "include": ["**/*"],  // 包含所有文件
+    "exclude": []  // 排除的文件列表，可以保持为空
+  },
+  
+  // 配置路由和自定义域名（取消注释并替换为您的域名）
+  // "route": "farm-game.yoursite.com/*",
+  // "routes": [
+  //   "farm-game.yoursite.com/*"
+  // ],
+  
+  // 环境变量配置
+  "vars": {},
+  
+  // 兼容性日期，使用最新的
+  "compatibility_date": "2023-04-17",
+  
+  // 开发环境配置
+  "dev": {
+    "port": 8787,
+    "ip": "localhost"
+  }
+} 
