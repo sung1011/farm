@@ -58,8 +58,15 @@
         </div>
         
         <div id="help-panel" class="panel">
-            <h3>物品图鉴</h3>
-            <div id="help-items"></div>
+            <h3>帮助</h3>
+            <div class="help-tabs">
+                <div class="help-tab active" data-tab="intro">简介</div>
+                <div class="help-tab" data-tab="items">物品图鉴</div>
+            </div>
+            <div class="help-content">
+                <div id="help-intro" class="help-tab-content active"></div>
+                <div id="help-items" class="help-tab-content"></div>
+            </div>
         </div>
         
         <div id="farm-container">

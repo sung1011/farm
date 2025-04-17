@@ -2051,9 +2051,11 @@ export class Game {
     showHelpPanel() {
         const panel = document.getElementById('help-panel');
         const itemsContainer = document.getElementById('help-items');
+        const introContainer = document.getElementById('help-intro');
         
         // 清空容器
         itemsContainer.innerHTML = '';
+        introContainer.innerHTML = '';
         
         // 添加关闭按钮
         const closeButton = document.createElement('button');
@@ -2064,7 +2066,75 @@ export class Game {
         });
         panel.appendChild(closeButton);
         
-        // 添加所有物品信息
+        // 设置页签切换功能
+        const tabs = panel.querySelectorAll('.help-tab');
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                // 移除所有页签的active类
+                tabs.forEach(t => t.classList.remove('active'));
+                // 为当前页签添加active类
+                tab.classList.add('active');
+                
+                // 获取目标内容区域
+                const tabName = tab.getAttribute('data-tab');
+                const tabContents = panel.querySelectorAll('.help-tab-content');
+                
+                // 隐藏所有内容区域
+                tabContents.forEach(content => content.classList.remove('active'));
+                
+                // 显示当前页签对应的内容区域
+                document.getElementById(`help-${tabName}`).classList.add('active');
+            });
+        });
+        
+        // 添加简介内容
+        const introContent = `
+            <div class="help-intro-content">
+                <div class="help-intro-item">
+                    <div class="help-intro-title">循环:</div>
+                    <div class="help-intro-desc">种植作物 -> 收获果实 -> 提升地块等级 -> 地块等级高 -> 地块攻击和血量高 -> 冲层 -> 获得天赋点 -> 竞争赛季奖励</div>
+                </div>
+                <div class="help-intro-item">
+                    <div class="help-intro-title">工人:</div>
+                    <div class="help-intro-desc">清理杂草, 发现杂草下道具</div>
+                </div>
+                <div class="help-intro-item help-intro-indented">
+                    <div class="help-intro-title">水壶:</div>
+                    <div class="help-intro-desc">(种植)加快作物生长, (守卫)恢复作物血量</div>
+                </div>
+                <div class="help-intro-item help-intro-indented">
+                    <div class="help-intro-title">种子:</div>
+                    <div class="help-intro-desc">种植作物</div>
+                </div>
+                <div class="help-intro-item help-intro-indented">
+                    <div class="help-intro-title">遗物:</div>
+                    <div class="help-intro-desc">进入守卫模式, 每次胜利遗物层级+1, 层级决定了重生获得天赋点数</div>
+                </div>
+                <div class="help-intro-item help-intro-indented">
+                    <div class="help-intro-title">宠物:</div>
+                    <div class="help-intro-desc">各种独立的buff效果</div>
+                </div>
+                <div class="help-intro-item help-intro-indented">
+                    <div class="help-intro-title">炸弹:</div>
+                    <div class="help-intro-desc">清除中心点周围的杂草</div>
+                </div>
+                <div class="help-intro-item help-intro-indented">
+                    <div class="help-intro-title">空地:</div>
+                    <div class="help-intro-desc">可以用种子种植作物</div>
+                </div>
+                <div class="help-intro-item">
+                    <div class="help-intro-title">急救:</div>
+                    <div class="help-intro-desc">守卫模式中的主动技能</div>
+                </div>
+                <div class="help-intro-item">
+                    <div class="help-intro-title">天赋:</div>
+                    <div class="help-intro-desc">用天赋点进行各种强化</div>
+                </div>
+            </div>
+        `;
+        introContainer.innerHTML = introContent;
+        
+        // 添加物品图鉴信息
         for (const [itemName, info] of Object.entries(this.itemGuide)) {
             const itemElement = document.createElement('div');
             itemElement.className = 'help-item';
