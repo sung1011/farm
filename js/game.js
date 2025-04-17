@@ -2859,7 +2859,7 @@ export class Game {
     
     // 寻找最近的野兽
     findClosestBeast(tileIndex) {
-        if (this.farm.beasts.length === 0) return null;
+        if (this.farm.beasts.size === 0) return null;
         
         const gridSize = 10;
         const tileRow = Math.floor(tileIndex / gridSize);
@@ -2868,7 +2868,7 @@ export class Game {
         let closestBeast = null;
         let minDistance = Infinity;
         
-        this.farm.beasts.forEach((beast, index) => {
+        for (const [beastId, beast] of this.farm.beasts) {
             const distance = Math.sqrt(
                 Math.pow(beast.position.row - tileRow, 2) +
                 Math.pow(beast.position.col - tileCol, 2)
@@ -2877,12 +2877,12 @@ export class Game {
             if (distance < minDistance) {
                 minDistance = distance;
                 closestBeast = {
-                    index,
+                    id: beastId,
                     position: beast.position,
                     distance
                 };
             }
-        });
+        }
         
         return closestBeast;
     }
@@ -2896,10 +2896,10 @@ export class Game {
             // 点击野兽，显示信息
             const beastElement = event.target.classList.contains('beast') ? 
                 event.target : event.target.closest('.beast');
-            const beastIndex = parseInt(beastElement.dataset.index);
+            const beastId = beastElement.dataset.id;
             
-            if (beastIndex >= 0 && beastIndex < this.farm.beasts.length) {
-                const beast = this.farm.beasts[beastIndex];
+            if (this.farm.beasts.has(beastId)) {
+                const beast = this.farm.beasts.get(beastId);
                 this.showMessage(`${beast.type}: 生命值 ${beast.health}/${beast.maxHealth}, 攻击力 ${beast.attackPower}`, 'info');
             }
         }
@@ -3451,8 +3451,14 @@ export class Game {
     
     // 显示目标指示器
     showTargetIndicator(beast, targetIndex) {
+        // 传入参数改为beastId
+        const beastId = Object.keys(this.farm.beastBehaviorStates).find(id => 
+            this.farm.beasts.get(id) === beast);
+        
+        if (!beastId) return;
+            
         // 删除之前的指示器
-        const oldIndicator = document.querySelector(`.target-indicator[data-beast-index="${this.farm.beasts.indexOf(beast)}"]`);
+        const oldIndicator = document.querySelector(`.target-indicator[data-beast-id="${beastId}"]`);
         if (oldIndicator && oldIndicator.parentNode) {
             oldIndicator.parentNode.removeChild(oldIndicator);
         }
@@ -3464,7 +3470,7 @@ export class Game {
         
         const indicatorElement = document.createElement('div');
         indicatorElement.className = 'target-indicator';
-        indicatorElement.dataset.beastIndex = this.farm.beasts.indexOf(beast);
+        indicatorElement.dataset.beastId = beastId;
         indicatorElement.style.position = 'absolute';
         indicatorElement.style.width = `${tileSize}px`;
         indicatorElement.style.height = `${tileSize}px`;
@@ -4493,9 +4499,12 @@ export class Game {
     }
     
     // 计算野兽恐惧逃跑方向
-    calculateFearDirection(beastIndex) {
-        const row = Math.floor(beastIndex / 10);
-        const col = beastIndex % 10;
+    calculateFearDirection(beastId) {
+        if (!this.farm.beasts.has(beastId)) return 'up'; // 默认向上
+        
+        const beast = this.farm.beasts.get(beastId);
+        const row = beast.position.row;
+        const col = beast.position.col;
         
         // 找出距离农场中心最远的方向 (远离中心)
         const centerRow = 4.5;
@@ -5007,7 +5016,7 @@ export class Game {
     }
 
     // 野猪冲锋伤害
-    applyChargeDamage(beastIndex, beast, startRow, startCol, direction, distance) {
+    applyChargeDamage(beastId, beast, startRow, startCol, direction, distance) {
         // 对冲锋路径上的所有地块造成小额伤害
         for (let d = 1; d <= distance; d++) {
             const targetRow = startRow + (direction.row * d);
@@ -5024,14 +5033,16 @@ export class Game {
             // 对路径上的地块造成较低伤害
             if (targetTile && targetTile.type !== TILE_TYPES.EMPTY && targetTile.type !== TILE_TYPES.WEED) {
                 const chargeDamage = Math.floor(beast.attackPower * 0.5); // 50%伤害
-                this.applyBeastDamageToTile(beastIndex, targetIndex, chargeDamage);
+                this.applyBeastDamageToTile(beastId, targetIndex, chargeDamage);
             }
         }
     }
     
     // 触发狼嚎叫
-    triggerWolfHowl(beastIndex) {
-        const beast = this.farm.beasts[beastIndex];
+    triggerWolfHowl(beastId) {
+        if (!this.farm.beasts.has(beastId)) return;
+        
+        const beast = this.farm.beasts.get(beastId);
         if (!beast || beast.type !== '狼') return;
         
         // 激活嚎叫效果
@@ -5040,37 +5051,38 @@ export class Game {
         beast.howlCooldown = 20; // 20秒冷却
         
         // 显示嚎叫效果
-        this.showWolfHowlEffect(beastIndex);
+        this.showWolfHowlEffect(beastId);
         
         // 对周围2格范围内的其他野兽提供攻击力加成
         const affectedBeasts = this.findNearbyBeasts(beast.position.row, beast.position.col, 2);
-        for (const nearbyBeastIndex of affectedBeasts) {
-            if (nearbyBeastIndex !== beastIndex) { // 不包括自己
-                const nearbyBeast = this.farm.beasts[nearbyBeastIndex];
-                if (nearbyBeast) {
-                    // 嚎叫效果：攻击力提升25%
-                    nearbyBeast.howlActive = true;
-                    nearbyBeast.howlDuration = 10; // 持续10秒
+        for (const nearbyBeastId of affectedBeasts) {
+            if (nearbyBeastId !== beastId) { // 不包括自己
+                if (this.farm.beasts.has(nearbyBeastId)) {
+                    const nearbyBeast = this.farm.beasts.get(nearbyBeastId);
+                    if (nearbyBeast) {
+                        // 嚎叫效果：攻击力提升25%
+                        nearbyBeast.howlActive = true;
+                        nearbyBeast.howlDuration = 10; // 持续10秒
+                    }
                 }
             }
         }
         
-        console.log(`狼 ${beastIndex} 发出嚎叫，增强周围野兽攻击力！`);
+        console.log(`狼 ${beastId} 发出嚎叫，增强周围野兽攻击力！`);
     }
     
     // 查找附近的野兽
     findNearbyBeasts(row, col, range) {
         const nearbyBeasts = [];
         
-        for (let i = 0; i < this.farm.beasts.length; i++) {
-            const beast = this.farm.beasts[i];
+        for (const [beastId, beast] of this.farm.beasts) {
             if (!beast) continue;
             
             const rowDiff = Math.abs(beast.position.row - row);
             const colDiff = Math.abs(beast.position.col - col);
             
             if (rowDiff <= range && colDiff <= range) {
-                nearbyBeasts.push(i);
+                nearbyBeasts.push(beastId);
             }
         }
         
@@ -5078,11 +5090,13 @@ export class Game {
     }
     
     // 显示狼嚎叫效果
-    showWolfHowlEffect(beastIndex) {
-        const beast = this.farm.beasts[beastIndex];
+    showWolfHowlEffect(beastId) {
+        if (!this.farm.beasts.has(beastId)) return;
+        
+        const beast = this.farm.beasts.get(beastId);
         if (!beast) return;
         
-        const beastElement = document.querySelector(`.beast[data-index="${beastIndex}"]`);
+        const beastElement = document.querySelector(`.beast[data-id="${beastId}"]`);
         if (!beastElement) return;
         
         // 创建嚎叫效果元素
@@ -5106,7 +5120,7 @@ export class Game {
     }
 
     // 应用蛇毒液效果
-    applyPoisonEffect(beastIndex, tileIndex, duration) {
+    applyPoisonEffect(beastId, tileIndex, duration) {
         const tile = this.farm.tiles[tileIndex];
         if (!tile) return;
         
@@ -5115,7 +5129,7 @@ export class Game {
             duration: duration, // 持续5秒
             damagePerSecond: Math.floor(Math.random() * 3) + 1, // 每秒1-3点伤害
             tileIndex: tileIndex,
-            beastIndex: beastIndex,
+            beastId: beastId,
             lastTickTime: Date.now()
         };
         
@@ -5128,7 +5142,7 @@ export class Game {
         // 显示毒液视觉效果
         this.showPoisonEffect(tileIndex);
         
-        console.log(`蛇 ${beastIndex} 对地块 ${tileIndex} 施加毒液效果，持续 ${duration} 秒`);
+        console.log(`蛇 ${beastId} 对地块 ${tileIndex} 施加毒液效果，持续 ${duration} 秒`);
         
         // 设置定时器更新毒液效果
         if (!this.poisonUpdateInterval) {
@@ -5157,9 +5171,9 @@ export class Game {
                 // 检查是否应该造成伤害（每秒一次）
                 if (now - effect.lastTickTime >= 1000) {
                     // 应用毒液伤害
-                    const beast = this.farm.beasts[effect.beastIndex];
-                    if (beast) {
-                        this.applyBeastDamageToTile(effect.beastIndex, effect.tileIndex, effect.damagePerSecond);
+                    if (this.farm.beasts.has(effect.beastId)) {
+                        const beast = this.farm.beasts.get(effect.beastId);
+                        this.applyBeastDamageToTile(effect.beastId, effect.tileIndex, effect.damagePerSecond);
                     }
                     
                     // 更新计时
@@ -5373,8 +5387,11 @@ export class Game {
         });
     }
 
-    updateBeastMovementTrail(beastIndex) {
-        // ...existing code...
+    updateBeastMovementTrail(beastId) {
+        if (!this.farm.beasts.has(beastId)) return;
+        
+        const beast = this.farm.beasts.get(beastId);
+        // ... existing code ...
     }
 
     // 显示天赋面板

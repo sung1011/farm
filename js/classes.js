@@ -1851,7 +1851,7 @@ export class Farm {
         return {
             guarding: this.guarding,
             level: this.level,
-            beasts: this.beasts.length
+            beasts: this.beasts.size
         };
     }
 
