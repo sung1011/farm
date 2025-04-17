@@ -53,14 +53,14 @@ fi
 if [ "$DEPLOY" = true ]; then
   echo "开始部署到Cloudflare Workers..."
   # 检查是否安装了wrangler
-  if ! command -v wrangler &> /dev/null; then
-    echo "未找到wrangler命令，请先安装：npm install -g wrangler"
+  if ! command -v npx &> /dev/null; then
+    echo "未找到npx命令，请确保Node.js正确安装"
     exit 1
   fi
   
-  # 使用wrangler发布
+  # 使用npx wrangler发布
   echo "正在部署..."
-  wrangler publish
+  npx wrangler publish
   
   echo "部署完成！"
 fi

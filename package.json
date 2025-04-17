@@ -10,11 +10,14 @@
     "package": "./build.sh",
     "deploy": "./build.sh --deploy",
     "preview-package": "./build.sh --preview",
-    "wrangler:dev": "wrangler dev",
-    "wrangler:publish": "wrangler publish"
+    "wrangler:dev": "npx wrangler dev",
+    "wrangler:publish": "npx wrangler publish"
   },
   "devDependencies": {
     "vite": "^5.0.0",
     "wrangler": "^3.114.6"
+  },
+  "dependencies": {
+    "@cloudflare/kv-asset-handler": "^0.3.0"
   }
 }

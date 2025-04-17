@@ -2,8 +2,11 @@
   // wrangler.jsonc - 配置Cloudflare Workers部署
   // 名称需要在Cloudflare上全局唯一，建议使用您的具体项目名称
   "name": "farm-game",
-  "type": "webpack",
+  // 移除了type字段，现代Wrangler不再需要它
   "workers_dev": true,
+  
+  // 主入口文件配置
+  "main": "./workers-site/index.js",
   
   // 配置静态网站
   "site": {
