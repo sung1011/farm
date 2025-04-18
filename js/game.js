@@ -1947,7 +1947,7 @@ export class Game {
     }
 
     updateCropProgressDisplay() {
-        const progressContainer = document.getElementById('progress-container');
+        const progressContainer = document.getElementById('crop-progress-container');
         if (!progressContainer) return;
         
         // 清空容器
