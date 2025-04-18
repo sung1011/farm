@@ -1105,6 +1105,21 @@ export class Game {
         // 激活守卫模式
         this.farm.startGuarding();
         
+        // 完全重置战斗统计数据
+        this.battleStats = {
+            totalBeastDamage: 0,        // 野兽造成的总伤害
+            totalPlayerDamage: 0,       // 玩家/地块造成的总伤害
+            tileDamageByType: {},       // 按地块类型分类的伤害统计
+            beastDamageByType: {},      // 按野兽类型分类的伤害统计
+            totalHealing: 0,            // 总治疗量（如升级恢复血量）
+            beatsDefeated: 0,           // 击败野兽数量
+            tilesDestroyed: 0,          // 被摧毁地块数量
+            startBeasts: 0              // 记录战斗开始时的野兽数量
+        };
+        
+        // 创建野兽
+        const beasts = this.farm.createBeasts();
+        
         // 记录起始野兽数量
         this.battleStats.startBeasts = this.farm.beasts.size;
         
@@ -1118,9 +1133,6 @@ export class Game {
             currentStatusElement.textContent = `守卫模式 L${this.farm.level}`;
             currentStatusElement.className = 'status-value guarding';
         }
-        
-        // 创建野兽
-        const beasts = this.farm.createBeasts();
         
         // 为每个地块更新血量和攻击力显示
         for (let i = 0; i < 100; i++) {
@@ -1138,7 +1150,7 @@ export class Game {
         // 启动地块攻击计时器
         this.tileAttackInterval = setInterval(() => {
             this.updateTileAttacks();
-        }, 1000); // 每秒检查一次地块攻击
+        }, 1000);
         
         // 立即执行一次野兽行动
         setTimeout(() => {
@@ -2961,16 +2973,11 @@ export class Game {
                         break;
                         
                     case 'attack':
-                        // 野兽攻击地块
-                        const attackResult = this.farm.beastAttackTile(beastId, nextMove.targetIndex);
+                        // 野兽攻击地块 - 使用applyBeastDamageToTile更新战斗统计
+                        const attackResult = this.applyBeastDamageToTile(beastId, nextMove.targetIndex);
                         
-                        if (attackResult.success !== false) {
-                            // 显示攻击动画
-                            this.showBeastAttackAnimation(beastId, nextMove.targetIndex);
-                            
-                            // 显示伤害数字
-                            this.showDamageNumber(attackResult.damage, nextMove.targetIndex);
-                            
+                        if (attackResult && attackResult.success !== false) {
+                            // 已经在applyBeastDamageToTile中处理了统计和动画，这里不需要重复
                             // 更新地块视觉效果
                             this.updateTileVisual(nextMove.targetIndex);
                             
@@ -5002,6 +5009,18 @@ export class Game {
             // 更新战斗统计
             if (this.battleStats) {
                 this.battleStats.totalBeastDamage += damage;
+                
+                // 添加对野兽类型伤害的统计
+                const beastType = beast.type;
+                if (beastType) {
+                    if (!this.battleStats.beastDamageByType[beastType]) {
+                        this.battleStats.beastDamageByType[beastType] = {
+                            count: 0,
+                            damage: 0
+                        };
+                    }
+                    this.battleStats.beastDamageByType[beastType].damage += damage;
+                }
             }
             
             // 检查杂草是否被摧毁
@@ -5652,6 +5671,21 @@ export class Game {
                         if (attackResult.damage > 0) {
                             this.showDamageNumber(attackResult.damage, nearestBeast.currentTileIndex, '#00ff00');
                             
+                            // 更新战斗统计数据
+                            if (this.battleStats) {
+                                // 增加总伤害统计
+                                this.battleStats.totalPlayerDamage += attackResult.damage;
+                                
+                                // 根据地块类型统计伤害
+                                const tileType = tile.type === TILE_TYPES.ITEM && tile.item ? tile.item.name : 
+                                                (tile.type === TILE_TYPES.GROWING_CROP || tile.type === TILE_TYPES.MATURE_CROP ? '作物' : tile.type);
+                                
+                                if (!this.battleStats.tileDamageByType[tileType]) {
+                                    this.battleStats.tileDamageByType[tileType] = 0;
+                                }
+                                this.battleStats.tileDamageByType[tileType] += attackResult.damage;
+                            }
+                            
                             // 更新野兽UI
                             this.updateBeastUI(nearestBeast.id);
                         } else if (attackResult.evaded) {
@@ -5661,6 +5695,23 @@ export class Game {
                         
                         // 如果野兽被击杀，更新UI
                         if (attackResult.killed) {
+                            // 记录击败的野兽
+                            if (this.battleStats) {
+                                this.battleStats.beatsDefeated++;
+                                
+                                // 更新野兽类型击杀统计
+                                const beastType = attackResult.beast.type;
+                                if (beastType) {
+                                    if (!this.battleStats.beastDamageByType[beastType]) {
+                                        this.battleStats.beastDamageByType[beastType] = {
+                                            count: 0,
+                                            damage: 0
+                                        };
+                                    }
+                                    this.battleStats.beastDamageByType[beastType].count++;
+                                }
+                            }
+                            
                             // 移除野兽元素
                             const beastElement = document.querySelector(`.beast[data-id="${nearestBeast.id}"]`);
                             if (beastElement) {
