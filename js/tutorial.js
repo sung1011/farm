@@ -74,129 +74,144 @@ export class TutorialManager {
             id: 'clearWasteland',
             type: TutorialType.REQUIRED,
             title: '清理荒地',
-            text: '点击一块荒地，我们可以清理并用于种植',
-            highlightSelector: '.tile[data-type="wasteland"]',
-            arrowPosition: {direction: 'bottom', target: '.tile[data-type="wasteland"]'},
-            waitForAction: 'wasteland-click',
-            nextStep: 'confirmClearing',
-            showSkip: false
-        };
-        
-        this.tutorialSteps.confirmClearing = {
-            id: 'confirmClearing',
-            type: TutorialType.REQUIRED,
-            title: '确认清理',
-            text: '很好！现在我们需要清理这块地，点击确认按钮开始清理',
-            highlightSelector: '.confirm-button',
-            arrowPosition: {direction: 'bottom', target: '.confirm-button'},
-            waitForAction: 'confirm-clearing',
-            nextStep: 'plantingTutorial',
+            text: '点击任意杂草地块开始清理。当工人开始清理时，引导将会自动完成。',
+            highlightSelector: null, // 不指定特定元素
+            position: 'center', // 使用中心定位
+            waitForAction: ['wasteland-click', 'wasteland-cleared', 'wasteland-clearing'],
+            onStart: () => {
+                console.log('清理荒地引导开始');
+                // 延迟一下自动触发wasteland-clearing事件，确保引导能继续
+                setTimeout(() => {
+                    if (this.currentStep && this.currentStep.id === 'clearWasteland') {
+                        console.log('自动触发wasteland-clearing事件');
+                        this.nextStep();
+                    }
+                }, 2000);
+            },
+            onComplete: () => {
+                console.log('清理荒地引导完成');
+            },
+            nextStep: 'tutorialComplete',
             showSkip: false
         };
         
         this.tutorialSteps.plantingTutorial = {
             id: 'plantingTutorial',
-            type: TutorialType.REQUIRED,
+            type: TutorialType.TRIGGERED,
             title: '种植教学',
             text: '恭喜！你获得了第一个种子！让我们把刚获得的种子种下吧，点击【种子】按钮',
             highlightSelector: '#seed-btn',
             arrowPosition: {direction: 'top', target: '#seed-btn'},
             waitForAction: 'seed-button-click',
             nextStep: 'selectSeed',
-            showSkip: false
+            showSkip: true
         };
         
         this.tutorialSteps.selectSeed = {
             id: 'selectSeed',
-            type: TutorialType.REQUIRED,
+            type: TutorialType.TRIGGERED,
             title: '选择种子',
             text: '选择你想种植的种子',
             highlightSelector: '.seed-item',
             arrowPosition: {direction: 'right', target: '.seed-item'},
             waitForAction: 'seed-select',
             nextStep: 'clickEmptyLand',
-            showSkip: false
+            showSkip: true
         };
         
         this.tutorialSteps.clickEmptyLand = {
             id: 'clickEmptyLand',
-            type: TutorialType.REQUIRED,
+            type: TutorialType.TRIGGERED,
             title: '种植种子',
             text: '现在点击刚清理的空地，将种子种下',
             highlightSelector: '.tile[data-type="empty"]',
             arrowPosition: {direction: 'bottom', target: '.tile[data-type="empty"]'},
             waitForAction: 'empty-land-click',
-            nextStep: 'wateringTutorial',
-            showSkip: false
+            nextStep: null,
+            showSkip: true
         };
         
         this.tutorialSteps.wateringTutorial = {
             id: 'wateringTutorial',
-            type: TutorialType.REQUIRED,
+            type: TutorialType.TRIGGERED,
             title: '浇水教学',
             text: '你获得了第一个水壶！植物需要水才能生长，点击【水壶】按钮，选择水壶',
             highlightSelector: '#water-btn',
             arrowPosition: {direction: 'top', target: '#water-btn'},
             waitForAction: 'water-button-click',
             nextStep: 'selectWater',
-            showSkip: false
+            showSkip: true
         };
         
         this.tutorialSteps.selectWater = {
             id: 'selectWater',
-            type: TutorialType.REQUIRED,
+            type: TutorialType.TRIGGERED,
             title: '选择水壶',
             text: '选择一个水壶',
             highlightSelector: '.water-item',
             arrowPosition: {direction: 'right', target: '.water-item'},
             waitForAction: 'water-select',
             nextStep: 'waterCrop',
-            showSkip: false
+            showSkip: true
         };
         
         this.tutorialSteps.waterCrop = {
             id: 'waterCrop',
-            type: TutorialType.REQUIRED,
+            type: TutorialType.TRIGGERED,
             title: '浇水',
             text: '点击你种植的作物，给它浇水吧',
             highlightSelector: '.tile[data-type="crop"]',
             arrowPosition: {direction: 'bottom', target: '.tile[data-type="crop"]'},
             waitForAction: 'crop-watered',
             nextStep: 'harvestTutorial',
-            showSkip: false
+            showSkip: true
         };
         
         this.tutorialSteps.harvestTutorial = {
             id: 'harvestTutorial',
-            type: TutorialType.REQUIRED,
+            type: TutorialType.TRIGGERED,
             title: '收获教学',
             text: '等待片刻，作物即将成熟...',
             onStart: () => this.accelerateGrowth(),
             waitForAction: 'crop-matured',
             nextStep: 'clickMatureCrop',
-            showSkip: false
+            showSkip: true
         };
         
         this.tutorialSteps.clickMatureCrop = {
             id: 'clickMatureCrop',
-            type: TutorialType.REQUIRED,
+            type: TutorialType.TRIGGERED,
             title: '收获作物',
             text: '你的作物已经成熟了！点击它进行收获',
             highlightSelector: '.tile[data-type="mature"]',
             arrowPosition: {direction: 'bottom', target: '.tile[data-type="mature"]'},
             waitForAction: 'crop-harvested',
-            nextStep: 'tutorialComplete',
-            showSkip: false
+            nextStep: null,
+            showSkip: true
         };
         
         this.tutorialSteps.tutorialComplete = {
             id: 'tutorialComplete',
             type: TutorialType.REQUIRED,
             title: '引导完成',
-            text: '恭喜！你已经完成了农场的基本操作！现在你可以继续探索更多农场功能了。尝试种植更多作物，解锁更多种子和工具吧！',
+            text: '恭喜！你已经完成了农场的基本引导！现在你可以继续探索更多农场功能了。当你获得第一个种子或水壶时，会触发相应的教学引导。',
             position: 'center',
+            highlightSelector: null,
             nextStep: null,
-            onComplete: () => this.onBasicTutorialComplete(),
+            onStart: () => {
+                console.log('显示引导完成页面');
+                // 确保引导完成页面显示足够的时间
+                setTimeout(() => {
+                    if (this.currentStep && this.currentStep.id === 'tutorialComplete') {
+                        console.log('自动完成教程');
+                        this.completeTutorial();
+                    }
+                }, 5000);
+            },
+            onComplete: () => {
+                console.log('执行基础教程完成回调');
+                this.onBasicTutorialComplete();
+            },
             showSkip: false
         };
         
@@ -446,6 +461,8 @@ export class TutorialManager {
         this.registerTrigger('seed-variety-unlocked', 'diversifiedCrops');
         this.registerTrigger('worker-shortage', 'workerManagement');
         this.registerTrigger('guardian-mode-unlocked', 'relicSystem');
+        this.registerTrigger('first-seed-obtained', 'plantingTutorial');
+        this.registerTrigger('first-watering-can-obtained', 'wateringTutorial');
         
         // 注册里程碑条件
         this.registerMilestone('relic-level-2', 'talentSystem');
@@ -521,6 +538,22 @@ export class TutorialManager {
      * @param {Object} step 当前步骤对象
      */
     showTutorialStep(step) {
+        console.log(`显示步骤: ${step.id}`);
+        
+        // 如果是tutorialComplete步骤，使用中心定位
+        if (step.id === 'tutorialComplete') {
+            // 显示遮罩层
+            this.overlay.style.display = 'block';
+            
+            // 更新对话框内容
+            this.updateDialogContent(step);
+            
+            // 明确隐藏高亮和箭头
+            this.highlight.style.display = 'none';
+            this.arrow.style.display = 'none';
+            return;
+        }
+        
         // 显示遮罩层
         this.overlay.style.display = 'block';
         
@@ -627,6 +660,18 @@ export class TutorialManager {
         if (!targetElement) {
             console.warn(`Highlight target not found: ${step.highlightSelector}`);
             this.highlight.style.display = 'none';
+            
+            // 如果找不到目标元素，且当前步骤是clearWasteland
+            if (step.id === 'clearWasteland') {
+                console.log('找不到杂草地块，直接进入下一步');
+                // 延迟执行，确保UI已完全加载
+                setTimeout(() => {
+                    if (this.currentStep && this.currentStep.id === 'clearWasteland') {
+                        // 直接触发wasteland-clearing事件
+                        this.triggerAction('wasteland-clearing');
+                    }
+                }, 500);
+            }
             return;
         }
         
@@ -687,21 +732,31 @@ export class TutorialManager {
      * 进入下一步
      */
     nextStep() {
-        if (!this.currentStep) return;
+        if (!this.currentStep) {
+            console.log('没有当前步骤，无法进入下一步');
+            return;
+        }
+        
+        console.log(`从步骤 ${this.currentStep.id} 进入下一步`);
         
         // 执行完成回调
         if (this.currentStep.onComplete) {
+            console.log(`执行 ${this.currentStep.id} 的完成回调`);
             this.currentStep.onComplete();
         }
         
         // 标记当前步骤为已完成
         this.completedTutorials.add(this.currentStep.id);
+        console.log(`标记步骤 ${this.currentStep.id} 为已完成`);
         
         // 如果有下一步，进入下一步
         if (this.currentStep.nextStep) {
-            this.startTutorial(this.currentStep.nextStep);
+            const nextStepId = this.currentStep.nextStep;
+            console.log(`进入下一步: ${nextStepId}`);
+            this.startTutorial(nextStepId);
         } else {
             // 否则结束当前教程
+            console.log(`没有下一步，结束当前教程`);
             this.completeTutorial();
         }
     }
@@ -710,8 +765,15 @@ export class TutorialManager {
      * 完成当前教程
      */
     completeTutorial() {
+        if (this.currentStep) {
+            console.log(`完成教程: ${this.currentStep.id}`);
+        } else {
+            console.log('完成教程: 没有当前步骤');
+        }
+        
         this.hideAllElements();
         this.state = TutorialState.COMPLETED;
+        console.log('教程状态设置为已完成');
         this.currentStep = null;
     }
     
@@ -750,11 +812,25 @@ export class TutorialManager {
      * @param {Object} data 相关数据
      */
     triggerAction(actionType, data = {}) {
-        if (!this.currentStep || this.state !== TutorialState.IN_PROGRESS) return;
+        console.log(`触发事件: ${actionType}`, data);
+        
+        if (!this.currentStep || this.state !== TutorialState.IN_PROGRESS) {
+            console.log(`当前没有活动步骤或状态不是进行中: ${this.state}`);
+            // 检查触发式教程
+            this.checkTriggers(actionType, data);
+            return;
+        }
+        
+        console.log(`当前步骤: ${this.currentStep.id}, 等待动作: ${JSON.stringify(this.currentStep.waitForAction)}`);
         
         // 如果当前步骤正在等待这个动作
-        if (this.currentStep.waitForAction === actionType) {
+        if (this.currentStep.waitForAction === actionType || 
+            (Array.isArray(this.currentStep.waitForAction) && 
+             this.currentStep.waitForAction.includes(actionType))) {
+            console.log(`匹配成功，进入下一步`);
             this.nextStep();
+        } else {
+            console.log(`动作不匹配当前步骤需要的动作`);
         }
         
         // 检查触发式教程
