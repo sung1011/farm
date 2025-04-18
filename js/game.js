@@ -1170,6 +1170,11 @@ export class Game {
                 this.updateUI();
                 this.updateBackpackButton();
                 this.updateStatusBar();
+                
+                // 触发收获作物事件，用于教程引导
+                if (this.tutorialManager) {
+                    this.tutorialManager.triggerAction('crop-harvested', { index });
+                }
             } else {
                 this.showMessage(result.message, 'error');
             }
@@ -2074,109 +2079,61 @@ export class Game {
                         }
                     }
                 });
-                
-                // 使用requestAnimationFrame来优化动画性能
-                requestAnimationFrame(() => {
-                    // 更新宠物效果并获取兔子清理结果
-                    const rabbitResult = this.farm.updateTileWithPets();
-                    
-                    // 如果兔子清理了杂草，显示动画效果
-                    if (rabbitResult && this.farm.getActivePet() === '兔子' && rabbitResult.success) {
-                        this.showRabbitCleanAnimation(rabbitResult.index);
-                    }
-                    
-                    // 更新进度条显示
-                    this.updateCropProgressDisplay();
-                    
-                    // 更新所有作物的图标显示
-                    this.refreshCropTiles();
-                    
-                    // 更新其他UI
-                    this.updateUI();
-                    
-                    // 确保状态栏与最新状态一致
-                    this.updateStatusBar();
-                });
-            } catch (error) {
-                console.error('周期性任务出错:', error);
+            } catch (e) {
+                console.error('更新作物生长时出错:', e);
             }
-        }, 1000); // 增加更新间隔到1秒，减少性能压力
-    }
-
-    // 显示兔子清理地块的动画效果
-    showRabbitCleanAnimation(index) {
-        const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
-        if (tileElement) {
-            // 检查地块是否正在被工人清理
-            if (tileElement.classList.contains('cleaning')) {
-                // 如果地块正在被清理，让兔子选择其他地块
-                console.log('兔子发现地块正在被工人清理，选择了其他地块');
-                return;
-            }
-            
-            // 添加一个兔子图标到地块
-            const rabbit = document.createElement('div');
-            rabbit.className = 'rabbit-animation';
-            rabbit.innerHTML = '🐰';
-            rabbit.style.cssText = 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; font-size: 24px; animation: hopping 0.5s ease-in-out;';
-            tileElement.appendChild(rabbit);
-            
-            // 添加CSS动画
-            const style = document.createElement('style');
-            style.textContent = `
-                @keyframes hopping {
-                    0% { transform: translateY(20px); opacity: 0; }
-                    50% { transform: translateY(-10px); opacity: 1; }
-                    100% { transform: translateY(0); opacity: 0; }
-                }
-            `;
-            document.head.appendChild(style);
-            
-            // 播放清理声音
-            this.playRabbitSound();
-            
-            // 添加动画效果到地块
-            tileElement.classList.add('rabbit-cleaned');
-            setTimeout(() => {
-                tileElement.classList.remove('rabbit-cleaned');
-            }, 1000);
-            
-            // 动画结束后移除兔子图标并更新地块显示
-            setTimeout(() => {
-                if (rabbit.parentNode === tileElement) {
-                    tileElement.removeChild(rabbit);
-                }
-                document.head.removeChild(style);
-                this.updateTileVisual(index); // 恢复对地块显示的更新
-            }, 500);
-        }
+        }, 1000);
     }
     
-    // 播放兔子清理声音
-    playRabbitSound() {
+    // 加速所有作物直接成熟（用于新手引导）
+    accelerateCropGrowth() {
         try {
-            // 创建一个简单的音频来表示兔子清理的声音
-            const audio = new Audio();
-            audio.volume = 0.3; // 降低音量以免太吵
+            let maturedCount = 0;
             
-            // 在样式表中添加一个清理效果类
-            const styleSheet = document.createElement('style');
-            styleSheet.textContent = `
-                .rabbit-cleaned {
-                    position: relative;
-                    z-index: 10;
-                    animation: cleaned-effect 1s ease-out;
+            // 遍历所有地块
+            this.farm.tiles.forEach((tile, index) => {
+                // 检查是否是生长中的作物
+                if (tile.type === TILE_TYPES.GROWING_CROP && tile.crop && !tile.crop.isMature) {
+                    // 将作物的当前生命值设置为总生命值，使其立即成熟
+                    tile.crop.currentHealth = tile.crop.totalHealth;
+                    tile.crop.isMature = true;
+                    tile.type = TILE_TYPES.MATURE_CROP;
+                    
+                    // 计数成熟的作物数量
+                    maturedCount++;
+                    
+                    // 添加视觉提示
+                    const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
+                    if (tileElement) {
+                        tileElement.classList.add('new-fruit');
+                        setTimeout(() => {
+                            tileElement.classList.remove('new-fruit');
+                        }, 3000);
+                    }
+                    
+                    // 触发作物成熟事件，用于新手引导
+                    if (this.tutorialManager) {
+                        this.tutorialManager.triggerAction('crop-matured', { index: index, quality: tile.crop.quality });
+                    }
                 }
-                
-                @keyframes cleaned-effect {
-                    0% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7); }
-                    70% { box-shadow: 0 0 0 10px rgba(76, 175, 80, 0); }
-                    100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0); }
-                }
-            `;
-            document.head.appendChild(styleSheet);
+            });
+            
+            // 更新作物进度显示
+            this.updateCropProgressDisplay();
+            
+            // 刷新作物地块的视觉显示
+            this.refreshCropTiles();
+            
+            console.log(`加速成熟了 ${maturedCount} 个作物`);
+            
+            if (maturedCount > 0) {
+                this.showMessage(`所有作物已立即成熟！`, 'success');
+            }
+            
+            return maturedCount;
         } catch (e) {
-            console.error('播放声音失败:', e);
+            console.error('加速作物生长时出错:', e);
+            return 0;
         }
     }
 
