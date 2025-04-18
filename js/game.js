@@ -1222,6 +1222,35 @@ export class Game {
             element.remove();
         });
         
+        // 收集所有已清理杂草但未领取的物品
+        const collectedItems = [];
+        
+        // 将所有非作物地块和非果实地块重置为杂草
+        for (let i = 0; i < this.farm.tiles.length; i++) {
+            const tile = this.farm.tiles[i];
+            
+            // 如果是物品地块且有物品，则收集物品
+            if (tile.type === TILE_TYPES.ITEM && tile.item) {
+                const collectResult = this.farm.collectItem(i);
+                if (collectResult) {
+                    collectedItems.push(collectResult);
+                    // 如果不是遗物，将收集的物品添加到背包中
+                    if (collectResult.name !== '遗物') {
+                        this.inventory.addItem(
+                            collectResult.name, 
+                            collectResult.quantity || 1, 
+                            collectResult.quality || null, 
+                            collectResult.type || null
+                        );
+                        this.showMessage(`获得 ${collectResult.name}${collectResult.type ? '（' + collectResult.type + '）' : ''}${collectResult.quality ? ' 品质:' + collectResult.quality : ''}`, 'success');
+                    }
+                }
+            }
+        }
+        this.farm.initWeeds()
+        // 添加刷新农场显示
+        this.refreshFarmDisplay();
+        
         // 重置守卫模式状态
         this.farm.guarding = false;
         
@@ -1246,21 +1275,43 @@ export class Game {
             // 增加层级
             this.farm.level++;
             
-            // 清除一些杂草作为奖励
-            const weedsToClear = Math.min(5, Math.floor(this.farm.level / 2) + 1);
-            for (let i = 0; i < weedsToClear; i++) {
-                this.farm.clearRandomWeed();
-            }
-            
+
             // 显示提示
             this.showMessage(`守卫成功！层级提升至 ${this.farm.level}`, 'success');
             
             // 更新UI
             this.updateUI();
         } else {
+            // 失败时，作物受到伤害，失去一些血量
+
+            // 计算伤害比例，基于当前层级，最低10%，最高50%
+            const baseRatio = 0.1; // 10%
+            const levelRatio = 0.4 * (this.level / 10); // 最高40%
+            const damageRatio = Math.min(0.5, baseRatio + levelRatio); // 总计最高50%
+
+            for (let i = 0; i < this.tiles.length; i++) {
+                const tile = this.tiles[i];
+
+                if (tile.type === TILE_TYPES.GROWING_CROP || tile.type === TILE_TYPES.MATURE_CROP) {
+                    // 作物和果实损失总血量的10%~50%
+                    if (tile.crop) {
+                        const damageTaken = Math.ceil(tile.crop.totalHealth * damageRatio);
+                        tile.crop.takeDamage(damageTaken);
+                        tile.health = tile.crop.currentHealth;
+                    }
+                }
+            }
             // 战斗失败，显示提示
             this.showMessage(`守卫失败，层级保持在 ${this.farm.level}`, 'error');
         }
+        
+        // 如果收集了物品，显示汇总信息
+        if (collectedItems.length > 0) {
+            this.showMessage(`战斗结束，获得了 ${collectedItems.length} 个物品`, 'success');
+        }
+        
+        // 更新背包按钮显示
+        this.updateBackpackButton();
         
         return success;
     }
