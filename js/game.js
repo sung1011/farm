@@ -442,8 +442,8 @@ export class Game {
         
         // 功能解锁状态
         this.featureUnlocks = {
-            talent: false,  // 天赋功能解锁状态
-            season: false   // 赛季功能解锁状态
+            talent: true,  // 天赋功能解锁状态，默认开启
+            season: true   // 赛季功能解锁状态，默认开启
         };
         
         this.skillSlots = [
@@ -6164,27 +6164,13 @@ export class Game {
         const talentBtn = document.getElementById('talent-btn');
         const seasonBtn = document.getElementById('season-btn');
         
-        // 默认隐藏天赋和赛季按钮
-        if (talentBtn) talentBtn.style.display = 'none';
-        if (seasonBtn) seasonBtn.style.display = 'none';
-        
-        // 检查遗物层级并解锁相应功能
-        if (this.farm.level >= 2 && !this.featureUnlocks.talent) {
-            // 解锁天赋功能
-            this.featureUnlocks.talent = true;
-            if (talentBtn) {
-                talentBtn.style.display = 'flex';
-                this.showMessage('遗物层级达到2，天赋玩法已开启！', 'success');
-            }
+        // 默认显示天赋和赛季按钮，不再检查层级
+        if (talentBtn && this.featureUnlocks.talent) {
+            talentBtn.style.display = 'flex';
         }
         
-        if (this.farm.level >= 3 && !this.featureUnlocks.season) {
-            // 解锁赛季功能
-            this.featureUnlocks.season = true;
-            if (seasonBtn) {
-                seasonBtn.style.display = 'flex';
-                this.showMessage('遗物层级达到3，赛季玩法已开启！', 'success');
-            }
+        if (seasonBtn && this.featureUnlocks.season) {
+            seasonBtn.style.display = 'flex';
         }
     }
 }
