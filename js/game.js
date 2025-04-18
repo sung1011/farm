@@ -2119,7 +2119,7 @@ export class Game {
             });
             
             // 更新作物进度显示
-            this.updateCropProgressDisplay();
+            this.updateProgressDisplay();
             
             // 刷新作物地块的视觉显示
             this.refreshCropTiles();
@@ -2137,7 +2137,8 @@ export class Game {
         }
     }
 
-    updateCropProgressDisplay() {
+    // 更新作物生长, 野兽血量进度显示
+    updateProgressDisplay() {
         const progressContainer = document.getElementById('crop-progress-container');
         if (!progressContainer) return;
         
@@ -3675,7 +3676,7 @@ export class Game {
                     }
                 }
                 this.showMessage('开发者模式：所有作物已立即成熟！', 'success');
-                this.updateCropProgressDisplay();
+                this.updateProgressDisplay();
                 this.updateStatusBar();
                 break;
                 

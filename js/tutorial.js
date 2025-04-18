@@ -56,7 +56,7 @@ export class TutorialManager {
             text: '欢迎来到你的农场！我是你的助手小麦，让我来教你如何经营这片土地吧！',
             position: 'center',
             nextStep: 'basicOperation',
-            showSkip: false
+            showSkip: true
         };
         
         this.tutorialSteps.basicOperation = {
