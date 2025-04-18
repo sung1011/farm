@@ -11,7 +11,7 @@ export const TILE_TYPES = {
 // 定义物品图标常量
 export const ITEM_ICONS = {
     EMPTY: '⬜',
-    WEED: '🌿',
+    WEED: '',
     GROWING_CROP: '🌱',
     MATURE_CROP: '🍎',
     SEED: '🌰',
@@ -360,12 +360,12 @@ export class Farm {
         const random = Math.random();
         
         // 各类物品的概率
-        const seedProbability = 0.15; // 15%概率掉落种子
+        const seedProbability = 0.35; // 35%概率掉落种子
         const petProbability = 0.05;  // 5%概率掉落宠物（调整概率，使宠物更稀有）
-        const bombProbability = 0.05; // 5%概率掉落炸弹
+        const bombProbability = 0.10; // 15%概率掉落炸弹
         const waterPotProbability = 0.1; // 10% 概率获得水壶
         
-        if (random < seedProbability) { // 15% 概率获得种子
+        if (random < seedProbability) {
             // 根据当前遗物层级生成随机品质的种子
             const level = this.level || 1;
             let maxQuality = Math.min(5, Math.floor(level / 2) + 1);

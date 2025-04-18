@@ -438,6 +438,13 @@ export class Game {
         this.beastActionInterval = null;
         this.firstAidBar = new FirstAidBar(this); // 添加急救栏实例
         this.talentSystem = new TalentSystem(this); // 添加天赋系统实例
+        
+        // 功能解锁状态
+        this.featureUnlocks = {
+            talent: false,  // 天赋功能解锁状态
+            season: false   // 赛季功能解锁状态
+        };
+        
         this.skillSlots = [
             { name: '治疗', description: '恢复目标地块的生命值' },
             { name: '防御增益', description: '提高所有地块的防御力' },
@@ -694,6 +701,9 @@ export class Game {
         
         // 重写Farm类的getActivePetLevel方法，以使用Game类的宠物等级获取逻辑
         this.overrideFarmPetLevelMethod();
+        
+        // 初始化UI状态，默认隐藏天赋和赛季按钮
+        this.updateFeatureAvailability();
         
         this.updateUI();
         this.startWorkerReturn();
@@ -1310,12 +1320,14 @@ export class Game {
             // 增加层级
             this.farm.level++;
             
-
             // 显示提示
             this.showMessage(`守卫成功！层级提升至 ${this.farm.level}`, 'success');
             
             // 更新UI
             this.updateUI();
+            
+            // 检查是否需要解锁新功能
+            this.updateFeatureAvailability();
         } else {
             // 失败时，作物受到伤害，失去一些血量
 
@@ -1581,6 +1593,12 @@ export class Game {
         this.updatePetButton();
         this.updateStatusBar();
         this.updatePotionButton();
+        
+        // 检查并更新功能解锁状态
+        this.updateFeatureAvailability();
+        
+        // 更新背包按钮显示
+        this.updateBackpackButton();
     }
     
     // 添加值变化的动画效果
@@ -3630,6 +3648,8 @@ export class Game {
                 this.farm.level++;
                 this.showMessage(`开发者模式：遗物层级提升至 L${this.farm.level}！`, 'success');
                 this.updateStatusBar();
+                // 检查是否需要解锁新功能
+                this.updateFeatureAvailability();
                 break;
                 
             case 'unlockAllPets':
@@ -6062,6 +6082,35 @@ export class Game {
         if (healthBar) {
             const healthPercent = (beast.health / beast.maxHealth) * 100;
             healthBar.style.width = `${Math.max(0, Math.min(100, Math.round(healthPercent)))}%`;
+        }
+    }
+
+    // 更新功能可用性
+    updateFeatureAvailability() {
+        const talentBtn = document.getElementById('talent-btn');
+        const seasonBtn = document.getElementById('season-btn');
+        
+        // 默认隐藏天赋和赛季按钮
+        if (talentBtn) talentBtn.style.display = 'none';
+        if (seasonBtn) seasonBtn.style.display = 'none';
+        
+        // 检查遗物层级并解锁相应功能
+        if (this.farm.level >= 2 && !this.featureUnlocks.talent) {
+            // 解锁天赋功能
+            this.featureUnlocks.talent = true;
+            if (talentBtn) {
+                talentBtn.style.display = 'flex';
+                this.showMessage('遗物层级达到2，天赋玩法已开启！', 'success');
+            }
+        }
+        
+        if (this.farm.level >= 3 && !this.featureUnlocks.season) {
+            // 解锁赛季功能
+            this.featureUnlocks.season = true;
+            if (seasonBtn) {
+                seasonBtn.style.display = 'flex';
+                this.showMessage('遗物层级达到3，赛季玩法已开启！', 'success');
+            }
         }
     }
 }
