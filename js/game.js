@@ -933,8 +933,24 @@ export class Game {
             );
             
             if (seeds.length === 0 || seeds[0].quantity <= 0) {
-                this.showMessage(`没有${this.selectedSeedQuality}级种子了！`, 'error');
-                return;
+                // 当前选择的种子用完了，尝试自动选择其他可用种子
+                const availableSeeds = this.inventory.getItems()
+                    .filter(item => item.name === '种子' && item.quantity > 0)
+                    .sort((a, b) => b.quality - a.quality); // 按品质从高到低排序
+                
+                if (availableSeeds.length > 0) {
+                    const newSeed = availableSeeds[0];
+                    this.selectedSeedQuality = newSeed.quality;
+                    this.showMessage(`已自动选择${newSeed.quality}级种子，继续种植`, 'success');
+                    this.updateSeedButton();
+                    
+                    // 递归调用自己，使用新选择的种子
+                    this.handleTileClick(index);
+                    return;
+                } else {
+                    this.showMessage(`没有可用的种子了！`, 'error');
+                    return;
+                }
             }
             
             const result = this.farm.plantCrop(index, this.selectedSeedQuality);
@@ -949,27 +965,46 @@ export class Game {
                 this.showMessage(result.message, 'error');
             }
         } else if (tile.type === TILE_TYPES.GROWING_CROP && tile.crop && !tile.crop.isMature) {
-            // 直接使用普通水壶
+            // 使用当前选择的水壶类型
             const waterPots = this.inventory.getItems().filter(item => 
-                item.name === '水壶' && item.type === '普通水壶'
+                item.name === '水壶' && item.type === this.selectedWaterPotType
             );
             
-            if (waterPots.length === 0) {
-                this.showMessage('没有普通水壶了！', 'error');
-                return;
+            if (waterPots.length === 0 || waterPots[0].quantity <= 0) {
+                // 当前选择的水壶用完了，尝试自动选择其他可用水壶
+                // 水壶类型优先级：超级水壶 > 大水壶 > 普通水壶
+                const waterPotRanking = {
+                    '超级水壶': 3,
+                    '大水壶': 2,
+                    '普通水壶': 1
+                };
+                
+                const availableWaterPots = this.inventory.getItems()
+                    .filter(item => item.name === '水壶' && item.quantity > 0)
+                    .sort((a, b) => {
+                        // 按水壶等级排序（等级高的优先）
+                        return (waterPotRanking[b.type] || 0) - (waterPotRanking[a.type] || 0);
+                    });
+                
+                if (availableWaterPots.length > 0) {
+                    const newWaterPot = availableWaterPots[0];
+                    this.selectedWaterPotType = newWaterPot.type;
+                    this.selectedWaterType = newWaterPot.type;
+                    this.showMessage(`已自动选择${newWaterPot.type}，继续浇水`, 'success');
+                    
+                    // 递归调用自己，使用新选择的水壶
+                    this.handleTileClick(index);
+                    return;
+                } else {
+                    this.showMessage(`没有可用的水壶了！`, 'error');
+                    return;
+                }
             }
             
-            // 先检查是否有水壶可用
-            const waterPot = waterPots[0];
-            if (waterPot.quantity <= 0) {
-                this.showMessage('没有普通水壶了！', 'error');
-                return;
-            }
-            
-            if (this.farm.waterCrop(index)) { // 不传水壶类型，使用默认的普通水壶
+            if (this.farm.waterCrop(index, this.selectedWaterPotType)) {
                 // 消耗一个水壶
-                this.inventory.addItem('水壶', -1, null, '普通水壶');
-                this.showMessage('使用普通水壶浇水成功！', 'success');
+                this.inventory.addItem('水壶', -1, null, this.selectedWaterPotType);
+                this.showMessage(`使用${this.selectedWaterPotType}浇水成功！`, 'success');
                 this.updateTileVisual(index);
                 this.updateBackpackButton();
                 this.updateWaterButton(); // 更新水壶按钮状态
@@ -1722,9 +1757,13 @@ export class Game {
     }
 
     showSeedSelection(quality) {
-        const seeds = this.inventory.getItems().filter(item => item.name === '种子');
+        // 获取所有可用的种子（数量大于0）
+        const seeds = this.inventory.getItems()
+            .filter(item => item.name === '种子' && item.quantity > 0)
+            .sort((a, b) => b.quality - a.quality); // 按品质从高到低排序
+            
         if (seeds.length === 0) {
-            this.showMessage('背包中没有种子！', 'error');
+            this.showMessage('背包中没有可用的种子！', 'error');
             return;
         }
 
@@ -1760,7 +1799,30 @@ export class Game {
 
     selectSeed(quality) {
         this.selectedSeedQuality = quality;
-        this.showMessage(`已选择${quality}级种子，请点击空地种植`);
+        
+        // 检查选择的种子是否还有剩余
+        const seeds = this.inventory.getItems().filter(item => 
+            item.name === '种子' && item.quality === this.selectedSeedQuality
+        );
+        
+        if (seeds.length === 0 || seeds[0].quantity <= 0) {
+            // 当前选择的种子已用完，尝试自动选择其他可用种子
+            const availableSeeds = this.inventory.getItems()
+                .filter(item => item.name === '种子' && item.quantity > 0)
+                .sort((a, b) => b.quality - a.quality); // 按品质从高到低排序
+            
+            if (availableSeeds.length > 0) {
+                const newSeed = availableSeeds[0];
+                this.selectedSeedQuality = newSeed.quality;
+                this.showMessage(`选择的${quality}级种子已用完，自动选择${newSeed.quality}级种子`, 'success');
+            } else {
+                this.showMessage(`没有可用的种子了！`, 'error');
+                this.selectedSeedQuality = null;
+            }
+        } else {
+            this.showMessage(`已选择${quality}级种子，请点击空地种植`);
+        }
+        
         document.getElementById('seed-panel').classList.remove('active');
         this.updateSeedButton();
     }
@@ -2109,10 +2171,38 @@ export class Game {
             // 没有种子时显示灰色按钮
             button.innerHTML = `<span class="tool-icon">${this.itemGuide['种子'].icon}</span>种子`;
             button.classList.add('no-seeds');
+            this.selectedSeedQuality = null;
         } else {
             // 有种子，正常显示
             button.innerHTML = `<span class="tool-icon">${this.itemGuide['种子'].icon}</span>种子`;
             button.classList.remove('no-seeds');
+            
+            // 检查当前选择的种子是否还有剩余，如果没有则自动选择其他可用种子
+            if (this.selectedSeedQuality) {
+                const currentSelectedSeeds = seeds.filter(item => 
+                    item.quality === this.selectedSeedQuality && item.quantity > 0
+                );
+                
+                if (currentSelectedSeeds.length === 0) {
+                    // 当前选择的种子已用完，尝试自动选择其他可用种子
+                    const availableSeeds = seeds.filter(item => item.quantity > 0)
+                        .sort((a, b) => b.quality - a.quality); // 按品质从高到低排序
+                    
+                    if (availableSeeds.length > 0) {
+                        const newSeed = availableSeeds[0];
+                        this.selectedSeedQuality = newSeed.quality;
+                        this.showMessage(`${this.selectedSeedQuality}级种子已用完，自动选择${newSeed.quality}级种子`, 'info');
+                    }
+                }
+            } else if (seeds.some(item => item.quantity > 0)) {
+                // 如果没有选择种子但有可用种子，自动选择最高级别的
+                const highestQualitySeed = seeds.filter(item => item.quantity > 0)
+                    .sort((a, b) => b.quality - a.quality)[0];
+                    
+                if (highestQualitySeed) {
+                    this.selectedSeedQuality = highestQualitySeed.quality;
+                }
+            }
         }
     }
 
@@ -2126,10 +2216,61 @@ export class Game {
             // 没有水壶时显示灰色按钮
             button.innerHTML = `<span class="tool-icon">${this.itemGuide['水壶'].icon}</span>水壶`;
             button.classList.add('no-waterpots');
+            this.selectedWaterPotType = null;
+            this.selectedWaterType = null;
         } else {
             // 有水壶，正常显示
             button.innerHTML = `<span class="tool-icon">${this.itemGuide['水壶'].icon}</span>水壶`;
             button.classList.remove('no-waterpots');
+            
+            // 检查当前选择的水壶是否还有剩余，如果没有则自动选择其他可用水壶
+            if (this.selectedWaterPotType) {
+                const currentSelectedWaterPots = waterPots.filter(item => 
+                    item.type === this.selectedWaterPotType && item.quantity > 0
+                );
+                
+                if (currentSelectedWaterPots.length === 0) {
+                    // 当前选择的水壶已用完，尝试自动选择其他可用水壶
+                    // 水壶类型优先级：超级水壶 > 大水壶 > 普通水壶
+                    const waterPotRanking = {
+                        '超级水壶': 3,
+                        '大水壶': 2,
+                        '普通水壶': 1
+                    };
+                    
+                    const availableWaterPots = waterPots.filter(item => item.quantity > 0)
+                        .sort((a, b) => {
+                            // 按水壶等级排序（等级高的优先）
+                            return (waterPotRanking[b.type] || 0) - (waterPotRanking[a.type] || 0);
+                        });
+                    
+                    if (availableWaterPots.length > 0) {
+                        const newWaterPot = availableWaterPots[0];
+                        this.selectedWaterPotType = newWaterPot.type;
+                        this.selectedWaterType = newWaterPot.type;
+                        this.showMessage(`${this.selectedWaterPotType}已用完，自动选择${newWaterPot.type}`, 'info');
+                    }
+                }
+            } else if (waterPots.some(item => item.quantity > 0)) {
+                // 如果没有选择水壶但有可用水壶，自动选择最高级别的
+                // 水壶类型优先级：超级水壶 > 大水壶 > 普通水壶
+                const waterPotRanking = {
+                    '超级水壶': 3,
+                    '大水壶': 2,
+                    '普通水壶': 1
+                };
+                
+                const highestLevelWaterPot = waterPots.filter(item => item.quantity > 0)
+                    .sort((a, b) => {
+                        // 按水壶等级排序（等级高的优先）
+                        return (waterPotRanking[b.type] || 0) - (waterPotRanking[a.type] || 0);
+                    })[0];
+                    
+                if (highestLevelWaterPot) {
+                    this.selectedWaterPotType = highestLevelWaterPot.type;
+                    this.selectedWaterType = highestLevelWaterPot.type;
+                }
+            }
         }
     }
 
@@ -3971,9 +4112,12 @@ export class Game {
     }
 
     showWaterPotSelection() {
-        const waterPots = this.inventory.getItems().filter(item => item.name === '水壶');
+        // 获取所有可用的水壶（数量大于0）
+        const waterPots = this.inventory.getItems()
+            .filter(item => item.name === '水壶' && item.quantity > 0);
+            
         if (waterPots.length === 0) {
-            this.showMessage('背包中没有水壶！', 'error');
+            this.showMessage('背包中没有可用的水壶！', 'error');
             return;
         }
 
@@ -3982,8 +4126,16 @@ export class Game {
         const waterItems = document.getElementById('water-items');
         waterItems.innerHTML = '';
         
-        // 获取所有不同类型的水壶
-        const uniqueTypes = [...new Set(waterPots.map(pot => pot.type))];
+        // 水壶类型优先级：超级水壶 > 大水壶 > 普通水壶
+        const waterPotRanking = {
+            '超级水壶': 3,
+            '大水壶': 2,
+            '普通水壶': 1
+        };
+        
+        // 获取所有不同类型的水壶并按等级排序
+        const uniqueTypes = [...new Set(waterPots.map(pot => pot.type))]
+            .sort((a, b) => (waterPotRanking[b] || 0) - (waterPotRanking[a] || 0));
         
         uniqueTypes.forEach(type => {
             const pot = waterPots.find(p => p.type === type);
@@ -4016,7 +4168,42 @@ export class Game {
     selectWaterPot(type) {
         this.selectedWaterPotType = type;
         this.selectedWaterType = type; // 保持兼容性
-        this.showMessage(`已选择${type}，点击作物浇水`);
+        
+        // 检查选择的水壶是否还有剩余
+        const waterPots = this.inventory.getItems().filter(item => 
+            item.name === '水壶' && item.type === this.selectedWaterPotType
+        );
+        
+        if (waterPots.length === 0 || waterPots[0].quantity <= 0) {
+            // 当前选择的水壶已用完，尝试自动选择其他可用水壶
+            // 水壶类型优先级：超级水壶 > 大水壶 > 普通水壶
+            const waterPotRanking = {
+                '超级水壶': 3,
+                '大水壶': 2,
+                '普通水壶': 1
+            };
+            
+            const availableWaterPots = this.inventory.getItems()
+                .filter(item => item.name === '水壶' && item.quantity > 0)
+                .sort((a, b) => {
+                    // 按水壶等级排序（等级高的优先）
+                    return (waterPotRanking[b.type] || 0) - (waterPotRanking[a.type] || 0);
+                });
+            
+            if (availableWaterPots.length > 0) {
+                const newWaterPot = availableWaterPots[0];
+                this.selectedWaterPotType = newWaterPot.type;
+                this.selectedWaterType = newWaterPot.type;
+                this.showMessage(`选择的${type}已用完，自动选择${newWaterPot.type}`, 'success');
+            } else {
+                this.showMessage(`没有可用的水壶了！`, 'error');
+                this.selectedWaterPotType = null;
+                this.selectedWaterType = null;
+            }
+        } else {
+            this.showMessage(`已选择${type}，点击作物浇水`);
+        }
+        
         document.getElementById('water-panel').classList.remove('active');
         this.updateWaterButton();
     }
