@@ -2191,7 +2191,7 @@ export class Game {
                 </div>
                 <div class="help-intro-item help-intro-indented">
                     <div class="help-intro-title">种子:</div>
-                    <div class="help-intro-desc">种植作物, 收获作物地块升级</div>
+                    <div class="help-intro-desc">种植作物, 收获作物地块升级. (守卫模式)阻击5码内的野兽</div>
                 </div>
                 <div class="help-intro-item help-intro-indented">
                     <div class="help-intro-title">遗物:</div>
@@ -5570,7 +5570,7 @@ export class Game {
         // 如果有音效系统，可以在这里调用相关方法
     }
 
-    // 创建诱导陷阱 - 让所有野兽立刻重新选择目标
+    // 创建诱导陷阱 - 让所有野兽立刻重新选择目标，但不能是当前目标
     createDecoyTrap() {
         // 创建全屏特效容器
         const effectContainer = document.createElement('div');
@@ -5605,7 +5605,7 @@ export class Game {
         pulseWave.className = 'decoy-pulse-wave';
         effectContainer.appendChild(pulseWave);
         
-        // 让所有野兽重新选择目标
+        // 让所有野兽重新选择目标，但不能是当前目标(除非当前目标是唯一目标)
         for (const [beastId, beast] of this.farm.beasts) {
             if (!beast || beast.trapped) continue;
             
@@ -5613,11 +5613,35 @@ export class Game {
             let behaviorState = this.farm.beastBehaviorStates[beastId];
             if (!behaviorState) continue;
             
+            // 保存当前目标
+            const currentTarget = behaviorState.targetTile;
+            
+            // 获取可用目标
+            let availableTargets = this.getAvailableTargetsForBeast(beast, currentTarget);
+            
+            // 如果没有其他可用目标，就保持当前目标
+            if (availableTargets.length === 0) {
+                console.log(`野兽 ${beastId} 没有找到其他可用目标，保持当前目标`);
+                continue;
+            }
+            
             // 重置为探索状态，强制重新选择目标
             behaviorState.state = 'exploring';
             behaviorState.targetTile = null;
             behaviorState.lastStateChange = Date.now();
             behaviorState.attackCount = 0;
+            
+            // 选择新目标：随机选择一个可用目标 (不是当前目标)
+            const newTargetIndex = Math.floor(Math.random() * availableTargets.length);
+            const newTarget = availableTargets[newTargetIndex];
+            
+            // 立即锁定新目标
+            behaviorState.state = 'locked';
+            behaviorState.targetTile = newTarget;
+            behaviorState.lockTime = Date.now();
+            behaviorState.lastStateChange = Date.now();
+            
+            console.log(`野兽 ${beastId} 重新选择目标: ${behaviorState.targetTile}（原目标: ${currentTarget}）`);
         }
         
         // 3秒后移除视觉效果
@@ -5629,6 +5653,37 @@ export class Game {
         
         this.showMessage(`诱导陷阱已启动，所有野兽正在重新选择目标！`);
         return true;
+    }
+    
+    // 获取野兽的可用目标（排除当前目标）
+    getAvailableTargetsForBeast(beast, currentTarget) {
+        const availableTargets = [];
+        
+        this.farm.tiles.forEach((tile, index) => {
+            // 排除空地、杂草作为目标
+            if (tile.type === TILE_TYPES.EMPTY || tile.type === TILE_TYPES.WEED) {
+                return; // 跳过空地和杂草
+            }
+            
+            // 排除遗物地块
+            if (tile.type === TILE_TYPES.ITEM && tile.item && tile.item.name === '遗物') {
+                return; // 跳过遗物地块
+            }
+            
+            // 排除当前目标 
+            if (index === currentTarget) {
+                return;
+            }
+            
+            // 添加其他有效目标（作物和非遗物物品）
+            if (tile.type === TILE_TYPES.GROWING_CROP || 
+                tile.type === TILE_TYPES.MATURE_CROP || 
+                tile.type === TILE_TYPES.ITEM) {
+                availableTargets.push(index);
+            }
+        });
+        
+        return availableTargets;
     }
 
     // 清除战斗相关计时器
@@ -5692,8 +5747,8 @@ export class Game {
                 // 日志记录距离计算（调试用）
                 // console.log(`地块[${tileIndex}]: (${tileRow},${tileCol}) 野兽: (${beastRow},${beastCol}) 距离: ${distance}`);
                 
-                // 攻击范围为2格
-                if (distance <= 2) {
+                // 攻击范围为5格
+                if (distance <= 5) {
                     // 攻击野兽
                     const attackResult = this.farm.attackBeast(nearestBeast.id, attackPower);
                     
