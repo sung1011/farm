@@ -618,7 +618,8 @@ export class Game {
             traps: {},            // 陷阱效果
             slows: {},            // 减速效果
             decoys: {},           // 诱饵效果
-            fears: {}             // 恐惧效果
+            fears: {},             // 恐惧效果
+            poisons: {}           // 中毒效果
         };
         
         this.init();
@@ -2579,7 +2580,7 @@ export class Game {
             beastElement.innerHTML = `
                 <div class="beast-icon">${beastIcon}</div>
                 <div class="beast-health-bar">
-                    <div class="beast-health" style="width: 100%"></div>
+                    <div class="beast-health" style="width: ${Math.round((beast.health / beast.maxHealth) * 100)}%"></div>
                 </div>
             `;
             
@@ -4442,11 +4443,27 @@ export class Game {
     
     // 在单个地块上创建陷阱
     createTrapOnTile(index, duration) {
+        // 检查是否有野兽在此位置
+        const tile = this.farm.tiles[index];
+        if (!tile || tile.type !== TILE_TYPES.BEAST || !tile.beast) {
+            this.showMessage('陷阱只能放置在野兽位置', 'warning');
+            return false;
+        }
+        
+        const beast = tile.beast;
+        const beastId = beast.id;
+        
+        // 将野兽设为被困状态
+        beast.trapped = true;
+        
         // 记录陷阱
-        this.activeEffects.traps[index] = {
+        this.activeEffects.traps[beastId] = {
             duration: duration,
             timestamp: Date.now()
         };
+        
+        // 更新野兽UI
+        this.updateBeastUI(beastId);
         
         // 添加陷阱视觉效果
         const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
@@ -4457,23 +4474,26 @@ export class Game {
             
             // 持续时间结束后移除
             setTimeout(() => {
+                // 解除野兽陷阱状态
+                if (this.farm.beasts.has(beastId)) {
+                    const beast = this.farm.beasts.get(beastId);
+                    if (beast) {
+                        beast.trapped = false;
+                        
+                        // 更新野兽UI
+                        this.updateBeastUI(beastId);
+                    }
+                }
+                
                 if (trapEffect.parentNode) {
                     trapEffect.parentNode.removeChild(trapEffect);
                 }
-                delete this.activeEffects.traps[index];
+                delete this.activeEffects.traps[beastId];
             }, duration * 1000);
         }
         
-        // 检查是否有野兽在此位置
-        const tile = this.farm.tiles[index];
-        if (tile && tile.type === TILE_TYPES.BEAST && tile.beast) {
-            // 如果有野兽，立即施加定身效果
-            tile.beast.trapped = true;
-            tile.beast.trappedTime = duration;
-            
-            // 更新野兽外观
-            this.updateTileVisual(index);
-        }
+        this.showMessage(`野兽被困住${duration}秒`);
+        return true;
     }
     
     // 应用恐惧效果
@@ -4485,16 +4505,21 @@ export class Game {
         }
         
         const beast = tile.beast;
+        const beastId = beast.id;
+        
         // 标记野兽为恐惧状态
         beast.feared = true;
-        beast.fearDirection = this.calculateFearDirection(targetIndex);
-        this.activeEffects.fears[targetIndex] = {
+        beast.fearDirection = this.calculateFearDirection(beastId);
+        this.activeEffects.fears[beastId] = {
             duration: duration,
             timestamp: Date.now()
         };
         
+        // 更新野兽UI
+        this.updateBeastUI(beastId);
+        
         // 添加恐惧效果
-        const beastElement = document.querySelector(`.farm-tile[data-index="${targetIndex}"] .beast`);
+        const beastElement = document.querySelector(`.beast[data-id="${beastId}"]`);
         if (beastElement) {
             beastElement.classList.add('feared');
             
@@ -4503,7 +4528,7 @@ export class Game {
                 if (beast && beast.feared) {
                     beast.feared = false;
                     beast.fearDirection = null;
-                    delete this.activeEffects.fears[targetIndex];
+                    delete this.activeEffects.fears[beastId];
                     
                     if (beastElement.classList.contains('feared')) {
                         beastElement.classList.remove('feared');
@@ -5143,84 +5168,73 @@ export class Game {
 
     // 应用蛇毒液效果
     applyPoisonEffect(beastId, tileIndex, duration) {
-        const tile = this.farm.tiles[tileIndex];
-        if (!tile) return;
+        if (!this.farm.beasts.has(beastId)) return false;
         
-        // 创建毒液效果
-        const poisonEffect = {
-            duration: duration, // 持续5秒
-            damagePerSecond: Math.floor(Math.random() * 3) + 1, // 每秒1-3点伤害
-            tileIndex: tileIndex,
-            beastId: beastId,
-            lastTickTime: Date.now()
+        const beast = this.farm.beasts.get(beastId);
+        
+        // 设置中毒状态
+        beast.poisoned = true;
+        this.activeEffects.poisons[beastId] = {
+            duration: duration,
+            damage: Math.ceil(beast.maxHealth * 0.03), // 每次伤害为最大生命值的3%
+            interval: 1, // 每秒造成一次伤害
+            nextTickTime: Date.now() + 1000,
+            tileIndex: tileIndex
         };
         
-        // 将毒液效果添加到地块
-        if (!tile.poisonEffects) {
-            tile.poisonEffects = [];
-        }
-        tile.poisonEffects.push(poisonEffect);
+        // 更新野兽UI
+        this.updateBeastUI(beastId);
         
-        // 显示毒液视觉效果
+        // 显示中毒效果
         this.showPoisonEffect(tileIndex);
         
-        console.log(`蛇 ${beastId} 对地块 ${tileIndex} 施加毒液效果，持续 ${duration} 秒`);
+        // 持续时间结束后移除
+        setTimeout(() => {
+            if (this.farm.beasts.has(beastId)) {
+                const beast = this.farm.beasts.get(beastId);
+                if (beast) {
+                    beast.poisoned = false;
+                    
+                    // 更新野兽UI
+                    this.updateBeastUI(beastId);
+                }
+                delete this.activeEffects.poisons[beastId];
+                this.clearPoisonEffect(tileIndex);
+            }
+        }, duration * 1000);
         
-        // 设置定时器更新毒液效果
-        if (!this.poisonUpdateInterval) {
-            this.poisonUpdateInterval = setInterval(() => {
-                this.updatePoisonEffects();
-            }, 1000); // 每秒更新一次
-        }
+        return true;
     }
     
-    // 更新所有毒液效果
     updatePoisonEffects() {
         const now = Date.now();
-        let hasActiveEffects = false;
         
-        // 遍历所有地块
-        for (let i = 0; i < this.farm.tiles.length; i++) {
-            const tile = this.farm.tiles[i];
-            if (!tile || !tile.poisonEffects || tile.poisonEffects.length === 0) continue;
+        for (const beastId in this.activeEffects.poisons) {
+            const poison = this.activeEffects.poisons[beastId];
             
-            hasActiveEffects = true;
-            
-            // 更新每个毒液效果
-            for (let j = tile.poisonEffects.length - 1; j >= 0; j--) {
-                const effect = tile.poisonEffects[j];
-                
-                // 检查是否应该造成伤害（每秒一次）
-                if (now - effect.lastTickTime >= 1000) {
-                    // 应用毒液伤害
-                    if (this.farm.beasts.has(effect.beastId)) {
-                        const beast = this.farm.beasts.get(effect.beastId);
-                        this.applyBeastDamageToTile(effect.beastId, effect.tileIndex, effect.damagePerSecond);
-                    }
+            // 检查是否到时间造成伤害
+            if (now >= poison.nextTickTime) {
+                // 确保野兽还存在
+                if (this.farm.beasts.has(beastId)) {
+                    const beast = this.farm.beasts.get(beastId);
                     
-                    // 更新计时
-                    effect.lastTickTime = now;
-                    effect.duration--;
+                    // 造成毒伤害
+                    beast.health = Math.max(1, beast.health - poison.damage); // 留下1点生命值，毒不会杀死野兽
                     
-                    console.log(`毒液对地块 ${effect.tileIndex} 造成 ${effect.damagePerSecond} 点伤害，剩余 ${effect.duration} 秒`);
+                    // 更新野兽UI
+                    this.updateBeastUI(beastId);
                     
-                    // 检查是否结束
-                    if (effect.duration <= 0) {
-                        tile.poisonEffects.splice(j, 1);
-                    }
+                    // 显示毒伤害
+                    this.showDamageNumber(poison.damage, beast.currentTileIndex, '#00ff00');
+                    
+                    // 更新下次伤害时间
+                    poison.nextTickTime = now + poison.interval * 1000;
+                } else {
+                    // 如果野兽不存在了，移除毒效果
+                    delete this.activeEffects.poisons[beastId];
+                    this.clearPoisonEffect(poison.tileIndex);
                 }
             }
-            
-            // 如果所有毒液效果都结束，清除毒液视觉效果
-            if (tile.poisonEffects.length === 0) {
-                this.clearPoisonEffect(i);
-            }
-        }
-        
-        // 如果没有活跃的毒液效果，清除定时器
-        if (!hasActiveEffects && this.poisonUpdateInterval) {
-            clearInterval(this.poisonUpdateInterval);
-            this.poisonUpdateInterval = null;
         }
     }
     
@@ -5637,6 +5651,9 @@ export class Game {
                         // 显示伤害数字
                         if (attackResult.damage > 0) {
                             this.showDamageNumber(attackResult.damage, nearestBeast.currentTileIndex, '#00ff00');
+                            
+                            // 更新野兽UI
+                            this.updateBeastUI(nearestBeast.id);
                         } else if (attackResult.evaded) {
                             // 显示闪避文本
                             this.showDodgeText(nearestBeast.currentTileIndex);
@@ -5695,6 +5712,23 @@ export class Game {
                 dodgeElement.parentNode.removeChild(dodgeElement);
             }
         }, 1000);
+    }
+
+    // 更新野兽UI，包括血条
+    updateBeastUI(beastId) {
+        if (!this.farm.beasts.has(beastId)) return;
+        
+        const beast = this.farm.beasts.get(beastId);
+        const beastElement = document.querySelector(`.beast[data-id="${beastId}"]`);
+        
+        if (!beastElement) return;
+        
+        // 更新血条宽度
+        const healthBar = beastElement.querySelector('.beast-health');
+        if (healthBar) {
+            const healthPercent = (beast.health / beast.maxHealth) * 100;
+            healthBar.style.width = `${Math.max(0, Math.min(100, Math.round(healthPercent)))}%`;
+        }
     }
 }
 
