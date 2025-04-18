@@ -647,6 +647,11 @@ export class Game {
                 if (autoActivateInfo && autoActivateInfo.quality) {
                     this.selectedSeedQuality = autoActivateInfo.quality;
                     this.showMessage(`已自动选择${autoActivateInfo.quality}级种子，点击空地即可种植`, 'success');
+                    
+                    // 触发第一次获得种子的教程
+                    if (this.tutorialManager) {
+                        this.tutorialManager.triggerAction('first-seed-obtained');
+                    }
                 }
             } else if (itemName === '水壶') {
                 this.updateWaterButton();
@@ -656,6 +661,11 @@ export class Game {
                     this.selectedWaterPotType = autoActivateInfo.type;
                     this.selectedWaterType = autoActivateInfo.type;
                     this.showMessage(`已自动选择${autoActivateInfo.type}，点击作物即可浇水`, 'success');
+                    
+                    // 触发第一次获得水壶的教程
+                    if (this.tutorialManager) {
+                        this.tutorialManager.triggerAction('first-watering-can-obtained');
+                    }
                 }
             } else if (itemName === '宠物') {
                 this.updatePetButton();
@@ -780,6 +790,11 @@ export class Game {
             }
             
             this.showWaterPotSelection();
+            
+            // 触发水壶按钮点击事件，用于新手引导
+            if (this.tutorialManager) {
+                this.tutorialManager.triggerAction('water-button-click');
+            }
         });
 
         // 添加技能快捷键
@@ -805,6 +820,11 @@ export class Game {
 
         document.getElementById('seed-btn').addEventListener('click', () => {
             this.showSeedSelection();
+            
+            // 触发种子按钮点击事件，用于新手引导
+            if (this.tutorialManager) {
+                this.tutorialManager.triggerAction('seed-button-click');
+            }
         });
         
         document.getElementById('pet-btn').addEventListener('click', () => {
@@ -990,6 +1010,11 @@ export class Game {
             this.collectAndUseItem(index);
             this.updateStatusBar();
         } else if (tile.type === TILE_TYPES.EMPTY) {
+            // 触发空地点击事件，用于教程引导
+            if (this.tutorialManager) {
+                this.tutorialManager.triggerAction('empty-land-click', { index });
+            }
+            
             if (!this.selectedSeedQuality) {
                 this.showSeedSelection();
                 return;
@@ -1028,6 +1053,10 @@ export class Game {
                 this.updateBackpackButton();
                 this.updateSeedButton(); // 更新种子按钮状态
                 this.updateStatusBar();
+                // 触发种植作物事件，用于教程引导
+                if (this.tutorialManager) {
+                    this.tutorialManager.triggerAction('plant-crop', { index, seedType: this.selectedSeedQuality, seedLevel: this.selectedSeedQuality });
+                }
             } else {
                 this.showMessage(result.message, 'error');
             }
@@ -1075,6 +1104,11 @@ export class Game {
                 this.updateTileVisual(index);
                 this.updateBackpackButton();
                 this.updateWaterButton(); // 更新水壶按钮状态
+                
+                // 触发作物浇水事件，用于新手引导
+                if (this.tutorialManager) {
+                    this.tutorialManager.triggerAction('crop-watered', { index: index });
+                }
             }
         } else if (tile.type === TILE_TYPES.MATURE_CROP && tile.crop && tile.crop.isMature) {
             // 收获成熟作物
@@ -1900,6 +1934,11 @@ export class Game {
         
         document.getElementById('seed-panel').classList.remove('active');
         this.updateSeedButton();
+        
+        // 触发种子选择事件，用于新手引导
+        if (this.tutorialManager) {
+            this.tutorialManager.triggerAction('seed-select', { quality: quality });
+        }
     }
 
     startWorkerReturn() {
@@ -2027,6 +2066,11 @@ export class Game {
                             setTimeout(() => {
                                 tileElement.classList.remove('new-fruit');
                             }, 3000);
+                        }
+                        
+                        // 触发作物成熟事件，用于新手引导
+                        if (this.tutorialManager) {
+                            this.tutorialManager.triggerAction('crop-matured', { index: index, quality: tile.crop.quality });
                         }
                     }
                 });
@@ -4283,6 +4327,11 @@ export class Game {
         
         document.getElementById('water-panel').classList.remove('active');
         this.updateWaterButton();
+        
+        // 触发水壶选择事件，用于新手引导
+        if (this.tutorialManager) {
+            this.tutorialManager.triggerAction('water-select', { type: type });
+        }
     }
 
     createSkillSlotsPanel() {
