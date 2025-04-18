@@ -1,0 +1,4 @@
+    // 检查是否需要启动新手引导
+    checkTutorialStart() {
+        // 新玩家(无存档或存档显示未完成新手引导)时启动引导
+        console.log('检查是否新玩家:', isNewPlayer);

@@ -1,0 +1,204 @@
+/* 《农场主》新手引导样式 */
+
+/* 引导遮罩层 */
+.tutorial-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 1000;
+  pointer-events: none; /* 默认不拦截点击事件，可以通过设置区域改变 */
+}
+
+/* 引导对话框 */
+.tutorial-dialog {
+  position: absolute;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 70%;
+  max-width: 400px;
+  background: rgba(50, 50, 50, 0.9);
+  border: 2px solid #FFCC33;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+  color: #FFFFFF;
+  pointer-events: auto; /* 对话框可点击 */
+  animation: dialogAppear 0.3s ease-out;
+}
+
+/* 对话框出现动画 */
+@keyframes dialogAppear {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+}
+
+/* 对话框标题 */
+.tutorial-title {
+  font-size: 24px;
+  font-weight: 500;
+  margin: 0 0 10px 0;
+  color: #FFFFFF;
+}
+
+/* 对话框内容 */
+.tutorial-content {
+  margin: 15px 0;
+}
+
+/* 对话框文本 */
+.tutorial-text {
+  font-size: 18px;
+  line-height: 1.5;
+  margin: 0;
+  color: #FFFFFF;
+}
+
+/* 对话框底部 */
+.tutorial-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 15px;
+}
+
+/* 进度指示器 */
+.tutorial-progress {
+  display: flex;
+  gap: 8px;
+}
+
+.progress-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: #999999;
+}
+
+.progress-dot.active {
+  background-color: #FFCC33;
+}
+
+.progress-dot.completed {
+  background-color: #66CC33;
+}
+
+/* 按钮样式 */
+.tutorial-next-btn {
+  background-color: #66CC33;
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.tutorial-next-btn:hover {
+  transform: scale(1.05);
+}
+
+.tutorial-skip-btn {
+  background: none;
+  color: #EEEEEE;
+  border: 1px solid #EEEEEE;
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+  position: absolute;
+  top: 15px;
+  right: 15px;
+}
+
+.tutorial-skip-btn:hover {
+  color: #FFCC33;
+  border-color: #FFCC33;
+}
+
+/* 高亮元素 */
+.tutorial-highlight {
+  position: absolute;
+  border: 3px solid #FFCC33;
+  border-radius: 4px;
+  box-shadow: 0 0 8px #FFCC33;
+  animation: pulse 1.5s infinite ease-in-out;
+  pointer-events: none; /* 不拦截点击事件 */
+  z-index: 1001;
+}
+
+@keyframes pulse {
+  0% { opacity: 0.7; }
+  50% { opacity: 1; }
+  100% { opacity: 0.7; }
+}
+
+/* 引导箭头 */
+.tutorial-arrow {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23FFCC33"><path d="M5,12l10,10l1.4-1.4L8.8,13H19V11H8.8l7.6-7.6L15,2L5,12z"/></svg>');
+  background-repeat: no-repeat;
+  background-size: contain;
+  pointer-events: none;
+  z-index: 1002;
+  animation: arrowPulse 1.2s infinite ease-in-out;
+}
+
+@keyframes arrowPulse {
+  0% { opacity: 0.7; transform: translateX(0); }
+  50% { opacity: 1; transform: translateX(-5px); }
+  100% { opacity: 0.7; transform: translateX(0); }
+}
+
+/* 手势点击动画 */
+.tutorial-tap {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: rgba(255, 204, 51, 0.5);
+  pointer-events: none;
+  z-index: 1002;
+  animation: tapPulse 2s infinite;
+}
+
+@keyframes tapPulse {
+  0% { transform: scale(0.5); opacity: 0; }
+  20% { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .tutorial-dialog {
+    width: 90%;
+    padding: 15px;
+  }
+  
+  .tutorial-title {
+    font-size: 22px;
+  }
+  
+  .tutorial-text {
+    font-size: 16px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .tutorial-dialog {
+    width: 40%;
+    max-width: 500px;
+  }
+} 

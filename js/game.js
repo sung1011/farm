@@ -1,5 +1,6 @@
 import { Farm, Inventory, Market, TILE_TYPES, ITEM_ICONS } from './classes.js';
 import { TalentSystem } from './talent.js';
+import { TutorialManager } from './tutorial.js';
 
 class FirstAidBar {
     constructor(game) {
@@ -711,6 +712,62 @@ export class Game {
         
         // 初始状态不自动激活宠物，因为没有宠物
         this.createSkillSlotsPanel();
+        
+        // 初始化新手引导系统
+        console.log("正在初始化教程管理器...");
+        try {
+            this.tutorialManager = new TutorialManager(this);
+            console.log("教程管理器初始化成功");
+            
+            // 加载玩家数据后根据新手状态决定是否开始引导
+            // 使用更安全的方式调用 checkTutorialStart 方法
+            if (typeof this.checkTutorialStart === 'function') {
+                this.checkTutorialStart();
+            } else {
+                console.error("checkTutorialStart 方法未定义");
+                // 如果方法不存在，直接使用内联实现
+                if (this.tutorialManager && this.farm) {
+                    const isNewPlayer = (!this.farm.firstVisit || this.farm.firstVisit === true) && 
+                                      (!this.tutorialManager.hasCompletedTutorial('welcome'));
+                    console.log('检查是否新玩家:', isNewPlayer);
+                    if (isNewPlayer) {
+                        console.log("启动新手基础引导...");
+                        try {
+                            this.tutorialManager.startBasicTutorial();
+                        } catch (error) {
+                            console.error("启动新手引导失败:", error);
+                        }
+                    }
+                }
+            }
+        } catch (error) {
+            console.error("教程管理器初始化失败:", error);
+        }
+    }
+
+    // 检查是否需要启动新手引导
+    checkTutorialStart() {
+        if (!this.tutorialManager) {
+            console.error("教程管理器未初始化，无法启动引导");
+            return;
+        }
+        
+        // 检查是否为新玩家(无存档或存档显示未完成新手引导)
+        const isNewPlayer = this.farm && 
+                           (!this.farm.firstVisit || this.farm.firstVisit === true) && 
+                           (!this.tutorialManager.hasCompletedTutorial('welcome'));
+        
+        console.log('检查是否新玩家:', isNewPlayer);
+        
+        // 如果是新玩家，启动基础教程
+        if (isNewPlayer) {
+            console.log("启动新手基础引导...");
+            try {
+                this.tutorialManager.startBasicTutorial();
+            } catch (error) {
+                console.error("启动新手引导失败:", error);
+            }
+        }
     }
 
     initEventListeners() {

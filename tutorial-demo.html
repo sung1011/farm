@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>《农场主》新手引导演示</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/tutorial.css">
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+        
+        .demo-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        
+        .tutorial-group {
+            margin-bottom: 30px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+        }
+        
+        .tutorial-group h2 {
+            margin-top: 0;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+            color: #4CAF50;
+        }
+        
+        .button-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #388E3C;
+        }
+
+        .mock-farm {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            grid-gap: 10px;
+            margin: 20px 0;
+        }
+        
+        .mock-tile {
+            height: 100px;
+            background-color: #a68a64;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        
+        .mock-toolbar {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        
+        .mock-toolbar button {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="demo-container">
+        <h1>《农场主》新手引导演示</h1>
+        
+        <div class="tutorial-group">
+            <h2>基础引导演示</h2>
+            <p>模拟游戏初次进入的基础引导流程</p>
+            <div class="button-container">
+                <button id="start-basic-tutorial">开始基础引导</button>
+                <button id="skip-tutorial">跳过引导</button>
+            </div>
+        </div>
+
+        <div class="tutorial-group">
+            <h2>触发式引导演示</h2>
+            <p>模拟游戏中特定条件触发的引导</p>
+            <div class="button-container">
+                <button id="trigger-beast-defense">野兽防御引导</button>
+                <button id="trigger-crop-diversity">多样化种植引导</button>
+                <button id="trigger-worker-management">工人管理引导</button>
+                <button id="trigger-relic-guardian">遗物守卫引导</button>
+            </div>
+        </div>
+
+        <div class="tutorial-group">
+            <h2>里程碑引导演示</h2>
+            <p>模拟游戏进度到达特定里程碑时的引导</p>
+            <div class="button-container">
+                <button id="trigger-talent-system">天赋系统引导</button>
+                <button id="trigger-season-system">赛季系统引导</button>
+            </div>
+        </div>
+        
+        <div class="tutorial-group">
+            <h2>模拟游戏界面</h2>
+            <p>用于测试高亮和箭头指示</p>
+            
+            <div class="mock-toolbar">
+                <button id="mock-seed-btn">🌰 种子</button>
+                <button id="mock-water-btn">🚰 水壶</button>
+                <button id="mock-pet-btn">🐰 宠物</button>
+                <button id="mock-talent-btn">🌟 天赋</button>
+                <button id="mock-season-btn">🏅 赛季</button>
+            </div>
+            
+            <div class="mock-farm">
+                <div class="mock-tile" data-type="wasteland">🌵</div>
+                <div class="mock-tile" data-type="empty">🟤</div>
+                <div class="mock-tile" data-type="crop">🌱</div>
+                <div class="mock-tile" data-type="mature">🌾</div>
+                <div class="mock-tile" data-type="relic">🔮</div>
+                <div class="mock-tile" data-type="empty">🟤</div>
+                <div class="mock-tile" data-type="wasteland">🌵</div>
+                <div class="mock-tile" data-type="empty">🟤</div>
+                <div class="mock-tile" data-type="crop">🌱</div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { TutorialManager, TutorialState, TutorialType, createTapAnimation } from './js/tutorial.js';
+        
+        // 创建一个模拟的游戏对象
+        const mockGame = {
+            accelerateCropGrowth() {
+                console.log('模拟加速作物生长');
+                setTimeout(() => {
+                    tutorialManager.triggerAction('crop-matured');
+                }, 2000);
+            }
+        };
+        
+        // 创建教程管理器
+        const tutorialManager = new TutorialManager(mockGame);
+        
+        // 基础引导按钮
+        document.getElementById('start-basic-tutorial').addEventListener('click', () => {
+            tutorialManager.startBasicTutorial();
+        });
+        
+        // 跳过引导按钮
+        document.getElementById('skip-tutorial').addEventListener('click', () => {
+            tutorialManager.skipCurrentTutorial();
+        });
+        
+        // 触发式引导按钮
+        document.getElementById('trigger-beast-defense').addEventListener('click', () => {
+            tutorialManager.triggerAction('first-beast-encounter');
+        });
+        
+        document.getElementById('trigger-crop-diversity').addEventListener('click', () => {
+            tutorialManager.triggerAction('seed-variety-unlocked');
+        });
+        
+        document.getElementById('trigger-worker-management').addEventListener('click', () => {
+            tutorialManager.triggerAction('worker-shortage');
+        });
+        
+        document.getElementById('trigger-relic-guardian').addEventListener('click', () => {
+            tutorialManager.triggerAction('guardian-mode-unlocked');
+        });
+        
+        // 里程碑引导按钮
+        document.getElementById('trigger-talent-system').addEventListener('click', () => {
+            tutorialManager.triggerMilestone('relic-level-2');
+        });
+        
+        document.getElementById('trigger-season-system').addEventListener('click', () => {
+            tutorialManager.triggerMilestone('relic-level-3');
+        });
+        
+        // 为模拟游戏界面添加ID以便高亮
+        document.querySelectorAll('.mock-tile').forEach((tile, index) => {
+            tile.setAttribute('id', `tile-${index}`);
+            
+            // 为地块添加点击事件，触发对应的教程事件
+            tile.addEventListener('click', () => {
+                const tileType = tile.getAttribute('data-type');
+                switch(tileType) {
+                    case 'wasteland':
+                        tutorialManager.triggerAction('wasteland-click', { index });
+                        break;
+                    case 'empty':
+                        tutorialManager.triggerAction('empty-land-click', { index });
+                        break;
+                    case 'crop':
+                        tutorialManager.triggerAction('crop-watered', { index });
+                        break;
+                    case 'mature':
+                        tutorialManager.triggerAction('crop-harvested', { index });
+                        break;
+                    case 'relic':
+                        tutorialManager.triggerAction('relic-click', { index });
+                        break;
+                }
+                
+                // 添加点击动画效果
+                const rect = tile.getBoundingClientRect();
+                createTapAnimation(rect.left + rect.width / 2, rect.top + rect.height / 2);
+            });
+        });
+        
+        // 为模拟工具栏按钮添加ID
+        document.getElementById('mock-seed-btn').setAttribute('id', 'seed-btn');
+        document.getElementById('mock-water-btn').setAttribute('id', 'water-btn');
+        document.getElementById('mock-pet-btn').setAttribute('id', 'pet-btn');
+        document.getElementById('mock-talent-btn').setAttribute('id', 'talent-btn');
+        document.getElementById('mock-season-btn').setAttribute('id', 'season-btn');
+        
+        // 为工具栏按钮添加点击事件
+        document.getElementById('seed-btn').addEventListener('click', () => {
+            tutorialManager.triggerAction('seed-button-click');
+        });
+        
+        document.getElementById('water-btn').addEventListener('click', () => {
+            tutorialManager.triggerAction('water-button-click');
+        });
+        
+        document.getElementById('pet-btn').addEventListener('click', () => {
+            tutorialManager.triggerAction('pet-button-click');
+        });
+        
+        document.getElementById('talent-btn').addEventListener('click', () => {
+            tutorialManager.triggerAction('talent-button-click');
+        });
+        
+        document.getElementById('season-btn').addEventListener('click', () => {
+            tutorialManager.triggerAction('season-button-click');
+        });
+        
+        // 为了演示，创建模拟的道具选择元素
+        function createMockSelectionPanel(type) {
+            // 清除之前的面板
+            const existingPanel = document.querySelector('.mock-selection-panel');
+            if (existingPanel) {
+                existingPanel.remove();
+            }
+            
+            // 创建新面板
+            const panel = document.createElement('div');
+            panel.className = 'mock-selection-panel';
+            panel.style.position = 'fixed';
+            panel.style.top = '50%';
+            panel.style.left = '50%';
+            panel.style.transform = 'translate(-50%, -50%)';
+            panel.style.backgroundColor = 'white';
+            panel.style.padding = '20px';
+            panel.style.borderRadius = '8px';
+            panel.style.boxShadow = '0 0 10px rgba(0, 0, 0, 0.3)';
+            panel.style.zIndex = '1100';
+            
+            // 添加标题
+            const title = document.createElement('h3');
+            title.textContent = `选择${type}`;
+            panel.appendChild(title);
+            
+            // 添加内容
+            const content = document.createElement('div');
+            content.style.display = 'flex';
+            content.style.gap = '10px';
+            content.style.marginTop = '15px';
+            
+            for (let i = 0; i < 3; i++) {
+                const item = document.createElement('div');
+                item.className = `${type}-item`;
+                item.style.width = '80px';
+                item.style.height = '80px';
+                item.style.backgroundColor = '#f0f0f0';
+                item.style.borderRadius = '5px';
+                item.style.display = 'flex';
+                item.style.alignItems = 'center';
+                item.style.justifyContent = 'center';
+                item.style.cursor = 'pointer';
+                
+                // 根据类型设置内容
+                switch(type) {
+                    case 'seed':
+                        item.textContent = ['🌾', '🌽', '🍓'][i];
+                        item.addEventListener('click', () => {
+                            tutorialManager.triggerAction('seed-select', { quality: i });
+                            panel.remove();
+                        });
+                        break;
+                    case 'water':
+                        item.textContent = ['💧', '🚿', '🌊'][i];
+                        item.addEventListener('click', () => {
+                            tutorialManager.triggerAction('water-select', { type: i });
+                            panel.remove();
+                        });
+                        break;
+                    case 'pet':
+                        item.textContent = ['🐰', '🐶', '🐱'][i];
+                        item.addEventListener('click', () => {
+                            tutorialManager.triggerAction('pet-select', { type: i });
+                            panel.remove();
+                        });
+                        break;
+                }
+                
+                content.appendChild(item);
+            }
+            
+            panel.appendChild(content);
+            
+            // 添加关闭按钮
+            const closeBtn = document.createElement('button');
+            closeBtn.textContent = '关闭';
+            closeBtn.style.marginTop = '15px';
+            closeBtn.addEventListener('click', () => {
+                panel.remove();
+            });
+            panel.appendChild(closeBtn);
+            
+            document.body.appendChild(panel);
+        }
+        
+        // 监听工具栏按钮点击
+        document.getElementById('seed-btn').addEventListener('click', () => {
+            createMockSelectionPanel('seed');
+        });
+        
+        document.getElementById('water-btn').addEventListener('click', () => {
+            createMockSelectionPanel('water');
+        });
+        
+        document.getElementById('pet-btn').addEventListener('click', () => {
+            createMockSelectionPanel('pet');
+        });
+    </script>
+</body>
+</html> 
