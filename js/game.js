@@ -259,6 +259,9 @@ class FirstAidBar {
     }
     
     applySkillEffect(skill, targetIndex = null) {
+        // 记录技能使用日志
+        console.log(`使用技能：${skill.name}，目标索引：${targetIndex || '全局'}`);
+        
         switch(skill.id) {
             // 单体技能
             case 1: // 快速治疗
@@ -4774,7 +4777,7 @@ export class Game {
             beastElement.style.top = top + 'px';
         });
         
-        console.log(`野兽 ${beastId} 从 ${fromIndex} 移动到 ${toIndex}`);
+        // 删除野兽移动日志
     }
 
     destroyTile(index) {
@@ -4885,6 +4888,9 @@ export class Game {
                     }
                 }
                 
+                // 记录攻击日志
+                console.log(`野兽 ${beastId}(${beast.type}) 攻击了地块 ${targetIndex}，造成 ${damage} 点伤害`);
+                
                 // 检查作物是否被摧毁
                 if (targetTile.crop.currentHealth <= 0) {
                     // 作物被摧毁
@@ -4895,6 +4901,7 @@ export class Game {
                     
                     // 显示伤害数字
                     this.showDamageNumber(damage, targetIndex, '#ff0000'); // 红色表示致命伤害
+                    console.log(`野兽 ${beastId}(${beast.type}) 摧毁了地块 ${targetIndex} 的作物！`);
                 } else {
                     // 更新健康条
                     this.updateTileVisual(targetIndex);
@@ -5279,13 +5286,13 @@ export class Game {
                 const newIndex = newRow * 10 + newCol;
                 if (this.canBeastMoveTo(newIndex)) {
                     this.moveBeast(beastId, currentTileIndex, newIndex);
-                    console.log(`野兽 ${beastId} 随机移动到 ${newIndex}`);
+                    // 删除野兽随机移动日志
                     return;
                 }
             }
         }
         
-        console.log(`野兽 ${beastId} 无法随机移动，当前位置: ${currentTileIndex}`);
+        // 删除野兽无法移动日志
     }
     
     // 检查野兽是否可以移动到指定位置

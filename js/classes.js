@@ -1456,6 +1456,7 @@ export class Farm {
         // 如果野兽具有闪避能力且尚未闪避过第一次攻击
         if (beast.specialAbility === 'evade' && !beast.firstAttackEvaded) {
             beast.firstAttackEvaded = true; // 标记为已闪避
+            console.log(`野兽 ${beastId}(${beast.type}) 闪避了攻击！`);
             return { 
                 success: true, 
                 damage: 0, 
@@ -1467,15 +1468,18 @@ export class Farm {
         
         // 减少野兽血量
         beast.health -= damage;
+        console.log(`攻击了野兽 ${beastId}(${beast.type})，造成 ${damage} 点伤害，剩余生命：${beast.health}/${beast.maxHealth}`);
         
         // 检查野兽是否死亡
         if (beast.health <= 0) {
             // 移除野兽
             this.beasts.delete(beastId);
+            console.log(`野兽 ${beastId}(${beast.type}) 被击败了！`);
             
             // 如果野兽数量为0，守卫模式结束
             if (this.beasts.size === 0) {
                 this.guarding = false;
+                console.log(`所有野兽都被击败了，守卫模式即将结束`);
             }
             
             return { 
@@ -1509,6 +1513,7 @@ export class Farm {
         
         // 如果野兽被困住，不能攻击
         if (beast.trapped) {
+            console.log(`野兽 ${beastId}(${beast.type}) 被困住了，无法攻击`);
             return {
                 damage: 0,
                 criticalHit: false,
@@ -1518,6 +1523,7 @@ export class Farm {
         
         // 随机产生10%的闪避概率
         if (Math.random() < 0.1) {
+            console.log(`地块 ${tileIndex} 闪避了野兽 ${beastId}(${beast.type}) 的攻击！`);
             return {
                 damage: 0,
                 criticalHit: false,
