@@ -1533,7 +1533,7 @@ export class Game {
                 // 添加生长进度
                 if (tile.crop) {
                     const progressBar = document.createElement('div');
-                    progressBar.className = 'growth-progress';
+                    // progressBar.className = 'growth-progress';
                     const progress = tile.crop.getGrowthProgress();
                     progressBar.style.width = `${progress}%`;
                     tileElement.appendChild(progressBar);
@@ -2048,6 +2048,7 @@ export class Game {
     }
 
     startCropGrowth() {
+        let updateCounter = 0; // 添加一个计数器用于控制进度条更新频率
         setInterval(() => {
             try {
                 // 降低更新频率，减少性能压力
@@ -2058,6 +2059,15 @@ export class Game {
                 
                 // 更新作物生长状态
                 this.farm.updateCrops();
+                
+                // 每3秒更新一次进度条显示，减少性能压力
+                updateCounter++;
+                if (updateCounter >= 3) {
+                    this.updateProgressDisplay();
+                    // 同时更新地块上的进度条
+                    this.refreshCropTiles();
+                    updateCounter = 0;
+                }
                 
                 // 更新后检查新成熟的作物
                 this.farm.tiles.forEach((tile, index) => {
