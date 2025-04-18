@@ -1088,6 +1088,11 @@ export class Game {
             this.beastActionInterval = null;
         }
         
+        if (this.tileAttackInterval) {
+            clearInterval(this.tileAttackInterval);
+            this.tileAttackInterval = null;
+        }
+        
         if (this.battleTimerInterval) {
             clearInterval(this.battleTimerInterval);
             this.battleTimerInterval = null;
@@ -1126,6 +1131,11 @@ export class Game {
             this.updateBeastActions();
         }, 500);
         
+        // 启动地块攻击计时器
+        this.tileAttackInterval = setInterval(() => {
+            this.updateTileAttacks();
+        }, 1000); // 每秒检查一次地块攻击
+        
         // 立即执行一次野兽行动
         setTimeout(() => {
             // 先初始化所有野兽的行为状态
@@ -1160,6 +1170,9 @@ export class Game {
     
     // 结束守卫战斗
     endDefending(success) {
+        // 清除所有计时器
+        this.clearBattleIntervals();
+        
         console.log(`结束守卫战斗，状态: ${success ? '成功' : '失败'}`);
         
         // 取消任何正在进行的技能选择状态
@@ -2876,9 +2889,11 @@ export class Game {
             
             if (distance < minDistance) {
                 minDistance = distance;
+                // 确保返回currentTileIndex，方便后续计算
                 closestBeast = {
                     id: beastId,
                     position: beast.position,
+                    currentTileIndex: beast.position.row * gridSize + beast.position.col,
                     distance
                 };
             }
@@ -5533,6 +5548,146 @@ export class Game {
         
         this.showMessage(`诱导陷阱已启动，所有野兽正在重新选择目标！`);
         return true;
+    }
+
+    // 清除战斗相关计时器
+    clearBattleIntervals() {
+        if (this.beastActionInterval) {
+            clearInterval(this.beastActionInterval);
+            this.beastActionInterval = null;
+        }
+        
+        if (this.tileAttackInterval) {
+            clearInterval(this.tileAttackInterval);
+            this.tileAttackInterval = null;
+        }
+        
+        if (this.battleTimerInterval) {
+            clearInterval(this.battleTimerInterval);
+            this.battleTimerInterval = null;
+        }
+    }
+
+    // 更新地块攻击野兽
+    updateTileAttacks() {
+        // 如果不在战斗中，不处理地块攻击
+        if (!this.farm.guarding) return;
+        
+        // 遍历所有地块，检查是否有野兽在攻击范围内
+        for (let tileIndex = 0; tileIndex < this.farm.tiles.length; tileIndex++) {
+            const tile = this.farm.tiles[tileIndex];
+            
+            // 跳过没有攻击力的地块
+            const attackPower = this.farm.getTileAttackPower(tileIndex);
+            if (attackPower <= 0) continue;
+            
+            // 检查这个地块是否已经具备攻击时间间隔
+            const now = Date.now();
+            if (!tile.lastAttackTime) {
+                tile.lastAttackTime = now;
+            }
+            
+            // 每个地块有2秒的攻击冷却
+            if (now - tile.lastAttackTime < 2000) continue;
+            
+            // 找到最近的野兽作为攻击目标
+            const nearestBeast = this.findClosestBeast(tileIndex);
+            if (nearestBeast) {
+                // 确保野兽有有效的位置信息
+                if (typeof nearestBeast.currentTileIndex !== 'number') {
+                    console.warn('野兽位置信息无效:', nearestBeast);
+                    continue;
+                }
+                
+                // 计算地块和野兽的距离
+                const tileRow = Math.floor(tileIndex / 10);
+                const tileCol = tileIndex % 10;
+                const beastRow = Math.floor(nearestBeast.currentTileIndex / 10);
+                const beastCol = nearestBeast.currentTileIndex % 10;
+                
+                // 计算曼哈顿距离
+                const distance = Math.abs(tileRow - beastRow) + Math.abs(tileCol - beastCol);
+                
+                // 日志记录距离计算（调试用）
+                // console.log(`地块[${tileIndex}]: (${tileRow},${tileCol}) 野兽: (${beastRow},${beastCol}) 距离: ${distance}`);
+                
+                // 攻击范围为2格
+                if (distance <= 2) {
+                    // 攻击野兽
+                    const attackResult = this.farm.attackBeast(nearestBeast.id, attackPower);
+                    
+                    // 更新最后攻击时间
+                    tile.lastAttackTime = now;
+                    
+                    // 如果攻击成功，显示视觉效果
+                    if (attackResult.success) {
+                        // 显示攻击动画
+                        this.showAttackAnimation(tileIndex, {
+                            row: beastRow,
+                            col: beastCol
+                        });
+                        
+                        // 显示伤害数字
+                        if (attackResult.damage > 0) {
+                            this.showDamageNumber(attackResult.damage, nearestBeast.currentTileIndex, '#00ff00');
+                        } else if (attackResult.evaded) {
+                            // 显示闪避文本
+                            this.showDodgeText(nearestBeast.currentTileIndex);
+                        }
+                        
+                        // 如果野兽被击杀，更新UI
+                        if (attackResult.killed) {
+                            // 移除野兽元素
+                            const beastElement = document.querySelector(`.beast[data-id="${nearestBeast.id}"]`);
+                            if (beastElement) {
+                                beastElement.classList.add('defeated');
+                                setTimeout(() => {
+                                    if (beastElement.parentNode) {
+                                        beastElement.parentNode.removeChild(beastElement);
+                                    }
+                                }, 500);
+                            }
+                            
+                            // 如果所有野兽都被击败，结束战斗
+                            if (this.farm.beasts.size === 0) {
+                                this.showBattleStatsPanel(true);
+                                this.endDefending(true);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    // 显示闪避文本
+    showDodgeText(tileIndex) {
+        const beastElement = document.querySelector(`.beast[data-id="${this.farm.beasts.keys().next().value}"]`);
+        if (!beastElement) return;
+        
+        const dodgeElement = document.createElement('div');
+        dodgeElement.className = 'dodge-text';
+        dodgeElement.textContent = '闪避';
+        dodgeElement.style.position = 'absolute';
+        dodgeElement.style.top = '0';
+        dodgeElement.style.left = '50%';
+        dodgeElement.style.transform = 'translateX(-50%)';
+        dodgeElement.style.color = '#ffffff';
+        dodgeElement.style.fontSize = '16px';
+        dodgeElement.style.fontWeight = 'bold';
+        dodgeElement.style.textShadow = '2px 2px 4px rgba(0,0,0,0.8)';
+        dodgeElement.style.zIndex = '1000';
+        dodgeElement.style.pointerEvents = 'none';
+        dodgeElement.style.animation = 'float-up 1s ease-out forwards';
+        
+        beastElement.appendChild(dodgeElement);
+        
+        // 移除元素
+        setTimeout(() => {
+            if (dodgeElement.parentNode) {
+                dodgeElement.parentNode.removeChild(dodgeElement);
+            }
+        }, 1000);
     }
 }
 
