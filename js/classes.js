@@ -2291,20 +2291,6 @@ export class Farm {
         return { row: newRow, col: newCol };
     }
 
-    // 获取守卫成功的经验值奖励（与关卡相关，与野兽数量无关）
-    getBattleSuccessExp() {
-        // 基础经验值
-        const baseExp = 50;
-        
-        // 关卡加成：每层增加10%
-        const levelBonus = this.level * 0.1;
-        
-        // 计算总经验值
-        const totalExp = Math.floor(baseExp * (1 + levelBonus));
-        
-        return totalExp;
-    }
-
     // 随机清理一个杂草（兔子效果）
     clearRandomWeed() {
         // 获取兔子级别的增强系数 

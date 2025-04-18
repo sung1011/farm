@@ -1246,16 +1246,6 @@ export class Game {
             // 增加层级
             this.farm.level++;
             
-            // 给予经验奖励
-            const expReward = this.farm.getBattleSuccessExp();
-            
-            // 给所有地块增加经验
-            for (let i = 0; i < this.farm.tiles.length; i++) {
-                if (this.farm.tiles[i].type !== TILE_TYPES.EMPTY) {
-                    this.farm.addTileExp(i, expReward);
-                }
-            }
-            
             // 清除一些杂草作为奖励
             const weedsToClear = Math.min(5, Math.floor(this.farm.level / 2) + 1);
             for (let i = 0; i < weedsToClear; i++) {
@@ -1263,7 +1253,7 @@ export class Game {
             }
             
             // 显示提示
-            this.showMessage(`守卫成功！层级提升至 ${this.farm.level}，所有地块获得 ${expReward} 经验`, 'success');
+            this.showMessage(`守卫成功！层级提升至 ${this.farm.level}`, 'success');
             
             // 更新UI
             this.updateUI();
