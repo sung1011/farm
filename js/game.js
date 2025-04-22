@@ -930,7 +930,7 @@ export class Game {
                         this.showMessage(`发现${itemName}${quality}！`, 'success');
                     }
 
-                    // 如果发现了遗物，启动30秒倒计时，倒计时结束后自动进入守卫模式
+                    // 如果发现了遗物，直接进入守卫模式
                     if (itemName === '遗物') {
                         this.startRelicCountdown(index);
                     }
@@ -1237,11 +1237,8 @@ export class Game {
             if (tile.item.name === '炸弹') {
                 this.useExplosive(index);
             } else if (tile.item.name === '遗物') {
-                // 开始30秒倒计时，倒计时结束后自动进入守卫模式
-                this.startRelicCountdown(index);
-                
-                // 确保更新地块视觉显示，让倒计时和遗物都能正确显示
-                this.updateTileVisual(index);
+                // 直接进入守卫模式
+                this.startDefending(index);
             } else {
                 const collectResult = this.farm.collectItem(index);
                 if (collectResult) {
