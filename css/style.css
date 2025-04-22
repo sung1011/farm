@@ -3556,3 +3556,49 @@ button:hover {
         opacity: 0;
     }
 }
+
+/* 添加遗物脉冲动画 */
+@keyframes relicPulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(255, 87, 34, 0.7);
+    }
+    70% {
+        box-shadow: 0 0 0 15px rgba(255, 87, 34, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(255, 87, 34, 0);
+    }
+}
+
+.relic-pulse {
+    animation: relicPulse 1.5s infinite;
+}
+
+.relic-countdown {
+    animation: wobble 1s infinite alternate;
+}
+
+@keyframes wobble {
+    0% {
+        transform: scale(1);
+    }
+    100% {
+        transform: scale(1.1);
+    }
+}
+
+/* 状态栏警告样式 */
+.status-value.warning {
+    background-color: #FF9800;
+    color: #fff;
+    animation: flash 1s infinite alternate;
+}
+
+@keyframes flash {
+    0% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0.7;
+    }
+}
