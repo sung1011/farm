@@ -1016,6 +1016,7 @@ export class Game {
                                         
                                         // 如果发现了遗物，启动30秒倒计时，倒计时结束后自动进入守卫模式
                                         if (itemName === '遗物') {
+                                            console.log('清理杂草发现遗物，启动30秒倒计时');
                                             this.startRelicCountdown(index);
                                         }
                                     }
