@@ -82,7 +82,6 @@ export class GameStore {
   dispatch(eventType: EventType, data?: any): void {
     // 处理特殊事件类型
     if (eventType === 'INIT_FARM_TILES') {
-      console.log('GameStore处理INIT_FARM_TILES事件，更新地块数据', data.length);
       // 更新状态中的地块数据
       this.state.farm.tiles = data;
       // 触发状态更新事件
@@ -90,7 +89,6 @@ export class GameStore {
     } else if (eventType === 'UPDATE_TILE') {
       const { index, ...tileData } = data;
       if (this.state.farm && this.state.farm.tiles && this.state.farm.tiles[index]) {
-        console.log(`GameStore处理UPDATE_TILE事件，更新第 ${index} 个地块`);
         // 更新指定索引的地块
         this.state.farm.tiles[index] = { 
           ...this.state.farm.tiles[index],

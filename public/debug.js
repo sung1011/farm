@@ -75,21 +75,6 @@
       }
     },
     
-    // 测试地块初始化事件流程
-    testInitFarmTiles: function(size = 100) {
-      const debugManager = this.getDebugManager();
-      if (debugManager && typeof debugManager.testInitFarmTiles === 'function') {
-        console.log(`开始测试地块初始化事件流程 (${size}个地块)`);
-        debugManager.testInitFarmTiles(size);
-        // 测试后强制渲染
-        setTimeout(() => this.forceRender(), 200);
-        return true;
-      } else {
-        console.error('无法测试地块初始化 - DebugManager不可用或方法不存在');
-        return false;
-      }
-    },
-    
     // 创建默认地块
     createDefaultTiles: function(count = 100) {
       const debugManager = this.getDebugManager();
