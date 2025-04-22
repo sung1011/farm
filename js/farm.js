@@ -566,92 +566,6 @@ export class Farm {
         };
     }
     
-    // // 结束守卫，参数表示是否成功
-    // endGuarding(success) {
-    //     this.guarding = false;
-        
-    //     const collectedItems = [];
-    //     // 不论胜负，将所有非作物、非果实的地块重置为杂草
-    //     for (let i = 0; i < this.tiles.length; i++) {
-    //         const tile = this.tiles[i];
-
-    //         // 胜利或失败都会处理非作物、非果实地块
-    //         if (tile.type !== TILE_TYPES.GROWING_CROP && tile.type !== TILE_TYPES.MATURE_CROP) {
-    //             // 领取可领取物品
-    //             const collectResult = this.collectItem(i);
-    //             if (collectResult) {
-    //                 collectedItems.push(collectResult);
-    //             }
-
-    //             // 将地块设置为杂草
-    //             tile.type = TILE_TYPES.WEED;
-                
-    //             // 计算并设置杂草血量
-    //             tile.maxHealth = this.calculateTileHealth(i);
-    //             tile.health = tile.maxHealth;
-                
-    //             // 设置攻击力为1（杂草默认攻击力）
-    //             tile.attackPower = 1;
-                
-    //             // 清除物品，然后为杂草生成随机物品
-    //             tile.item = null;
-                
-    //             // 为杂草生成随机物品（与初始化时相同的逻辑）
-    //             this.generateRandomItem(i);
-    //         }
-            
-    //         // 重置攻击时间
-    //         tile.lastAttackTime = 0;
-    //     }
-        
-    //     if (success) {
-    //         // 增加遗物层级
-    //         this.level++;
-            
-    //         // 确保至少有一个遗物
-    //         this.generateRelic();
-            
-    //         return { 
-    //             success: true, 
-    //             message: '守卫成功！遗物层级升至' + this.level,
-    //             nextLevel: this.level,
-    //             items: collectedItems // 添加收集到的物品
-    //         };
-    //     } else {
-    //         // 失败时，作物受到伤害，失去一些血量
-            
-    //         // 计算伤害比例，基于当前层级，最低10%，最高50%
-    //         const baseRatio = 0.1; // 10%
-    //         const levelRatio = 0.4 * (this.level / 10); // 最高40%
-    //         const damageRatio = Math.min(0.5, baseRatio + levelRatio); // 总计最高50%
-            
-    //         for (let i = 0; i < this.tiles.length; i++) {
-    //             const tile = this.tiles[i];
-                
-    //             if (tile.type === TILE_TYPES.GROWING_CROP || tile.type === TILE_TYPES.MATURE_CROP) {
-    //                 // 作物和果实损失总血量的10%~50%
-    //                 if (tile.crop) {
-    //                     const damageTaken = Math.ceil(tile.crop.totalHealth * damageRatio);
-    //                     tile.crop.takeDamage(damageTaken);
-    //                     tile.health = tile.crop.currentHealth;
-    //                 }
-    //             }
-    //         }
-            
-    //         // 确保至少有一个遗物
-    //         this.generateRelic();
-            
-    //         // 清空野兽数组
-    //         this.beasts.clear();
-            
-    //         return { 
-    //             success: false, 
-    //             message: `守卫失败，农场恢复正常。作物损失${Math.round(damageRatio * 100)}%血量`,
-    //             items: collectedItems // 添加收集到的物品
-    //         };
-    //     }
-    // }
-    
     // 根据当前层级创建野兽
     createBeasts() {
         this.beasts = new Map(); // 重置为空Map
@@ -1592,15 +1506,6 @@ export class Farm {
         }
     }
     
-    // 获取守卫状态
-    getGuardingStatus() {
-        return {
-            guarding: this.guarding,
-            level: this.level,
-            beasts: this.beasts.size
-        };
-    }
-
     // 处理野兽被陷阱困住
     trapBeast(beastId) {
         if (!this.beasts.has(beastId)) {
@@ -1633,18 +1538,6 @@ export class Farm {
                 }
             }
         }
-    }
-
-    // 应用防御增益时调用此方法
-    applyDefenseBoost() {
-        this.defenseBoostActive = true;
-        this.defenseBoostValue = 0.25; // 减少25%伤害
-        
-        // 30秒后自动解除防御增益
-        setTimeout(() => {
-            this.defenseBoostActive = false;
-            this.defenseBoostValue = 0;
-        }, 30000);
     }
 
     // 生成基于价值的地图，帮助野兽识别高价值目标
