@@ -1,4 +1,4 @@
-import { Farm } from './classes.js'
+import { Farm } from './farm.js'
 import { Inventory } from './inventory.js'
 import { Market } from "./market.js";
 import { TILE_TYPES, ITEM_ICONS } from "./constants.js";
@@ -1474,8 +1474,8 @@ export class Game {
             const levelRatio = 0.4 * (this.level / 10); // 最高40%
             const damageRatio = Math.min(0.5, baseRatio + levelRatio); // 总计最高50%
 
-            for (let i = 0; i < this.tiles.length; i++) {
-                const tile = this.tiles[i];
+            for (let i = 0; i < this.farm.tiles.length; i++) {
+                const tile = this.farm.tiles[i];
 
                 if (tile.type === TILE_TYPES.GROWING_CROP || tile.type === TILE_TYPES.MATURE_CROP) {
                     // 作物和果实损失总血量的10%~50%
