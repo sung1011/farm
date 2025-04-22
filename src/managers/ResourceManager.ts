@@ -106,18 +106,7 @@ export class ResourceManager {
         { id: 'effect_heal', url: '/assets/images/effect_heal.png' },
         { id: 'effect_shield', url: '/assets/images/effect_shield.png' }
       ],
-      sounds: [
-        // 游戏所需的所有音频资源
-        { id: 'plant', url: '/assets/sounds/plant.mp3' },
-        { id: 'harvest', url: '/assets/sounds/harvest.mp3' },
-        { id: 'attack', url: '/assets/sounds/attack.mp3' },
-        { id: 'beast_attack', url: '/assets/sounds/beast_attack.mp3' },
-        { id: 'level_up', url: '/assets/sounds/level_up.mp3' },
-        { id: 'item_collect', url: '/assets/sounds/item_collect.mp3' },
-        { id: 'battle_start', url: '/assets/sounds/battle_start.mp3' },
-        { id: 'battle_victory', url: '/assets/sounds/battle_victory.mp3' },
-        { id: 'battle_defeat', url: '/assets/sounds/battle_defeat.mp3' }
-      ]
+      sounds: []  // 不加载音频资源
     };
     
     this.loadResources(resources, onProgress, onComplete);
@@ -125,6 +114,11 @@ export class ResourceManager {
   
   // 播放音效
   playSound(id: string, volume: number = 1.0, loop: boolean = false): void {
+    // 如果未加载音效，直接返回
+    if (this.sounds.size === 0) {
+      return;
+    }
+    
     const sound = this.sounds.get(id);
     if (sound) {
       sound.volume = volume;
