@@ -1,5 +1,5 @@
 // 导入必要的常量
-import { TILE_TYPES } from './classes.js';
+import { TILE_TYPES } from './constants.js';
 
 // 天赋系统
 export class TalentSystem {

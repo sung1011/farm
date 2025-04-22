@@ -1,4 +1,7 @@
-import { Farm, Inventory, Market, TILE_TYPES, ITEM_ICONS } from './classes.js';
+import { Farm } from './classes.js'
+import { Inventory } from './inventory.js'
+import { Market } from "./market.js";
+import { TILE_TYPES, ITEM_ICONS } from "./constants.js";
 import { TalentSystem } from './talent.js';
 import { TutorialManager } from './tutorial.js';
 
