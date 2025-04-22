@@ -794,10 +794,7 @@ export class TutorialManager {
      * @param {Object} data 相关数据
      */
     triggerAction(actionType, data = {}) {
-        console.log(`触发事件: ${actionType}`, data);
-        
         if (!this.currentStep || this.state !== TutorialState.IN_PROGRESS) {
-            console.log(`当前没有活动步骤或状态不是进行中: ${this.state}`);
             // 检查触发式教程
             this.checkTriggers(actionType, data);
             return;
