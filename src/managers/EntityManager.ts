@@ -33,10 +33,7 @@ export class EntityManager {
       });
     }
     
-    this.store.dispatch({
-      type: 'INIT_FARM_TILES',
-      payload: tiles
-    });
+    this.store.dispatch('INIT_FARM_TILES', tiles);
   }
   
   // 创建野兽
@@ -55,10 +52,7 @@ export class EntityManager {
       specialAbilities: baseStats.specialAbilities
     };
     
-    this.store.dispatch({
-      type: 'ADD_BEAST',
-      payload: beast
-    });
+    this.store.dispatch('ADD_BEAST', beast);
     
     return beast;
   }
@@ -199,12 +193,9 @@ export class EntityManager {
   
   // 更新地块
   updateTile(index: number, data: Partial<Tile>): void {
-    this.store.dispatch({
-      type: 'UPDATE_TILE',
-      payload: {
-        index,
-        ...data
-      }
+    this.store.dispatch('UPDATE_TILE', {
+      index,
+      ...data
     });
   }
   
@@ -218,12 +209,9 @@ export class EntityManager {
       return;
     }
     
-    this.store.dispatch({
-      type: 'UPDATE_BEAST',
-      payload: {
-        id,
-        ...data
-      }
+    this.store.dispatch('UPDATE_BEAST', {
+      id,
+      ...data
     });
   }
   

@@ -2,13 +2,15 @@ import { GameStore } from './GameStore';
 import { EventSystem, GameEvents } from '../systems/EventSystem';
 import { ResourceManager } from '../managers/ResourceManager';
 import { EntityManager } from '../managers/EntityManager';
-import { TileType, BeastType, GameMode } from '../types/index.d';
+import { TileType, BeastType, GameMode, Tile, Effect } from '../types/index.d';
+import { StoreAdapter } from '../adapters/StoreAdapter';
 
 /**
  * 游戏核心类
  * 负责初始化和协调游戏的各个系统
  */
 export class Game {
+  private storeAdapter: StoreAdapter;
   private store: GameStore;
   private eventSystem: EventSystem;
   private resourceManager: ResourceManager;
@@ -23,8 +25,9 @@ export class Game {
     // 创建事件系统
     this.eventSystem = new EventSystem();
     
-    // 创建状态管理器
-    this.store = new GameStore(this.eventSystem);
+    // 创建状态适配器和状态管理器
+    this.storeAdapter = new StoreAdapter(this.eventSystem);
+    this.store = this.storeAdapter.getStore();
     
     // 创建资源管理器
     this.resourceManager = new ResourceManager();
@@ -47,43 +50,31 @@ export class Game {
     this.entityManager.initFarmTiles(100); // 10x10网格
     
     // 初始化玩家数据
-    this.store.dispatch({
-      type: 'UPDATE_PLAYER',
-      payload: {
-        name: '农场主',
-        level: 1,
-        gold: 100,
-        score: 0,
-        staminaMax: 100000,
-        staminaCurrent: 100000,
-        talentPoints: 0
-      }
+    this.storeAdapter.dispatch('UPDATE_PLAYER', {
+      name: '农场主',
+      level: 1,
+      gold: 100,
+      score: 0,
+      staminaMax: 100000,
+      staminaCurrent: 100000,
+      talentPoints: 0
     });
     
     // 初始化背包
-    this.store.dispatch({
-      type: 'ADD_ITEM',
-      payload: {
-        name: '种子',
-        quantity: 10,
-        quality: 1
-      }
+    this.storeAdapter.dispatch('ADD_ITEM', {
+      name: '种子',
+      quantity: 10,
+      quality: 1
     });
     
-    this.store.dispatch({
-      type: 'ADD_ITEM',
-      payload: {
-        name: '水壶',
-        quantity: 1,
-        type: '普通水壶'
-      }
+    this.storeAdapter.dispatch('ADD_ITEM', {
+      name: '水壶',
+      quantity: 1,
+      type: '普通水壶'
     });
     
     // 设置游戏模式
-    this.store.dispatch({
-      type: 'SET_GAME_MODE',
-      payload: GameMode.PLANTING
-    });
+    this.storeAdapter.dispatch('SET_GAME_MODE', GameMode.PLANTING);
     
     // 启动游戏循环
     this.startGameLoop();
@@ -140,7 +131,7 @@ export class Game {
    * @param deltaTime 距离上次更新的时间间隔（秒）
    */
   private update(deltaTime: number): void {
-    const state = this.store.getState();
+    const state = this.storeAdapter.getState();
     
     // 战斗模式下更新逻辑
     if (state.ui.currentMode === GameMode.BATTLE && state.battle.inProgress) {
@@ -161,15 +152,12 @@ export class Game {
    * @param deltaTime 时间间隔
    */
   private updateBattle(deltaTime: number): void {
-    const state = this.store.getState();
+    const state = this.storeAdapter.getState();
     
     // 更新战斗计时器
     if (state.battle.timer > 0) {
-      this.store.dispatch({
-        type: 'UPDATE_BATTLE_TIMER',
-        payload: {
-          timer: state.battle.timer - deltaTime
-        }
+      this.storeAdapter.dispatch('UPDATE_BATTLE_TIMER', {
+        timer: state.battle.timer - deltaTime
       });
     } else if (state.battle.timer <= 0 && state.battle.inProgress) {
       // 战斗时间结束，结算战斗结果
@@ -191,7 +179,7 @@ export class Game {
    * @returns 是否获胜
    */
   private checkBattleResult(): boolean {
-    const state = this.store.getState();
+    const state = this.storeAdapter.getState();
     
     // 如果没有野兽了，玩家获胜
     if (Object.keys(state.beasts).length === 0) {
@@ -199,7 +187,7 @@ export class Game {
     }
     
     // 如果所有作物都被摧毁，玩家失败
-    const hasAliveCrops = state.farm.tiles.some(tile => 
+    const hasAliveCrops = state.farm.tiles.some((tile: Tile) => 
       (tile.type === TileType.GROWING_CROP || tile.type === TileType.MATURE_CROP) && 
       tile.health > 0
     );
@@ -212,10 +200,7 @@ export class Game {
    * @param victory 是否获胜
    */
   private endBattle(victory: boolean): void {
-    this.store.dispatch({
-      type: 'END_BATTLE',
-      payload: { victory }
-    });
+    this.storeAdapter.dispatch('END_BATTLE', { victory });
     
     // 如果获胜，给予奖励
     if (victory) {
@@ -228,23 +213,17 @@ export class Game {
    */
   private giveReward(): void {
     // 根据关卡和难度计算奖励
-    const state = this.store.getState();
+    const state = this.storeAdapter.getState();
     const level = state.farm.level;
     const goldReward = 50 * level;
     
-    this.store.dispatch({
-      type: 'UPDATE_PLAYER',
-      payload: {
-        gold: state.player.gold + goldReward
-      }
+    this.storeAdapter.dispatch('UPDATE_PLAYER', {
+      gold: state.player.gold + goldReward
     });
     
-    this.store.dispatch({
-      type: 'ADD_MESSAGE',
-      payload: {
-        text: `战斗胜利！获得 ${goldReward} 金币奖励`,
-        type: 'success'
-      }
+    this.storeAdapter.dispatch('ADD_MESSAGE', {
+      text: `战斗胜利！获得 ${goldReward} 金币奖励`,
+      type: 'success'
     });
   }
   
@@ -254,14 +233,14 @@ export class Game {
    * @param deltaTime 时间间隔
    */
   private updateBeastBehavior(beastId: string, deltaTime: number): void {
-    const state = this.store.getState();
+    const state = this.storeAdapter.getState();
     const beast = state.beasts[beastId];
     
     if (!beast) return;
     
     // 更新野兽特殊能力冷却
     if (beast.specialAbilities && beast.specialAbilities.length > 0) {
-      const updatedAbilities = beast.specialAbilities.map(ability => {
+      const updatedAbilities = beast.specialAbilities.map((ability: any) => {
         if (ability.currentCooldown > 0) {
           return {
             ...ability,
@@ -292,10 +271,10 @@ export class Game {
    * @param deltaTime 时间间隔
    */
   private updateFarm(deltaTime: number): void {
-    const state = this.store.getState();
+    const state = this.storeAdapter.getState();
     
     // 更新作物生长
-    state.farm.tiles.forEach((tile, index) => {
+    state.farm.tiles.forEach((tile: Tile, index: number) => {
       if (tile.type === TileType.GROWING_CROP && tile.crop) {
         const crop = tile.crop;
         
@@ -348,13 +327,13 @@ export class Game {
    * @param deltaTime 时间间隔
    */
   private updateEffects(deltaTime: number): void {
-    const state = this.store.getState();
+    const state = this.storeAdapter.getState();
     
     // 更新地块效果
-    state.farm.tiles.forEach((tile, index) => {
+    state.farm.tiles.forEach((tile: Tile, index: number) => {
       if (tile.effects && tile.effects.length > 0) {
         const currentTime = Date.now();
-        const activeEffects = tile.effects.filter(effect => {
+        const activeEffects = tile.effects.filter((effect: Effect) => {
           return (effect.startTime + effect.duration * 1000) > currentTime;
         });
         
@@ -372,7 +351,7 @@ export class Game {
       const beast = state.beasts[beastId];
       if (beast.effects && beast.effects.length > 0) {
         const currentTime = Date.now();
-        const activeEffects = beast.effects.filter(effect => {
+        const activeEffects = beast.effects.filter((effect: any) => {
           return (effect.startTime + effect.duration * 1000) > currentTime;
         });
         
@@ -400,6 +379,14 @@ export class Game {
    */
   getStore(): GameStore {
     return this.store;
+  }
+  
+  /**
+   * 获取状态适配器
+   * @returns 状态适配器
+   */
+  getStoreAdapter(): StoreAdapter {
+    return this.storeAdapter;
   }
   
   /**
