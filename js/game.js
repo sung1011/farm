@@ -1236,6 +1236,9 @@ export class Game {
             } else if (tile.item.name === '遗物') {
                 // 开始30秒倒计时，倒计时结束后自动进入守卫模式
                 this.startRelicCountdown(index);
+                
+                // 确保更新地块视觉显示，让倒计时和遗物都能正确显示
+                this.updateTileVisual(index);
             } else {
                 const collectResult = this.farm.collectItem(index);
                 if (collectResult) {
@@ -1515,6 +1518,12 @@ export class Game {
         
         if (!tileElement) return;
         
+        // 保存倒计时元素（如果存在）
+        const relicCountdown = tileElement.querySelector('.relic-countdown');
+        
+        // 保存脉冲效果状态
+        const hasPulseEffect = tileElement.classList.contains('relic-pulse');
+        
         // 清除之前的所有类和内容
         tileElement.className = 'farm-tile';
         tileElement.innerHTML = '';
@@ -1627,6 +1636,11 @@ export class Game {
                         case '遗物':
                             tileElement.innerHTML = ITEM_ICONS.RELIC;
                             tileElement.classList.add('relic-tile', 'bouncing');
+                            
+                            // 如果之前有脉冲效果，恢复它
+                            if (hasPulseEffect) {
+                                tileElement.classList.add('relic-pulse');
+                            }
                             break;
                         default:
                             tileElement.innerHTML = ITEM_ICONS.UNKNOWN;
@@ -1656,6 +1670,11 @@ export class Game {
         // 数据属性用于存储地块信息
         tileElement.dataset.index = index;
         tileElement.dataset.type = tile.type;
+        
+        // 如果有倒计时元素，重新添加到DOM中
+        if (relicCountdown && tile.type === TILE_TYPES.ITEM && tile.item && tile.item.name === '遗物') {
+            tileElement.appendChild(relicCountdown);
+        }
     }
     
     // 添加血量条显示方法
@@ -4202,7 +4221,9 @@ export class Game {
             
             // 3秒后移除动画元素
             setTimeout(() => {
-                if (healEffect.parentNode) healEffect.parentNode.removeChild(healEffect);
+                if (healEffect.parentNode) {
+                    healEffect.parentNode.removeChild(healEffect);
+                }
             }, 3000);
         }
     }
@@ -4217,7 +4238,9 @@ export class Game {
             
             // 3秒后移除动画元素
             setTimeout(() => {
-                if (trapEffect.parentNode) trapEffect.parentNode.removeChild(trapEffect);
+                if (trapEffect.parentNode) {
+                    trapEffect.parentNode.removeChild(trapEffect);
+                }
             }, 3000);
         }
     }
