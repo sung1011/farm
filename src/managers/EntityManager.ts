@@ -1,0 +1,259 @@
+import { Tile, Beast, TileType, BeastType, Crop, Item, Effect, SpecialAbility } from '@/types';
+import { GameStore } from '@/core/GameStore';
+import { EventSystem, GameEvents } from '@/systems/EventSystem';
+
+// 生成唯一ID的辅助函数
+function generateUniqueId(): string {
+  return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+}
+
+export class EntityManager {
+  private store: GameStore;
+  private eventSystem: EventSystem;
+  
+  constructor(store: GameStore, eventSystem: EventSystem) {
+    this.store = store;
+    this.eventSystem = eventSystem;
+  }
+  
+  // 初始化农场地块
+  initFarmTiles(size: number): void {
+    const tiles: Tile[] = [];
+    
+    for (let i = 0; i < size; i++) {
+      tiles.push({
+        type: TileType.EMPTY,
+        index: i,
+        health: 100,
+        maxHealth: 100,
+        attackPower: 10,
+        level: 1,
+        experience: 0,
+        effects: []
+      });
+    }
+    
+    this.store.dispatch({
+      type: 'INIT_FARM_TILES',
+      payload: tiles
+    });
+  }
+  
+  // 创建野兽
+  createBeast(type: BeastType, level: number): Beast {
+    const baseStats = this.getBeastBaseStats(type, level);
+    
+    const beast: Beast = {
+      id: generateUniqueId(),
+      type,
+      health: baseStats.health,
+      maxHealth: baseStats.health,
+      attackPower: baseStats.attackPower,
+      speed: baseStats.speed,
+      position: -1, // 初始位置，将在战斗开始时设置
+      effects: [],
+      specialAbilities: baseStats.specialAbilities
+    };
+    
+    this.store.dispatch({
+      type: 'ADD_BEAST',
+      payload: beast
+    });
+    
+    return beast;
+  }
+  
+  // 获取野兽基础属性
+  private getBeastBaseStats(type: BeastType, level: number): { 
+    health: number; 
+    attackPower: number; 
+    speed: number;
+    specialAbilities: SpecialAbility[]
+  } {
+    switch (type) {
+      case BeastType.WOLF:
+        return {
+          health: 100 + level * 20,
+          attackPower: 10 + level * 2,
+          speed: 3,
+          specialAbilities: [
+            { name: 'howl', cooldown: 10, currentCooldown: 0 }
+          ]
+        };
+      
+      case BeastType.BEAR:
+        return {
+          health: 200 + level * 30,
+          attackPower: 15 + level * 3,
+          speed: 2,
+          specialAbilities: [
+            { name: 'charge', cooldown: 15, currentCooldown: 0 }
+          ]
+        };
+        
+      case BeastType.SPIDER:
+        return {
+          health: 80 + level * 15,
+          attackPower: 8 + level * 2,
+          speed: 4,
+          specialAbilities: [
+            { name: 'web', cooldown: 8, currentCooldown: 0 }
+          ]
+        };
+        
+      case BeastType.SNAKE:
+        return {
+          health: 120 + level * 18,
+          attackPower: 12 + level * 2.5,
+          speed: 3,
+          specialAbilities: [
+            { name: 'poison', cooldown: 12, currentCooldown: 0 }
+          ]
+        };
+        
+      default:
+        console.warn(`Unknown beast type: ${type}`);
+        return {
+          health: 100,
+          attackPower: 10,
+          speed: 2,
+          specialAbilities: []
+        };
+    }
+  }
+  
+  // 创建作物
+  createCrop(quality: number): Crop {
+    return {
+      quality,
+      growth: 0,
+      maxGrowth: 100 + quality * 20, // 品质越高，需要的生长时间越长
+      health: 100 + quality * 30, // 品质越高，初始生命值越高
+      maxHealth: 100 + quality * 30,
+      waterLevel: 50 // 初始水分
+    };
+  }
+  
+  // 创建物品
+  createItem(name: string, type: string, quality?: number): Item {
+    return {
+      id: generateUniqueId(),
+      name,
+      type,
+      quality,
+      quantity: 1,
+      icon: this.getItemIcon(name, type),
+      description: this.getItemDescription(name, type, quality)
+    };
+  }
+  
+  // 获取物品图标
+  private getItemIcon(name: string, type: string): string {
+    switch (name) {
+      case '种子': return '🌰';
+      case '肥料': return '💩';
+      case '水壶': return '🚰';
+      case '工具': return '🔧';
+      case '宠物': 
+        switch (type) {
+          case 'dog': return '🐕';
+          case 'cat': return '🐈';
+          case 'rabbit': return '🐇';
+          case 'bird': return '🐦';
+          default: return '🐾';
+        }
+      case '果实':
+        return '🍎';
+      case '药水':
+        return '🧪';
+      default: return '❓';
+    }
+  }
+  
+  // 获取物品描述
+  private getItemDescription(name: string, type: string, quality?: number): string {
+    switch (name) {
+      case '种子':
+        return `品质${quality}的种子，可以种植出作物。品质越高，产出的果实价值越高。`;
+      case '肥料':
+        return '可以加速作物生长，增加作物的生命值。';
+      case '水壶':
+        switch (type) {
+          case '普通水壶': return '基础浇水工具，可以补充作物水分。';
+          case '高级水壶': return '高级浇水工具，补充水分效果更好，并有几率加速生长。';
+          case '魔法水壶': return '魔法浇水工具，大幅提升水分，并有较高几率加速生长。';
+          default: return '浇水工具，可以补充作物水分。';
+        }
+      case '宠物':
+        switch (type) {
+          case 'dog': return '忠诚的狗狗，可以在战斗中减少受到的伤害。';
+          case 'cat': return '敏捷的猫咪，可以提高闪避率。';
+          case 'rabbit': return '可爱的兔子，可以增加金币获取量。';
+          case 'bird': return '聪明的小鸟，可以提高经验获取量。';
+          default: return '可爱的宠物，可以在农场工作时提供帮助。';
+        }
+      default:
+        return '一个神秘的物品，不知道有什么用途。';
+    }
+  }
+  
+  // 更新地块
+  updateTile(index: number, data: Partial<Tile>): void {
+    this.store.dispatch({
+      type: 'UPDATE_TILE',
+      payload: {
+        index,
+        ...data
+      }
+    });
+  }
+  
+  // 更新野兽
+  updateBeast(id: string, data: Partial<Beast>): void {
+    const state = this.store.getState();
+    const beast = state.beasts[id];
+    
+    if (!beast) {
+      console.warn(`Cannot update beast with ID ${id}, beast not found`);
+      return;
+    }
+    
+    this.store.dispatch({
+      type: 'UPDATE_BEAST',
+      payload: {
+        id,
+        ...data
+      }
+    });
+  }
+  
+  // 添加效果到地块
+  addEffectToTile(index: number, effect: Effect): void {
+    const state = this.store.getState();
+    const tile = state.farm.tiles[index];
+    
+    if (!tile) {
+      console.warn(`Cannot add effect to tile at index ${index}, tile not found`);
+      return;
+    }
+    
+    const updatedEffects = [...tile.effects, effect];
+    
+    this.updateTile(index, { effects: updatedEffects });
+  }
+  
+  // 添加效果到野兽
+  addEffectToBeast(id: string, effect: Effect): void {
+    const state = this.store.getState();
+    const beast = state.beasts[id];
+    
+    if (!beast) {
+      console.warn(`Cannot add effect to beast with ID ${id}, beast not found`);
+      return;
+    }
+    
+    const updatedEffects = [...beast.effects, effect];
+    
+    this.updateBeast(id, { effects: updatedEffects });
+  }
+} 

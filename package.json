@@ -5,21 +5,30 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "tsc && vite build",
     "preview": "vite preview",
     "package": "./build.sh",
     "deploy": "./build.sh --deploy",
     "preview-package": "./build.sh --preview",
     "wrangler:dev": "npx wrangler dev",
     "wrangler:publish": "npx wrangler publish",
-    "pages:build": "./build-pages.sh"
+    "pages:build": "./build-pages.sh",
+    "lint": "eslint src --ext ts",
+    "type-check": "tsc --noEmit"
   },
   "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@types/uuid": "^10.0.0",
+    "@typescript-eslint/eslint-plugin": "^6.12.0",
+    "@typescript-eslint/parser": "^6.12.0",
+    "eslint": "^8.54.0",
+    "typescript": "^5.3.0",
     "vite": "^5.0.0",
     "wrangler": "^3.114.6"
   },
   "dependencies": {
-    "@cloudflare/kv-asset-handler": "^0.4.0"
+    "@cloudflare/kv-asset-handler": "^0.4.0",
+    "uuid": "^11.1.0"
   },
   "engines": {
     "node": ">=16.0.0"
