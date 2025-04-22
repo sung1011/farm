@@ -939,244 +939,251 @@ export class Game {
             return;
         }
         
-        if (tile.type === TILE_TYPES.WEED && this.useWorker()) {
-            // 为地块添加清理状态和倒计时
-            if (tileElement) {
-                tileElement.classList.add('cleaning');
-                
-                // 添加工人图标
-                const workerIcon = document.createElement('div');
-                workerIcon.className = 'worker-icon';
-                workerIcon.innerHTML = '👷';
-                tileElement.appendChild(workerIcon);
-                
-                // 添加倒计时
-                const countdown = document.createElement('div');
-                countdown.className = 'countdown';
-                tileElement.appendChild(countdown);
-                
-                const cleaningTime = 10; // 清理时间10秒
-                let remainingTime = cleaningTime;
-                
-                countdown.textContent = remainingTime + 's';
-                
-                // 开始倒计时
-                const timer = setInterval(() => {
-                    remainingTime--;
+        if (tile.type === TILE_TYPES.WEED) {
+            // 触发杂草地块点击事件，用于教程引导
+            if (this.tutorialManager) {
+                this.tutorialManager.triggerAction('wasteland-click', { index });
+            }
+            
+            if (this.useWorker()) {
+                // 为地块添加清理状态和倒计时
+                if (tileElement) {
+                    tileElement.classList.add('cleaning');
+                    
+                    // 添加工人图标
+                    const workerIcon = document.createElement('div');
+                    workerIcon.className = 'worker-icon';
+                    workerIcon.innerHTML = '👷';
+                    tileElement.appendChild(workerIcon);
+                    
+                    // 添加倒计时
+                    const countdown = document.createElement('div');
+                    countdown.className = 'countdown';
+                    tileElement.appendChild(countdown);
+                    
+                    const cleaningTime = 10; // 清理时间10秒
+                    let remainingTime = cleaningTime;
+                    
                     countdown.textContent = remainingTime + 's';
                     
-                    if (remainingTime <= 0) {
-                        // 清理完成
-                        clearInterval(timer);
+                    // 开始倒计时
+                    const timer = setInterval(() => {
+                        remainingTime--;
+                        countdown.textContent = remainingTime + 's';
                         
-                        // 移除清理状态和倒计时元素
-                        tileElement.classList.remove('cleaning');
-                        if (workerIcon.parentNode) workerIcon.parentNode.removeChild(workerIcon);
-                        if (countdown.parentNode) countdown.parentNode.removeChild(countdown);
-                        
-                        // 完成清理，释放工人
-                        this.busyWorkers--;
-                        this.updateUI();
-                        this.showMessage('一名工人完成了杂草清理，回到空闲状态', 'info');
-                        
-                        // 执行清理逻辑
-                        if (this.farm.clearTile(index)) {
-                            // 添加清理完成特效
-                            this.showClearingCompletionEffect(index);
+                        if (remainingTime <= 0) {
+                            // 清理完成
+                            clearInterval(timer);
                             
-                            // 延迟显示物品消息，给特效留出时间
-                            setTimeout(() => {
-                                const itemTile = this.farm.tiles[index];
-                                if (itemTile.type === TILE_TYPES.ITEM && itemTile.item) {
-                                    const itemName = itemTile.item.name;
-                                    let quality = '';
-                                    if (itemName === '种子' && itemTile.item.quality) {
-                                        quality = `(${itemTile.item.quality}级)`;
-                                    } else if (itemName === '宠物' && itemTile.item.type) {
-                                        quality = `(${itemTile.item.type})`;
-                                    } else if (itemName === '水壶' && itemTile.item.type) {
-                                        quality = `(${itemTile.item.type})`;
+                            // 移除清理状态和倒计时元素
+                            tileElement.classList.remove('cleaning');
+                            if (workerIcon.parentNode) workerIcon.parentNode.removeChild(workerIcon);
+                            if (countdown.parentNode) countdown.parentNode.removeChild(countdown);
+                            
+                            // 完成清理，释放工人
+                            this.busyWorkers--;
+                            this.updateUI();
+                            this.showMessage('一名工人完成了杂草清理，回到空闲状态', 'info');
+                            
+                            // 执行清理逻辑
+                            if (this.farm.clearTile(index)) {
+                                // 添加清理完成特效
+                                this.showClearingCompletionEffect(index);
+                              
+                                // 延迟显示物品消息，给特效留出时间
+                                setTimeout(() => {
+                                    const itemTile = this.farm.tiles[index];
+                                    if (itemTile.type === TILE_TYPES.ITEM && itemTile.item) {
+                                        const itemName = itemTile.item.name;
+                                        let quality = '';
+                                        if (itemName === '种子' && itemTile.item.quality) {
+                                            quality = `(${itemTile.item.quality}级)`;
+                                        } else if (itemName === '宠物' && itemTile.item.type) {
+                                            quality = `(${itemTile.item.type})`;
+                                        } else if (itemName === '水壶' && itemTile.item.type) {
+                                            quality = `(${itemTile.item.type})`;
+                                        }
+                                        this.showMessage(`发现${itemName}${quality}！`, 'success');
                                     }
-                                    this.showMessage(`发现${itemName}${quality}！`, 'success');
-                                }
-                                this.updateTileVisual(index);
-                                this.updateStatusBar();
-                            }, 300); // 稍微延迟，让特效先显示
+                                    this.updateTileVisual(index);
+                                    this.updateStatusBar();
+                                }, 300); // 稍微延迟，让特效先显示
+                            }
                         }
-                    }
-                }, 1000);
-            }
-        } else if (tile.type === TILE_TYPES.ITEM) {
-            this.collectAndUseItem(index);
-            this.updateStatusBar();
-        } else if (tile.type === TILE_TYPES.EMPTY) {
-            // 触发空地点击事件，用于教程引导
-            if (this.tutorialManager) {
-                this.tutorialManager.triggerAction('empty-land-click', { index });
-            }
-            
-            if (!this.selectedSeedQuality) {
-                this.showSeedSelection();
-                return;
-            }
-            
-            const seeds = this.inventory.getItems().filter(item => 
-                item.name === '种子' && item.quality === this.selectedSeedQuality
-            );
-            
-            if (seeds.length === 0 || seeds[0].quantity <= 0) {
-                // 当前选择的种子用完了，尝试自动选择其他可用种子
-                const availableSeeds = this.inventory.getItems()
-                    .filter(item => item.name === '种子' && item.quantity > 0)
-                    .sort((a, b) => b.quality - a.quality); // 按品质从高到低排序
-                
-                if (availableSeeds.length > 0) {
-                    const newSeed = availableSeeds[0];
-                    this.selectedSeedQuality = newSeed.quality;
-                    this.showMessage(`已自动选择${newSeed.quality}级种子，继续种植`, 'success');
-                    this.updateSeedButton();
-                    
-                    // 递归调用自己，使用新选择的种子
-                    this.handleTileClick(index);
-                    return;
-                } else {
-                    this.showMessage(`没有可用的种子了！`, 'error');
-                    return;
-                }
-            }
-            
-            const result = this.farm.plantCrop(index, this.selectedSeedQuality);
-            if (result.success) {
-                this.inventory.addItem('种子', -1, this.selectedSeedQuality);
-                this.showMessage(`种植成功！使用了${this.selectedSeedQuality}级种子`, 'success');
-                this.updateTileVisual(index);
-                this.updateBackpackButton();
-                this.updateSeedButton(); // 更新种子按钮状态
-                this.updateStatusBar();
-                // 触发种植作物事件，用于教程引导
-                if (this.tutorialManager) {
-                    this.tutorialManager.triggerAction('plant-crop', { index, seedType: this.selectedSeedQuality, seedLevel: this.selectedSeedQuality });
-                }
-            } else {
-                this.showMessage(result.message, 'error');
-            }
-        } else if (tile.type === TILE_TYPES.GROWING_CROP && tile.crop && !tile.crop.isMature) {
-            // 使用当前选择的水壶类型
-            const waterPots = this.inventory.getItems().filter(item => 
-                item.name === '水壶' && item.type === this.selectedWaterPotType
-            );
-            
-            if (waterPots.length === 0 || waterPots[0].quantity <= 0) {
-                // 当前选择的水壶用完了，尝试自动选择其他可用水壶
-                // 水壶类型优先级：超级水壶 > 大水壶 > 普通水壶
-                const waterPotRanking = {
-                    '超级水壶': 3,
-                    '大水壶': 2,
-                    '普通水壶': 1
-                };
-                
-                const availableWaterPots = this.inventory.getItems()
-                    .filter(item => item.name === '水壶' && item.quantity > 0)
-                    .sort((a, b) => {
-                        // 按水壶等级排序（等级高的优先）
-                        return (waterPotRanking[b.type] || 0) - (waterPotRanking[a.type] || 0);
-                    });
-                
-                if (availableWaterPots.length > 0) {
-                    const newWaterPot = availableWaterPots[0];
-                    this.selectedWaterPotType = newWaterPot.type;
-                    this.selectedWaterType = newWaterPot.type;
-                    this.showMessage(`已自动选择${newWaterPot.type}，继续浇水`, 'success');
-                    
-                    // 递归调用自己，使用新选择的水壶
-                    this.handleTileClick(index);
-                    return;
-                } else {
-                    this.showMessage(`没有可用的水壶了！`, 'error');
-                    return;
-                }
-            }
-            
-            if (this.farm.waterCrop(index, this.selectedWaterPotType)) {
-                // 消耗一个水壶
-                this.inventory.addItem('水壶', -1, null, this.selectedWaterPotType);
-                this.showMessage(`使用${this.selectedWaterPotType}浇水成功！`, 'success');
-                this.updateTileVisual(index);
-                this.updateBackpackButton();
-                this.updateWaterButton(); // 更新水壶按钮状态
-                
-                // 触发作物浇水事件，用于新手引导
-                if (this.tutorialManager) {
-                    this.tutorialManager.triggerAction('crop-watered', { index: index });
-                }
-            }
-        } else if (tile.type === TILE_TYPES.MATURE_CROP && tile.crop && tile.crop.isMature) {
-            // 收获成熟作物
-            const result = this.farm.harvestCrop(index);
-            if (result.success) {
-                this.score += result.score;
-                
-                // 将果实添加到背包
-                this.inventory.addItem('果实', 1, result.quality);
-                
-                // 显示收获动画和提示
-                const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
-                if (tileElement) {
-                    // 创建一个浮动的分数提示
-                    const scoreFloater = document.createElement('div');
-                    scoreFloater.className = 'score-floater';
-                    scoreFloater.textContent = `+${result.score}`;
-                    tileElement.appendChild(scoreFloater);
-                    
-                    // 如果有经验值奖励，添加经验值浮动提示
-                    if (result.expGained) {
-                        const expFloater = document.createElement('div');
-                        expFloater.className = 'score-floater exp-floater';
-                        expFloater.textContent = `+${result.expGained}经验`;
-                        expFloater.style.top = '60%';
-                        expFloater.style.color = '#FF9800';
-                        tileElement.appendChild(expFloater);
-                    }
-                    
-                    // 添加一个收获的动画效果
-                    tileElement.classList.add('harvested');
-                    
-                    // 动画结束后移除元素
-                    setTimeout(() => {
-                        if (scoreFloater.parentNode === tileElement) {
-                            tileElement.removeChild(scoreFloater);
-                        }
-                        const expFloater = tileElement.querySelector('.exp-floater');
-                        if (expFloater && expFloater.parentNode === tileElement) {
-                            tileElement.removeChild(expFloater);
-                        }
-                        tileElement.classList.remove('harvested');
                     }, 1000);
                 }
+            } else if (tile.type === TILE_TYPES.ITEM) {
+                this.collectAndUseItem(index);
+                this.updateStatusBar();
+            } else if (tile.type === TILE_TYPES.EMPTY) {
+                // 触发空地点击事件，用于教程引导
+                if (this.tutorialManager) {
+                    this.tutorialManager.triggerAction('empty-land-click', { index });
+                }
                 
-                // 显示收获消息
-                this.showMessage(`收获了${result.quality}级果实，获得${result.score}积分！`, 'success');
+                if (!this.selectedSeedQuality) {
+                    this.showSeedSelection();
+                    return;
+                }
                 
-                // 显示经验值和升级消息
-                if (result.expGained) {
-                    this.showMessage(`地块获得${result.expGained}点经验值！`, 'success');
+                const seeds = this.inventory.getItems().filter(item => 
+                    item.name === '种子' && item.quality === this.selectedSeedQuality
+                );
+                
+                if (seeds.length === 0 || seeds[0].quantity <= 0) {
+                    // 当前选择的种子用完了，尝试自动选择其他可用种子
+                    const availableSeeds = this.inventory.getItems()
+                        .filter(item => item.name === '种子' && item.quantity > 0)
+                        .sort((a, b) => b.quality - a.quality); // 按品质从高到低排序
                     
-                    if (result.levelUp) {
-                        this.showMessage(`地块等级提升！从${result.prevLevel}级到${result.newLevel}级`, 'success');
+                    if (availableSeeds.length > 0) {
+                        const newSeed = availableSeeds[0];
+                        this.selectedSeedQuality = newSeed.quality;
+                        this.showMessage(`已自动选择${newSeed.quality}级种子，继续种植`, 'success');
+                        this.updateSeedButton();
+                        
+                        // 递归调用自己，使用新选择的种子
+                        this.handleTileClick(index);
+                        return;
+                    } else {
+                        this.showMessage(`没有可用的种子了！`, 'error');
+                        return;
                     }
                 }
                 
-                this.updateTileVisual(index);
-                this.updateUI();
-                this.updateBackpackButton();
-                this.updateStatusBar();
-                
-                // 触发收获作物事件，用于教程引导
-                if (this.tutorialManager) {
-                    this.tutorialManager.triggerAction('crop-harvested', { index });
+                const result = this.farm.plantCrop(index, this.selectedSeedQuality);
+                if (result.success) {
+                    this.inventory.addItem('种子', -1, this.selectedSeedQuality);
+                    this.showMessage(`种植成功！使用了${this.selectedSeedQuality}级种子`, 'success');
+                    this.updateTileVisual(index);
+                    this.updateBackpackButton();
+                    this.updateSeedButton(); // 更新种子按钮状态
+                    this.updateStatusBar();
+                    // 触发种植作物事件，用于教程引导
+                    if (this.tutorialManager) {
+                        this.tutorialManager.triggerAction('plant-crop', { index, seedType: this.selectedSeedQuality, seedLevel: this.selectedSeedQuality });
+                    }
+                } else {
+                    this.showMessage(result.message, 'error');
                 }
-            } else {
-                this.showMessage(result.message, 'error');
+            } else if (tile.type === TILE_TYPES.GROWING_CROP && tile.crop && !tile.crop.isMature) {
+                // 使用当前选择的水壶类型
+                const waterPots = this.inventory.getItems().filter(item => 
+                    item.name === '水壶' && item.type === this.selectedWaterPotType
+                );
+                
+                if (waterPots.length === 0 || waterPots[0].quantity <= 0) {
+                    // 当前选择的水壶用完了，尝试自动选择其他可用水壶
+                    // 水壶类型优先级：超级水壶 > 大水壶 > 普通水壶
+                    const waterPotRanking = {
+                        '超级水壶': 3,
+                        '大水壶': 2,
+                        '普通水壶': 1
+                    };
+                    
+                    const availableWaterPots = this.inventory.getItems()
+                        .filter(item => item.name === '水壶' && item.quantity > 0)
+                        .sort((a, b) => {
+                            // 按水壶等级排序（等级高的优先）
+                            return (waterPotRanking[b.type] || 0) - (waterPotRanking[a.type] || 0);
+                        });
+                    
+                    if (availableWaterPots.length > 0) {
+                        const newWaterPot = availableWaterPots[0];
+                        this.selectedWaterPotType = newWaterPot.type;
+                        this.selectedWaterType = newWaterPot.type;
+                        this.showMessage(`已自动选择${newWaterPot.type}，继续浇水`, 'success');
+                        
+                        // 递归调用自己，使用新选择的水壶
+                        this.handleTileClick(index);
+                        return;
+                    } else {
+                        this.showMessage(`没有可用的水壶了！`, 'error');
+                        return;
+                    }
+                }
+                
+                if (this.farm.waterCrop(index, this.selectedWaterPotType)) {
+                    // 消耗一个水壶
+                    this.inventory.addItem('水壶', -1, null, this.selectedWaterPotType);
+                    this.showMessage(`使用${this.selectedWaterPotType}浇水成功！`, 'success');
+                    this.updateTileVisual(index);
+                    this.updateBackpackButton();
+                    this.updateWaterButton(); // 更新水壶按钮状态
+                    
+                    // 触发作物浇水事件，用于新手引导
+                    if (this.tutorialManager) {
+                        this.tutorialManager.triggerAction('crop-watered', { index: index });
+                    }
+                }
+            } else if (tile.type === TILE_TYPES.MATURE_CROP && tile.crop && tile.crop.isMature) {
+                // 收获成熟作物
+                const result = this.farm.harvestCrop(index);
+                if (result.success) {
+                    this.score += result.score;
+                    
+                    // 将果实添加到背包
+                    this.inventory.addItem('果实', 1, result.quality);
+                    
+                    // 显示收获动画和提示
+                    const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
+                    if (tileElement) {
+                        // 创建一个浮动的分数提示
+                        const scoreFloater = document.createElement('div');
+                        scoreFloater.className = 'score-floater';
+                        scoreFloater.textContent = `+${result.score}`;
+                        tileElement.appendChild(scoreFloater);
+                        
+                        // 如果有经验值奖励，添加经验值浮动提示
+                        if (result.expGained) {
+                            const expFloater = document.createElement('div');
+                            expFloater.className = 'score-floater exp-floater';
+                            expFloater.textContent = `+${result.expGained}经验`;
+                            expFloater.style.top = '60%';
+                            expFloater.style.color = '#FF9800';
+                            tileElement.appendChild(expFloater);
+                        }
+                        
+                        // 添加一个收获的动画效果
+                        tileElement.classList.add('harvested');
+                        
+                        // 动画结束后移除元素
+                        setTimeout(() => {
+                            if (scoreFloater.parentNode === tileElement) {
+                                tileElement.removeChild(scoreFloater);
+                            }
+                            const expFloater = tileElement.querySelector('.exp-floater');
+                            if (expFloater && expFloater.parentNode === tileElement) {
+                                tileElement.removeChild(expFloater);
+                            }
+                            tileElement.classList.remove('harvested');
+                        }, 1000);
+                    }
+                    
+                    // 显示收获消息
+                    this.showMessage(`收获了${result.quality}级果实，获得${result.score}积分！`, 'success');
+                    
+                    // 显示经验值和升级消息
+                    if (result.expGained) {
+                        this.showMessage(`地块获得${result.expGained}点经验值！`, 'success');
+                        
+                        if (result.levelUp) {
+                            this.showMessage(`地块等级提升！从${result.prevLevel}级到${result.newLevel}级`, 'success');
+                        }
+                    }
+                    
+                    this.updateTileVisual(index);
+                    this.updateUI();
+                    this.updateBackpackButton();
+                    this.updateStatusBar();
+                    
+                    // 触发收获作物事件，用于教程引导
+                    if (this.tutorialManager) {
+                        this.tutorialManager.triggerAction('crop-harvested', { index });
+                    }
+                } else {
+                    this.showMessage(result.message, 'error');
+                }
             }
         }
     }

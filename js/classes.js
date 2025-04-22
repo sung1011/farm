@@ -381,7 +381,7 @@ export class Farm {
             };
             
             // 种子地块初始化攻击力和血量
-            this.tiles[index].attackPower = 3; // 种子地块攻击力
+            this.tiles[index].attackPower = 0; // 非作物地块不具备攻击力
             
             // 使用calculateTileHealth计算血量
             this.tiles[index].maxHealth = this.calculateTileHealth(index);
@@ -402,7 +402,7 @@ export class Farm {
             };
             
             // 宠物地块初始化攻击力
-            this.tiles[index].attackPower = 5; // 宠物地块攻击力
+            this.tiles[index].attackPower = 0; // 非作物地块不具备攻击力
             
             // 使用calculateTileHealth计算血量
             this.tiles[index].maxHealth = this.calculateTileHealth(index);
@@ -416,7 +416,7 @@ export class Farm {
                 quantity: 1
             };
             // 炸弹地块初始化攻击力
-            this.tiles[index].attackPower = 4; // 炸弹地块攻击力
+            this.tiles[index].attackPower = 0; // 非作物地块不具备攻击力
             
             // 使用calculateTileHealth计算血量
             this.tiles[index].maxHealth = this.calculateTileHealth(index);
@@ -433,7 +433,7 @@ export class Farm {
                 type: waterType
             };
             // 水壶地块初始化攻击力
-            this.tiles[index].attackPower = 2; // 攻击力保持不变
+            this.tiles[index].attackPower = 0; // 非作物地块不具备攻击力
             
             // 使用calculateTileHealth计算血量
             this.tiles[index].maxHealth = this.calculateTileHealth(index);
@@ -456,16 +456,11 @@ export class Farm {
                 this.tiles[index].health = this.tiles[index].maxHealth;
                 
                 // 设置攻击力
-                if (item.name === '炸弹') {
-                    this.tiles[index].attackPower = 5;
-                } else if (item.name === '宠物') {
-                    this.tiles[index].attackPower = 3;
-                } else if (item.name === '种子') {
-                    this.tiles[index].attackPower = 2;
-                } else if (item.name === '水壶') {
-                    this.tiles[index].attackPower = 2;
-                } else if (item.name === '遗物') {
-                    this.tiles[index].attackPower = 1;
+                if (item.name === '炸弹' || item.name === '宠物' || 
+                    item.name === '种子' || item.name === '水壶' || 
+                    item.name === '遗物') {
+                    // 非作物地块不具备攻击力
+                    this.tiles[index].attackPower = 0;
                 }
                 
                 // 初始化攻击时间
@@ -1682,32 +1677,17 @@ export class Farm {
         if (tileIndex >= 0 && tileIndex < this.tiles.length) {
             const tile = this.tiles[tileIndex];
             
-            // 空地和杂草没有攻击力
-            if (tile.type === TILE_TYPES.EMPTY || tile.type === TILE_TYPES.WEED) {
-                return 0;
-            }
-            
             // 获取槽位等级
             const slotLevel = this.slots[tileIndex].level || 1;
             
-            // 根据地块类型和槽位等级计算攻击力
+            // 只有作物地块有攻击力，其他地块没有攻击力
             if (tile.type === TILE_TYPES.GROWING_CROP || tile.type === TILE_TYPES.MATURE_CROP) {
                 // 作物和果实：初始1级攻击力1。降低增长率，每次升级攻击力+0.5
                 return Math.floor(1 + (slotLevel - 1) * 0.5);
-            } else if (tile.type === TILE_TYPES.ITEM && tile.item) {
-                // 物品地块
-                if (tile.item.name === '水壶' || tile.item.name === '宠物' || 
-                    tile.item.name === '遗物' || tile.item.name === '种子') {
-                    // 水壶, 宠物, 遗物, 种子：初始1级攻击力1。降低增长率，每次升级攻击力+0.5
-                    return Math.floor(1 + (slotLevel - 1) * 0.5);
-                } else if (tile.item.name === '炸弹') {
-                    // 炸弹攻击力略高一些，但也降低增长率
-                    return Math.floor(2 + (slotLevel - 1) * 0.7);
-                }
             }
             
-            // 默认攻击力
-            return tile.attackPower;
+            // 所有其他类型的地块都没有攻击力
+            return 0;
         }
         
         return 0;
@@ -1754,33 +1734,21 @@ export class Farm {
                 } else if (tile.type === TILE_TYPES.ITEM && tile.item) {
                     // 根据物品类型不同设置不同的提升
                     tile.maxHealth = this.calculateTileHealth(tileIndex);
-                    tile.attackPower = tile.attackPower || 1;
-                    
-                    if (tile.item.name === '炸弹') {
-                        tile.health = Math.min(tile.health + 15, tile.maxHealth);
-                        // 炸弹攻击力略高，每次增加0.7
-                        tile.attackPower += 0.7;
-                    } else if (tile.item.name === '宠物') {
-                        tile.health = Math.min(tile.health + 25, tile.maxHealth);
-                        // 宠物每2级增加0.5攻击力
-                        if (slot.level % 2 === 0) {
-                            tile.attackPower += 0.5;
-                        }
-                    } else if (tile.item.name === '种子' || tile.item.name === '水壶') {
-                        tile.health = Math.min(tile.health + 10, tile.maxHealth);
-                        // 种子和水壶每2级增加0.5攻击力
-                        if (slot.level % 2 === 0) {
-                            tile.attackPower += 0.5;
-                        }
-                    }
+                    tile.health = Math.min(tile.health + 15, tile.maxHealth);
+                    // 非作物地块不增加攻击力
+                    tile.attackPower = 0;
                 } else if (tile.type === TILE_TYPES.WEED) {
                     // 杂草：更新血量
                     tile.maxHealth = this.calculateTileHealth(tileIndex);
                     tile.health = Math.min(tile.health + 10, tile.maxHealth);
+                    // 非作物地块不增加攻击力
+                    tile.attackPower = 0;
                 } else if (tile.type === TILE_TYPES.EMPTY) {
                     // 空地：更新血量
                     tile.maxHealth = this.calculateTileHealth(tileIndex);
                     tile.health = Math.min(tile.health + 5, tile.maxHealth);
+                    // 非作物地块不增加攻击力
+                    tile.attackPower = 0;
                 }
                 
                 return { levelUp: true, newLevel: slot.level };

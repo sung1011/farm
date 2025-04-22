@@ -63,7 +63,7 @@ export class TutorialManager {
             id: 'basicOperation',
             type: TutorialType.REQUIRED,
             title: '基础操作',
-            text: '这是你的资源面板，显示了你的工人数量、金币和积分',
+            text: '这是你的资源面板，利用工人清理杂草地块, 金币可以购买种子, 积分是赛季排行的排名依据',
             highlightSelector: '#resources',
             arrowPosition: {direction: 'top', target: '#resources'},
             nextStep: 'clearWasteland',
@@ -74,19 +74,12 @@ export class TutorialManager {
             id: 'clearWasteland',
             type: TutorialType.REQUIRED,
             title: '清理荒地',
-            text: '点击任意杂草地块开始清理。当工人开始清理时，引导将会自动完成。',
-            highlightSelector: null, // 不指定特定元素
-            position: 'center', // 使用中心定位
-            waitForAction: ['wasteland-click', 'wasteland-cleared', 'wasteland-clearing'],
+            text: '点击任意杂草地块开始清理。点击杂草地块后，引导将会完成。',
+            highlightSelector: '.tile[data-type="weed"]',
+            position: 'center',
+            waitForAction: 'wasteland-click',
             onStart: () => {
                 console.log('清理荒地引导开始');
-                // 延迟一下自动触发wasteland-clearing事件，确保引导能继续
-                setTimeout(() => {
-                    if (this.currentStep && this.currentStep.id === 'clearWasteland') {
-                        console.log('自动触发wasteland-clearing事件');
-                        this.nextStep();
-                    }
-                }, 2000);
             },
             onComplete: () => {
                 console.log('清理荒地引导完成');
@@ -661,17 +654,6 @@ export class TutorialManager {
             console.warn(`Highlight target not found: ${step.highlightSelector}`);
             this.highlight.style.display = 'none';
             
-            // 如果找不到目标元素，且当前步骤是clearWasteland
-            if (step.id === 'clearWasteland') {
-                console.log('找不到杂草地块，直接进入下一步');
-                // 延迟执行，确保UI已完全加载
-                setTimeout(() => {
-                    if (this.currentStep && this.currentStep.id === 'clearWasteland') {
-                        // 直接触发wasteland-clearing事件
-                        this.triggerAction('wasteland-clearing');
-                    }
-                }, 500);
-            }
             return;
         }
         
