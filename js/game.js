@@ -433,6 +433,7 @@ export class Game {
         this.workers = 5;  // 初始工人数量为2
         this.maxWorkers = 10;  // 最大工人数量为5
         this.busyWorkers = 0;  // 正在工作的工人数量
+        this.workerCleaningTime = 1;
         this.workerReturnInterval = null;
         this.battleStartTime = 0;
         this.battleTimerInterval = null;
@@ -887,6 +888,59 @@ export class Game {
             this.updateTileVisual(i);
         }
     }
+    // 统一的清理杂草方法
+    clearWeedTile(index, showMessage = true) {
+        // 检查地块是否正在被清理
+        const tileElement = document.querySelector(`.farm-tile[data-index="${index}"]`);
+        if (tileElement && tileElement.classList.contains('cleaning')) {
+            if (showMessage) {
+                this.showMessage('此地块正在被清理中，请等待工人完成工作', 'warning');
+            }
+            return false;
+        }
+
+        // 检查是否为杂草地块
+        if (this.farm.tiles[index].type !== TILE_TYPES.WEED) {
+            return false;
+        }
+
+        // 执行清理逻辑
+        if (this.farm.clearTile(index)) {
+            // 添加清理完成特效
+            this.showClearingCompletionEffect(index);
+
+            // 延迟显示物品消息，给特效留出时间
+            setTimeout(() => {
+                const itemTile = this.farm.tiles[index];
+                if (itemTile.type === TILE_TYPES.ITEM && itemTile.item) {
+                    const itemName = itemTile.item.name;
+                    let quality = '';
+                    if (itemName === '种子' && itemTile.item.quality) {
+                        quality = `(${itemTile.item.quality}级)`;
+                    } else if (itemName === '宠物' && itemTile.item.type) {
+                        quality = `(${itemTile.item.type})`;
+                    } else if (itemName === '水壶' && itemTile.item.type) {
+                        quality = `(${itemTile.item.type})`;
+                    }
+
+                    if (showMessage) {
+                        this.showMessage(`发现${itemName}${quality}！`, 'success');
+                    }
+
+                    // 如果发现了遗物，启动30秒倒计时，倒计时结束后自动进入守卫模式
+                    if (itemName === '遗物') {
+                        this.startRelicCountdown(index);
+                    }
+                }
+                this.updateTileVisual(index);
+                this.updateStatusBar();
+            }, 300); // 稍微延迟，让特效先显示
+
+            return true;
+        }
+
+        return false;
+    }
 
     handleTileClick(index) {
         const tile = this.farm.tiles[index];
@@ -970,7 +1024,7 @@ export class Game {
                     countdown.className = 'countdown';
                     tileElement.appendChild(countdown);
                     
-                    const cleaningTime = 10; // 清理时间10秒
+                    const cleaningTime = this.workerCleaningTime;
                     let remainingTime = cleaningTime;
                     
                     countdown.textContent = remainingTime + 's';
@@ -994,36 +1048,8 @@ export class Game {
                             this.updateUI();
                             this.showMessage('一名工人完成了杂草清理，回到空闲状态', 'info');
                             
-                            // 执行清理逻辑
-                            if (this.farm.clearTile(index)) {
-                                // 添加清理完成特效
-                                this.showClearingCompletionEffect(index);
-                              
-                                // 延迟显示物品消息，给特效留出时间
-                                setTimeout(() => {
-                                    const itemTile = this.farm.tiles[index];
-                                    if (itemTile.type === TILE_TYPES.ITEM && itemTile.item) {
-                                        const itemName = itemTile.item.name;
-                                        let quality = '';
-                                        if (itemName === '种子' && itemTile.item.quality) {
-                                            quality = `(${itemTile.item.quality}级)`;
-                                        } else if (itemName === '宠物' && itemTile.item.type) {
-                                            quality = `(${itemTile.item.type})`;
-                                        } else if (itemName === '水壶' && itemTile.item.type) {
-                                            quality = `(${itemTile.item.type})`;
-                                        }
-                                        this.showMessage(`发现${itemName}${quality}！`, 'success');
-                                        
-                                        // 如果发现了遗物，启动30秒倒计时，倒计时结束后自动进入守卫模式
-                                        if (itemName === '遗物') {
-                                            console.log('清理杂草发现遗物，启动30秒倒计时');
-                                            this.startRelicCountdown(index);
-                                        }
-                                    }
-                                    this.updateTileVisual(index);
-                                    this.updateStatusBar();
-                                }, 300); // 稍微延迟，让特效先显示
-                            }
+                            // 执行清理逻辑 - 使用新的统一方法
+                            this.clearWeedTile(index);
                         }
                     }, 1000);
                 }
@@ -2767,8 +2793,8 @@ export class Game {
         }
         
         if (this.farm.tiles[targetIndex].type === TILE_TYPES.WEED) {
-            this.farm.clearTile(targetIndex);
-            this.updateTileVisual(targetIndex);
+            // 使用统一的杂草清理方法
+            this.clearWeedTile(targetIndex, true);
         }
     }
 
@@ -3612,26 +3638,9 @@ export class Game {
         for (let i = 0; i < this.farm.tiles.length; i++) {
             // 如果是杂草地块，清理它
             if (this.farm.tiles[i].type === TILE_TYPES.WEED) {
-                if (this.farm.clearTile(i)) {
+                // 使用统一的杂草清理方法（不显示消息以避免大量提示）
+                if (this.clearWeedTile(i, false)) {
                     clearedCount++;
-                    
-                    // 如果清理后发现了物品，将其标记出来
-                    const itemTile = this.farm.tiles[i];
-                    if (itemTile.type === TILE_TYPES.ITEM && itemTile.item) {
-                        const itemName = itemTile.item.name;
-                        let quality = '';
-                        
-                        if (itemName === '种子' && itemTile.item.quality) {
-                            quality = `(${itemTile.item.quality}级)`;
-                        } else if (itemName === '宠物' && itemTile.item.type) {
-                            quality = `(${itemTile.item.type})`;
-                        } else if (itemName === '水壶' && itemTile.item.type) {
-                            quality = `(${itemTile.item.type})`;
-                        }
-                    }
-                    
-                    // 更新地块视觉效果
-                    this.updateTileVisual(i);
                 }
             }
         }
@@ -5364,8 +5373,8 @@ export class Game {
                 const tileLevel = targetTile.level || 1;
                 const tileExp = targetTile.exp || 0;
                 
-                // 清除杂草
-                this.farm.clearTile(targetIndex);
+                // 清除杂草，使用统一的方法，但不显示消息
+                this.clearWeedTile(targetIndex, false);
                 
                 // 恢复地块等级和经验值
                 this.farm.tiles[targetIndex].level = tileLevel;
