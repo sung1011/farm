@@ -1,0 +1,83 @@
+/* 农场修复样式 */
+
+/* 农场容器样式 */
+#farm-container {
+    background-color: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+    display: block !important; /* 确保容器显示 */
+    width: 100%;
+    max-width: 600px; /* 限制最大宽度 */
+    margin: 0 auto 20px; /* 居中容器 */
+}
+
+/* 农场网格样式 */
+#farm-grid {
+    display: grid !important; /* 确保使用grid布局 */
+    grid-template-columns: repeat(10, 1fr);
+    gap: 5px;
+    margin: 0 auto;
+    width: 100%;
+    min-height: 400px; /* 确保有足够的高度 */
+    visibility: visible !important; /* 确保可见性 */
+    opacity: 1 !important; /* 确保不透明 */
+}
+
+/* 农场地块样式 */
+.farm-tile {
+    width: 50px;
+    height: 50px;
+    border: 2px solid #ccc; /* 加粗边框 */
+    display: flex !important; /* 确保使用flex布局 */
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 24px;
+    transition: all 0.3s ease;
+    position: relative;
+    background-color: #f5f5f5; /* 默认背景色 */
+    box-sizing: border-box; /* 确保边框计入尺寸 */
+    min-width: 50px; /* 确保最小宽度 */
+    min-height: 50px; /* 确保最小高度 */
+}
+
+/* 修复地块类型样式 */
+.farm-tile.empty {
+    background-color: #f5f5f5;
+    color: #9e9e9e;
+    border: 2px solid rgba(150, 150, 150, 0.8);
+}
+
+.farm-tile.weed {
+    background-color: #8bc34a;
+    color: #2e7d32;
+    border: 2px solid rgba(46, 125, 50, 0.8);
+}
+
+.farm-tile.growing-crop {
+    background-color: #4caf50;
+    color: #1b5e20;
+    border: 2px solid #2e7d32;
+}
+
+.farm-tile.mature-crop {
+    background-color: #ffeb3b;
+    color: #f57f17;
+    border: 2px solid #ff9800;
+    box-shadow: 0 0 8px rgba(255, 152, 0, 0.6);
+}
+
+.farm-tile.item {
+    background-color: #ffc107;
+    color: #ff6f00;
+    border: 2px solid #ff9800;
+}
+
+/* 确保图标显示 */
+.tile-icon {
+    font-size: 24px;
+    display: block;
+    text-align: center;
+} 

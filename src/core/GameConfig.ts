@@ -53,7 +53,7 @@ export class GameConfig implements IGameConfig {
    */
   constructor(config?: Partial<GameConfig>) {
     // 设置默认值
-    this.gridSize = 5;
+    this.gridSize = 10;
     this.tileSize = 80;
     this.initialGold = 100;
     this.initialHealth = 100;

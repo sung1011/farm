@@ -2,6 +2,8 @@ import { GameStore } from './GameStore';
 import { EventSystem, GameEvents } from '../systems/EventSystem';
 import { ResourceManager } from '../managers/ResourceManager';
 import { EntityManager } from '../managers/EntityManager';
+import { RenderManager } from '../managers/RenderManager';
+import { DebugManager } from '../managers/DebugManager';
 import { TileType, BeastType, GameMode, Tile, Effect } from '../types/index.d';
 import { StoreAdapter } from '../adapters/StoreAdapter';
 
@@ -15,6 +17,8 @@ export class Game {
   private eventSystem: EventSystem;
   private resourceManager: ResourceManager;
   private entityManager: EntityManager;
+  private renderManager: RenderManager;
+  private debugManager: DebugManager;
   private gameLoopInterval: number | null = null;
   private lastUpdateTime: number = 0;
   
@@ -34,6 +38,12 @@ export class Game {
     
     // 创建实体管理器
     this.entityManager = new EntityManager(this.store, this.eventSystem);
+    
+    // 创建渲染管理器
+    this.renderManager = new RenderManager(this.store, this.eventSystem);
+    
+    // 创建调试管理器
+    this.debugManager = new DebugManager(this.store, this.eventSystem);
   }
   
   /**
@@ -79,8 +89,23 @@ export class Game {
     // 启动游戏循环
     this.startGameLoop();
     
+    // 检查状态
+    this.debugManager.showStateSummary();
+    
+    // 检查并修复地块
+    this.debugManager.checkAndFixFarmTiles();
+    
     // 发送游戏初始化完成事件
     this.eventSystem.emit(GameEvents.GAME_INITIALIZED, null);
+    
+    // 确保地块被渲染 - 延迟执行以确保DOM已就绪
+    setTimeout(() => {
+      console.log('强制重新渲染农场地块');
+      this.renderManager.forceRender();
+      
+      // 再次检查状态
+      this.debugManager.showStateSummary();
+    }, 300);
     
     console.log('Game initialized');
   }
@@ -403,5 +428,21 @@ export class Game {
    */
   getEntityManager(): EntityManager {
     return this.entityManager;
+  }
+  
+  /**
+   * 获取渲染管理器
+   * @returns 渲染管理器
+   */
+  getRenderManager(): RenderManager {
+    return this.renderManager;
+  }
+  
+  /**
+   * 获取调试管理器
+   * @returns 调试管理器
+   */
+  getDebugManager(): DebugManager {
+    return this.debugManager;
   }
 } 

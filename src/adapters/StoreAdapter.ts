@@ -50,6 +50,18 @@ export class StoreAdapter {
       this.store.dispatch('ADD_MESSAGE', data);
     });
     
+    // 添加对INIT_FARM_TILES事件的监听
+    this.eventSystem.on('INIT_FARM_TILES', (data) => {
+      console.log('StoreAdapter接收到INIT_FARM_TILES事件', data);
+      this.store.dispatch('INIT_FARM_TILES', data);
+    });
+    
+    // 添加对UPDATE_TILE事件的监听
+    this.eventSystem.on('UPDATE_TILE', (data) => {
+      console.log('StoreAdapter接收到UPDATE_TILE事件', data);
+      this.store.dispatch('UPDATE_TILE', data);
+    });
+    
     // 从存储转发状态更改事件到事件系统
     this.store.subscribe('state:updated', (data) => {
       this.eventSystem.emit('STATE_UPDATED', data);
