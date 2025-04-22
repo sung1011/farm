@@ -5,14 +5,12 @@ import { EntityManager } from '../managers/EntityManager';
 import { RenderManager } from '../managers/RenderManager';
 import { DebugManager } from '../managers/DebugManager';
 import { TileType, BeastType, GameMode, Tile, Effect } from '../types/index.d';
-import { StoreAdapter } from '../adapters/StoreAdapter';
 
 /**
  * 游戏核心类
  * 负责初始化和协调游戏的各个系统
  */
 export class Game {
-  private storeAdapter: StoreAdapter;
   private store: GameStore;
   private eventSystem: EventSystem;
   private resourceManager: ResourceManager;
@@ -29,9 +27,11 @@ export class Game {
     // 创建事件系统
     this.eventSystem = new EventSystem();
     
-    // 创建状态适配器和状态管理器
-    this.storeAdapter = new StoreAdapter(this.eventSystem);
-    this.store = this.storeAdapter.getStore();
+    // 直接创建状态管理器，而不是通过适配器
+    this.store = new GameStore({});
+    
+    // 设置事件系统和存储之间的事件转发
+    this.setupEventForwarding();
     
     // 创建资源管理器
     this.resourceManager = new ResourceManager();
@@ -47,6 +47,52 @@ export class Game {
   }
   
   /**
+   * 设置事件系统和存储之间的事件转发
+   * 从StoreAdapter中移植过来的功能
+   */
+  private setupEventForwarding(): void {
+    // 监听事件系统中的事件，并将其转发到存储
+    this.eventSystem.on('UPDATE_PLAYER', (data) => {
+      this.store.dispatch('UPDATE_PLAYER', data);
+    });
+    
+    this.eventSystem.on('ADD_ITEM', (data) => {
+      this.store.dispatch('ADD_ITEM', data);
+    });
+    
+    this.eventSystem.on('SET_GAME_MODE', (data) => {
+      this.store.dispatch('SET_GAME_MODE', data);
+    });
+    
+    this.eventSystem.on('UPDATE_BATTLE_TIMER', (data) => {
+      this.store.dispatch('UPDATE_BATTLE_TIMER', data);
+    });
+    
+    this.eventSystem.on('END_BATTLE', (data) => {
+      this.store.dispatch('END_BATTLE', data);
+    });
+    
+    this.eventSystem.on('ADD_MESSAGE', (data) => {
+      this.store.dispatch('ADD_MESSAGE', data);
+    });
+    
+    this.eventSystem.on('INIT_FARM_TILES', (data) => {
+      console.log('接收到INIT_FARM_TILES事件', data);
+      this.store.dispatch('INIT_FARM_TILES', data);
+    });
+    
+    this.eventSystem.on('UPDATE_TILE', (data) => {
+      console.log('接收到UPDATE_TILE事件', data);
+      this.store.dispatch('UPDATE_TILE', data);
+    });
+    
+    // 从存储转发状态更改事件到事件系统
+    this.store.subscribe('state:updated', (data) => {
+      this.eventSystem.emit('STATE_UPDATED', data);
+    });
+  }
+  
+  /**
    * 初始化游戏
    * @returns Promise<void>
    */
@@ -59,8 +105,8 @@ export class Game {
     // 初始化农场地块
     this.entityManager.initFarmTiles(100); // 10x10网格
     
-    // 初始化玩家数据
-    this.storeAdapter.dispatch('UPDATE_PLAYER', {
+    // 初始化玩家数据 - 直接使用store而不是storeAdapter
+    this.store.dispatch('UPDATE_PLAYER', {
       name: '农场主',
       level: 1,
       gold: 100,
@@ -70,21 +116,21 @@ export class Game {
       talentPoints: 0
     });
     
-    // 初始化背包
-    this.storeAdapter.dispatch('ADD_ITEM', {
+    // 初始化背包 - 直接使用store而不是storeAdapter
+    this.store.dispatch('ADD_ITEM', {
       name: '种子',
       quantity: 10,
       quality: 1
     });
     
-    this.storeAdapter.dispatch('ADD_ITEM', {
+    this.store.dispatch('ADD_ITEM', {
       name: '水壶',
       quantity: 1,
       type: '普通水壶'
     });
     
-    // 设置游戏模式
-    this.storeAdapter.dispatch('SET_GAME_MODE', GameMode.PLANTING);
+    // 设置游戏模式 - 直接使用store而不是storeAdapter
+    this.store.dispatch('SET_GAME_MODE', GameMode.PLANTING);
     
     // 启动游戏循环
     this.startGameLoop();
@@ -156,7 +202,7 @@ export class Game {
    * @param deltaTime 距离上次更新的时间间隔（秒）
    */
   private update(deltaTime: number): void {
-    const state = this.storeAdapter.getState();
+    const state = this.store.getState();
     
     // 战斗模式下更新逻辑
     if (state.ui.currentMode === GameMode.BATTLE && state.battle.inProgress) {
@@ -177,11 +223,11 @@ export class Game {
    * @param deltaTime 时间间隔
    */
   private updateBattle(deltaTime: number): void {
-    const state = this.storeAdapter.getState();
+    const state = this.store.getState();
     
     // 更新战斗计时器
     if (state.battle.timer > 0) {
-      this.storeAdapter.dispatch('UPDATE_BATTLE_TIMER', {
+      this.store.dispatch('UPDATE_BATTLE_TIMER', {
         timer: state.battle.timer - deltaTime
       });
     } else if (state.battle.timer <= 0 && state.battle.inProgress) {
@@ -204,7 +250,7 @@ export class Game {
    * @returns 是否获胜
    */
   private checkBattleResult(): boolean {
-    const state = this.storeAdapter.getState();
+    const state = this.store.getState();
     
     // 如果没有野兽了，玩家获胜
     if (Object.keys(state.beasts).length === 0) {
@@ -225,7 +271,7 @@ export class Game {
    * @param victory 是否获胜
    */
   private endBattle(victory: boolean): void {
-    this.storeAdapter.dispatch('END_BATTLE', { victory });
+    this.store.dispatch('END_BATTLE', { victory });
     
     // 如果获胜，给予奖励
     if (victory) {
@@ -238,15 +284,15 @@ export class Game {
    */
   private giveReward(): void {
     // 根据关卡和难度计算奖励
-    const state = this.storeAdapter.getState();
+    const state = this.store.getState();
     const level = state.farm.level;
     const goldReward = 50 * level;
     
-    this.storeAdapter.dispatch('UPDATE_PLAYER', {
+    this.store.dispatch('UPDATE_PLAYER', {
       gold: state.player.gold + goldReward
     });
     
-    this.storeAdapter.dispatch('ADD_MESSAGE', {
+    this.store.dispatch('ADD_MESSAGE', {
       text: `战斗胜利！获得 ${goldReward} 金币奖励`,
       type: 'success'
     });
@@ -258,7 +304,7 @@ export class Game {
    * @param deltaTime 时间间隔
    */
   private updateBeastBehavior(beastId: string, deltaTime: number): void {
-    const state = this.storeAdapter.getState();
+    const state = this.store.getState();
     const beast = state.beasts[beastId];
     
     if (!beast) return;
@@ -296,7 +342,7 @@ export class Game {
    * @param deltaTime 时间间隔
    */
   private updateFarm(deltaTime: number): void {
-    const state = this.storeAdapter.getState();
+    const state = this.store.getState();
     
     // 更新作物生长
     state.farm.tiles.forEach((tile: Tile, index: number) => {
@@ -352,7 +398,7 @@ export class Game {
    * @param deltaTime 时间间隔
    */
   private updateEffects(deltaTime: number): void {
-    const state = this.storeAdapter.getState();
+    const state = this.store.getState();
     
     // 更新地块效果
     state.farm.tiles.forEach((tile: Tile, index: number) => {
@@ -392,26 +438,18 @@ export class Game {
   
   /**
    * 获取事件系统
-   * @returns 事件系统
+   * @returns EventSystem 实例
    */
   getEventSystem(): EventSystem {
     return this.eventSystem;
   }
   
   /**
-   * 获取状态管理器
-   * @returns 状态管理器
+   * 获取存储实例
+   * @returns GameStore 实例
    */
   getStore(): GameStore {
     return this.store;
-  }
-  
-  /**
-   * 获取状态适配器
-   * @returns 状态适配器
-   */
-  getStoreAdapter(): StoreAdapter {
-    return this.storeAdapter;
   }
   
   /**
