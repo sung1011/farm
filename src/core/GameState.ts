@@ -7,7 +7,7 @@ import {
   LeaderboardEntry, 
   Message,
   PetType
-} from '@/types';
+} from '../types/index.d';
 import { GameState as IGameState } from '../types/index.d';
 import { GameMode as GameModeConstant } from '../constants/GameConstants';
 

@@ -1,6 +1,6 @@
-import { Tile, Beast, TileType, BeastType, Crop, Item, Effect, SpecialAbility } from '@/types';
-import { GameStore } from '@/core/GameStore';
-import { EventSystem, GameEvents } from '@/systems/EventSystem';
+import { Tile, Beast, TileType, BeastType, Crop, Item, Effect, SpecialAbility } from '../types/index.d';
+import { GameStore } from '../core/GameStore';
+import { EventSystem, GameEvents } from '../systems/EventSystem';
 
 // 生成唯一ID的辅助函数
 function generateUniqueId(): string {
