@@ -2444,7 +2444,7 @@ export class Crop {
     takeDamage(damage) {
         // 正在生长中的作物最低血量为1，确保不会被完全摧毁
         if (!this.isMature) {
-            this.currentHealth = Math.max(1, this.currentHealth - damage);
+            this.currentHealth = Math.max(0, this.currentHealth - damage);
         } else {
             // 成熟作物可以被完全摧毁
             this.currentHealth = Math.max(0, this.currentHealth - damage);

@@ -2432,6 +2432,13 @@ export class Game {
         const introContent = `
             <div class="help-intro-content">
                 <div class="help-intro-item">
+                    <div class="help-intro-title">FAQ</div>
+                    <div class="help-intro-desc">变强: 种植作物收获果实会增加地块的等级(血量+,攻击+)</div>
+                    <div class="help-intro-desc">战斗获胜: 60秒内击败所有野兽</div>
+                    <div class="help-intro-desc">战斗失败: 60秒内未击败所有野兽 or 野兽吃光所有作物</div>
+                    <div class="help-intro-desc">战斗超时惩罚: 作物和果实损失一定血量</div>
+                </div>
+                <div class="help-intro-item">
                     <div class="help-intro-title">循环:</div>
                     <div class="help-intro-desc">种植作物 -> 收获果实 -> 提升地块等级 -> 地块等级高 -> 地块攻击和血量高 -> 冲层 -> 获得天赋点 -> 竞争赛季奖励</div>
                 </div>
@@ -2453,7 +2460,7 @@ export class Game {
                 </div>
                 <div class="help-intro-item help-intro-indented">
                     <div class="help-intro-title">宠物:</div>
-                    <div class="help-intro-desc">各种独立的buff效果</div>
+                    <div class="help-intro-desc">各种独立的buff效果 (todo 实际大约有50~100种)</div>
                 </div>
                 <div class="help-intro-item help-intro-indented">
                     <div class="help-intro-title">炸弹:</div>
