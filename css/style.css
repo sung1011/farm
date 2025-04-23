@@ -2048,7 +2048,7 @@ button:hover {
     transition: opacity 0.3s, transform 0.3s;
 }
 
-/* 工人清理杂草的样式 */
+/* 农民清理杂草的样式 */
 .farm-tile.cleaning {
     position: relative;
     box-shadow: 0 0 10px rgba(76, 175, 80, 0.7);
