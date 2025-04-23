@@ -52,43 +52,43 @@ export class Game {
    */
   private setupEventForwarding(): void {
     // 监听事件系统中的事件，并将其转发到存储
-    this.eventSystem.on('UPDATE_PLAYER', (data) => {
-      this.store.dispatch('UPDATE_PLAYER', data);
+    this.eventSystem.on(GameEvents.PLAYER_UPDATED, (data) => {
+      this.store.dispatch(GameEvents.PLAYER_UPDATED, data);
     });
     
-    this.eventSystem.on('ADD_ITEM', (data) => {
-      this.store.dispatch('ADD_ITEM', data);
+    this.eventSystem.on(GameEvents.ITEM_ADD, (data) => {
+        this.store.dispatch(GameEvents.ITEM_ADD, data);
     });
     
-    this.eventSystem.on('SET_GAME_MODE', (data) => {
-      this.store.dispatch('SET_GAME_MODE', data);
+    this.eventSystem.on(GameEvents.GAME_MODE_CHANGED, (data) => {
+      this.store.dispatch(GameEvents.GAME_MODE_CHANGED, data);
     });
     
-    this.eventSystem.on('UPDATE_BATTLE_TIMER', (data) => {
-      this.store.dispatch('UPDATE_BATTLE_TIMER', data);
+    this.eventSystem.on(GameEvents.BATTLE_STARTED, (data) => {
+      this.store.dispatch(GameEvents.BATTLE_STARTED, data);
     });
     
-    this.eventSystem.on('END_BATTLE', (data) => {
-      this.store.dispatch('END_BATTLE', data);
+    this.eventSystem.on(GameEvents.BATTLE_ENDED, (data) => {
+      this.store.dispatch(GameEvents.BATTLE_ENDED, data);
     });
     
-    this.eventSystem.on('ADD_MESSAGE', (data) => {
-      this.store.dispatch('ADD_MESSAGE', data);
+    this.eventSystem.on(GameEvents.STATE_UPDATED, (data) => {
+      this.store.dispatch(GameEvents.STATE_UPDATED, data);
     });
     
-    this.eventSystem.on('INIT_FARM_TILES', (data) => {
+    this.eventSystem.on(GameEvents.TILE_INITIALIZED, (data) => {
       console.log('接收到INIT_FARM_TILES事件', data);
-      this.store.dispatch('INIT_FARM_TILES', data);
+      this.store.dispatch(GameEvents.TILE_INITIALIZED, data);
     });
     
-    this.eventSystem.on('UPDATE_TILE', (data) => {
+    this.eventSystem.on(GameEvents.TILE_UPDATED, (data) => {
       console.log('接收到UPDATE_TILE事件', data);
-      this.store.dispatch('UPDATE_TILE', data);
+      this.store.dispatch(GameEvents.TILE_UPDATED, data);
     });
     
     // 从存储转发状态更改事件到事件系统
     this.store.subscribe('state:updated', (data) => {
-      this.eventSystem.emit('STATE_UPDATED', data);
+      this.eventSystem.emit(GameEvents.STATE_UPDATED, data);
     });
   }
   
@@ -106,7 +106,7 @@ export class Game {
     this.entityManager.initFarmTiles(100); // 10x10网格
     
     // 初始化玩家数据 - 直接使用store而不是storeAdapter
-    this.store.dispatch('UPDATE_PLAYER', {
+    this.store.dispatch(GameEvents.PLAYER_UPDATED, {
       name: '农场主',
       level: 1,
       gold: 100,
@@ -117,20 +117,20 @@ export class Game {
     });
     
     // 初始化背包 - 直接使用store而不是storeAdapter
-    this.store.dispatch('ADD_ITEM', {
+    this.store.dispatch(GameEvents.ITEM_ADD, {
       name: '种子',
       quantity: 10,
       quality: 1
     });
     
-    this.store.dispatch('ADD_ITEM', {
+    this.store.dispatch(GameEvents.ITEM_ADD, {
       name: '水壶',
       quantity: 1,
       type: '普通水壶'
     });
     
     // 设置游戏模式 - 直接使用store而不是storeAdapter
-    this.store.dispatch('SET_GAME_MODE', GameMode.PLANTING);
+    this.store.dispatch(GameEvents.GAME_MODE_CHANGED, GameMode.PLANTING);
     
     // 启动游戏循环
     this.startGameLoop();
@@ -145,13 +145,13 @@ export class Game {
     this.eventSystem.emit(GameEvents.GAME_INITIALIZED, null);
     
     // 确保地块被渲染 - 延迟执行以确保DOM已就绪
-    setTimeout(() => {
-      console.log('强制重新渲染农场地块');
-      this.renderManager.forceRender();
+    // setTimeout(() => {
+    //   console.log('强制重新渲染农场地块');
+    //   this.renderManager.forceRender();
       
-      // 再次检查状态
-      this.debugManager.showStateSummary();
-    }, 300);
+    //   // 再次检查状态
+    //   this.debugManager.showStateSummary();
+    // }, 300);
     
     console.log('Game initialized');
   }
@@ -227,7 +227,7 @@ export class Game {
     
     // 更新战斗计时器
     if (state.battle.timer > 0) {
-      this.store.dispatch('UPDATE_BATTLE_TIMER', {
+      this.store.dispatch(GameEvents.BATTLE_STARTED, {
         timer: state.battle.timer - deltaTime
       });
     } else if (state.battle.timer <= 0 && state.battle.inProgress) {
@@ -271,7 +271,7 @@ export class Game {
    * @param victory 是否获胜
    */
   private endBattle(victory: boolean): void {
-    this.store.dispatch('END_BATTLE', { victory });
+    this.store.dispatch(GameEvents.BATTLE_ENDED, { victory });
     
     // 如果获胜，给予奖励
     if (victory) {
@@ -288,11 +288,11 @@ export class Game {
     const level = state.farm.level;
     const goldReward = 50 * level;
     
-    this.store.dispatch('UPDATE_PLAYER', {
+    this.store.dispatch(GameEvents.PLAYER_UPDATED, {
       gold: state.player.gold + goldReward
     });
     
-    this.store.dispatch('ADD_MESSAGE', {
+    this.store.dispatch(GameEvents.STATE_UPDATED, {
       text: `战斗胜利！获得 ${goldReward} 金币奖励`,
       type: 'success'
     });
@@ -378,7 +378,7 @@ export class Game {
           });
           
           // 发送作物成熟事件
-          this.eventSystem.emit('CROP_MATURED', { index, crop });
+          this.eventSystem.emit(GameEvents.CROP_HARVESTED, { index, crop });
         } else {
           // 更新作物生长状态
           this.entityManager.updateTile(index, {

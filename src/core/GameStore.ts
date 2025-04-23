@@ -1,4 +1,5 @@
 import { GameState } from './GameState';
+import { GameEvents } from '../systems/EventSystem';
 
 // 定义事件类型
 type EventType = string;
@@ -81,22 +82,93 @@ export class GameStore {
    */
   dispatch(eventType: EventType, data?: any): void {
     // 处理特殊事件类型
-    if (eventType === 'INIT_FARM_TILES') {
-      // 更新状态中的地块数据
-      this.state.farm.tiles = data;
-      // 触发状态更新事件
-      this.notifyObservers('state:updated', this.state);
-    } else if (eventType === 'UPDATE_TILE') {
-      const { index, ...tileData } = data;
-      if (this.state.farm && this.state.farm.tiles && this.state.farm.tiles[index]) {
-        // 更新指定索引的地块
-        this.state.farm.tiles[index] = { 
-          ...this.state.farm.tiles[index],
-          ...tileData
+    switch (eventType) {
+      case GameEvents.TILE_INITIALIZED:
+        // 更新状态中的地块数据
+        this.state.farm.tiles = data;
+        // 触发状态更新事件
+        this.notifyObservers('state:updated', this.state);
+        break;
+        
+      case GameEvents.TILE_UPDATED:
+        const { index, ...tileData } = data;
+        if (this.state.farm && this.state.farm.tiles && this.state.farm.tiles[index]) {
+          // 更新指定索引的地块
+          this.state.farm.tiles[index] = { 
+            ...this.state.farm.tiles[index],
+            ...tileData
+          };
+          // 触发状态更新事件
+          this.notifyObservers('state:updated', this.state);
+        }
+        break;
+        
+      case GameEvents.PLAYER_UPDATED:
+        // 更新玩家数据
+        this.state.player = {
+          ...this.state.player,
+          ...data
         };
         // 触发状态更新事件
         this.notifyObservers('state:updated', this.state);
-      }
+        break;
+        
+      case GameEvents.GAME_MODE_CHANGED:
+        // 更新游戏模式
+        this.state.mode = data;
+        // 触发状态更新事件
+        this.notifyObservers('state:updated', this.state);
+        break;
+        
+      case GameEvents.BATTLE_STARTED:
+        // 更新战斗计时器
+        if (!this.state.battle) {
+          this.state.battle = { inProgress: true, timer: 0, victory: false };
+        }
+        this.state.battle.timer = data.timer;
+        // 触发状态更新事件
+        this.notifyObservers('state:updated', this.state);
+        break;
+        
+      case GameEvents.BATTLE_ENDED:
+        // 结束战斗
+        if (this.state.battle) {
+          this.state.battle.inProgress = false;
+          this.state.battle.victory = data.victory;
+        }
+        // 触发状态更新事件
+        this.notifyObservers('state:updated', this.state);
+        break;
+        
+      case GameEvents.BEAST_ATTACKED:
+        // 更新野兽
+        if (data.id) {
+          // 更新现有野兽
+          this.state.beasts[data.id] = {
+            ...this.state.beasts[data.id],
+            ...data
+          };
+        } else {
+          // 添加新野兽
+          this.state.beasts[data.id || Date.now().toString()] = data;
+        }
+        // 触发状态更新事件
+        this.notifyObservers('state:updated', this.state);
+        break;
+        
+      case GameEvents.ITEM_ADD:
+        // 添加物品到库存
+        if (!this.state.inventory) {
+          this.state.inventory = { items: {} };
+        }
+        
+        const itemId = data.id || Date.now().toString();
+        this.state.inventory.items[itemId] = data;
+        
+        // 触发状态更新事件
+        this.notifyObservers('state:updated', this.state);
+        this.notifyObservers(GameEvents.INVENTORY_UPDATED, this.state.inventory);
+        break;
     }
     
     // 通知特定事件的观察者

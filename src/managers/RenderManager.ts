@@ -73,13 +73,13 @@ export class RenderManager {
     console.log('设置RenderManager事件监听器');
     
     // 监听地块初始化事件
-    this.eventSystem.on('INIT_FARM_TILES', (tiles: Tile[]) => {
+      this.eventSystem.on(GameEvents.TILE_INITIALIZED, (tiles: Tile[]) => {
       console.log(`收到INIT_FARM_TILES事件，有 ${tiles.length} 个地块`);
       this.renderFarmTiles(tiles);
     });
     
     // 监听地块更新事件
-    this.eventSystem.on('UPDATE_TILE', (data: { index: number, type: TileType }) => {
+    this.eventSystem.on(GameEvents.TILE_UPDATED, (data: { index: number, type: TileType }) => {
       console.log(`收到UPDATE_TILE事件，更新第 ${data.index} 个地块，类型为 ${data.type}`);
       this.updateTile(data.index, data);
     });
@@ -98,7 +98,7 @@ export class RenderManager {
     });
     
     // 添加额外的状态更新监听器
-    this.eventSystem.on('STATE_UPDATED', (state: any) => {
+    this.eventSystem.on(GameEvents.STATE_UPDATED, (state: any) => {
       console.log('收到STATE_UPDATED事件，状态已更新');
       if (state.farm && state.farm.tiles && state.farm.tiles.length > 0 && this.tileElements.length === 0) {
         console.log('状态更新后，检测到地块数据但UI未渲染，准备渲染');

@@ -33,7 +33,7 @@ export class EntityManager {
       });
     }
     
-    this.store.dispatch('INIT_FARM_TILES', tiles);
+    this.store.dispatch(GameEvents.TILE_INITIALIZED, tiles);
   }
   
   // 创建野兽
@@ -52,7 +52,7 @@ export class EntityManager {
       specialAbilities: baseStats.specialAbilities
     };
     
-    this.store.dispatch('ADD_BEAST', beast);
+    this.store.dispatch(GameEvents.BEAST_ATTACKED, beast);
     
     return beast;
   }
@@ -193,7 +193,7 @@ export class EntityManager {
   
   // 更新地块
   updateTile(index: number, data: Partial<Tile>): void {
-    this.store.dispatch('UPDATE_TILE', {
+    this.store.dispatch(GameEvents.TILE_UPDATED, {
       index,
       ...data
     });
@@ -209,7 +209,7 @@ export class EntityManager {
       return;
     }
     
-    this.store.dispatch('UPDATE_BEAST', {
+    this.store.dispatch(GameEvents.BEAST_ATTACKED, {
       id,
       ...data
     });

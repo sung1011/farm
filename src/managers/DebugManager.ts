@@ -65,7 +65,7 @@ export class DebugManager {
       state.farm.tiles = tiles;
       
       // 发送事件
-      this.eventSystem.emit('STATE_UPDATED', state);
+      this.eventSystem.emit(GameEvents.STATE_UPDATED, state);
       
       console.log(`成功创建了 ${tiles.length} 个默认地块`);
     } catch (error) {
@@ -81,7 +81,7 @@ export class DebugManager {
       const state = this.store.getState();
       if (state.farm) {
         state.farm.tiles = [];
-        this.eventSystem.emit('STATE_UPDATED', state);
+        this.eventSystem.emit(GameEvents.STATE_UPDATED, state);
         console.log('已清空所有地块数据');
       }
     } catch (error) {
