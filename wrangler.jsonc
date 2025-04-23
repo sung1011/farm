@@ -1,7 +1,7 @@
 {
   // wrangler.jsonc - 配置Cloudflare Workers部署
   // 名称需要在Cloudflare上全局唯一，建议使用您的具体项目名称
-  "name": "farm-game",
+  "name": "farm",
   // 移除了type字段，现代Wrangler不再需要它
   "workers_dev": true,
   
