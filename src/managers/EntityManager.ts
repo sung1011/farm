@@ -175,7 +175,7 @@ export class EntityManager {
         switch (type) {
           case '普通水壶': return '基础浇水工具，可以补充作物水分。';
           case '高级水壶': return '高级浇水工具，补充水分效果更好，并有几率加速生长。';
-          case '魔法水壶': return '魔法浇水工具，大幅提升水分，并有较高几率加速生长。';
+          case '魔力水壶': return '魔力浇水工具，大幅提升水分，并有较高几率加速生长。';
           default: return '浇水工具，可以补充作物水分。';
         }
       case '宠物':

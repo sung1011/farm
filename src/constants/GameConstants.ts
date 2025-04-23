@@ -101,8 +101,8 @@ export const GameConfig = {
   GROWTH_INTERVAL: 5, // 作物生长间隔（秒）
   WEED_SPAWN_CHANCE: 0.05, // 杂草生成概率
   ITEM_SPAWN_CHANCE: 0.03, // 物品生成概率
-  MAGIC_REGEN_RATE: 10, // 魔法恢复速率（每秒）
-  MAX_MAGIC: 100, // 最大魔法值
+  MAGIC_REGEN_RATE: 10, // 魔力恢复速率（每秒）
+  MAX_MAGIC: 100, // 最大魔力值
   BATTLE_DURATION: 60, // 战斗持续时间（秒）
   BEAST_SPAWN_INTERVAL: 5, // 野兽生成间隔（秒）
 };

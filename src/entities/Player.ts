@@ -60,7 +60,7 @@ export class Player {
     this.selectedSkills = this.selectDefaultSkills();
     this.currentMagic = 100;
     this.maxMagic = 100;
-    this.magicRegenRate = 10; // 每秒恢复10点魔法值
+    this.magicRegenRate = 10; // 每秒恢复10点魔力值
   }
 
   // 初始化所有技能
@@ -244,7 +244,7 @@ export class Player {
 
   // 更新玩家状态
   update(deltaTime: number): void {
-    // 更新魔法值恢复
+    // 更新魔力值恢复
     this.regenerateMagic(deltaTime);
     
     // 更新技能冷却
@@ -256,7 +256,7 @@ export class Player {
     }
   }
 
-  // 恢复魔法值
+  // 恢复魔力值
   private regenerateMagic(deltaTime: number): void {
     this.currentMagic = Math.min(this.maxMagic, this.currentMagic + this.magicRegenRate * deltaTime);
   }
@@ -283,10 +283,10 @@ export class Player {
     }
     
     if (this.currentMagic < skill.magicCost) {
-      return { success: false, message: `魔法值不足，需要 ${skill.magicCost} 点魔法值` };
+      return { success: false, message: `魔力值不足，需要 ${skill.magicCost} 点魔力值` };
     }
     
-    // 消耗魔法值
+    // 消耗魔力值
     this.currentMagic -= skill.magicCost;
     
     // 设置冷却
@@ -394,9 +394,9 @@ export class Player {
     this.stats.defense = (this.stats.defense || 0) + 1;
     this.stats.level = this.level;
     
-    // 增加魔法值上限
+    // 增加魔力值上限
     this.maxMagic += 10;
-    this.currentMagic = this.maxMagic; // 升级时恢复满魔法值
+    this.currentMagic = this.maxMagic; // 升级时恢复满魔力值
     
     // 增加技能点
     // todo: 实现技能点系统

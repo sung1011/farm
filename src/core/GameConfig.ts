@@ -41,10 +41,10 @@ export class GameConfig implements IGameConfig {
   // 技能槽位数量
   skillSlots: number;
   
-  // 最大魔法值
+  // 最大魔力值
   maxMagic: number;
   
-  // 魔法恢复速率（每秒）
+  // 魔力恢复速率（每秒）
   magicRegenRate: number;
   
   /**
