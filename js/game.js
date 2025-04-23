@@ -1483,6 +1483,9 @@ export class Game {
         // 获取槽位等级
         const slotLevel = this.farm.slots[index].level || 1;
         
+        // 检查地块是否有攻击力
+        const hasAttackPower = this.farm.getTileAttackPower(index) > 0;
+        
         // 根据地块类型添加适当的类和图标
         switch (tile.type) {
             case TILE_TYPES.EMPTY:
@@ -1528,7 +1531,13 @@ export class Game {
                 
             case TILE_TYPES.GROWING_CROP:
                 tileElement.classList.add('growing-crop-tile');
-                tileElement.innerHTML = ITEM_ICONS.GROWING_CROP;
+                
+                // 在守卫模式下，如果有攻击力则显示盾牌图标，否则使用原图标
+                if (this.farm.guarding && hasAttackPower) {
+                    tileElement.innerHTML = '🛡️';
+                } else {
+                    tileElement.innerHTML = ITEM_ICONS.GROWING_CROP;
+                }
                 
                 // 添加生长进度
                 if (tile.crop) {
@@ -1553,7 +1562,14 @@ export class Game {
                 
             case TILE_TYPES.MATURE_CROP:
                 tileElement.classList.add('mature-crop-tile');
-                tileElement.innerHTML = ITEM_ICONS.MATURE_CROP;
+                
+                // 在守卫模式下，如果有攻击力则显示盾牌图标，否则使用原图标
+                if (this.farm.guarding && hasAttackPower) {
+                    tileElement.innerHTML = '🛡️';
+                } else {
+                    tileElement.innerHTML = ITEM_ICONS.MATURE_CROP;
+                }
+                
                 tileElement.classList.add('pulse'); // 添加闪烁效果
                 
                 // 在守卫模式下添加血量等信息显示
@@ -1572,25 +1588,35 @@ export class Game {
                 tileElement.classList.add('item-tile');
                 
                 if (tile.item) {
-                    switch (tile.item.name) {
-                        case '种子':
-                            tileElement.innerHTML = ITEM_ICONS.SEED;
-                            break;
-                        case '宠物':
-                            tileElement.innerHTML = ITEM_ICONS.ANIMAL;
-                            break;
-                        case '炸弹':
-                            tileElement.innerHTML = ITEM_ICONS.BOMB;
-                            break;
-                        case '水壶':
-                            tileElement.innerHTML = ITEM_ICONS.WATER;
-                            break;
-                        case '遗物':
-                            tileElement.innerHTML = ITEM_ICONS.RELIC;
+                    // 在守卫模式下，如果有攻击力则显示盾牌图标，否则使用原图标
+                    if (this.farm.guarding && hasAttackPower) {
+                        tileElement.innerHTML = '🛡️';
+                        
+                        // 特殊处理遗物地块
+                        if (tile.item.name === '遗物') {
                             tileElement.classList.add('relic-tile', 'bouncing');
-                            break;
-                        default:
-                            tileElement.innerHTML = ITEM_ICONS.UNKNOWN;
+                        }
+                    } else {
+                        switch (tile.item.name) {
+                            case '种子':
+                                tileElement.innerHTML = ITEM_ICONS.SEED;
+                                break;
+                            case '宠物':
+                                tileElement.innerHTML = ITEM_ICONS.ANIMAL;
+                                break;
+                            case '炸弹':
+                                tileElement.innerHTML = ITEM_ICONS.BOMB;
+                                break;
+                            case '水壶':
+                                tileElement.innerHTML = ITEM_ICONS.WATER;
+                                break;
+                            case '遗物':
+                                tileElement.innerHTML = ITEM_ICONS.RELIC;
+                                tileElement.classList.add('relic-tile', 'bouncing');
+                                break;
+                            default:
+                                tileElement.innerHTML = ITEM_ICONS.UNKNOWN;
+                        }
                     }
                     
                     // 在守卫模式下添加血量等信息显示，但遗物地块除外
