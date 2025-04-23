@@ -905,9 +905,9 @@ export class Farm {
                 this.beasts.set(mouseId, {
                     id: mouseId,
                     type: '田鼠',
-                    health: Math.floor(Math.random() * 22) + 30, // 30-51 (原来是 15-25)
-                    maxHealth: Math.floor(Math.random() * 22) + 30, // 30-51 (原来是 15-25)
-                    attackPower: Math.floor(Math.random() * 3) + 8, // 8-10 (原攻击力大幅提升)
+                    health: Math.floor(Math.random() * 40) + 60, // 60-99 (大幅提高血量)
+                    maxHealth: Math.floor(Math.random() * 40) + 60, // 60-99 (大幅提高血量)
+                    attackPower: Math.floor(Math.random() * 5) + 15, // 15-19 (大幅提高攻击力)
                     moveSpeed: 1.5, // 中等
                     position: mousePosition,
                     currentTileIndex: mousePosition.row * 10 + mousePosition.col,
@@ -923,9 +923,9 @@ export class Farm {
                     this.beasts.set(mouseId, {
                         id: mouseId,
                         type: '田鼠',
-                        health: Math.floor(Math.random() * 22) + 30, // 30-51 (原来是 15-25)
-                        maxHealth: Math.floor(Math.random() * 22) + 30, // 30-51 (原来是 15-25)
-                        attackPower: Math.floor(Math.random() * 3) + 8, // 8-10 (原攻击力大幅提升)
+                        health: Math.floor(Math.random() * 40) + 60, // 60-99 (大幅提高血量)
+                        maxHealth: Math.floor(Math.random() * 40) + 60, // 60-99 (大幅提高血量)
+                        attackPower: Math.floor(Math.random() * 5) + 15, // 15-19 (大幅提高攻击力)
                         moveSpeed: 1.5, // 中等
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -942,9 +942,9 @@ export class Farm {
                 this.beasts.set(mouseId3, {
                     id: mouseId3,
                     type: '田鼠',
-                    health: Math.floor(Math.random() * 22) + 30, // 30-51 (原来是 15-25)
-                    maxHealth: Math.floor(Math.random() * 22) + 30, // 30-51 (原来是 15-25)
-                    attackPower: Math.floor(Math.random() * 3) + 8, // 8-10 (原攻击力大幅提升)
+                    health: Math.floor(Math.random() * 40) + 60, // 60-99 (大幅提高血量)
+                    maxHealth: Math.floor(Math.random() * 40) + 60, // 60-99 (大幅提高血量)
+                    attackPower: Math.floor(Math.random() * 5) + 15, // 15-19 (大幅提高攻击力)
                     moveSpeed: 1.5, // 中等
                     position: mousePosition3,
                     currentTileIndex: mousePosition3.row * 10 + mousePosition3.col,
@@ -957,9 +957,9 @@ export class Farm {
                 this.beasts.set(rabbitId, {
                     id: rabbitId,
                     type: '野兔',
-                    health: Math.floor(Math.random() * 42) + 70, // 70-111 (原来是 35-55)
-                    maxHealth: Math.floor(Math.random() * 42) + 70, // 70-111 (原来是 35-55)
-                    attackPower: Math.floor(Math.random() * 5) + 20, // 20-24 (原攻击力大幅提升)
+                    health: Math.floor(Math.random() * 80) + 140, // 140-219 (大幅提高血量)
+                    maxHealth: Math.floor(Math.random() * 80) + 140, // 140-219 (大幅提高血量)
+                    attackPower: Math.floor(Math.random() * 10) + 40, // 40-49 (大幅提高攻击力)
                     moveSpeed: 2.5, // 非常快
                     position: rabbitPosition,
                     currentTileIndex: rabbitPosition.row * 10 + rabbitPosition.col,
@@ -973,9 +973,9 @@ export class Farm {
                 this.beasts.set(foxId, {
                     id: foxId,
                     type: '狐狸',
-                    health: Math.floor(Math.random() * 52) + 100, // 100-151 (原来是 50-75)
-                    maxHealth: Math.floor(Math.random() * 52) + 100, // 100-151 (原来是 50-75)
-                    attackPower: Math.floor(Math.random() * 6) + 25, // 25-30 (原攻击力大幅提升)
+                    health: Math.floor(Math.random() * 100) + 200, // 200-299 (大幅提高血量)
+                    maxHealth: Math.floor(Math.random() * 100) + 200, // 200-299 (大幅提高血量)
+                    attackPower: Math.floor(Math.random() * 12) + 50, // 50-61 (大幅提高攻击力)
                     moveSpeed: 2.0, // 快
                     position: foxPosition,
                     currentTileIndex: foxPosition.row * 10 + foxPosition.col,
@@ -994,9 +994,9 @@ export class Farm {
                     this.beasts.set(rabbitId, {
                         id: rabbitId,
                         type: '野兔',
-                        health: Math.floor(Math.random() * 42) + 70, // 70-111 (原来是 35-55)
-                        maxHealth: Math.floor(Math.random() * 42) + 70, // 70-111 (原来是 35-55)
-                        attackPower: Math.floor(Math.random() * 5) + 20, // 20-24 (原攻击力大幅提升)
+                        health: Math.floor(Math.random() * 80) + 140, // 140-219 (大幅提高血量)
+                        maxHealth: Math.floor(Math.random() * 80) + 140, // 140-219 (大幅提高血量)
+                        attackPower: Math.floor(Math.random() * 10) + 40, // 40-49 (大幅提高攻击力)
                         moveSpeed: 2.5, // 非常快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1012,9 +1012,9 @@ export class Farm {
                     this.beasts.set(foxId, {
                         id: foxId,
                         type: '狐狸',
-                        health: Math.floor(Math.random() * 52) + 100, // 100-151 (原来是 50-75)
-                        maxHealth: Math.floor(Math.random() * 52) + 100, // 100-151 (原来是 50-75)
-                        attackPower: Math.floor(Math.random() * 6) + 25, // 25-30 (原攻击力大幅提升)
+                        health: Math.floor(Math.random() * 100) + 200, // 200-299 (大幅提高血量)
+                        maxHealth: Math.floor(Math.random() * 100) + 200, // 200-299 (大幅提高血量)
+                        attackPower: Math.floor(Math.random() * 12) + 50, // 50-61 (大幅提高攻击力)
                         moveSpeed: 2.0, // 快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1034,9 +1034,9 @@ export class Farm {
                     this.beasts.set(rabbitId, {
                         id: rabbitId,
                         type: '野兔',
-                        health: Math.floor(Math.random() * 42) + 70, // 70-111 (原来是 35-55)
-                        maxHealth: Math.floor(Math.random() * 42) + 70, // 70-111 (原来是 35-55)
-                        attackPower: Math.floor(Math.random() * 5) + 20, // 20-24 (原攻击力大幅提升)
+                        health: Math.floor(Math.random() * 80) + 140, // 140-219 (大幅提高血量)
+                        maxHealth: Math.floor(Math.random() * 80) + 140, // 140-219 (大幅提高血量)
+                        attackPower: Math.floor(Math.random() * 10) + 40, // 40-49 (大幅提高攻击力)
                         moveSpeed: 2.5, // 非常快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1052,9 +1052,9 @@ export class Farm {
                     this.beasts.set(foxId, {
                         id: foxId,
                         type: '狐狸',
-                        health: Math.floor(Math.random() * 52) + 100, // 100-151 (原来是 50-75)
-                        maxHealth: Math.floor(Math.random() * 52) + 100, // 100-151 (原来是 50-75)
-                        attackPower: Math.floor(Math.random() * 6) + 25, // 25-30 (原攻击力大幅提升)
+                        health: Math.floor(Math.random() * 100) + 200, // 200-299 (大幅提高血量)
+                        maxHealth: Math.floor(Math.random() * 100) + 200, // 200-299 (大幅提高血量)
+                        attackPower: Math.floor(Math.random() * 12) + 50, // 50-61 (大幅提高攻击力)
                         moveSpeed: 2.0, // 快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1073,9 +1073,9 @@ export class Farm {
                     this.beasts.set(foxId, {
                         id: foxId,
                         type: '狐狸',
-                        health: Math.floor(Math.random() * 52) + 100, // 100-151 (原来是 50-75)
-                        maxHealth: Math.floor(Math.random() * 52) + 100, // 100-151 (原来是 50-75)
-                        attackPower: Math.floor(Math.random() * 6) + 25, // 25-30 (原攻击力大幅提升)
+                        health: Math.floor(Math.random() * 100) + 200, // 200-299 (大幅提高血量)
+                        maxHealth: Math.floor(Math.random() * 100) + 200, // 200-299 (大幅提高血量)
+                        attackPower: Math.floor(Math.random() * 12) + 50, // 50-61 (大幅提高攻击力)
                         moveSpeed: 2.0, // 快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1091,9 +1091,9 @@ export class Farm {
                 this.beasts.set(boarId, {
                     id: boarId,
                     type: '野猪',
-                    health: Math.floor(Math.random() * 82) + 180, // 180-261 (原来是 90-130)
-                    maxHealth: Math.floor(Math.random() * 82) + 180, // 180-261 (原来是 90-130)
-                    attackPower: Math.floor(Math.random() * 8) + 35, // 35-42 (原攻击力大幅提升)
+                    health: Math.floor(Math.random() * 150) + 300, // 300-449 (大幅提高血量)
+                    maxHealth: Math.floor(Math.random() * 150) + 300, // 300-449 (大幅提高血量)
+                    attackPower: Math.floor(Math.random() * 15) + 70, // 70-84 (大幅提高攻击力)
                     moveSpeed: 1.5, // 中等
                     position: boarPosition,
                     currentTileIndex: boarPosition.row * 10 + boarPosition.col,
@@ -1112,9 +1112,9 @@ export class Farm {
                 this.beasts.set(foxId7, {
                     id: foxId7,
                     type: '狐狸',
-                    health: Math.floor(Math.random() * 52) + 100, // 100-151 (原来是 50-75)
-                    maxHealth: Math.floor(Math.random() * 52) + 100, // 100-151 (原来是 50-75)
-                    attackPower: Math.floor(Math.random() * 6) + 25, // 25-30 (原攻击力大幅提升)
+                    health: Math.floor(Math.random() * 100) + 200, // 200-299 (大幅提高血量)
+                    maxHealth: Math.floor(Math.random() * 100) + 200, // 200-299 (大幅提高血量)
+                    attackPower: Math.floor(Math.random() * 12) + 50, // 50-61 (大幅提高攻击力)
                     moveSpeed: 2.0, // 快
                     position: foxPosition7,
                     currentTileIndex: foxPosition7.row * 10 + foxPosition7.col,
@@ -1129,9 +1129,9 @@ export class Farm {
                 this.beasts.set(boarId7, {
                     id: boarId7,
                     type: '野猪',
-                    health: Math.floor(Math.random() * 82) + 180, // 180-261 (原来是 90-130)
-                    maxHealth: Math.floor(Math.random() * 82) + 180, // 180-261 (原来是 90-130)
-                    attackPower: Math.floor(Math.random() * 8) + 35, // 35-42 (原攻击力大幅提升)
+                    health: Math.floor(Math.random() * 150) + 300, // 300-449 (大幅提高血量)
+                    maxHealth: Math.floor(Math.random() * 150) + 300, // 300-449 (大幅提高血量)
+                    attackPower: Math.floor(Math.random() * 15) + 70, // 70-84 (大幅提高攻击力)
                     moveSpeed: 1.5, // 中等
                     position: boarPosition7,
                     currentTileIndex: boarPosition7.row * 10 + boarPosition7.col,
@@ -1147,9 +1147,9 @@ export class Farm {
                 this.beasts.set(wolfId, {
                     id: wolfId,
                     type: '狼',
-                    health: Math.floor(Math.random() * 82) + 200, // 200-281 (原来是 100-140)
-                    maxHealth: Math.floor(Math.random() * 82) + 200, // 200-281 (原来是 100-140)
-                    attackPower: Math.floor(Math.random() * 10) + 40, // 40-49 (原攻击力大幅提升)
+                    health: Math.floor(Math.random() * 160) + 380, // 380-539 (大幅提高血量)
+                    maxHealth: Math.floor(Math.random() * 160) + 380, // 380-539 (大幅提高血量)
+                    attackPower: Math.floor(Math.random() * 20) + 80, // 80-99 (大幅提高攻击力)
                     moveSpeed: 2.0, // 快
                     position: wolfPosition,
                     currentTileIndex: wolfPosition.row * 10 + wolfPosition.col,
@@ -1170,15 +1170,15 @@ export class Farm {
                     this.beasts.set(boarId, {
                         id: boarId,
                         type: '野猪',
-                        health: Math.floor(Math.random() * 82) + 150, // 150-231 (原来是 75-115)
-                        maxHealth: Math.floor(Math.random() * 82) + 150, // 150-231 (原来是 75-115)
-                        attackPower: Math.floor(Math.random() * 8) + 45, // 45-52 (原攻击力大幅提升)
+                        health: Math.floor(Math.random() * 150) + 300, // 300-449 (大幅提高血量)
+                        maxHealth: Math.floor(Math.random() * 150) + 300, // 300-449 (大幅提高血量)
+                        attackPower: Math.floor(Math.random() * 15) + 70, // 70-84 (大幅提高攻击力)
                         moveSpeed: 1.5, // 中等
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
                         target: null,
                         specialAbility: 'poison', // 毒液
-                        poisonDuration: 5 // 毒液持续5秒
+                        poisonDuration: 8 // 毒液持续时间从5秒延长到8秒
                     });
                 }
                 
@@ -1188,9 +1188,9 @@ export class Farm {
                 this.beasts.set(wolfId8, {
                     id: wolfId8,
                     type: '狼',
-                    health: Math.floor(Math.random() * 82) + 200, // 200-281 (原来是 100-140)
-                    maxHealth: Math.floor(Math.random() * 82) + 200, // 200-281 (原来是 100-140)
-                    attackPower: Math.floor(Math.random() * 10) + 40, // 40-49 (原攻击力大幅提升)
+                    health: Math.floor(Math.random() * 160) + 380, // 380-539 (大幅提高血量)
+                    maxHealth: Math.floor(Math.random() * 160) + 380, // 380-539 (大幅提高血量)
+                    attackPower: Math.floor(Math.random() * 20) + 80, // 80-99 (大幅提高攻击力)
                     moveSpeed: 2.0, // 快
                     position: wolfPosition8,
                     currentTileIndex: wolfPosition8.row * 10 + wolfPosition8.col,
@@ -1207,15 +1207,15 @@ export class Farm {
                 this.beasts.set(snakeId, {
                     id: snakeId,
                     type: '蛇',
-                    health: Math.floor(Math.random() * 82) + 150, // 150-231 (原来是 75-115)
-                    maxHealth: Math.floor(Math.random() * 82) + 150, // 150-231 (原来是 75-115)
-                    attackPower: Math.floor(Math.random() * 10) + 50, // 50-59 (原攻击力大幅提升)
+                    health: Math.floor(Math.random() * 120) + 280, // 280-399 (大幅提高血量)
+                    maxHealth: Math.floor(Math.random() * 120) + 280, // 280-399 (大幅提高血量)
+                    attackPower: Math.floor(Math.random() * 20) + 100, // 100-119 (大幅提高攻击力)
                     moveSpeed: 1.5, // 中等
                     position: snakePosition,
                     currentTileIndex: snakePosition.row * 10 + snakePosition.col,
                     target: null,
                     specialAbility: 'poison', // 毒液
-                    poisonDuration: 5 // 毒液持续5秒
+                    poisonDuration: 8 // 毒液持续时间从5秒延长到8秒
                 });
                 break;
                 
@@ -1227,9 +1227,9 @@ export class Farm {
                 this.beasts.set(boarId9, {
                     id: boarId9,
                     type: '野猪',
-                    health: Math.floor(Math.random() * 82) + 180, // 180-261 (原来是 90-130)
-                    maxHealth: Math.floor(Math.random() * 82) + 180, // 180-261 (原来是 90-130)
-                    attackPower: Math.floor(Math.random() * 8) + 35, // 35-42 (原攻击力大幅提升)
+                    health: Math.floor(Math.random() * 150) + 300, // 300-449 (大幅提高血量)
+                    maxHealth: Math.floor(Math.random() * 150) + 300, // 300-449 (大幅提高血量)
+                    attackPower: Math.floor(Math.random() * 15) + 70, // 70-84 (大幅提高攻击力)
                     moveSpeed: 1.5, // 中等
                     position: boarPosition9,
                     currentTileIndex: boarPosition9.row * 10 + boarPosition9.col,
@@ -1246,9 +1246,9 @@ export class Farm {
                     this.beasts.set(wolfId, {
                         id: wolfId,
                         type: '狼',
-                        health: Math.floor(Math.random() * 82) + 200, // 200-281 (原来是 100-140)
-                        maxHealth: Math.floor(Math.random() * 82) + 200, // 200-281 (原来是 100-140)
-                        attackPower: Math.floor(Math.random() * 10) + 40, // 40-49 (原攻击力大幅提升)
+                        health: Math.floor(Math.random() * 160) + 380, // 380-539 (大幅提高血量)
+                        maxHealth: Math.floor(Math.random() * 160) + 380, // 380-539 (大幅提高血量)
+                        attackPower: Math.floor(Math.random() * 20) + 80, // 80-99 (大幅提高攻击力)
                         moveSpeed: 2.0, // 快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1266,15 +1266,15 @@ export class Farm {
                 this.beasts.set(snakeId9, {
                     id: snakeId9,
                     type: '蛇',
-                    health: Math.floor(Math.random() * 82) + 150, // 150-231 (原来是 75-115)
-                    maxHealth: Math.floor(Math.random() * 82) + 150, // 150-231 (原来是 75-115)
-                    attackPower: Math.floor(Math.random() * 10) + 50, // 50-59 (原攻击力大幅提升)
+                    health: Math.floor(Math.random() * 120) + 280, // 280-399 (大幅提高血量)
+                    maxHealth: Math.floor(Math.random() * 120) + 280, // 280-399 (大幅提高血量)
+                    attackPower: Math.floor(Math.random() * 20) + 100, // 100-119 (大幅提高攻击力)
                     moveSpeed: 1.5, // 中等
                     position: snakePosition9,
                     currentTileIndex: snakePosition9.row * 10 + snakePosition9.col,
                     target: null,
                     specialAbility: 'poison', // 毒液
-                    poisonDuration: 5 // 毒液持续5秒
+                    poisonDuration: 8 // 毒液持续时间从5秒延长到8秒
                 });
                 break;
                 
@@ -1287,9 +1287,9 @@ export class Farm {
                     this.beasts.set(wolfId, {
                         id: wolfId,
                         type: '狼',
-                        health: Math.floor(Math.random() * 82) + 200, // 200-281 (原来是 100-140)
-                        maxHealth: Math.floor(Math.random() * 82) + 200, // 200-281 (原来是 100-140)
-                        attackPower: Math.floor(Math.random() * 10) + 40, // 40-49 (原攻击力大幅提升)
+                        health: Math.floor(Math.random() * 160) + 380, // 380-539 (大幅提高血量)
+                        maxHealth: Math.floor(Math.random() * 160) + 380, // 380-539 (大幅提高血量)
+                        attackPower: Math.floor(Math.random() * 20) + 80, // 80-99 (大幅提高攻击力)
                         moveSpeed: 2.0, // 快
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
@@ -1308,15 +1308,15 @@ export class Farm {
                     this.beasts.set(snakeId, {
                         id: snakeId,
                         type: '蛇',
-                        health: Math.floor(Math.random() * 82) + 150, // 150-231 (原来是 75-115)
-                        maxHealth: Math.floor(Math.random() * 82) + 150, // 150-231 (原来是 75-115)
-                        attackPower: Math.floor(Math.random() * 10) + 50, // 50-59 (原攻击力大幅提升)
+                        health: Math.floor(Math.random() * 120) + 280, // 280-399 (大幅提高血量)
+                        maxHealth: Math.floor(Math.random() * 120) + 280, // 280-399 (大幅提高血量)
+                        attackPower: Math.floor(Math.random() * 20) + 100, // 100-119 (大幅提高攻击力)
                         moveSpeed: 1.5, // 中等
                         position: position,
                         currentTileIndex: position.row * 10 + position.col,
                         target: null,
                         specialAbility: 'poison', // 毒液
-                        poisonDuration: 5 // 毒液持续5秒
+                        poisonDuration: 8 // 毒液持续时间从5秒延长到8秒
                     });
                 }
                 break;
@@ -1330,20 +1330,20 @@ export class Farm {
                 let levelMultiplier;
                 if (this.level <= 15) {
                     // 10-15层：比较平缓的增长
-                    levelMultiplier = 1.3 + (this.level - 10) * 0.15; // 提高了基础系数和增长率
+                    levelMultiplier = 1.5 + (this.level - 10) * 0.2; // 进一步提高基础系数和增长率
                 } else if (this.level <= 20) {
                     // 16-20层：稍快的增长
-                    levelMultiplier = 2.05 + (this.level - 15) * 0.2; // 提高了基础系数和增长率
+                    levelMultiplier = 2.5 + (this.level - 15) * 0.25; // 进一步提高基础系数和增长率
                 } else if (this.level <= 25) {
                     // 21-25层：更快的增长
-                    levelMultiplier = 3.05 + (this.level - 20) * 0.25; // 提高了基础系数和增长率
+                    levelMultiplier = 3.75 + (this.level - 20) * 0.3; // 进一步提高基础系数和增长率
                 } else {
                     // 26层以上：最高难度增长
-                    levelMultiplier = 4.3 + (this.level - 25) * 0.3; // 提高了基础系数和增长率
+                    levelMultiplier = 5.25 + (this.level - 25) * 0.35; // 进一步提高基础系数和增长率
                 }
                 
                 // 确保乘数有上限，防止数值过大
-                levelMultiplier = Math.min(7, levelMultiplier); // 提高了上限，从5提高到7
+                levelMultiplier = Math.min(10, levelMultiplier); // 进一步提高上限，从7提高到10
                 
                 for (let i = 0; i < totalBeasts; i++) {
                     const position = this.getRandomEdgePosition();
@@ -1353,9 +1353,9 @@ export class Farm {
                         this.beasts.set(foxId, {
                             id: foxId,
                             type: '狐狸',
-                            health: Math.floor(120 * levelMultiplier), // 提高了基础值，从60提高到120
-                            maxHealth: Math.floor(120 * levelMultiplier), // 提高了基础值，从60提高到120
-                            attackPower: Math.floor(10 * levelMultiplier), // 保持攻击力不变
+                            health: Math.floor(240 * levelMultiplier), // 提高了基础值，从120提高到240
+                            maxHealth: Math.floor(240 * levelMultiplier), // 提高了基础值，从120提高到240
+                            attackPower: Math.floor(20 * levelMultiplier), // 大幅提高了攻击力，从10提高到20
                             moveSpeed: 2.0,
                             position: position,
                             currentTileIndex: position.row * 10 + position.col,
@@ -1368,9 +1368,9 @@ export class Farm {
                         this.beasts.set(boarId, {
                             id: boarId,
                             type: '野猪',
-                            health: Math.floor(220 * levelMultiplier), // 提高了基础值，从110提高到220
-                            maxHealth: Math.floor(220 * levelMultiplier), // 提高了基础值，从110提高到220
-                            attackPower: Math.floor(14 * levelMultiplier), // 保持攻击力不变
+                            health: Math.floor(440 * levelMultiplier), // 提高了基础值，从220提高到440
+                            maxHealth: Math.floor(440 * levelMultiplier), // 提高了基础值，从220提高到440
+                            attackPower: Math.floor(28 * levelMultiplier), // 大幅提高了攻击力，从14提高到28
                             moveSpeed: 1.5,
                             position: position,
                             currentTileIndex: position.row * 10 + position.col,
@@ -1384,9 +1384,9 @@ export class Farm {
                         this.beasts.set(wolfId, {
                             id: wolfId,
                             type: '狼',
-                            health: Math.floor(250 * levelMultiplier), // 提高了基础值，从125提高到250
-                            maxHealth: Math.floor(250 * levelMultiplier), // 提高了基础值，从125提高到250
-                            attackPower: Math.floor(18 * levelMultiplier), // 保持攻击力不变
+                            health: Math.floor(500 * levelMultiplier), // 提高了基础值，从250提高到500
+                            maxHealth: Math.floor(500 * levelMultiplier), // 提高了基础值，从250提高到500
+                            attackPower: Math.floor(36 * levelMultiplier), // 大幅提高了攻击力，从18提高到36
                             moveSpeed: 2.0,
                             position: position,
                             currentTileIndex: position.row * 10 + position.col,
@@ -1401,22 +1401,25 @@ export class Farm {
                         this.beasts.set(snakeId, {
                             id: snakeId,
                             type: '蛇',
-                            health: Math.floor(190 * levelMultiplier), // 提高了基础值，从95提高到190
-                            maxHealth: Math.floor(190 * levelMultiplier), // 提高了基础值，从95提高到190
-                            attackPower: Math.floor(22 * levelMultiplier), // 保持攻击力不变
+                            health: Math.floor(380 * levelMultiplier), // 提高了基础值，从190提高到380
+                            maxHealth: Math.floor(380 * levelMultiplier), // 提高了基础值，从190提高到380
+                            attackPower: Math.floor(44 * levelMultiplier), // 大幅提高了攻击力，从22提高到44
                             moveSpeed: 1.5,
                             position: position,
                             currentTileIndex: position.row * 10 + position.col,
                             target: null,
                             specialAbility: 'poison',
-                            poisonDuration: 5
+                            poisonDuration: 8 // 毒液持续时间从5秒延长到8秒
                         });
                     }
                 }
         }
         
         // 初始化所有野兽的行为状态
+        let healthBuff = Number(200)
         for (const [beastId, beast] of this.beasts) {
+            beast.health += healthBuff
+            beast.maxHealth += healthBuff
             this.initBeastBehaviorState(beastId);
         }
         
@@ -1528,8 +1531,8 @@ export class Farm {
             };
         }
         
-        // 随机产生10%的闪避概率
-        if (Math.random() < 0.1) {
+        // 随机产生8%的闪避概率（降低闪避率，从10%降到8%）
+        if (Math.random() < 0.08) {
             console.log(`地块 ${tileIndex} 闪避了野兽 ${beastId}(${beast.type}) 的攻击！`);
             return {
                 damage: 0,
@@ -1541,10 +1544,10 @@ export class Farm {
         
         let damage = beast.attackPower;
         
-        // 随机产生暴击伤害（20%概率）
-        const criticalHit = Math.random() < 0.2;
+        // 随机产生暴击伤害（提高暴击概率和伤害，从20%概率提高到25%，从1.5倍提高到1.8倍）
+        const criticalHit = Math.random() < 0.25;
         if (criticalHit) {
-            damage = Math.ceil(damage * 1.5); // 向上取整暴击伤害
+            damage = Math.ceil(damage * 1.8); // 向上取整暴击伤害
         }
         
         // 应用防御增益
