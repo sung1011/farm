@@ -45,23 +45,70 @@ export const QualityColor = {
 
 // 野兽类型常量
 export enum BeastType {
-  WOLF = 'wolf',
-  BEAR = 'bear',
-  BOAR = 'boar',
-  SNAKE = 'snake',
-  SPIDER = 'spider',
-  RAT = 'rat',
-  BAT = 'bat',
-  SCORPION = 'scorpion',
+  // 基础野兽
+  RAT = 'rat',                  // 田鼠
+  BOAR = 'boar',                // 野猪
+  FOX = 'fox',                  // 狐狸
+  RABBIT = 'rabbit',            // 野兔
+  CHICKEN = 'chicken',          // 山鸡
+  WILD_CAT = 'wildCat',         // 草原猫
+  
+  // 中级野兽
+  WATER_BIRD = 'waterBird',     // 水鸟
+  SCORPION = 'scorpion',        // 蝎子
+  GOAT = 'goat',                // 山羊
+  SPIDER = 'spider',            // 蜘蛛
+  BAT = 'bat',                  // 蝙蝠
+  
+  // 精英野兽
+  BEAR_KING = 'bearKing',       // 森林熊王
+  GHOST_OWL = 'ghostOwl',       // 幽灵猫头鹰
+  SQUIRREL_PACK = 'squirrelPack', // 野松鼠群
+  ANCIENT_TURTLE = 'ancientTurtle', // 远古乌龟
+  PEACOCK = 'peacock',          // 华丽孔雀
+  
+  // 传说野兽
+  ANCIENT_BULL = 'ancientBull', // 远古公牛
+  MOON_DEER = 'moonDeer',       // 月光鹿
+  FIRE_BIRD = 'fireBird',       // 火鸟王
+  DRAGON = 'dragon',            // 古龙
+  TREE_SPIRIT = 'treeSpirit',   // 魔树精
 }
 
 // 宠物类型常量
 export enum PetType {
-  DOG = 'dog',
-  CAT = 'cat',
-  BIRD = 'bird',
-  RABBIT = 'rabbit',
-  HAMSTER = 'hamster',
+  // 农场助手类宠物
+  DILIGENT_DOG = 'diligentDog',       // 勤劳小狗
+  GARDENER_RABBIT = 'gardenerRabbit', // 园丁兔子
+  WEATHER_DUCK = 'weatherDuck',       // 天气鸭
+  FERTILIZER_CAT = 'fertilizerCat',   // 肥料猫
+  WATER_MOUSE = 'waterMouse',         // 水桶鼠
+  SEED_SQUIRREL = 'seedSquirrel',     // 种子松鼠
+  GUARDIAN_BIRD = 'guardianBird',     // 看护鸟
+  BASKET_BEAR = 'basketBear',         // 果篮熊
+  SOIL_WORM = 'soilWorm',             // 土壤蚯蚓
+  COMPASS_BEE = 'compassBee',         // 指南针蜜蜂
+  
+  // 守卫战斗类宠物
+  SHIELD_HEDGEHOG = 'shieldHedgehog', // 护盾刺猬
+  BATTLE_ROOSTER = 'battleRooster',   // 战斗公鸡
+  ARCHER_FOX = 'archerFox',           // 弓箭狐狸
+  ALARM_DOG = 'alarmDog',             // 警报犬
+  HEALING_PIGEON = 'healingPigeon',   // 治疗鸽子
+  TACTICAL_OWL = 'tacticalOwl',       // 战术猫头鹰
+  
+  // 特殊能力类宠物
+  EXPLORER_SQUIRREL = 'explorerSquirrel', // 探险松鼠
+  DECOR_PEACOCK = 'decorPeacock',     // 装饰孔雀
+  FARMING_COW = 'farmingCow',         // 耕作牛
+  HARVEST_DEER = 'harvestDeer',       // 收割鹿
+  
+  // 传说级宠物
+  FARM_GOD_COW = 'farmGodCow',        // 农神牛
+  WATER_GOD_WHALE = 'waterGodWhale',  // 水神鲸
+  EARTH_GOD_PIG = 'earthGodPig',      // 大地神猪
+  WAR_GOD_TIGER = 'warGodTiger',      // 战神虎
+  WISDOM_GOD_MONKEY = 'wisdomGodMonkey', // 智慧神猴
 }
 
 // 游戏模式常量

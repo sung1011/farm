@@ -93,66 +93,162 @@ export class Beast {
    */
   private initializeStats(): Stats {
     // 基础属性
-    let baseHealth = 0;
-    let baseAttack = 0;
-    let baseDefense = 0;
+    let health = 0;
+    let attack = 0;
+    let defense = 0;
+    let speed = 0;
     
     // 根据类型设置基础属性
     switch (this.type) {
-      case BeastType.WOLF:
-        baseHealth = 80;
-        baseAttack = 15;
-        baseDefense = 5;
-        break;
-      case BeastType.BEAR:
-        baseHealth = 150;
-        baseAttack = 20;
-        baseDefense = 10;
+      // 基础野兽
+      case BeastType.RAT:
+        health = 50;
+        attack = 5;
+        defense = 3;
+        speed = 5;
         break;
       case BeastType.BOAR:
-        baseHealth = 100;
-        baseAttack = 12;
-        baseDefense = 8;
+        health = 150;
+        attack = 15;
+        defense = 10;
+        speed = 3;
         break;
-      case BeastType.SNAKE:
-        baseHealth = 60;
-        baseAttack = 18;
-        baseDefense = 3;
+      case BeastType.FOX:
+        health = 100;
+        attack = 10;
+        defense = 5;
+        speed = 4;
         break;
-      case BeastType.SPIDER:
-        baseHealth = 50;
-        baseAttack = 10;
-        baseDefense = 2;
+      case BeastType.RABBIT:
+        health = 60;
+        attack = 4;
+        defense = 2;
+        speed = 6;
         break;
-      case BeastType.RAT:
-        baseHealth = 30;
-        baseAttack = 8;
-        baseDefense = 1;
+      case BeastType.CHICKEN:
+        health = 80;
+        attack = 8;
+        defense = 4;
+        speed = 3;
         break;
-      case BeastType.BAT:
-        baseHealth = 40;
-        baseAttack = 10;
-        baseDefense = 2;
+      case BeastType.WILD_CAT:
+        health = 75;
+        attack = 12;
+        defense = 5;
+        speed = 5;
+        break;
+        
+      // 中级野兽
+      case BeastType.WATER_BIRD:
+        health = 100;
+        attack = 12;
+        defense = 8;
+        speed = 3;
         break;
       case BeastType.SCORPION:
-        baseHealth = 70;
-        baseAttack = 14;
-        baseDefense = 4;
+        health = 110;
+        attack = 14;
+        defense = 9;
+        speed = 3;
         break;
+      case BeastType.GOAT:
+        health = 120;
+        attack = 10;
+        defense = 12;
+        speed = 3;
+        break;
+      case BeastType.SPIDER:
+        health = 90;
+        attack = 11;
+        defense = 7;
+        speed = 4;
+        break;
+      case BeastType.BAT:
+        health = 70;
+        attack = 9;
+        defense = 4;
+        speed = 5.5;
+        break;
+        
+      // 精英野兽
+      case BeastType.BEAR_KING:
+        health = 300;
+        attack = 25;
+        defense = 20;
+        speed = 2;
+        break;
+      case BeastType.GHOST_OWL:
+        health = 70;
+        attack = 18;
+        defense = 10;
+        speed = 5;
+        break;
+      case BeastType.SQUIRREL_PACK:
+        health = 200; // 群体总血量
+        attack = 20; // 群体总攻击
+        defense = 10;
+        speed = 5;
+        break;
+      case BeastType.ANCIENT_TURTLE:
+        health = 400;
+        attack = 15;
+        defense = 30;
+        speed = 1.5;
+        break;
+      case BeastType.PEACOCK:
+        health = 150;
+        attack = 20;
+        defense = 15;
+        speed = 3;
+        break;
+        
+      // 传说野兽
+      case BeastType.ANCIENT_BULL:
+        health = 600;
+        attack = 35;
+        defense = 25;
+        speed = 3;
+        break;
+      case BeastType.MOON_DEER:
+        health = 450;
+        attack = 30;
+        defense = 20;
+        speed = 4;
+        break;
+      case BeastType.FIRE_BIRD:
+        health = 500;
+        attack = 40;
+        defense = 15;
+        speed = 3.5;
+        break;
+      case BeastType.DRAGON:
+        health = 500;
+        attack = 40;
+        defense = 30;
+        speed = 3;
+        break;
+      case BeastType.TREE_SPIRIT:
+        health = 400;
+        attack = 30;
+        defense = 25;
+        speed = 1;
+        break;
+      default:
+        console.warn(`未知野兽类型: ${this.type}`);
+        health = 100;
+        attack = 10;
+        defense = 5;
+        speed = 3;
     }
     
     // 根据等级缩放属性
     const levelScale = 1 + (this.level - 1) * 0.2; // 每级提升20%
     
-    const health = Math.floor(baseHealth * levelScale);
-    const attack = Math.floor(baseAttack * levelScale);
-    const defense = Math.floor(baseDefense * levelScale);
-    
     return {
-      health,
-      maxHealth: health,
-      attack,
-      defense,
+      health: Math.floor(health * levelScale),
+      maxHealth: Math.floor(health * levelScale),
+      attack: Math.floor(attack * levelScale),
+      defense: Math.floor(defense * levelScale),
       level: this.level
     };
   }
@@ -176,52 +272,242 @@ export class Beast {
     
     // 根据野兽类型添加特殊技能
     switch (this.type) {
-      case BeastType.WOLF:
-        // 狼群嚎叫：提高周围狼的攻击力
+      // 基础野兽
+      case BeastType.RAT:
         abilities.push({
           id: 101,
-          name: '狼群嚎叫',
+          name: '快速窃取',
+          cooldown: 8,
+          currentCooldown: 0,
+          damage: (this.stats.attack || 0) * 0.8,
+          range: 1,
+          effect: 'healthSteal'
+        });
+        break;
+      case BeastType.BOAR:
+        abilities.push({
+          id: 102,
+          name: '冲撞',
+          cooldown: 10,
+          currentCooldown: 0,
+          damage: (this.stats.attack || 0) * 1.3,
+          range: 2,
+          effect: 'knockback'
+        });
+        break;
+      case BeastType.FOX:
+        abilities.push({
+          id: 103,
+          name: '狡猾伏击',
           cooldown: 15,
+          currentCooldown: 0,
+          damage: (this.stats.attack || 0) * 2,
+          range: 1,
+          effect: 'stealth'
+        });
+        break;
+      case BeastType.RABBIT:
+        abilities.push({
+          id: 104,
+          name: '跳跃',
+          cooldown: 5,
           currentCooldown: 0,
           damage: 0,
           range: 3,
-          effect: 'buffAllies'
+          effect: 'jump'
         });
         break;
-      case BeastType.BEAR:
-        // 猛烈冲撞：向目标冲锋并造成范围伤害
+      case BeastType.CHICKEN:
         abilities.push({
-          id: 201,
-          name: '猛烈冲撞',
-          cooldown: 12,
+          id: 105,
+          name: '尖啄',
+          cooldown: 7,
           currentCooldown: 0,
           damage: (this.stats.attack || 0) * 1.5,
-          range: 4,
-          effect: 'charge'
+          range: 1,
+          effect: 'precision'
         });
         break;
-      case BeastType.SNAKE:
-        // 毒液喷射：造成持续伤害
+      case BeastType.WILD_CAT:
         abilities.push({
-          id: 301,
-          name: '毒液喷射',
+          id: 106,
+          name: '利爪',
+          cooldown: 6,
+          currentCooldown: 0,
+          damage: (this.stats.attack || 0) * 0.6,
+          range: 1,
+          effect: 'multiHit'
+        });
+        break;
+        
+      // 中级野兽
+      case BeastType.WATER_BIRD:
+        abilities.push({
+          id: 201,
+          name: '水流喷射',
+          cooldown: 12,
+          currentCooldown: 0,
+          damage: (this.stats.attack || 0) * 0.8,
+          range: 2,
+          effect: 'splash'
+        });
+        break;
+      case BeastType.SCORPION:
+        abilities.push({
+          id: 202,
+          name: '毒刺',
           cooldown: 10,
           currentCooldown: 0,
           damage: (this.stats.attack || 0) * 0.5,
-          range: 2,
+          range: 1,
           effect: 'poison'
         });
         break;
-      case BeastType.SPIDER:
-        // 蛛网束缚：减速目标
+      case BeastType.GOAT:
         abilities.push({
-          id: 401,
-          name: '蛛网束缚',
+          id: 203,
+          name: '角撞',
           cooldown: 8,
+          currentCooldown: 0,
+          damage: (this.stats.attack || 0) * 1.2,
+          range: 1,
+          effect: 'stun'
+        });
+        break;
+      case BeastType.SPIDER:
+        abilities.push({
+          id: 204,
+          name: '蛛网',
+          cooldown: 12,
           currentCooldown: 0,
           damage: (this.stats.attack || 0) * 0.3,
           range: 2,
           effect: 'slow'
+        });
+        break;
+      case BeastType.BAT:
+        abilities.push({
+          id: 205,
+          name: '回声定位',
+          cooldown: 15,
+          currentCooldown: 0,
+          damage: 0,
+          range: 4,
+          effect: 'reveal'
+        });
+        break;
+        
+      // 精英野兽
+      case BeastType.BEAR_KING:
+        abilities.push({
+          id: 301,
+          name: '大地震击',
+          cooldown: 20,
+          currentCooldown: 0,
+          damage: (this.stats.attack || 0) * 1.2,
+          range: 2,
+          effect: 'areaEffect'
+        });
+        break;
+      case BeastType.GHOST_OWL:
+        abilities.push({
+          id: 302,
+          name: '灵魂锁链',
+          cooldown: 15,
+          currentCooldown: 0,
+          damage: (this.stats.attack || 0) * 0.7,
+          range: 3,
+          effect: 'drain'
+        });
+        break;
+      case BeastType.SQUIRREL_PACK:
+        abilities.push({
+          id: 303,
+          name: '群体协作',
+          cooldown: 10,
+          currentCooldown: 0,
+          damage: (this.stats.attack || 0) * 1.5,
+          range: 1,
+          effect: 'multiTarget'
+        });
+        break;
+      case BeastType.ANCIENT_TURTLE:
+        abilities.push({
+          id: 304,
+          name: '龟壳防御',
+          cooldown: 18,
+          currentCooldown: 0,
+          damage: (this.stats.attack || 0) * 0.5,
+          range: 1,
+          effect: 'reflect'
+        });
+        break;
+      case BeastType.PEACOCK:
+        abilities.push({
+          id: 305,
+          name: '炫目展示',
+          cooldown: 25,
+          currentCooldown: 0,
+          damage: 0,
+          range: 3,
+          effect: 'dazzle'
+        });
+        break;
+        
+      // 传说野兽
+      case BeastType.ANCIENT_BULL:
+        abilities.push({
+          id: 401,
+          name: '大地践踏',
+          cooldown: 30,
+          currentCooldown: 0,
+          damage: (this.stats.attack || 0) * 1.5,
+          range: 3,
+          effect: 'earthquake'
+        });
+        break;
+      case BeastType.MOON_DEER:
+        abilities.push({
+          id: 402,
+          name: '月光祝福',
+          cooldown: 40,
+          currentCooldown: 0,
+          damage: 0,
+          range: 4,
+          effect: 'bless'
+        });
+        break;
+      case BeastType.FIRE_BIRD:
+        abilities.push({
+          id: 403,
+          name: '凤凰之息',
+          cooldown: 35,
+          currentCooldown: 0,
+          damage: (this.stats.attack || 0) * 1.8,
+          range: 4,
+          effect: 'burn'
+        });
+        break;
+      case BeastType.DRAGON:
+        abilities.push({
+          id: 404,
+          name: '龙息',
+          cooldown: 30,
+          currentCooldown: 0,
+          damage: (this.stats.attack || 0) * 2,
+          range: 5,
+          effect: 'lineAttack'
+        });
+        break;
+      case BeastType.TREE_SPIRIT:
+        abilities.push({
+          id: 405,
+          name: '生命汲取',
+          cooldown: 25,
+          currentCooldown: 0,
+          damage: (this.stats.attack || 0) * 0.7,
+          range: 3,
+          effect: 'lifeSteal'
         });
         break;
     }

@@ -1,4 +1,4 @@
-import { Tile, Beast, TileType, BeastType, Crop, Item, Effect, SpecialAbility } from '../types/index.d';
+import { Tile, Beast, TileType, BeastType, Crop, Item, Effect, SpecialAbility, PetType } from '../types/index.d';
 import { GameStore } from '../core/GameStore';
 import { EventSystem, GameEvents } from '../systems/EventSystem';
 
