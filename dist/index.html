@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Farm</title>
-  <script type="module" crossorigin src="/assets/index-u8xsB9o-.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-XfscJiBT.css">
+  <script type="module" crossorigin src="/assets/index-okh3K2kK.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-BEUbnntD.css">
 </head>
 <body>
     <div id="game-container">
@@ -13,7 +13,7 @@
             <div id="player-info">
                 <div class="player-avatar">👨‍🌾</div>
                 <div class="player-details">
-                    <span id="player-name">Tickles</span>
+                    <span id="player-name">农场主</span>
                     <span id="player-level">Lv.1</span>
                 </div>
             </div>
@@ -56,8 +56,17 @@
         </div>
         
         <div id="help-panel" class="panel">
-            <h3>物品图鉴</h3>
-            <div id="help-items"></div>
+            <h3>帮助</h3>
+            <div class="help-tabs">
+                <div class="help-tab active" data-tab="intro">简介</div>
+                <div class="help-tab" data-tab="items">物品图鉴</div>
+                <div class="help-tab" data-tab="beasts">野兽图鉴</div>
+            </div>
+            <div class="help-content">
+                <div id="help-intro" class="help-tab-content active"></div>
+                <div id="help-items" class="help-tab-content"></div>
+                <div id="help-beasts" class="help-tab-content"></div>
+            </div>
         </div>
         
         <div id="farm-container">
@@ -210,16 +219,16 @@
             <div class="dev-category">
                 <h4>守卫功能</h4>
                 <div class="dev-item">
+                    <span class="dev-item-name">提升遗物层级</span>
+                    <button class="dev-function" data-function="nextLevel">执行</button>
+                </div>
+                <div class="dev-item">
                     <span class="dev-item-name">直接胜利</span>
                     <button class="dev-function" data-function="winGuarding">执行</button>
                 </div>
                 <div class="dev-item">
                     <span class="dev-item-name">直接失败</span>
                     <button class="dev-function" data-function="loseGuarding">执行</button>
-                </div>
-                <div class="dev-item">
-                    <span class="dev-item-name">提升遗物层级</span>
-                    <button class="dev-function" data-function="nextLevel">执行</button>
                 </div>
             </div>
             <div class="dev-category">
