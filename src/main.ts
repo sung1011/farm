@@ -1,5 +1,8 @@
 import { GameState } from './core/GameState';
 import { UIManager } from './ui/UIManager';
+import { EventSystem } from './systems/EventSystem';
+import { FarmSystem } from './systems/FarmSystem';
+import { TileType } from './constants/GameConstants';
 
 /**
  * 农场游戏入口函数
@@ -12,8 +15,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 创建动画样式
     createAnimationStyles();
     
+    // 创建事件系统
+    const eventSystem = new EventSystem();
+    
     // 创建游戏状态
     const gameState = new GameState();
+    
+    // 创建农场系统
+    const farmSystem = new FarmSystem(eventSystem);
+    
+    // 初始化农场 (6x9格子 = 54个地块)
+    farmSystem.initialize(54);
     
     // 创建UI管理器
     const uiManager = new UIManager(gameState);
@@ -26,10 +38,20 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     }, 1000);
     
+    // 注册地块点击事件处理
+    eventSystem.on('TILE_CLICKED', (data: { index: number }) => {
+      farmSystem.handleTileClick(data.index);
+    });
+    
+    // 注册农场事件与游戏状态的联动
+    setupFarmEventHandlers(eventSystem, gameState, uiManager);
+    
     // 将游戏实例挂载到全局变量，方便调试
     (window as any).game = {
       state: gameState,
-      ui: uiManager
+      ui: uiManager,
+      events: eventSystem,
+      farm: farmSystem
     };
     
     console.log('游戏初始化成功');
@@ -37,6 +59,49 @@ document.addEventListener('DOMContentLoaded', async () => {
     console.error('游戏初始化错误:', error);
   }
 });
+
+/**
+ * 设置农场事件处理器
+ */
+function setupFarmEventHandlers(eventSystem: EventSystem, gameState: GameState, uiManager: UIManager): void {
+  // 处理种子获取事件
+  eventSystem.on('farm:seed_obtained', (data: { seeds: number }) => {
+    // 这里可以更新游戏状态中的种子数量
+    console.log(`获得了${data.seeds}个种子`);
+  });
+  
+  // 处理水量增加事件
+  eventSystem.on('farm:water_added', (data: { amount: number, total: number }) => {
+    gameState.updateWater(data.amount);
+    uiManager.updateUI();
+  });
+  
+  // 处理农民分配事件
+  eventSystem.on('farm:farmer_assigned', (data: { farmerId: string, tileIndex: number, duration: number }) => {
+    gameState.updateBusyFarmers(1);
+    uiManager.updateUI();
+  });
+  
+  // 处理农民完成工作事件
+  eventSystem.on('farm:farmer_finished', () => {
+    gameState.updateBusyFarmers(-1);
+    uiManager.updateUI();
+  });
+  
+  // 处理作物收获事件
+  eventSystem.on('farm:crop_harvested', (data: { tileIndex: number, quality: number }) => {
+    // 根据品质增加金币
+    const coins = data.quality * 5; // 简单的品质乘以5的收益
+    gameState.updateCoins(coins);
+    
+    // 更新地块状态
+    gameState.changeTileType(data.tileIndex, TileType.EMPTY);
+    
+    uiManager.updateUI();
+  });
+  
+  // 其他事件处理...
+}
 
 /**
  * 创建动画样式
@@ -66,6 +131,12 @@ function createAnimationStyles(): void {
       80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
       100% { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
     }
+    
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
   `;
   document.head.appendChild(style);
-} 
+}

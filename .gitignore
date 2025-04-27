@@ -3,3 +3,5 @@ node_modules
 farm-game.zip
 dist
 .DS_Store
+.cursorignore
+.cursor

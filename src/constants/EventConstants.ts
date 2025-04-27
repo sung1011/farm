@@ -27,13 +27,31 @@ export enum PlayerInteractionEventType {
 
 // 农场事件
 export enum FarmEventType {
+  FARM_INITIALIZED = 'farmInitialized',
   CROP_PLANTED = 'cropPlanted',
   CROP_HARVESTED = 'cropHarvested',
   CROP_WATERED = 'cropWatered',
   TILE_CLEARED = 'tileCleared',
   ITEM_COLLECTED = 'itemCollected',
-  RELIC_FOUND = 'relicFound',
   WEED_SPAWNED = 'weedSpawned',
+  WEED_CLEARING_STARTED = 'weedClearingStarted',
+  WEED_CLEARED = 'weedCleared',
+  SEED_OBTAINED = 'seedObtained',
+  RELIC_FOUND = 'relicFound',
+  RELIC_UPGRADED = 'relicUpgraded',
+  SPRING_GENERATED = 'springGenerated',
+  SPRING_COLLECTED = 'springCollected',
+  BOMB_GENERATED = 'bombGenerated',
+  BOMB_EXPLODED = 'bombExploded',
+  FARM_LEVEL_UP = 'farmLevelUp',
+  TILE_UNLOCKED = 'tileUnlocked',
+  FARMER_ASSIGNED = 'farmerAssigned',
+  FARMER_FINISHED = 'farmerFinished',
+  NO_IDLE_FARMER = 'noIdleFarmer',
+  NO_SEEDS = 'noSeeds',
+  NO_WATER = 'noWater',
+  SEEDS_ADDED = 'seedsAdded',
+  WATER_ADDED = 'waterAdded',
 }
 
 // 战斗事件
@@ -113,4 +131,4 @@ export const AllEventTypes = {
   ...SkillEventType,
   ...UIEventType,
   ...PetEventType,
-}; 
+};
