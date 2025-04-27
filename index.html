@@ -2,256 +2,182 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Farm</title>
-    <link rel="stylesheet" href="/css/style.css">
-    <link rel="stylesheet" href="/css/override.css">
-    <link rel="stylesheet" href="/css/talent.css">
-    <link rel="stylesheet" href="/css/season.css">
-    <link rel="stylesheet" href="/css/tutorial.css">
-    <link rel="stylesheet" href="/css/farm-fix.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>农场游戏原型</title>
+    <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <div id="game-container">
-        <div id="header">
-            <div id="player-info">
-                <div class="player-avatar">👨‍🌾</div>
-                <div class="player-details">
-                    <span id="player-name">农场主</span>
-                    <span id="player-level">Lv.1</span>
-                </div>
+    <!-- 顶部信息栏 -->
+    <div class="top-bar">
+        <div class="player-info">
+            <div class="player-avatar">农</div>
+            <span>农场主</span>
+        </div>
+        <div class="resources">
+            <div class="resource">
+                <div class="resource-icon">👨‍🌾</div>
+                <span>2/5</span>
             </div>
-            <div id="resources">
-                <div id="stamina" class="resource-item">
-                    <div class="resource-icon">👷</div>
-                    <div class="resource-details">
-                        <span class="resource-label">农民</span>
-                        <div class="progress-bar">
-                            <div class="progress" id="stamina-bar"></div>
-                        </div>
-                        <span id="stamina-value">100000/100000</span>
-                    </div>
-                </div>
-                <div id="gold" class="resource-item">
-                    <div class="resource-icon">💰</div>
-                    <div class="resource-details">
-                        <span class="resource-label">金币</span>
-                        <span id="gold-value">0</span>
-                    </div>
-                </div>
-                <div id="score" class="resource-item">
-                    <div class="resource-icon">🏆</div>
-                    <div class="resource-details">
-                        <span class="resource-label">积分</span>
-                        <span id="score-value">0</span>
-                    </div>
-                </div>
-                <div id="crops" class="resource-item">
-                    <div class="resource-icon">🌱</div>
-                    <div class="resource-details">
-                        <span class="resource-label">种植</span>
-                        <span id="crop-count">0/10</span>
-                    </div>
-                </div>
-                <div id="help-icon" class="resource-item">
-                    <div class="resource-icon">❓</div>
-                </div>
+            <div class="resource">
+                <div class="resource-icon">💧</div>
+                <span>10</span>
+            </div>
+            <div class="resource">
+                <div class="resource-icon">💰</div>
+                <span>100</span>
             </div>
         </div>
-        
-        <div id="help-panel" class="panel">
-            <h3>帮助</h3>
-            <div class="help-tabs">
-                <div class="help-tab active" data-tab="intro">简介</div>
-                <div class="help-tab" data-tab="items">物品图鉴</div>
-                <div class="help-tab" data-tab="beasts">野兽图鉴</div>
-            </div>
-            <div class="help-content">
-                <div id="help-intro" class="help-tab-content active"></div>
-                <div id="help-items" class="help-tab-content"></div>
-                <div id="help-beasts" class="help-tab-content"></div>
-            </div>
-        </div>
-        
-        <div id="farm-container">
-            <div id="farm-grid"></div>
-            <div id="crop-progress-container"></div>
-        </div>
-        
-        <div id="status-bar">
-            <div id="scene-status">
-                <span class="status-label">场景:</span>
-                <span id="current-status" class="status-value">种植模式</span>
-            </div>
-            <div id="tile-stats">
-                <span class="status-label">地块统计:</span>
-                <span class="tile-stat" id="growing-crop-count">作物:0</span>
-                <span class="tile-stat" id="mature-crop-count">果实:0</span>
-                <span class="tile-stat" id="item-count">物品:0</span>
-            </div>
-        </div>
-        
-        <div id="toolbar">
-            <button id="water-btn"><span class="tool-icon">🚰</span>水壶</button>
-            <button id="seed-btn"><span class="tool-icon">🌰</span>种子</button>
-            <button id="pet-btn"><span class="tool-icon">🐰</span>宠物</button>
-            <button id="potion-btn"><span class="tool-icon">🧪</span>急救</button>
-            <button id="talent-btn"><span class="tool-icon">🌟</span>天赋</button>
-            <button id="season-btn"><span class="tool-icon">🏅</span>赛季</button>
-        </div>
-
-        <button id="dev-btn" class="dev-btn-corner">GM</button>
-
-        <div id="message-container"></div>
+        <div class="settings-btn">⚙️</div>
     </div>
-
-    <div id="inventory-panel" class="panel">
-        <h3>道具栏</h3>
-        <div id="inventory-items"></div>
-    </div>
-
-    <div id="market-panel" class="panel">
-        <h3>黑市</h3>
-        <div id="market-items"></div>
-    </div>
-
-    <div id="seed-panel" class="panel">
-        <h3>选择种子</h3>
-        <div id="seed-items"></div>
-    </div>
-
-    <div id="water-panel" class="panel">
-        <h3>选择水壶</h3>
-        <div id="water-items"></div>
-    </div>
-
-    <div id="pet-panel" class="panel">
-        <h3>选择宠物</h3>
-        <div id="pet-items"></div>
-    </div>
-
-    <div id="backpack-panel" class="panel">
-        <h3>背包</h3>
-        <div id="backpack-items"></div>
-    </div>
-
-    <!-- 赛季面板 -->
-    <div id="season-panel" class="panel">
-        <div class="panel-header">
-            <h3>赛季排行榜</h3>
-            <div class="countdown">
-                <span class="countdown-icon">⏱️</span>
-                <span class="countdown-text" id="season-countdown">21:30:45</span>
-            </div>
-            <button class="close-btn">×</button>
-        </div>
-        <div class="panel-content">
-            <div class="season-info">
-                <div class="season-title">当前赛季：重生挑战</div>
-                <div class="season-description">以历史最高重生层级为排名依据，每天22:00结算并重新分组，按照排名发放奖励。</div>
-            </div>
+    
+    <!-- 中央内容区域 - 农场地图 -->
+    <div class="main-content">
+        <div class="farm-map">
+            <!-- 6x9 的地块网格 -->
+            <!-- 第一行 -->
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-weed"></div>
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-weed"></div>
+            <div class="plot plot-empty"></div>
             
-            <div class="rankings">
-                <div class="rankings-header">
-                    <div>排名</div>
-                    <div>玩家</div>
-                    <div>最高层级</div>
-                    <div>预计奖励</div>
-                </div>
-                <div class="rankings-list" id="rankings-list">
-                    <!-- 排名列表将通过JavaScript动态生成 -->
+            <!-- 第二行 -->
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-crop">
+                <div class="health-bar">
+                    <div class="health-bar-fill" style="width: 65%;"></div>
                 </div>
             </div>
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-spring"></div>
             
-            <div class="rewards-section">
-                <div class="rewards-title">奖励预览</div>
-                <div class="rewards-list">
-                    <div class="reward-item">
-                        <div class="reward-rank">第1名</div>
-                        <div class="reward-icon">💰</div>
-                        <div class="reward-value">10000金币</div>
-                    </div>
-                    <div class="reward-item">
-                        <div class="reward-rank">第2名</div>
-                        <div class="reward-icon">💰</div>
-                        <div class="reward-value">5000金币</div>
-                    </div>
-                    <div class="reward-item">
-                        <div class="reward-rank">第3名</div>
-                        <div class="reward-icon">💰</div>
-                        <div class="reward-value">3000金币</div>
-                    </div>
-                    <div class="reward-item">
-                        <div class="reward-rank">第4-10名</div>
-                        <div class="reward-icon">💰</div>
-                        <div class="reward-value">1000金币</div>
-                    </div>
-                    <div class="reward-item">
-                        <div class="reward-rank">第11-20名</div>
-                        <div class="reward-icon">💰</div>
-                        <div class="reward-value">500金币</div>
-                    </div>
-                    <div class="reward-item">
-                        <div class="reward-rank">第21-50名</div>
-                        <div class="reward-icon">💰</div>
-                        <div class="reward-value">200金币</div>
-                    </div>
+            <!-- 第三行 -->
+            <div class="plot plot-weed"></div>
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-fruit">
+                <div class="health-bar">
+                    <div class="health-bar-fill" style="width: 100%;"></div>
                 </div>
             </div>
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-weed"></div>
+            
+            <!-- 第四行 -->
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-crop">
+                <div class="health-bar">
+                    <div class="health-bar-fill" style="width: 40%;"></div>
+                </div>
+            </div>
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-weed"></div>
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-empty"></div>
+            
+            <!-- 第五行 -->
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-weed"></div>
+            <div class="plot plot-bomb"></div>
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-crop">
+                <div class="health-bar">
+                    <div class="health-bar-fill" style="width: 80%;"></div>
+                </div>
+            </div>
+            <div class="plot plot-weed"></div>
+            
+            <!-- 第六行 -->
+            <div class="plot plot-weed"></div>
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-weed"></div>
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-empty"></div>
+            
+            <!-- 第七行 -->
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-relic"></div>
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-weed"></div>
+            <div class="plot plot-empty"></div>
+            
+            <!-- 第八行 -->
+            <div class="plot plot-weed"></div>
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-weed"></div>
+            <div class="plot plot-crop">
+                <div class="health-bar">
+                    <div class="health-bar-fill" style="width: 20%;"></div>
+                </div>
+            </div>
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-weed"></div>
+            
+            <!-- 第九行 -->
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-weed"></div>
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-empty"></div>
+            <div class="plot plot-weed"></div>
+            <div class="plot plot-empty"></div>
+        </div>
+        
+        <!-- 野兽示例 -->
+        <div class="beast" style="left: 35%; top: 45%;">🐗</div>
+        <div class="beast" style="left: 65%; top: 25%;">🦊</div>
+        
+        <!-- 技能栏 -->
+        <div class="skill-bar">
+            <div class="skill-card active" style="background-image: url('data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'100\' height=\'140\' viewBox=\'0 0 100 140\'%3E%3Crect width=\'100\' height=\'140\' fill=\'%23ef4444\'/%3E%3Ccircle cx=\'50\' cy=\'50\' r=\'30\' fill=\'%23fff\'/%3E%3Cpath d=\'M30,50 L70,50 M50,30 L50,70\' stroke=\'%23ef4444\' stroke-width=\'8\' stroke-linecap=\'round\'/%3E%3Ctext x=\'50\' y=\'120\' text-anchor=\'middle\' fill=\'%23fff\' font-size=\'14\'>生命涌动</text%3E%3C/svg%3E');"></div>
+            <div class="skill-card next" style="background-image: url('data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'100\' height=\'140\' viewBox=\'0 0 100 140\'%3E%3Crect width=\'100\' height=\'140\' fill=\'%233b82f6\'/%3E%3Cpath d=\'M30,40 Q50,20 70,40 M30,60 Q50,80 70,60\' stroke=\'%23fff\' stroke-width=\'6\' stroke-linecap=\'round\' fill=\'none\'/%3E%3Ctext x=\'50\' y=\'120\' text-anchor=\'middle\' fill=\'%23fff\' font-size=\'12\'>生命之雨</text%3E%3C/svg%3E');"></div>
+            <div class="skill-card deck"></div>
+            <div class="skill-card deck"></div>
+            <div class="skill-card deck"></div>
+        </div>
+        
+        <div class="mana-bar">
+            <div class="mana-fill"></div>
         </div>
     </div>
-
-    <!-- 开发者面板 -->
-    <div id="dev-panel" class="panel">
-        <h3>开发者工具</h3>
-        <div id="dev-functions">
-            <div class="dev-category">
-                <h4>种植功能</h4>
-                <div class="dev-item">
-                    <span class="dev-item-name">清理所有地块</span>
-                    <button class="dev-function" data-function="clearAllWeeds">执行</button>
-                </div>
-                <div class="dev-item">
-                    <span class="dev-item-name">添加资源(种子/水壶/金币)</span>
-                    <button class="dev-function" data-function="addResources">执行</button>
-                </div>
-                <div class="dev-item">
-                    <span class="dev-item-name">作物立即成熟</span>
-                    <button class="dev-function" data-function="maxCrops">执行</button>
-                </div>
-            </div>
-            <div class="dev-category">
-                <h4>守卫功能</h4>
-                <div class="dev-item">
-                    <span class="dev-item-name">提升遗物层级</span>
-                    <button class="dev-function" data-function="nextLevel">执行</button>
-                </div>
-                <div class="dev-item">
-                    <span class="dev-item-name">直接胜利</span>
-                    <button class="dev-function" data-function="winGuarding">执行</button>
-                </div>
-                <div class="dev-item">
-                    <span class="dev-item-name">直接失败</span>
-                    <button class="dev-function" data-function="loseGuarding">执行</button>
-                </div>
-            </div>
-            <div class="dev-category">
-                <h4>其他功能</h4>
-                <div class="dev-item">
-                    <span class="dev-item-name">解锁所有动物</span>
-                    <button class="dev-function" data-function="unlockAllPets">执行</button>
-                </div>
-                <div class="dev-item">
-                    <span class="dev-item-name">重置游戏</span>
-                    <button class="dev-function" data-function="resetGame">执行</button>
-                </div>
-            </div>
+    
+    <!-- 底部导航栏 -->
+    <div class="bottom-nav">
+        <div class="nav-btn">
+            <div class="nav-icon">🌱</div>
+            <span>种子</span>
+        </div>
+        <div class="nav-btn">
+            <div class="nav-icon">🐕</div>
+            <span>宠物</span>
+        </div>
+        <div class="nav-btn nav-btn-farm">
+            <div class="nav-icon">🏡</div>
+            <span>农场</span>
+        </div>
+        <div class="nav-btn">
+            <div class="nav-icon">💊</div>
+            <span>急救</span>
+        </div>
+        <div class="nav-btn">
+            <div class="nav-icon">✨</div>
+            <span>天赋</span>
         </div>
     </div>
-
-    <!-- 使用 TypeScript 源代码 -->
-    <script type="module" src="/src/main.ts"></script>
-    <!-- 调试工具 -->
-    <script src="/public/debug.js"></script>
+    
+    <!-- 侧滑面板 - 作物生长进度 -->
+    <div class="side-panel" id="cropPanel">
+        <div class="panel-title">作物生长进度</div>
+        <div class="crop-progress">
+            <!-- 生长进度内容 -->
+        </div>
+    </div>
+    
+    <!-- 脚本 -->
+    <script src="js/main.js"></script>
 </body>
 </html> 
