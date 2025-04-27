@@ -1,274 +1,244 @@
-import { 
-  Player, 
-  TileType, 
-  GameMode, 
-  Tile, 
-  TalentTree, 
-  LeaderboardEntry, 
-  Message,
-  PetType
-} from '../types/index.d';
-import { GameState as IGameState } from '../types/index.d';
-import { GameMode as GameModeConstant } from '../constants/GameConstants';
-
-// 初始游戏状态
-export const initialGameState = {
-  player: {
-    name: '农场主',
-    level: 1,
-    gold: 0,
-    score: 0,
-    staminaMax: 100000,
-    staminaCurrent: 100000,
-    talentPoints: 0
-  } as Player,
-  farm: {
-    tiles: [] as Tile[],
-    size: 100, // 10x10 网格
-    maxCrops: 10,
-    activeCrops: 0,
-    level: 1
-  },
-  inventory: {
-    items: {} as Record<string, any>
-  },
-  beasts: {} as Record<string, any>,
-  pets: {
-    owned: {} as Record<string, any>,
-    active: null as PetType | null
-  },
-  battle: {
-    inProgress: false,
-    timer: 0,
-    victory: false
-  },
-  talents: {
-    availablePoints: 0,
-    usedPoints: 0,
-    trees: {} as Record<string, TalentTree>
-  },
-  season: {
-    current: '第一季',
-    timeRemaining: 30 * 24 * 60 * 60 * 1000, // 30天（毫秒）
-    leaderboard: [] as LeaderboardEntry[]
-  },
-  ui: {
-    currentMode: GameMode.PLANTING,
-    activePanel: null as string | null,
-    messages: [] as Message[]
-  }
-}; 
+import { GameMode, TileType, Tile } from '../types/index.d';
 
 /**
  * 游戏状态类
- * 负责管理和存储游戏的状态信息
+ * 管理游戏中的所有状态数据
  */
-export class GameState implements IGameState {
-  score: number;
-  gold: number;
-  level: number;
-  mode: GameMode;
-  season: {
-    current: string;
-    timeRemaining: number;
-    leaderboard: LeaderboardEntry[];
-  };
-  day: number;
-  isPaused: boolean;
-  lastUpdateTimestamp: number;
+export class GameState {
+  // 资源相关状态
+  public mana: number = 3;
+  public maxMana: number = 10;
+  public farmers: number = 2;
+  public maxFarmers: number = 5;
+  public busyFarmers: number = 0;
+  public water: number = 10;
+  public coins: number = 100;
   
-  player: Player;
-  farm: {
-    tiles: Tile[];
-    size: number;
-    maxCrops: number;
-    activeCrops: number;
-    level: number;
-  };
-  inventory: {
-    items: Record<string, any>;
-  };
-  beasts: Record<string, any>;
-  pets: {
-    owned: Record<string, any>;
-    active: PetType | null;
-  };
-  battle: {
-    inProgress: boolean;
-    timer: number;
-    victory: boolean;
-  };
-  talents: {
-    availablePoints: number;
-    usedPoints: number;
-    trees: Record<string, TalentTree>;
-  };
-  ui: {
-    currentMode: GameMode;
-    activePanel: string | null;
-    messages: Message[];
-  };
+  // 游戏模式相关
+  public activePage: string = 'farm';
   
+  // 农场地图相关
+  public farmTiles: Tile[] = [];
+  public farmSize: { rows: number, cols: number } = { rows: 9, cols: 6 };
+
+  // 野兽相关
+  public beasts: { id: string, type: string, position: { x: number, y: number } }[] = [
+    { id: 'beast1', type: '🐗', position: { x: 35, y: 45 } },
+    { id: 'beast2', type: '🦊', position: { x: 65, y: 25 } }
+  ];
+  
+  // 技能相关
+  public activeSkill: string = '生命涌动';
+  public skillDeck: string[] = ['生命之雨', '', '', ''];
+
   /**
    * 构造函数
-   * @param initialState 可选的初始状态
    */
-  constructor(initialState?: Partial<IGameState>) {
-    // 设置默认值
-    this.score = 0;
-    this.gold = 0;
-    this.level = 1;
-    this.mode = GameMode.PLANTING;
-    this.season = {
-      current: '第一季',
-      timeRemaining: 30 * 24 * 60 * 60 * 1000, // 30天（毫秒）
-      leaderboard: []
-    };
-    this.day = 1;
-    this.isPaused = false;
-    this.lastUpdateTimestamp = Date.now();
+  constructor() {
+    this.initFarmTiles();
+  }
+  
+  /**
+   * 初始化农场地块
+   */
+  private initFarmTiles(): void {
+    const { rows, cols } = this.farmSize;
+    const totalTiles = rows * cols;
     
-    // 初始化其他必需属性
-    this.player = initialGameState.player;
-    this.farm = initialGameState.farm;
-    this.inventory = initialGameState.inventory;
-    this.beasts = initialGameState.beasts;
-    this.pets = initialGameState.pets;
-    this.battle = initialGameState.battle;
-    this.talents = initialGameState.talents;
-    this.ui = initialGameState.ui;
-    
-    // 应用传入的初始状态
-    if (initialState) {
-      Object.assign(this, initialState);
-    }
-  }
-  
-  /**
-   * 增加分数
-   * @param points 增加的分数
-   */
-  addScore(points: number): void {
-    this.score += points;
-  }
-  
-  /**
-   * 增加金币
-   * @param amount 增加的金币数量
-   */
-  addGold(amount: number): void {
-    this.gold += amount;
-  }
-  
-  /**
-   * 扣除金币
-   * @param amount 扣除的金币数量
-   * @returns 是否扣除成功
-   */
-  spendGold(amount: number): boolean {
-    if (this.gold < amount) {
-      return false;
-    }
-    
-    this.gold -= amount;
-    return true;
-  }
-  
-  /**
-   * 设置游戏模式
-   * @param mode 新的游戏模式
-   */
-  setMode(mode: GameMode): void {
-    this.mode = mode;
-  }
-  
-  /**
-   * 上升等级
-   * @param levels 上升的等级数，默认为1
-   */
-  levelUp(levels: number = 1): void {
-    this.level += levels;
-  }
-  
-  /**
-   * 暂停游戏
-   */
-  pause(): void {
-    this.isPaused = true;
-  }
-  
-  /**
-   * 恢复游戏
-   */
-  resume(): void {
-    this.isPaused = false;
-    this.lastUpdateTimestamp = Date.now();
-  }
-  
-  /**
-   * 推进游戏日期
-   * @param days 推进的天数，默认为1
-   */
-  advanceDays(days: number = 1): void {
-    this.day += days;
-    
-    // 如果天数超过30，推进赛季，重置天数
-    if (this.day > 30) {
-      // 推进赛季
-      const seasonNumber = parseInt(this.season.current.replace(/\D/g, ''), 10) || 1;
-      const newSeasonNumber = seasonNumber + Math.floor(this.day / 30);
-      this.season.current = `第${newSeasonNumber}季`;
+    // 创建初始地块
+    for (let i = 0; i < totalTiles; i++) {
+      // 根据index.html中的地块布局创建相应的地块
+      let tileType = TileType.EMPTY; // 默认为空地
+      let health = 100;
+      let growth = 0;
       
-      // 更新赛季剩余时间
-      this.season.timeRemaining = 30 * 24 * 60 * 60 * 1000; // 重置为30天
+      // 根据原型中的地块布局进行初始化
+      // 第一行
+      if (i === 1 || i === 4) tileType = TileType.WEED;
       
-      this.day = this.day % 30;
-      
-      // 如果天数为0，设为30（即月末）
-      if (this.day === 0) {
-        this.day = 30;
+      // 第二行
+      if (i === 8) {
+        tileType = TileType.GROWING_CROP;
+        growth = 65;
       }
+      if (i === 11) tileType = TileType.ITEM; // 泉水
+      
+      // 第三行
+      if (i === 12 || i === 17) tileType = TileType.WEED;
+      if (i === 15) {
+        tileType = TileType.MATURE_CROP;
+        growth = 100;
+      }
+      
+      // 第四行
+      if (i === 19) {
+        tileType = TileType.GROWING_CROP;
+        growth = 40;
+      }
+      if (i === 21) tileType = TileType.WEED;
+      
+      // 第五行
+      if (i === 25) tileType = TileType.WEED;
+      if (i === 26) tileType = TileType.ITEM; // 炸弹
+      if (i === 28) {
+        tileType = TileType.GROWING_CROP;
+        growth = 80;
+      }
+      if (i === 29) tileType = TileType.WEED;
+      
+      // 第六行
+      if (i === 30 || i === 33) tileType = TileType.WEED;
+      
+      // 第七行
+      if (i === 38) tileType = TileType.ITEM; // 遗物
+      if (i === 40) tileType = TileType.WEED;
+      
+      // 第八行
+      if (i === 42 || i === 44 || i === 47) tileType = TileType.WEED;
+      if (i === 45) {
+        tileType = TileType.GROWING_CROP;
+        growth = 20;
+      }
+      
+      // 第九行
+      if (i === 49 || i === 52) tileType = TileType.WEED;
+      
+      // 创建地块对象
+      const tile: Tile = {
+        type: tileType,
+        index: i,
+        health: health,
+        maxHealth: 100,
+        attackPower: 0,
+        level: 1,
+        experience: 0,
+        effects: []
+      };
+      
+      // 如果是作物，添加作物信息
+      if (tileType === TileType.GROWING_CROP || tileType === TileType.MATURE_CROP) {
+        tile.crop = {
+          quality: 1,
+          growth: growth,
+          maxGrowth: 100,
+          health: health,
+          maxHealth: 100,
+          waterLevel: 50
+        };
+      }
+      
+      this.farmTiles.push(tile);
     }
   }
   
   /**
-   * 获取自上次更新以来的时间增量（毫秒）
-   * @returns 时间增量（毫秒）
+   * 获取可用农民数量
    */
-  getDeltaTime(): number {
-    const now = Date.now();
-    const deltaTime = now - this.lastUpdateTimestamp;
-    this.lastUpdateTimestamp = now;
-    return deltaTime;
+  public getAvailableFarmers(): number {
+    return this.farmers - this.busyFarmers;
   }
   
   /**
-   * 创建当前状态的快照
-   * @returns 状态快照
+   * 更新魔力值
+   * @param amount 要增加的魔力值
    */
-  createSnapshot(): Partial<IGameState> {
-    return {
-      score: this.score,
-      gold: this.gold,
-      level: this.level,
-      mode: this.mode,
-      season: this.season,
-      day: this.day,
-      isPaused: this.isPaused
-    };
+  public updateMana(amount: number): void {
+    this.mana = Math.max(0, Math.min(this.mana + amount, this.maxMana));
   }
   
   /**
-   * 从快照中恢复状态
-   * @param snapshot 状态快照
+   * 更新金币
+   * @param amount 要增加的金币数量
    */
-  restoreFromSnapshot(snapshot: Partial<IGameState>): void {
-    if (snapshot.score !== undefined) this.score = snapshot.score;
-    if (snapshot.gold !== undefined) this.gold = snapshot.gold;
-    if (snapshot.level !== undefined) this.level = snapshot.level;
-    if (snapshot.mode !== undefined) this.mode = snapshot.mode;
-    if (snapshot.season !== undefined) this.season = snapshot.season;
-    if (snapshot.day !== undefined) this.day = snapshot.day;
-    if (snapshot.isPaused !== undefined) this.isPaused = snapshot.isPaused;
+  public updateCoins(amount: number): void {
+    this.coins = Math.max(0, this.coins + amount);
   }
-} 
+  
+  /**
+   * 更新水量
+   * @param amount 要增加的水量
+   */
+  public updateWater(amount: number): void {
+    this.water = Math.max(0, this.water + amount);
+  }
+  
+  /**
+   * 更新忙碌农民数量
+   * @param amount 要增加的忙碌农民数量
+   */
+  public updateBusyFarmers(amount: number): void {
+    this.busyFarmers = Math.max(0, Math.min(this.busyFarmers + amount, this.farmers));
+  }
+  
+  /**
+   * 更新地块状态
+   * @param index 地块索引
+   * @param updates 要更新的属性
+   */
+  public updateTile(index: number, updates: Partial<Tile>): void {
+    if (index < 0 || index >= this.farmTiles.length) {
+      console.error('Invalid tile index:', index);
+      return;
+    }
+    
+    this.farmTiles[index] = { ...this.farmTiles[index], ...updates };
+  }
+  
+  /**
+   * 更改地块类型
+   * @param index 地块索引
+   * @param type 新的地块类型
+   */
+  public changeTileType(index: number, type: TileType): void {
+    if (index < 0 || index >= this.farmTiles.length) {
+      console.error('Invalid tile index:', index);
+      return;
+    }
+    
+    this.farmTiles[index].type = type;
+  }
+  
+  /**
+   * 设置地块的作物生长度
+   * @param index 地块索引
+   * @param growth 新的生长度
+   */
+  public setTileGrowth(index: number, growth: number): void {
+    if (index < 0 || index >= this.farmTiles.length || !this.farmTiles[index].crop) {
+      console.error('Invalid tile index or no crop:', index);
+      return;
+    }
+    
+    this.farmTiles[index].crop!.growth = Math.max(0, Math.min(growth, 100));
+    
+    // 如果生长度达到100%，将地块类型更新为成熟作物
+    if (this.farmTiles[index].crop!.growth >= 100) {
+      this.farmTiles[index].type = TileType.MATURE_CROP;
+    }
+  }
+  
+  /**
+   * 切换活动页面
+   * @param page 页面名称
+   */
+  public setActivePage(page: string): void {
+    this.activePage = page.toLowerCase();
+  }
+  
+  /**
+   * 重置状态（用于新游戏或测试）
+   */
+  public reset(): void {
+    this.mana = 3;
+    this.maxMana = 10;
+    this.farmers = 2;
+    this.maxFarmers = 5;
+    this.busyFarmers = 0;
+    this.water = 10;
+    this.coins = 100;
+    this.activePage = 'farm';
+    
+    this.farmTiles = [];
+    this.initFarmTiles();
+  }
+}
