@@ -1,9 +1,10 @@
-import { EventSystem } from './EventSystem';
+import { EventSystem, GameEvents } from './EventSystem';
 import { Tile } from '../entities/Tile';
 import { Crop } from '../entities/Crop';
 import { TileType, GameConfig, ItemIcon } from '../constants/GameConstants';
 import { Stats } from '../types/index.d';
 import { v4 as uuidv4 } from 'uuid';
+import { ItemType, Item } from '../entities/Item';
 
 // 定义隐藏物品类型
 export enum HiddenItemType {
@@ -55,7 +56,7 @@ export class FarmSystem {
         this.initFarmers();
 
         // 订阅事件
-        this.eventSystem.on('update', this.update.bind(this));
+        this.eventSystem.on(GameEvents.UPDATE, this.update.bind(this));
     }
 
     /**
@@ -79,7 +80,7 @@ export class FarmSystem {
         // 初始必然在某个杂草下生成一个遗物
         this.generateInitialRelic();
 
-        this.eventSystem.emit('farm:initialized', this.tiles);
+        this.eventSystem.emit(GameEvents.FARM_INITIALIZED, this.tiles);
     }
 
     /**
@@ -159,7 +160,7 @@ export class FarmSystem {
             const seedDropChance = 0.1 + (this.farmLevel - 1) * 0.01; // 基础10%几率，每级增加1%
             if (Math.random() < seedDropChance) {
                 this.seedCount++;
-                this.eventSystem.emit('farm:seed_obtained', { seeds: 1 });
+                this.eventSystem.emit(GameEvents.FARM_SEED_OBTAINED, { seeds: 1 });
             }
 
             // 随机生成特殊地块或变为空白
@@ -202,9 +203,13 @@ export class FarmSystem {
             tile.type = TileType.ITEM;
             tile.stats.health = 150 * this.farmLevel;
             tile.stats.maxHealth = 150 * this.farmLevel;
+            
+            // 创建泉水物品
+            const springItem = new Item("泉水", ItemType.WATER_POT, this.farmLevel);
+            tile.item = springItem;
 
-            // 设置泉水物品数据
-            this.eventSystem.emit('farm:spring_generated', { tileIndex, level: this.farmLevel });
+            // 发送泉水生成事件
+            this.eventSystem.emit(GameEvents.FARM_SPRING_GENERATED, { tileIndex, level: this.farmLevel });
         }
     }
 
@@ -223,9 +228,21 @@ export class FarmSystem {
 
             // 选择炸弹等级
             const bombLevel = this.getRandomBombLevel();
+            
+            // 创建炸弹物品
+            const bombItem = new Item(`${bombLevel.level}级炸弹`, ItemType.EXPLOSIVE, bombLevel.level);
+            tile.item = bombItem;
+            
+            // 可以通过effect字段存储额外属性
+            bombItem.effect = `countdown:${bombLevel.countdown};range:${bombLevel.range}`;
 
-            // 设置炸弹物品数据
-            this.eventSystem.emit('farm:bomb_generated', { tileIndex, level: bombLevel.level, countdown: bombLevel.countdown, range: bombLevel.range });
+            // 发送炸弹生成事件
+            this.eventSystem.emit(GameEvents.FARM_BOMB_GENERATED, { 
+                tileIndex, 
+                level: bombLevel.level, 
+                countdown: bombLevel.countdown, 
+                range: bombLevel.range 
+            });
 
             // 设置炸弹倒计时
             setTimeout(() => {
@@ -253,7 +270,7 @@ export class FarmSystem {
         // 变回空白地块
         this.clearTile(tileIndex);
 
-        this.eventSystem.emit('farm:bomb_exploded', { tileIndex, affectedTiles });
+        this.eventSystem.emit(GameEvents.FARM_BOMB_EXPLODED, { tileIndex, affectedTiles });
     }
 
     /**
@@ -332,9 +349,13 @@ export class FarmSystem {
             tile.stats.health = 300 * this.relicLevel;
             tile.stats.maxHealth = 300 * this.relicLevel;
             tile.stats.attack = 5 * this.relicLevel;
+            
+            // 创建遗物物品
+            const relicItem = new Item(`${this.relicLevel}级遗物`, ItemType.RELIC, this.relicLevel);
+            tile.item = relicItem;
 
-            // 设置遗物数据
-            this.eventSystem.emit('farm:relic_generated', { tileIndex, level: this.relicLevel });
+            // 发送遗物生成事件
+            this.eventSystem.emit(GameEvents.FARM_RELIC_GENERATED, { tileIndex, level: this.relicLevel });
 
             // 设置10秒倒计时
             setTimeout(() => {
@@ -349,10 +370,10 @@ export class FarmSystem {
      */
     private upgradeRelic(tileIndex: number): void {
         this.relicLevel++;
-        this.eventSystem.emit('farm:relic_upgraded', { tileIndex, level: this.relicLevel });
+        this.eventSystem.emit(GameEvents.FARM_RELIC_UPGRADED, { tileIndex, level: this.relicLevel });
 
         // 生成Boss（在其他系统中处理）
-        this.eventSystem.emit('boss:spawn', { level: this.relicLevel });
+        this.eventSystem.emit(GameEvents.BOSS_SPAWN, { level: this.relicLevel });
     }
 
     /**
@@ -371,7 +392,7 @@ export class FarmSystem {
         }
 
         // 标记该地块是遗物地块（内部标记，不改变类型）
-        this.eventSystem.emit('farm:initial_relic_marked', { tileIndex: randomIndex });
+        this.eventSystem.emit(GameEvents.FARM_INITIAL_RELIC_MARKED, { tileIndex: randomIndex });
     }
 
     /**
@@ -396,7 +417,7 @@ export class FarmSystem {
                 randomTile.stats.health = 50 + Math.floor(Math.random() * 151); // 50-200的随机血量
                 randomTile.stats.maxHealth = randomTile.stats.health;
 
-                this.eventSystem.emit('farm:weed_generated', { tileIndex: randomTile.index });
+                this.eventSystem.emit(GameEvents.FARM_WEED_GENERATED, { tileIndex: randomTile.index });
             }
         }
     }
@@ -418,7 +439,7 @@ export class FarmSystem {
 
         if (tile) {
             tile.clear();
-            this.eventSystem.emit('farm:tile_cleared', { tileIndex });
+            this.eventSystem.emit(GameEvents.FARM_TILE_CLEARED, { tileIndex });
         }
     }
 
@@ -470,7 +491,7 @@ export class FarmSystem {
         const idleFarmer = this.farmers.find(farmer => farmer.status === 'idle');
 
         if (!idleFarmer) {
-            this.eventSystem.emit('farm:no_idle_farmer', { message: "没有可用的农民" });
+            this.eventSystem.emit(GameEvents.FARM_NO_IDLE_FARMER, { message: "没有可用的农民" });
             return false;
         }
 
@@ -488,7 +509,7 @@ export class FarmSystem {
         idleFarmer.workStartTime = Date.now();
         idleFarmer.workDuration = clearTime;
 
-        this.eventSystem.emit('farm:farmer_assigned', {
+        this.eventSystem.emit(GameEvents.FARM_FARMER_ASSIGNED, {
             farmerId: idleFarmer.id,
             tileIndex,
             duration: clearTime
@@ -503,7 +524,7 @@ export class FarmSystem {
      */
     private tryPlantCrop(tileIndex: number): boolean {
         if (this.seedCount <= 0) {
-            this.eventSystem.emit('farm:no_seeds', { message: "没有足够的种子" });
+            this.eventSystem.emit(GameEvents.FARM_NO_SEEDS, { message: "没有足够的种子" });
             return false;
         }
 
@@ -522,7 +543,7 @@ export class FarmSystem {
         const success = tile.plantCrop(crop);
 
         if (success) {
-            this.eventSystem.emit('farm:crop_planted', {
+            this.eventSystem.emit(GameEvents.FARM_CROP_PLANTED, {
                 tileIndex,
                 cropId: crop.id,
                 quality: crop.quality,
@@ -539,7 +560,7 @@ export class FarmSystem {
      */
     private tryWaterCrop(tileIndex: number): boolean {
         if (this.waterAmount <= 0) {
-            this.eventSystem.emit('farm:no_water', { message: "没有足够的水" });
+            this.eventSystem.emit(GameEvents.FARM_NO_WATER, { message: "没有足够的水" });
             return false;
         }
 
@@ -555,7 +576,7 @@ export class FarmSystem {
         const success = tile.waterCrop();
 
         if (success) {
-            this.eventSystem.emit('farm:crop_watered', {
+            this.eventSystem.emit(GameEvents.FARM_CROP_WATERED, {
                 tileIndex,
                 cropId: tile.crop.id,
                 remainingWater: this.waterAmount,
@@ -584,7 +605,7 @@ export class FarmSystem {
             const expGained = result.quality ? result.quality * 10 : 10;
             const leveledUp = tile.addExperience(expGained);
 
-            this.eventSystem.emit('farm:crop_harvested', {
+            this.eventSystem.emit(GameEvents.FARM_CROP_HARVESTED, {
                 tileIndex,
                 quality: result.quality,
                 expGained,
@@ -601,10 +622,86 @@ export class FarmSystem {
      * @param tileIndex 地块索引
      */
     private interactWithItem(tileIndex: number): void {
-        // 根据物品类型处理不同的交互逻辑
-        // 这里需要知道具体是什么物品，可以通过其他属性判断
-        // 由于这部分依赖于具体的实现，这里只是一个框架
-        this.eventSystem.emit('farm:item_interaction', { tileIndex });
+        const tile = this.tiles[tileIndex];
+        
+        if (!tile || !tile.item) {
+            return;
+        }
+        
+        switch (tile.item.type) {
+            case ItemType.WATER_POT:
+                // 与泉水交互，获得水
+                this.collectSpring(tileIndex);
+                break;
+                
+            case ItemType.EXPLOSIVE:
+                // 炸弹已经在倒计时，不做额外处理
+                this.eventSystem.emit(GameEvents.FARM_BOMB_INTERACTION, { 
+                    tileIndex, 
+                    message: "炸弹正在倒计时..." 
+                });
+                break;
+                
+            case ItemType.RELIC:
+                // 与遗物交互，可能提前升级
+                this.interactWithRelic(tileIndex);
+                break;
+                
+            default:
+                // 其他类型物品
+                this.eventSystem.emit(GameEvents.FARM_ITEM_INTERACTION, { 
+                    tileIndex, 
+                    itemType: tile.item.type 
+                });
+        }
+    }
+
+    /**
+     * 收集泉水
+     * @param tileIndex 地块索引
+     */
+    private collectSpring(tileIndex: number): void {
+        const tile = this.tiles[tileIndex];
+        
+        if (!tile || !tile.item || tile.item.type !== ItemType.WATER_POT) {
+            return;
+        }
+        
+        // 获得水量（基于泉水等级）
+        const waterAmount = 10 * Math.max(1, tile.item.quality);
+        this.waterAmount += waterAmount;
+        
+        // 清除地块
+        this.clearTile(tileIndex);
+        
+        // 发送事件
+        this.eventSystem.emit(GameEvents.FARM_SPRING_COLLECTED, { 
+            tileIndex, 
+            waterAmount, 
+            totalWater: this.waterAmount 
+        });
+    }
+
+    /**
+     * 与遗物交互
+     * @param tileIndex 地块索引
+     */
+    private interactWithRelic(tileIndex: number): void {
+        const tile = this.tiles[tileIndex];
+        
+        if (!tile || !tile.item || tile.item.type !== ItemType.RELIC) {
+            return;
+        }
+        
+        // 发送遗物交互事件
+        this.eventSystem.emit(GameEvents.FARM_RELIC_INTERACTION, { 
+            tileIndex, 
+            level: this.relicLevel 
+        });
+        
+        // 可以在这里添加提前升级的逻辑，例如点击遗物可以跳过倒计时
+        // 这里简单实现为立即触发升级
+        this.upgradeRelic(tileIndex);
     }
 
     /**
@@ -637,7 +734,7 @@ export class FarmSystem {
         // 每升级解锁一定数量的地块
         this.unlockTiles(3); // 每级解锁3个地块
 
-        this.eventSystem.emit('farm:level_up', { level: this.farmLevel });
+        this.eventSystem.emit(GameEvents.FARM_LEVEL_UP, { level: this.farmLevel });
     }
 
     /**
@@ -652,7 +749,7 @@ export class FarmSystem {
                 this.tiles[i].isLocked = false;
                 unlocked++;
 
-                this.eventSystem.emit('farm:tile_unlocked', { tileIndex: i });
+                this.eventSystem.emit(GameEvents.FARM_TILE_UNLOCKED, { tileIndex: i });
             }
         }
     }
@@ -663,7 +760,7 @@ export class FarmSystem {
      */
     public addSeeds(amount: number): void {
         this.seedCount += amount;
-        this.eventSystem.emit('farm:seeds_added', {
+        this.eventSystem.emit(GameEvents.FARM_SEEDS_ADDED, {
             amount,
             total: this.seedCount
         });
@@ -675,7 +772,7 @@ export class FarmSystem {
      */
     public addWater(amount: number): void {
         this.waterAmount += amount;
-        this.eventSystem.emit('farm:water_added', {
+        this.eventSystem.emit(GameEvents.FARM_WATER_ADDED, {
             amount,
             total: this.waterAmount
         });

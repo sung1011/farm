@@ -1,6 +1,6 @@
 import { GameState } from './core/GameState';
 import { UIManager } from './ui/UIManager';
-import { EventSystem } from './systems/EventSystem';
+import { EventSystem, GameEvents } from './systems/EventSystem';
 import { FarmSystem } from './systems/FarmSystem';
 import { TileType } from './constants/GameConstants';
 
@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }, 1000);
     
     // 注册地块点击事件处理
-    eventSystem.on('TILE_CLICKED', (data: { index: number }) => {
+    eventSystem.on(GameEvents.TILE_CLICKED, (data: { index: number }) => {
       farmSystem.handleTileClick(data.index);
     });
     
@@ -65,31 +65,31 @@ document.addEventListener('DOMContentLoaded', async () => {
  */
 function setupFarmEventHandlers(eventSystem: EventSystem, gameState: GameState, uiManager: UIManager): void {
   // 处理种子获取事件
-  eventSystem.on('farm:seed_obtained', (data: { seeds: number }) => {
+  eventSystem.on(GameEvents.FARM_SEED_OBTAINED, (data: { seeds: number }) => {
     // 这里可以更新游戏状态中的种子数量
     console.log(`获得了${data.seeds}个种子`);
   });
   
   // 处理水量增加事件
-  eventSystem.on('farm:water_added', (data: { amount: number, total: number }) => {
+  eventSystem.on(GameEvents.FARM_WATER_ADDED, (data: { amount: number, total: number }) => {
     gameState.updateWater(data.amount);
     uiManager.updateUI();
   });
   
   // 处理农民分配事件
-  eventSystem.on('farm:farmer_assigned', (data: { farmerId: string, tileIndex: number, duration: number }) => {
+  eventSystem.on(GameEvents.FARM_FARMER_ASSIGNED, (data: { farmerId: string, tileIndex: number, duration: number }) => {
     gameState.updateBusyFarmers(1);
     uiManager.updateUI();
   });
   
   // 处理农民完成工作事件
-  eventSystem.on('farm:farmer_finished', () => {
+  eventSystem.on(GameEvents.FARM_FARMER_FINISHED, () => {
     gameState.updateBusyFarmers(-1);
     uiManager.updateUI();
   });
   
   // 处理作物收获事件
-  eventSystem.on('farm:crop_harvested', (data: { tileIndex: number, quality: number }) => {
+  eventSystem.on(GameEvents.FARM_CROP_HARVESTED, (data: { tileIndex: number, quality: number }) => {
     // 根据品质增加金币
     const coins = data.quality * 5; // 简单的品质乘以5的收益
     gameState.updateCoins(coins);

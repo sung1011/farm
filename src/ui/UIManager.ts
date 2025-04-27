@@ -1,5 +1,6 @@
 import { GameState } from '../core/GameState';
 import { TileType } from '../types/index.d';
+import { GameEvents } from '../systems/EventSystem';
 
 /**
  * UI管理器类
@@ -124,57 +125,19 @@ export class UIManager {
       return;
     }
     
-    // 分配农民清理杂草
-    this.gameState.updateBusyFarmers(1);
-    this.updateUI();
-    
     // 添加正在清理的视觉效果
     plotElement.innerHTML = '<div class="farmer">👨‍🌾</div>';
     plotElement.style.opacity = '0.7';
     
-    // 清理时间 2 秒
-    setTimeout(() => {
-      // 清理完成
-      this.gameState.updateBusyFarmers(-1);
-      
-      // 随机决定清理后的地块类型
-      const rand = Math.random();
-      let newType = TileType.EMPTY;
-      
-      if (rand < 0.02) {
-        // 2% 几率变为泉水
-        newType = TileType.ITEM;
-        plotElement.className = 'plot plot-spring';
-      } else if (rand < 0.12) {
-        // 10% 几率变为炸弹
-        newType = TileType.ITEM;
-        plotElement.className = 'plot plot-bomb';
-        // 炸弹倒计时
-        this.startBombCountdown(index, plotElement);
-      } else if (rand < 0.14) {
-        // 2% 几率变为遗物
-        newType = TileType.ITEM;
-        plotElement.className = 'plot plot-relic';
-      } else {
-        // 86% 几率变为空地
-        newType = TileType.EMPTY;
-        plotElement.className = 'plot plot-empty';
-      }
-      
-      // 更新游戏状态
-      this.gameState.changeTileType(index, newType);
-      
-      plotElement.innerHTML = '';
-      plotElement.style.opacity = '1';
-      
-      // 随机几率获得种子
-      if (Math.random() < 0.3) {
-        this.gameState.updateCoins(5);
-        this.showTooltip(plotElement, '获得了5金币!');
-      }
-      
-      this.updateUI();
-    }, 2000);
+    // 使用全局事件系统通知FarmSystem处理地块点击
+    const eventSystem = (window as any).game?.events;
+    if (eventSystem) {
+      eventSystem.emit(GameEvents.TILE_CLICKED, { index });
+    }
+    
+    // 更新农民状态UI
+    this.gameState.updateBusyFarmers(1);
+    this.updateUI();
   }
   
   /**

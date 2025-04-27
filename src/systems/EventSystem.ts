@@ -89,5 +89,39 @@ export const GameEvents = {
   STATE_UPDATED: 'STATE_UPDATED',
   GAME_INITIALIZED: 'GAME_INITIALIZED',
   GAME_SAVED: 'GAME_SAVED',
-  GAME_LOADED: 'GAME_LOADED'
+  GAME_LOADED: 'GAME_LOADED',
+  
+  // 基础系统事件
+  UPDATE: 'update',
+  
+  // 农场系统相关
+  FARM_INITIALIZED: 'farm:initialized',
+  FARM_FARMER_ASSIGNED: 'farm:farmer_assigned',
+  FARM_NO_IDLE_FARMER: 'farm:no_idle_farmer',
+  FARM_SEED_OBTAINED: 'farm:seed_obtained',
+  FARM_WATER_ADDED: 'farm:water_added',
+  FARM_SPRING_GENERATED: 'farm:spring_generated',
+  FARM_BOMB_GENERATED: 'farm:bomb_generated',
+  FARM_BOMB_EXPLODED: 'farm:bomb_exploded',
+  FARM_RELIC_GENERATED: 'farm:relic_generated',
+  FARM_RELIC_UPGRADED: 'farm:relic_upgraded',
+  FARM_INITIAL_RELIC_MARKED: 'farm:initial_relic_marked',
+  FARM_WEED_GENERATED: 'farm:weed_generated',
+  FARM_TILE_CLEARED: 'farm:tile_cleared',
+  FARM_NO_SEEDS: 'farm:no_seeds',
+  FARM_CROP_PLANTED: 'farm:crop_planted',
+  FARM_NO_WATER: 'farm:no_water',
+  FARM_CROP_WATERED: 'farm:crop_watered',
+  FARM_CROP_HARVESTED: 'farm:crop_harvested',
+  FARM_BOMB_INTERACTION: 'farm:bomb_interaction',
+  FARM_SPRING_COLLECTED: 'farm:spring_collected', 
+  FARM_RELIC_INTERACTION: 'farm:relic_interaction',
+  FARM_ITEM_INTERACTION: 'farm:item_interaction',
+  FARM_LEVEL_UP: 'farm:level_up',
+  FARM_TILE_UNLOCKED: 'farm:tile_unlocked',
+  FARM_SEEDS_ADDED: 'farm:seeds_added',
+  FARM_FARMER_FINISHED: 'farm:farmer_finished',
+  
+  // Boss相关
+  BOSS_SPAWN: 'boss:spawn',
 }; 
