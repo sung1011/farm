@@ -1,5 +1,12 @@
 // 事件常量定义
 
+// 核心事件
+export enum CoreEvents {
+  GAME_INITIALIZED = 'game:initialized',
+  GAME_MODE_CHANGED = 'game:mode_changed',
+  STATE_UPDATED = 'game:state_updated',
+}
+
 // 农场事件
 export enum FarmEvents {
   // 地块相关
@@ -23,6 +30,24 @@ export enum FarmEvents {
 
 // UI事件
 export enum UIEvents {
+}
+
+// player
+export enum PlayerEvents {
+  PLAYER_UPDATED = 'player:updated',
+  INVENTORY_UPDATED = 'player:inventory_updated',
+}
+
+// item
+export enum ItemEvents {
+  ITEM_ADD = 'item:add'
+}
+
+// battle
+export enum BattleEvents {
+  BATTLE_STARTED = 'battle:started',
+  BATTLE_ENDED = 'battle:ended',
+  BEAST_ATTACKED = 'battle:beast_attacked',
 }
 
 // 宠物事件
