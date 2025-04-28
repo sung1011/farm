@@ -10,23 +10,25 @@ export enum CoreEvents {
 // 农场事件
 export enum FarmEvents {
   // 地块相关
-  TILE_CLICKED = 'farm:tile_clicked',
-  TILE_UPDATED = 'farm:tile_updated',
-  TILE_CLEARED = 'farm:tile_cleared',
-  TILE_INITIALIZED = 'farm:tile_initialized',
+  TILE_CLICKED = 'farm:tile:clicked',
+  TILE_UPDATED = 'farm:tile:updated',
+  TILE_CLEARED = 'farm:tile:cleared',
+  TILE_INITIALIZED = 'farm:tile:initialized',
   
   // 农民相关
-  FARMER_ASSIGNED = 'farm:farmer_assigned',
-  FARMER_FINISHED = 'farm:farmer_finished',
+  FARMER_ASSIGNED = 'farm:farmer:assigned',
+  FARMER_FINISHED = 'farm:farmer:finished',
   
   // 资源相关
-  RESOURCE_UPDATED = 'farm:resource_updated',
-  WATER_ADDED = 'farm:water_added',
-  SEED_OBTAINED = 'farm:seed_obtained',
-  CROP_HARVESTED = 'farm:crop_harvested',
+  RESOURCE_UPDATED = 'farm:resource:updated',
+  WATER_ADDED = 'farm:water:added',
+  SEED_OBTAINED = 'farm:seed:obtained',
+  CROP_HARVESTED = 'farm:crop:harvested',
+  ITEM_ADD = 'farm:item:add',
+  ITEM_COLLECTED = 'farm:item:collected',
   
   // 作物相关
-  CROP_ACTION = 'farm:crop_action'  // 统一处理种植、浇水、收获等操作
+  CROP_ACTION = 'farm:crop:action'  // 统一处理种植、浇水、收获等操作
 }
 
 // UI事件
@@ -39,10 +41,6 @@ export enum PlayerEvents {
   INVENTORY_UPDATED = 'player:inventory_updated',
 }
 
-// item
-export enum ItemEvents {
-  ITEM_ADD = 'item:add'
-}
 
 // battle
 export enum BattleEvents {
@@ -62,7 +60,6 @@ export const GameEvents = {
   ...UIEvents,
   ...PetEvents,
   ...PlayerEvents,
-  ...ItemEvents,
   ...BattleEvents,
 };
 
