@@ -1,6 +1,7 @@
 import { Tile, Beast, TileType, BeastType, Crop, Item, Effect, SpecialAbility, PetType } from '../types/index.d';
 import { GameStore } from '../core/GameStore';
-import { EventSystem, GameEvents } from '../systems/EventSystem';
+import { EventSystem } from '../systems/EventSystem';
+import { GameEvents } from '../constants/EventConstants';
 
 // 生成唯一ID的辅助函数
 function generateUniqueId(): string {
@@ -202,13 +203,24 @@ export class EntityManager {
   // 更新野兽
   updateBeast(id: string, data: Partial<Beast>): void {
     const state = this.store.getState();
-    const beast = state.beasts[id];
+    let found = false;
     
-    if (!beast) {
+    // 无论state.beasts是什么类型，直接使用dispatch更新数据
+    // 将类型检查和实际业务处理分离
+    if (state.beasts) {
+      if (Array.isArray(state.beasts)) {
+        found = state.beasts.some((b: any) => b.id === id);
+      } else if (typeof state.beasts === 'object') {
+        found = id in (state.beasts as any);
+      }
+    }
+    
+    if (!found) {
       console.warn(`Cannot update beast with ID ${id}, beast not found`);
       return;
     }
     
+    // 直接分发事件，由store处理具体的更新逻辑
     this.store.dispatch(GameEvents.BEAST_ATTACKED, {
       id,
       ...data
@@ -233,15 +245,35 @@ export class EntityManager {
   // 添加效果到野兽
   addEffectToBeast(id: string, effect: Effect): void {
     const state = this.store.getState();
-    const beast = state.beasts[id];
+    let found = false;
+    let currentEffects: Effect[] = [];
     
-    if (!beast) {
+    // 检查beast是否存在并获取当前effects
+    if (state.beasts) {
+      if (Array.isArray(state.beasts)) {
+        const beast = state.beasts.find((b: any) => b.id === id);
+        if (beast) {
+          found = true;
+          currentEffects = Array.isArray((beast as any).effects) ? (beast as any).effects : [];
+        }
+      } else if (typeof state.beasts === 'object') {
+        const beast = (state.beasts as any)[id];
+        if (beast) {
+          found = true;
+          currentEffects = Array.isArray((beast as any).effects) ? (beast as any).effects : [];
+        }
+      }
+    }
+    
+    if (!found) {
       console.warn(`Cannot add effect to beast with ID ${id}, beast not found`);
       return;
     }
     
-    const updatedEffects = [...beast.effects, effect];
+    // 更新效果
+    const updatedEffects = [...currentEffects, effect];
     
+    // 分发更新事件
     this.updateBeast(id, { effects: updatedEffects });
   }
 } 

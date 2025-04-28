@@ -1,6 +1,7 @@
 import { GameState } from '../core/GameState';
 import { TileType } from '../types/index.d';
-import { GameEvents } from '../systems/EventSystem';
+import { GameEvents } from '../constants/EventConstants';
+import { DOMElementId } from '../constants/UIConstants';
 
 /**
  * UI管理器类
@@ -29,7 +30,7 @@ export class UIManager {
     this.elements = {
       plots: document.querySelectorAll('.plot'),
       navButtons: document.querySelectorAll('.nav-btn'),
-      manaFill: document.querySelector('.mana-fill'),
+      manaFill: document.getElementById(DOMElementId.MANA_FILL),
       farmerCount: document.querySelector('.resource:nth-child(1) span'),
       waterCount: document.querySelector('.resource:nth-child(2) span'),
       coinCount: document.querySelector('.resource:nth-child(3) span'),

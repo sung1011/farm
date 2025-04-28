@@ -1,6 +1,8 @@
 import { GameStore } from '../core/GameStore';
-import { EventSystem, GameEvents } from '../systems/EventSystem';
+import { EventSystem } from '../systems/EventSystem';
+import { GameEvents } from '../constants/EventConstants';
 import { TileType, Tile } from '../types/index.d';
+import { DOMElementId } from '../constants/UIConstants';
 
 /**
  * 渲染管理器
@@ -40,12 +42,12 @@ export class RenderManager {
    */
   private initializeDOM(): void {
     console.log('RenderManager初始化DOM元素');
-    this.farmGridElement = document.getElementById('farm-grid');
+    this.farmGridElement = document.getElementById(DOMElementId.FARM_GRID);
     
     if (!this.farmGridElement) {
-      console.error('找不到farm-grid元素，DOM可能尚未加载');
+      console.error(`找不到${DOMElementId.FARM_GRID}元素，DOM可能尚未加载`);
     } else {
-      console.log('farm-grid元素已找到');
+      console.log(`${DOMElementId.FARM_GRID}元素已找到`);
       
       // 立即检查当前状态并渲染
       this.checkAndRenderCurrentState();
@@ -115,15 +117,15 @@ export class RenderManager {
     console.log(`开始渲染 ${tiles.length} 个农场地块`);
     
     if (!this.farmGridElement) {
-      console.error('找不到farm-grid元素，无法渲染地块');
+      console.error(`找不到${DOMElementId.FARM_GRID}元素，无法渲染地块`);
       
       // 尝试再次获取元素
-      this.farmGridElement = document.getElementById('farm-grid');
+      this.farmGridElement = document.getElementById(DOMElementId.FARM_GRID);
       if (!this.farmGridElement) {
-        console.error('再次尝试获取farm-grid元素失败');
+        console.error(`再次尝试获取${DOMElementId.FARM_GRID}元素失败`);
         return;
       } else {
-        console.log('再次尝试获取farm-grid元素成功');
+        console.log(`再次尝试获取${DOMElementId.FARM_GRID}元素成功`);
       }
     }
     

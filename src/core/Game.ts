@@ -1,6 +1,7 @@
 import { GameState } from './GameState';
 import { GameStore } from './GameStore';
-import { EventSystem, GameEvents } from '../systems/EventSystem';
+import { EventSystem } from '../systems/EventSystem';
+import { GameEvents } from '../constants/EventConstants';
 import { FarmSystem } from '../systems/FarmSystem';
 import { UIManager } from '../ui/UIManager';
 import { ResourceManager } from '../managers/ResourceManager';
@@ -58,9 +59,6 @@ export class Game {
    */
   start(): void {
     console.log('启动游戏...');
-    
-    // 初始化农场系统
-    this.farmSystem.initialize(54); // 6x9的网格，共54个地块
     
     // 设置魔力恢复定时器
     setInterval(() => {

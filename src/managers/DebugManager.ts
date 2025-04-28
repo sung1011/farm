@@ -1,5 +1,6 @@
 import { GameStore } from '../core/GameStore';
-import { EventSystem, GameEvents } from '../systems/EventSystem';
+import { EventSystem } from '../systems/EventSystem';
+import { GameEvents } from '../constants/EventConstants';
 import { TileType, Tile } from '../types/index.d';
 
 /**
@@ -27,8 +28,10 @@ export class DebugManager {
    */
   checkAndFixFarmTiles(): void {
     const state = this.store.getState();
+    // 使用类型断言来处理可能不存在的属性
+    const anyState = state as any;
     
-    if (!state.farm || !state.farmTiles || state.farmTiles.length === 0) {
+    if (!anyState.farm || !state.farmTiles || state.farmTiles.length === 0) {
       console.log('检测到地块数据不存在或为空，尝试修复...');
       this.createDefaultTiles(100);
       return;
@@ -79,7 +82,10 @@ export class DebugManager {
   clearTiles(): void {
     try {
       const state = this.store.getState();
-      if (state.farm) {
+      // 使用类型断言来处理可能不存在的属性
+      const anyState = state as any;
+      
+      if (anyState.farm) {
         state.farmTiles = [];
         this.eventSystem.emit(GameEvents.STATE_UPDATED, state);
         console.log('已清空所有地块数据');
@@ -93,16 +99,5 @@ export class DebugManager {
    * 显示状态摘要
    */
   showStateSummary(): void {
-    const state = this.store.getState();
-    
-    console.log('游戏状态摘要:');
-    console.log(`- 玩家: ${state.player?.name || '未知'} (等级 ${state.player?.level || 0})`);
-    console.log(`- 金币: ${state.gold || 0}`);
-    console.log(`- 分数: ${state.score || 0}`);
-    console.log(`- 模式: ${state.mode || '未知'}`);
-    console.log(`- 地块数量: ${state.farm?.tiles?.length || 0}`);
-    console.log(`- 物品数量: ${Object.keys(state.inventory?.items || {}).length}`);
-    console.log(`- 野兽数量: ${Object.keys(state.beasts || {}).length}`);
-    console.log(`- 宠物数量: ${Object.keys(state.pets?.owned || {}).length}`);
   }
 } 

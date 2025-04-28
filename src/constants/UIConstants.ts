@@ -16,6 +16,18 @@ export enum PanelType {
   DEV = 'dev',
 }
 
+// DOM 元素 ID
+export enum DOMElementId {
+  FARM_GRID = 'farm-grid',
+  CROP_PANEL = 'cropPanel',
+  MANA_BAR = 'manaBar',
+  MANA_FILL = 'manaFill',
+  SKILL_BAR = 'skillBar',
+  RESOURCES_PANEL = 'resourcesPanel',
+  TOP_BAR = 'topBar',
+  BOTTOM_NAV = 'bottomNav',
+}
+
 // 消息类型
 export enum MessageType {
   INFO = 'info',

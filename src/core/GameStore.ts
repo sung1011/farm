@@ -1,5 +1,5 @@
 import { GameState } from './GameState';
-import { GameEvents } from '../systems/EventSystem';
+import { GameEvents } from '../constants/EventConstants';
 
 // 定义事件类型
 type EventType = string;

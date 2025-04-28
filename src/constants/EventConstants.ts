@@ -1,134 +1,86 @@
 // 事件常量定义
 
-// 游戏状态事件
-export enum GameStateEventType {
-  GAME_START = 'gameStart',
-  GAME_PAUSE = 'gamePause',
-  GAME_RESUME = 'gameResume',
-  GAME_OVER = 'gameOver',
-  LEVEL_COMPLETE = 'levelComplete',
-}
-
-// 实体事件
-export enum EntityEventType {
-  ENTITY_CREATED = 'entityCreated',
-  ENTITY_DESTROYED = 'entityDestroyed',
-  ENTITY_DAMAGED = 'entityDamaged',
-  ENTITY_HEALED = 'entityHealed',
-  ENTITY_MOVED = 'entityMoved',
-}
-
-// 玩家交互事件
-export enum PlayerInteractionEventType {
-  TILE_CLICKED = 'tileClicked',
-  ITEM_USED = 'itemUsed',
-  SKILL_ACTIVATED = 'skillActivated',
-}
-
 // 农场事件
-export enum FarmEventType {
-  FARM_INITIALIZED = 'farmInitialized',
-  CROP_PLANTED = 'cropPlanted',
-  CROP_HARVESTED = 'cropHarvested',
-  CROP_WATERED = 'cropWatered',
-  TILE_CLEARED = 'tileCleared',
-  ITEM_COLLECTED = 'itemCollected',
-  WEED_SPAWNED = 'weedSpawned',
-  WEED_CLEARING_STARTED = 'weedClearingStarted',
-  WEED_CLEARED = 'weedCleared',
-  SEED_OBTAINED = 'seedObtained',
-  RELIC_FOUND = 'relicFound',
-  RELIC_UPGRADED = 'relicUpgraded',
-  SPRING_GENERATED = 'springGenerated',
-  SPRING_COLLECTED = 'springCollected',
-  BOMB_GENERATED = 'bombGenerated',
-  BOMB_EXPLODED = 'bombExploded',
-  FARM_LEVEL_UP = 'farmLevelUp',
-  TILE_UNLOCKED = 'tileUnlocked',
-  FARMER_ASSIGNED = 'farmerAssigned',
-  FARMER_FINISHED = 'farmerFinished',
-  NO_IDLE_FARMER = 'noIdleFarmer',
-  NO_SEEDS = 'noSeeds',
-  NO_WATER = 'noWater',
-  SEEDS_ADDED = 'seedsAdded',
-  WATER_ADDED = 'waterAdded',
-}
-
-// 战斗事件
-export enum BattleEventType {
-  BATTLE_START = 'battleStart',
-  BATTLE_END = 'battleEnd',
-  ATTACK_PERFORMED = 'attackPerformed',
-  DEFENSE_ACTIVATED = 'defenseActivated',
-  BEAST_SPAWNED = 'beastSpawned',
-  BEAST_DEFEATED = 'beastDefeated',
-  BEAST_MOVED = 'beastMoved',
-  BEAST_SPECIAL_ABILITY = 'beastSpecialAbility',
-  TILE_ATTACKED = 'tileAttacked',
-}
-
-// 市场事件
-export enum MarketEventType {
-  ITEM_PURCHASED = 'itemPurchased',
-  ITEM_SOLD = 'itemSold',
-  MARKET_REFRESHED = 'marketRefreshed',
-}
-
-// 天赋事件
-export enum TalentEventType {
-  TALENT_POINT_ADDED = 'talentPointAdded',
-  TALENT_POINT_REMOVED = 'talentPointRemoved',
-  TALENT_TREE_RESET = 'talentTreeReset',
-  TALENT_EFFECT_APPLIED = 'talentEffectApplied',
-}
-
-// 赛季事件
-export enum SeasonEventType {
-  SEASON_START = 'seasonStart',
-  SEASON_END = 'seasonEnd',
-  RANKING_UPDATED = 'rankingUpdated',
-  REWARD_CLAIMED = 'rewardClaimed',
-}
-
-// 技能事件
-export enum SkillEventType {
-  SKILL_USED = 'skillUsed',
-  SKILL_COOLDOWN_START = 'skillCooldownStart',
-  SKILL_COOLDOWN_END = 'skillCooldownEnd',
-  SKILL_TARGET_SELECTED = 'skillTargetSelected',
-  SKILL_EFFECT_APPLIED = 'skillEffectApplied',
+export enum FarmEvents {
+  // 地块相关
+  TILE_CLICKED = 'farm:tile_clicked',
+  TILE_UPDATED = 'farm:tile_updated',
+  TILE_CLEARED = 'farm:tile_cleared',
+  
+  // 农民相关
+  FARMER_ASSIGNED = 'farm:farmer_assigned',
+  FARMER_FINISHED = 'farm:farmer_finished',
+  
+  // 资源相关
+  RESOURCE_UPDATED = 'farm:resource_updated',
+  WATER_ADDED = 'farm:water_added',
+  SEED_OBTAINED = 'farm:seed_obtained',
+  CROP_HARVESTED = 'farm:crop_harvested',
+  
+  // 作物相关
+  CROP_ACTION = 'farm:crop_action'  // 统一处理种植、浇水、收获等操作
 }
 
 // UI事件
-export enum UIEventType {
-  PANEL_OPENED = 'panelOpened',
-  PANEL_CLOSED = 'panelClosed',
-  BUTTON_CLICKED = 'buttonClicked',
-  ANIMATION_STARTED = 'animationStarted',
-  ANIMATION_ENDED = 'animationEnded',
-  MESSAGE_DISPLAYED = 'messageDisplayed',
-  VALUE_CHANGED = 'valueChanged',
+export enum UIEvents {
 }
 
 // 宠物事件
-export enum PetEventType {
-  PET_ACTIVATED = 'petActivated',
-  PET_DEACTIVATED = 'petDeactivated',
-  PET_ABILITY_USED = 'petAbilityUsed',
-  PET_LEVEL_UP = 'petLevelUp',
+export enum PetEvents {
 }
 
-// 所有事件类型合并
-export const AllEventTypes = {
-  ...GameStateEventType,
-  ...EntityEventType,
-  ...PlayerInteractionEventType,
-  ...FarmEventType,
-  ...BattleEventType,
-  ...MarketEventType,
-  ...TalentEventType,
-  ...SeasonEventType,
-  ...SkillEventType,
-  ...UIEventType,
-  ...PetEventType,
+// 游戏事件常量
+export const GameEvents = {
+  ...FarmEvents,
+  ...UIEvents,
+  ...PetEvents,
 };
+
+// 事件数据类型定义
+export interface EventData {
+  // 资源更新事件数据
+  resourceUpdate?: {
+    type: 'mana' | 'water' | 'seeds' | 'coins';
+    amount: number;
+    total: number;
+  };
+  
+  // 地块更新事件数据
+  tileUpdate?: {
+    index: number;
+    type: string;
+    changes: Record<string, any>;
+  };
+  
+  // 作物操作事件数据
+  cropAction?: {
+    type: 'plant' | 'water' | 'harvest';
+    tileIndex: number;
+    success: boolean;
+    message?: string;
+    details?: Record<string, any>;
+  };
+  
+  // 农民相关事件数据
+  farmer?: {
+    farmerId: string;
+    tileIndex: number;
+    action: string;
+    duration?: number;
+  };
+  
+  // 物品相关事件数据
+  item?: {
+    type: string;
+    amount: number;
+    tileIndex?: number;
+  };
+  
+  // UI相关事件数据
+  ui?: {
+    type: string;
+    message?: string;
+    duration?: number;
+    position?: { x: number; y: number };
+  };
+}
