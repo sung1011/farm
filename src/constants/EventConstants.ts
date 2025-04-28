@@ -13,6 +13,7 @@ export enum FarmEvents {
   TILE_CLICKED = 'farm:tile_clicked',
   TILE_UPDATED = 'farm:tile_updated',
   TILE_CLEARED = 'farm:tile_cleared',
+  TILE_INITIALIZED = 'farm:tile_initialized',
   
   // 农民相关
   FARMER_ASSIGNED = 'farm:farmer_assigned',
@@ -56,9 +57,13 @@ export enum PetEvents {
 
 // 游戏事件常量
 export const GameEvents = {
+  ...CoreEvents,
   ...FarmEvents,
   ...UIEvents,
   ...PetEvents,
+  ...PlayerEvents,
+  ...ItemEvents,
+  ...BattleEvents,
 };
 
 // 事件数据类型定义

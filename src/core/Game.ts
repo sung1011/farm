@@ -106,32 +106,32 @@ export class Game {
     });
     
     // 处理种子获取事件
-    this.eventSystem.on(GameEvents.FARM_SEED_OBTAINED, (data: { seeds: number }) => {
+    this.eventSystem.on(GameEvents.SEED_OBTAINED, (data: { seeds: number }) => {
       console.log(`获得了${data.seeds}个种子`);
       // 更新UI - 种子数量已在GameState中更新
       this.uiManager.updateUI();
     });
     
     // 处理水量增加事件 - 不再需要更新GameState，FarmSystem直接更新
-    this.eventSystem.on(GameEvents.FARM_WATER_ADDED, (data: { amount: number, total: number }) => {
+    this.eventSystem.on(GameEvents.WATER_ADDED, (data: { amount: number, total: number }) => {
       // 水量已在GameState中更新，只需更新UI
       this.uiManager.updateUI();
     });
     
     // 处理农民分配事件
-    this.eventSystem.on(GameEvents.FARM_FARMER_ASSIGNED, (data: { farmerId: string, tileIndex: number, duration: number }) => {
+    this.eventSystem.on(GameEvents.FARMER_ASSIGNED, (data: { farmerId: string, tileIndex: number, duration: number }) => {
       // 农民已在GameState中被分配，只需更新UI
       this.uiManager.updateUI();
     });
     
     // 处理农民完成工作事件
-    this.eventSystem.on(GameEvents.FARM_FARMER_FINISHED, () => {
+    this.eventSystem.on(GameEvents.FARMER_FINISHED, () => {
       // 农民状态已在GameState中更新，只需更新UI
       this.uiManager.updateUI();
     });
     
     // 处理作物收获事件
-    this.eventSystem.on(GameEvents.FARM_CROP_HARVESTED, (data: { tileIndex: number, quality: number }) => {
+    this.eventSystem.on(GameEvents.CROP_HARVESTED, (data: { tileIndex: number, quality: number }) => {
       // 金币增加和地块状态更新已在GameState中处理，只需更新UI
       this.uiManager.updateUI();
     });
