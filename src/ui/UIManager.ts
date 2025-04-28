@@ -135,8 +135,10 @@ export class UIManager {
       eventSystem.emit(GameEvents.TILE_CLICKED, { index });
     }
     
-    // 更新农民状态UI
-    this.gameState.updateBusyFarmers(1);
+    // 不再直接更新GameState，因为现在FarmSystem会处理这个逻辑
+    // 并通过事件系统通知其他系统
+    
+    // 更新UI
     this.updateUI();
   }
   

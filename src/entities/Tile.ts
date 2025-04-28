@@ -46,7 +46,7 @@ export class Tile {
       experience: 0
     };
     this.effects = [];
-    this.isLocked = index >= 9; // 默认只有前9个地块解锁
+    this.isLocked = false; // 所有地块都解锁，允许满地杂草
     this.level = 1;
     this.experience = 0;
     this.experienceToNextLevel = this.calculateExpToNextLevel();
