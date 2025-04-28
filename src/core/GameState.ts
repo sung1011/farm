@@ -39,6 +39,40 @@ export class GameState {
   }
   
   /**
+   * 创建当前状态的快照
+   * @returns 状态快照对象
+   */
+  public createSnapshot(): Partial<GameState> {
+    return {
+      mana: this.mana,
+      maxMana: this.maxMana,
+      farmers: this.farmers,
+      maxFarmers: this.maxFarmers,
+      busyFarmers: this.busyFarmers,
+      water: this.water,
+      coins: this.coins,
+      activePage: this.activePage,
+      farmTiles: JSON.parse(JSON.stringify(this.farmTiles)),
+      farmSize: { ...this.farmSize },
+      beasts: JSON.parse(JSON.stringify(this.beasts)),
+      activeSkill: this.activeSkill,
+      skillDeck: [...this.skillDeck]
+    };
+  }
+  
+  /**
+   * 从快照恢复状态
+   * @param snapshot 状态快照对象
+   */
+  public restoreFromSnapshot(snapshot: Partial<GameState>): void {
+    // 只更新提供的属性
+    Object.keys(snapshot).forEach(key => {
+      // 使用类型断言来告诉TypeScript这是合法的操作
+      (this as any)[key] = (snapshot as any)[key];
+    });
+  }
+  
+  /**
    * 初始化农场地块
    */
   private initFarmTiles(): void {

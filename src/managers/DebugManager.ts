@@ -28,13 +28,13 @@ export class DebugManager {
   checkAndFixFarmTiles(): void {
     const state = this.store.getState();
     
-    if (!state.farm || !state.farm.tiles || state.farm.tiles.length === 0) {
+    if (!state.farm || !state.farmTiles || state.farmTiles.length === 0) {
       console.log('检测到地块数据不存在或为空，尝试修复...');
       this.createDefaultTiles(100);
       return;
     }
     
-    console.log(`当前有 ${state.farm.tiles.length} 个地块，无需修复`);
+    console.log(`当前有 ${state.farmTiles.length} 个地块，无需修复`);
   }
   
   /**
@@ -62,7 +62,7 @@ export class DebugManager {
     try {
       // 直接修改状态中的地块数据
       const state = this.store.getState();
-      state.farm.tiles = tiles;
+      state.farmTiles = tiles;
       
       // 发送事件
       this.eventSystem.emit(GameEvents.STATE_UPDATED, state);
@@ -80,7 +80,7 @@ export class DebugManager {
     try {
       const state = this.store.getState();
       if (state.farm) {
-        state.farm.tiles = [];
+        state.farmTiles = [];
         this.eventSystem.emit(GameEvents.STATE_UPDATED, state);
         console.log('已清空所有地块数据');
       }

@@ -58,9 +58,9 @@ export class RenderManager {
   private checkAndRenderCurrentState(): void {
     console.log('检查当前状态并渲染');
     const state = this.store.getState();
-    if (state.farm && state.farm.tiles && state.farm.tiles.length > 0) {
-      console.log(`当前状态中有 ${state.farm.tiles.length} 个地块，准备渲染`);
-      this.renderFarmTiles(state.farm.tiles);
+    if (state && state.farmTiles && state.farmTiles.length > 0) {
+      console.log(`当前状态中有 ${state.farmTiles.length} 个地块，准备渲染`);
+      this.renderFarmTiles(state.farmTiles);
     } else {
       console.log('当前状态中没有地块数据');
     }
@@ -89,9 +89,9 @@ export class RenderManager {
       console.log('收到GAME_INITIALIZED事件，游戏初始化完成');
       // 获取初始状态并渲染
       const state = this.store.getState();
-      if (state.farm && state.farm.tiles && state.farm.tiles.length > 0) {
-        console.log(`游戏初始化完成后，状态中有 ${state.farm.tiles.length} 个地块，准备渲染`);
-        this.renderFarmTiles(state.farm.tiles);
+      if (state && state.farmTiles && state.farmTiles.length > 0) {
+        console.log(`游戏初始化完成后，状态中有 ${state.farmTiles.length} 个地块，准备渲染`);
+        this.renderFarmTiles(state.farmTiles);
       } else {
         console.log('游戏初始化完成后，状态中没有地块数据');
       }
@@ -100,9 +100,9 @@ export class RenderManager {
     // 添加额外的状态更新监听器
     this.eventSystem.on(GameEvents.STATE_UPDATED, (state: any) => {
       console.log('收到STATE_UPDATED事件，状态已更新');
-      if (state.farm && state.farm.tiles && state.farm.tiles.length > 0 && this.tileElements.length === 0) {
+      if (state.farm && state.farmTiles && state.farmTiles.length > 0 && this.tileElements.length === 0) {
         console.log('状态更新后，检测到地块数据但UI未渲染，准备渲染');
-        this.renderFarmTiles(state.farm.tiles);
+        this.renderFarmTiles(state.farmTiles);
       }
     });
   }
@@ -188,7 +188,7 @@ export class RenderManager {
     
     // 获取完整的地块数据
     const state = this.store.getState();
-    const tile = state.farm.tiles[index];
+    const tile = state.farmTiles[index];
     if (!tile) {
       console.error(`找不到索引为 ${index} 的地块数据`);
       return;
@@ -314,8 +314,8 @@ export class RenderManager {
   public forceRender(): void {
     console.log('手动触发重新渲染');
     const state = this.store.getState();
-    if (state.farm && state.farm.tiles) {
-      this.renderFarmTiles(state.farm.tiles);
+    if (state && state.farmTiles) {
+      this.renderFarmTiles(state.farmTiles);
     } else {
       console.error('没有找到地块数据，无法强制渲染');
     }

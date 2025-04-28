@@ -21,7 +21,10 @@ export class GameStore {
    * @param initialState 初始游戏状态
    */
   constructor(initialState?: Partial<GameState>) {
-    this.state = new GameState(initialState);
+    this.state = new GameState();
+    if (initialState) {
+      this.state.restoreFromSnapshot(initialState);
+    }
     this.observers = new Map();
     this.previousState = this.state.createSnapshot();
   }
@@ -85,17 +88,17 @@ export class GameStore {
     switch (eventType) {
       case GameEvents.TILE_INITIALIZED:
         // 更新状态中的地块数据
-        this.state.farm.tiles = data;
+        this.state.farmTiles = data;
         // 触发状态更新事件
         this.notifyObservers('state:updated', this.state);
         break;
         
       case GameEvents.TILE_UPDATED:
         const { index, ...tileData } = data;
-        if (this.state.farm && this.state.farm.tiles && this.state.farm.tiles[index]) {
+        if (this.state && this.state.farmTiles && this.state.farmTiles[index]) {
           // 更新指定索引的地块
-          this.state.farm.tiles[index] = { 
-            ...this.state.farm.tiles[index],
+          this.state.farmTiles[index] = { 
+            ...this.state.farmTiles[index],
             ...tileData
           };
           // 触发状态更新事件
@@ -104,9 +107,11 @@ export class GameStore {
         break;
         
       case GameEvents.PLAYER_UPDATED:
-        // 更新玩家数据
-        this.state.player = {
-          ...this.state.player,
+        if (!('player' in this.state)) {
+          (this.state as any).player = {};
+        }
+        (this.state as any).player = {
+          ...(this.state as any).player,
           ...data
         };
         // 触发状态更新事件
@@ -114,60 +119,76 @@ export class GameStore {
         break;
         
       case GameEvents.GAME_MODE_CHANGED:
-        // 更新游戏模式
-        this.state.mode = data;
+        this.state.setActivePage(data);
         // 触发状态更新事件
         this.notifyObservers('state:updated', this.state);
         break;
         
       case GameEvents.BATTLE_STARTED:
-        // 更新战斗计时器
-        if (!this.state.battle) {
-          this.state.battle = { inProgress: true, timer: 0, victory: false };
+        if (!('battle' in this.state)) {
+          (this.state as any).battle = { inProgress: true, timer: 0, victory: false };
         }
-        this.state.battle.timer = data.timer;
+        (this.state as any).battle.timer = data.timer;
         // 触发状态更新事件
         this.notifyObservers('state:updated', this.state);
         break;
         
       case GameEvents.BATTLE_ENDED:
-        // 结束战斗
-        if (this.state.battle) {
-          this.state.battle.inProgress = false;
-          this.state.battle.victory = data.victory;
+        if ('battle' in this.state) {
+          (this.state as any).battle.inProgress = false;
+          (this.state as any).battle.victory = data.victory;
         }
         // 触发状态更新事件
         this.notifyObservers('state:updated', this.state);
         break;
         
       case GameEvents.BEAST_ATTACKED:
-        // 更新野兽
-        if (data.id) {
-          // 更新现有野兽
-          this.state.beasts[data.id] = {
-            ...this.state.beasts[data.id],
-            ...data
-          };
+        // 由于GameState中beasts是数组类型，我们需要特殊处理
+        if (Array.isArray(this.state.beasts)) {
+          // 如果有id，尝试更新现有野兽
+          if (data.id) {
+            const beastIndex = this.state.beasts.findIndex(b => b.id === data.id);
+            if (beastIndex !== -1) {
+              // 更新现有野兽
+              const updatedBeasts = [...this.state.beasts];
+              updatedBeasts[beastIndex] = { ...updatedBeasts[beastIndex], ...data };
+              this.state.beasts = updatedBeasts;
+            } else {
+              // 如果找不到，添加新野兽
+              this.state.beasts = [...this.state.beasts, data];
+            }
+          } else {
+            // 没有id，直接添加新野兽
+            const newBeast = { ...data, id: Date.now().toString() };
+            this.state.beasts = [...this.state.beasts, newBeast];
+          }
         } else {
-          // 添加新野兽
-          this.state.beasts[data.id || Date.now().toString()] = data;
+          // beasts不是数组，可能是对象或其他类型，使用类型断言处理
+          const beastsObj = (this.state as any).beasts || {};
+          const beastId = data.id || Date.now().toString();
+          
+          // 更新或添加野兽
+          (this.state as any).beasts = {
+            ...beastsObj,
+            [beastId]: { ...data, id: beastId }
+          };
         }
+        
         // 触发状态更新事件
         this.notifyObservers('state:updated', this.state);
         break;
         
       case GameEvents.ITEM_ADD:
-        // 添加物品到库存
-        if (!this.state.inventory) {
-          this.state.inventory = { items: {} };
+        if (!('inventory' in this.state)) {
+          (this.state as any).inventory = { items: {} };
         }
         
         const itemId = data.id || Date.now().toString();
-        this.state.inventory.items[itemId] = data;
+        (this.state as any).inventory.items[itemId] = data;
         
         // 触发状态更新事件
         this.notifyObservers('state:updated', this.state);
-        this.notifyObservers(GameEvents.INVENTORY_UPDATED, this.state.inventory);
+        this.notifyObservers(GameEvents.INVENTORY_UPDATED, (this.state as any).inventory);
         break;
     }
     
@@ -195,48 +216,56 @@ export class GameStore {
    */
   private checkForSpecificChanges(): void {
     // 检查金币变化
-    if (this.state.gold !== this.previousState.gold) {
-      this.notifyObservers('gold:changed', {
-        current: this.state.gold,
-        previous: this.previousState.gold,
-        diff: this.state.gold - (this.previousState.gold || 0)
+    if (this.state.coins !== (this.previousState as any).coins) {
+      this.notifyObservers('coins:changed', {
+        current: this.state.coins,
+        previous: (this.previousState as any).coins,
+        diff: this.state.coins - ((this.previousState as any).coins || 0)
       });
     }
     
-    // 检查分数变化
-    if (this.state.score !== this.previousState.score) {
+    // GameState可能没有score属性
+    const currentScore = (this.state as any).score;
+    const previousScore = (this.previousState as any).score;
+    if (currentScore !== previousScore) {
       this.notifyObservers('score:changed', {
-        current: this.state.score,
-        previous: this.previousState.score,
-        diff: this.state.score - (this.previousState.score || 0)
+        current: currentScore,
+        previous: previousScore,
+        diff: (currentScore || 0) - (previousScore || 0)
       });
     }
     
-    // 检查等级变化
-    if (this.state.level !== this.previousState.level) {
+    // GameState可能没有level属性
+    const currentLevel = (this.state as any).level;
+    const previousLevel = (this.previousState as any).level;
+    if (currentLevel !== previousLevel) {
       this.notifyObservers('level:changed', {
-        current: this.state.level,
-        previous: this.previousState.level,
-        diff: this.state.level - (this.previousState.level || 0)
+        current: currentLevel,
+        previous: previousLevel,
+        diff: (currentLevel || 0) - (previousLevel || 0)
       });
     }
     
-    // 检查模式变化
-    if (this.state.mode !== this.previousState.mode) {
+    // 使用activePage替代mode
+    if (this.state.activePage !== this.previousState.activePage) {
       this.notifyObservers('mode:changed', {
-        current: this.state.mode,
-        previous: this.previousState.mode
+        current: this.state.activePage,
+        previous: this.previousState.activePage
       });
     }
     
-    // 检查日期变化
-    if (this.state.day !== this.previousState.day || 
-        this.state.season !== this.previousState.season) {
+    // GameState可能没有day和season属性
+    const currentDay = (this.state as any).day;
+    const previousDay = (this.previousState as any).day;
+    const currentSeason = (this.state as any).season;
+    const previousSeason = (this.previousState as any).season;
+    
+    if (currentDay !== previousDay || currentSeason !== previousSeason) {
       this.notifyObservers('date:changed', {
-        currentDay: this.state.day,
-        currentSeason: this.state.season,
-        previousDay: this.previousState.day,
-        previousSeason: this.previousState.season
+        currentDay: currentDay,
+        currentSeason: currentSeason,
+        previousDay: previousDay,
+        previousSeason: previousSeason
       });
     }
   }
@@ -286,6 +315,7 @@ export class GameStore {
   resetState(): void {
     this.previousState = this.state.createSnapshot();
     this.state = new GameState();
+    this.previousState = this.state.createSnapshot();
     
     this.notifyObservers('state:reset', this.state);
   }

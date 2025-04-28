@@ -89,22 +89,22 @@ export class ResourceManager {
     const resources: ResourceConfig = {
       images: [
         // 游戏所需的所有图片资源
-        { id: 'crop_1', url: '/assets/images/crop_1.png' },
-        { id: 'crop_2', url: '/assets/images/crop_2.png' },
-        { id: 'crop_3', url: '/assets/images/crop_3.png' },
-        { id: 'beast_wolf', url: '/assets/images/beast_wolf.png' },
-        { id: 'beast_bear', url: '/assets/images/beast_bear.png' },
-        { id: 'beast_spider', url: '/assets/images/beast_spider.png' },
-        { id: 'beast_snake', url: '/assets/images/beast_snake.png' },
-        { id: 'pet_dog', url: '/assets/images/pet_dog.png' },
-        { id: 'pet_cat', url: '/assets/images/pet_cat.png' },
-        { id: 'pet_rabbit', url: '/assets/images/pet_rabbit.png' },
-        { id: 'pet_bird', url: '/assets/images/pet_bird.png' },
-        { id: 'item_seed', url: '/assets/images/item_seed.png' },
-        { id: 'item_water', url: '/assets/images/item_water.png' },
-        { id: 'item_potion', url: '/assets/images/item_potion.png' },
-        { id: 'effect_heal', url: '/assets/images/effect_heal.png' },
-        { id: 'effect_shield', url: '/assets/images/effect_shield.png' }
+        // { id: 'crop_1', url: '/assets/images/crop_1.png' },
+        // { id: 'crop_2', url: '/assets/images/crop_2.png' },
+        // { id: 'crop_3', url: '/assets/images/crop_3.png' },
+        // { id: 'beast_wolf', url: '/assets/images/beast_wolf.png' },
+        // { id: 'beast_bear', url: '/assets/images/beast_bear.png' },
+        // { id: 'beast_spider', url: '/assets/images/beast_spider.png' },
+        // { id: 'beast_snake', url: '/assets/images/beast_snake.png' },
+        // { id: 'pet_dog', url: '/assets/images/pet_dog.png' },
+        // { id: 'pet_cat', url: '/assets/images/pet_cat.png' },
+        // { id: 'pet_rabbit', url: '/assets/images/pet_rabbit.png' },
+        // { id: 'pet_bird', url: '/assets/images/pet_bird.png' },
+        // { id: 'item_seed', url: '/assets/images/item_seed.png' },
+        // { id: 'item_water', url: '/assets/images/item_water.png' },
+        // { id: 'item_potion', url: '/assets/images/item_potion.png' },
+        // { id: 'effect_heal', url: '/assets/images/effect_heal.png' },
+        // { id: 'effect_shield', url: '/assets/images/effect_shield.png' }
       ],
       sounds: []  // 不加载音频资源
     };

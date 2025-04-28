@@ -218,7 +218,7 @@ export class EntityManager {
   // 添加效果到地块
   addEffectToTile(index: number, effect: Effect): void {
     const state = this.store.getState();
-    const tile = state.farm.tiles[index];
+    const tile = state.farmTiles[index];
     
     if (!tile) {
       console.warn(`Cannot add effect to tile at index ${index}, tile not found`);

@@ -2,9 +2,9 @@
 export enum TileType {
   EMPTY = 'empty',
   WEED = 'weed',
-  ITEM = 'item',
   GROWING_CROP = 'growing_crop',
   MATURE_CROP = 'mature_crop',
+  ITEM = 'item',
   BEAST = 'beast'
 }
 
@@ -12,15 +12,14 @@ export enum TileType {
 export interface Tile {
   type: TileType;
   index: number;
-  crop?: Crop;
-  item?: Item;
-  beast?: string; // Beast ID
   health: number;
   maxHealth: number;
   attackPower: number;
   level: number;
   experience: number;
   effects: Effect[];
+  crop?: Crop;
+  item?: Item;
 }
 
 // 作物接口
@@ -31,6 +30,7 @@ export interface Crop {
   health: number;
   maxHealth: number;
   waterLevel: number;
+  effects?: Effect[];
 }
 
 // 野兽类型枚举
@@ -63,10 +63,12 @@ export interface SpecialAbility {
 
 // 效果接口
 export interface Effect {
+  id: string;
   type: string;
-  value: number;
-  duration: number;
   startTime: number;
+  duration: number;
+  magnitude: number;
+  source: string;
 }
 
 // 物品接口
@@ -117,7 +119,8 @@ export interface Player {
 export enum GameMode {
   PLANTING = 'planting',
   BATTLE = 'battle',
-  SHOPPING = 'shopping'
+  MARKET = 'market',
+  INVENTORY = 'inventory'
 }
 
 // 消息接口
@@ -264,4 +267,43 @@ export interface GameEvent {
   type: string;
   payload?: any;
   timestamp?: number;
+}
+
+// 游戏状态接口，用于 GameStore
+export interface GameStateInterface {
+  player: {
+    name: string;
+    level: number;
+    gold: number;
+    score: number;
+    staminaMax: number;
+    staminaCurrent: number;
+    talentPoints: number;
+  };
+  farm: {
+    level: number;
+    tiles: Tile[];
+  };
+  beasts: { [id: string]: Beast };
+  inventory: {
+    items: { [id: string]: Item };
+  };
+  battle: {
+    inProgress: boolean;
+    timer: number;
+    victory: boolean;
+  };
+  ui: {
+    currentMode: GameMode;
+    activePanels: string[];
+  };
+  mode: GameMode;
+  gold: number;
+  score: number;
+  level: number;
+  day: number;
+  season: string;
+  pets: {
+    owned: { [id: string]: any };
+  };
 } 
