@@ -168,7 +168,7 @@ export class UIManager {
     // 添加作物信息
     this.gameState.updateTile(index, {
       crop,
-      type: TileType.GROWING_CROP,
+      type: TileType.GROWING_CROP as TileType,
       item: null,
       beast: null,
       pet: null,
@@ -179,8 +179,8 @@ export class UIManager {
       }
     });
     
-    // 更新地块外观
-    plotElement.innerHTML = this.getTileContent(TileType.GROWING_CROP);
+    // 更新UI会触发renderTiles重新渲染所有地块
+    this.updateUI();
     
     // 作物生长
     const growthInterval = setInterval(() => {
@@ -208,15 +208,13 @@ export class UIManager {
       // 更新生长条
       fill.setAttribute('style', `width: ${newGrowth}%`);
       
-      // 如果生长完成，更新外观
+      // 如果生长完成，更新状态
       if (newGrowth >= 100) {
         clearInterval(growthInterval);
-        plotElement.innerHTML = this.getTileContent(TileType.MATURE_CROP);
         this.gameState.changeTileTypeByIndex(index, TileType.MATURE_CROP);
+        this.updateUI();
       }
     }, 3000);
-    
-    this.updateUI();
   }
   
   /**
@@ -268,13 +266,11 @@ export class UIManager {
       }
     }, 1000);
     
-    // 如果生长完成，更新外观和状态
+    // 如果生长完成，更新状态
     if (newGrowth >= 100) {
-      plotElement.innerHTML = this.getTileContent(TileType.MATURE_CROP);
       this.gameState.changeTileTypeByIndex(index, TileType.MATURE_CROP);
+      this.updateUI();
     }
-    
-    this.updateUI();
   }
   
   /**
@@ -303,9 +299,7 @@ export class UIManager {
     }, 1500);
     
     // 地块变为空地
-    plotElement.innerHTML = this.getTileContent(TileType.EMPTY);
     this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
-    
     this.updateUI();
   }
   
@@ -315,14 +309,21 @@ export class UIManager {
    * @param plotElement 地块DOM元素
    */
   private interactWithItem(index: number, plotElement: HTMLElement): void {
-    // 判断物品类型
-    if (plotElement.classList.contains('plot-spring')) {
-      this.collectSpring(index, plotElement);
-    } else if (plotElement.classList.contains('plot-relic')) {
-      this.interactWithRelic(index, plotElement);
-    } else if (plotElement.classList.contains('plot-bomb')) {
-      // 炸弹地块已经在倒计时，无法点击操作
-      this.showTooltip(plotElement, '炸弹正在倒计时...');
+    const tile = this.gameState.tiles[index];
+    if (!tile.item) return;
+
+    switch (tile.item.type) {
+      case ItemType.WATER_POT:
+        this.collectSpring(index, plotElement);
+        break;
+      case ItemType.RELIC:
+        this.interactWithRelic(index, plotElement);
+        break;
+      case ItemType.EXPLOSIVE:
+        this.showTooltip(plotElement, '炸弹正在倒计时...');
+        break;
+      default:
+        console.log('未知物品类型:', tile.item.type);
     }
   }
   
@@ -351,15 +352,8 @@ export class UIManager {
       }
     }, 1000);
     
-    // 计算x,y坐标
-    const cols = this.gameState.farmSize.cols;
-    const x = index % cols;
-    const y = Math.floor(index / cols);
-    
     // 地块变为空地
-    plotElement.innerHTML = this.getTileContent(TileType.EMPTY);
     this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
-    
     this.updateUI();
   }
   
@@ -386,8 +380,8 @@ export class UIManager {
       document.querySelector('.main-content')?.appendChild(boss);
       
       // 地块变为空地
-      plotElement.innerHTML = this.getTileContent(TileType.EMPTY);
       this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
+      this.updateUI();
       
       // 显示Boss出现的提示
       this.showMessage('Boss出现了！准备战斗！');
@@ -418,8 +412,8 @@ export class UIManager {
       if (countdown <= 0) {
         // 爆炸
         clearInterval(timer);
-        bombElement.innerHTML = this.getTileContent(TileType.EMPTY);
         this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
+        this.updateUI();
         
         // 爆炸特效
         const explosionEffect = document.createElement('div');
@@ -489,8 +483,9 @@ export class UIManager {
         // 更新状态
         this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
         
-        // 更新UI
-        plot.innerHTML = this.getTileContent(TileType.EMPTY);
+        // 更新UI - 清空内容并设置空地样式
+        plot.innerHTML = '';
+        plot.className = 'plot plot-empty';
         
         // 爆炸特效
         const smallExplosion = document.createElement('div');
@@ -682,7 +677,7 @@ export class UIManager {
           break;
         case TileType.WEED:
           tileElement.className = 'plot plot-weed';
-          tileElement.textContent = '🌿';
+          tileElement.textContent = '';
           break;
         case TileType.GROWING_CROP:
           tileElement.className = 'plot plot-crop';
@@ -706,7 +701,7 @@ export class UIManager {
           // 根据物品类型设置不同的显示
           if (tile.item) {
             switch (tile.item.type) {
-              case ItemType.SPRING:
+              case ItemType.WATER_POT:
                 tileElement.className = 'plot plot-spring';
                 tileElement.textContent = '💧';
                 break;
@@ -714,7 +709,7 @@ export class UIManager {
                 tileElement.className = 'plot plot-relic';
                 tileElement.textContent = '🗿';
                 break;
-              case ItemType.BOMB:
+              case ItemType.EXPLOSIVE:
                 tileElement.className = 'plot plot-bomb';
                 tileElement.textContent = '💣';
                 break;
@@ -796,45 +791,5 @@ export class UIManager {
    */
   public getElements(): Record<string, any> {
     return this.elements;
-  }
-
-  /**
-   * 获取地块内容
-   * @param type 地块类型
-   * @returns 地块HTML内容
-   */
-  private getTileContent(type: TileType): string {
-    switch (type) {
-      case TileType.EMPTY:
-        return `<div class="plot plot-empty"></div>`;
-      case TileType.WEED:
-        return `<div class="plot plot-weed">🌿</div>`;
-      case TileType.GROWING_CROP:
-        return `
-          <div class="plot plot-crop">
-            <div class="health-bar">
-              <div class="health-bar-fill" style="width: 20%;"></div>
-            </div>
-            🌱
-          </div>
-        `;
-      case TileType.MATURE_CROP:
-        return `
-          <div class="plot plot-fruit">
-            <div class="health-bar">
-              <div class="health-bar-fill" style="width: 100%;"></div>
-            </div>
-            🌾
-          </div>
-        `;
-      case TileType.SPRING:
-        return `<div class="plot plot-spring">💧</div>`;
-      case TileType.RELIC:
-        return `<div class="plot plot-relic">🗿</div>`;
-      case TileType.BOMB:
-        return `<div class="plot plot-bomb">💣</div>`;
-      default:
-        return `<div class="plot"></div>`;
-    }
   }
 }

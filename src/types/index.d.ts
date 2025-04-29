@@ -5,19 +5,20 @@ export enum TileType {
   GROWING_CROP = 'growing_crop',
   MATURE_CROP = 'mature_crop',
   ITEM = 'item',
-  BEAST = 'beast',
-  SPRING = 'spring',
-  RELIC = 'relic',
-  BOMB = 'bomb'
+  BEAST = 'beast'
 }
 
 // 物品类型枚举
 export enum ItemType {
-  SPRING = 'spring',
-  RELIC = 'relic',
-  BOMB = 'bomb',
   SEED = 'seed',
-  POTION = 'potion'
+  FERTILIZER = 'fertilizer',
+  TOOL = 'tool',
+  WATER_POT = 'waterPot',
+  PET = 'pet',
+  EXPLOSIVE = 'explosive',
+  POTION = 'potion',
+  RELIC = 'relic',
+  FRUIT = 'fruit'
 }
 
 // 地块接口
