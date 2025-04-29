@@ -75,7 +75,7 @@ export class Player {
         description: '立即恢复指定地块血量100点',
         cooldown: 5,
         currentCooldown: 0,
-        magicCost: 10,
+        manaCost: 10,
         targetType: 'single',
         category: 'single',
         isSelected: false
@@ -86,7 +86,7 @@ export class Player {
         description: '立即恢复指定地块血量100点，并施加持续5秒的护盾，吸收100点伤害',
         cooldown: 5,
         currentCooldown: 0,
-        magicCost: 10,
+        manaCost: 10,
         targetType: 'single',
         category: 'single',
         isSelected: false
@@ -97,7 +97,7 @@ export class Player {
         description: '对选定地块施加持续治疗效果，每秒恢复20点血量，持续5秒',
         cooldown: 15,
         currentCooldown: 0,
-        magicCost: 25,
+        manaCost: 25,
         targetType: 'single',
         category: 'single',
         isSelected: false
@@ -108,7 +108,7 @@ export class Player {
         description: '立即为场上血量最低的地块恢复150点血量',
         cooldown: 12,
         currentCooldown: 0,
-        magicCost: 20,
+        manaCost: 20,
         targetType: 'global',
         category: 'single',
         isSelected: false
@@ -121,7 +121,7 @@ export class Player {
         description: '修复一条直线上的最多3个相邻地块，每个地块恢复80点血量',
         cooldown: 15,
         currentCooldown: 0,
-        magicCost: 30,
+        manaCost: 30,
         targetType: 'line',
         category: 'area',
         isSelected: false
@@ -132,7 +132,7 @@ export class Player {
         description: '以指定地块为中心，修复十字形区域内的5个地块，每个地块恢复60点血量',
         cooldown: 18,
         currentCooldown: 0,
-        magicCost: 35,
+        manaCost: 35,
         targetType: 'cross',
         category: 'area',
         isSelected: false
@@ -143,7 +143,7 @@ export class Player {
         description: '正在被攻击的地块恢复100点血量, 并恢复血量最低的2个地块各50点血量',
         cooldown: 20,
         currentCooldown: 0,
-        magicCost: 40,
+        manaCost: 40,
         targetType: 'global',
         category: 'area',
         isSelected: false
@@ -156,7 +156,7 @@ export class Player {
         description: '使目标野兽恐惧并向相反方向逃跑，持续5秒',
         cooldown: 15,
         currentCooldown: 0,
-        magicCost: 25,
+        manaCost: 25,
         targetType: 'beast',
         category: 'control',
         isSelected: false
@@ -167,7 +167,7 @@ export class Player {
         description: '在指定位置创建陷阱, 陷阱面积为3*3, 困住踩到的野兽，持续7秒',
         cooldown: 18,
         currentCooldown: 0,
-        magicCost: 30,
+        manaCost: 30,
         targetType: 'area',
         category: 'control',
         isSelected: false
@@ -178,7 +178,7 @@ export class Player {
         description: '在指定区域创建减速光环，范围内的野兽移动速度降低50%，持续8秒',
         cooldown: 20,
         currentCooldown: 0,
-        magicCost: 35,
+        manaCost: 35,
         targetType: 'area',
         category: 'control',
         isSelected: false
@@ -189,7 +189,7 @@ export class Player {
         description: '施放后所有野兽立刻重新选择攻击目标',
         cooldown: 25,
         currentCooldown: 0,
-        magicCost: 40,
+        manaCost: 40,
         targetType: 'global',
         category: 'control',
         isSelected: false
@@ -202,7 +202,7 @@ export class Player {
         description: '为指定地块创建护盾，减少受到的伤害30%，持续12秒',
         cooldown: 20,
         currentCooldown: 0,
-        magicCost: 30,
+        manaCost: 30,
         targetType: 'single',
         category: 'support',
         isSelected: false
@@ -213,7 +213,7 @@ export class Player {
         description: '使指定地块的攻击力提升50%，持续10秒',
         cooldown: 25,
         currentCooldown: 0,
-        magicCost: 35,
+        manaCost: 35,
         targetType: 'single',
         category: 'support',
         isSelected: false
@@ -224,7 +224,7 @@ export class Player {
         description: '暂时提高所有地块的攻击速度25%，持续8秒',
         cooldown: 30,
         currentCooldown: 0,
-        magicCost: 45,
+        manaCost: 45,
         targetType: 'global',
         category: 'support',
         isSelected: false
@@ -308,12 +308,12 @@ export class Player {
       return { success: false, message: `技能 ${skill.name} 正在冷却中` };
     }
     
-    if (this.currentMagic < skill.magicCost) {
-      return { success: false, message: `魔力值不足，需要 ${skill.magicCost} 点魔力值` };
+    if (this.currentMagic < skill.manaCost) {
+      return { success: false, message: `魔力值不足，需要 ${skill.manaCost} 点魔力值` };
     }
     
     // 消耗魔力值
-    this.currentMagic -= skill.magicCost;
+    this.currentMagic -= skill.manaCost;
     
     // 设置冷却
     skill.currentCooldown = skill.cooldown;
