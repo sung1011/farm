@@ -113,7 +113,6 @@ export class FarmRenderer {
           break;
         case TileType.WEED:
           tileElement.className = 'plot plot-weed';
-          tileElement.textContent = '🌿';
           break;
         case TileType.GROWING_CROP:
           tileElement.className = 'plot plot-crop';
@@ -121,7 +120,6 @@ export class FarmRenderer {
             <div class="health-bar">
               <div class="health-bar-fill" style="width: ${tile.crop?.getGrowthProgress() || 20}%;"></div>
             </div>
-            🌱
           `;
           break;
         case TileType.MATURE_CROP:
@@ -133,15 +131,12 @@ export class FarmRenderer {
           break;
         case TileType.SPRING:
           tileElement.className = 'plot plot-spring';
-          tileElement.textContent = '🚰';
           break;
         case TileType.BOMB:
           tileElement.className = 'plot plot-bomb';
-          tileElement.textContent = '💣';
           break;
         case TileType.RELIC:
           tileElement.className = 'plot plot-relic';
-          tileElement.textContent = '🏺';
           break;
         default:
           tileElement.className = 'plot';

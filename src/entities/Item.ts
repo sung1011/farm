@@ -131,25 +131,25 @@ export class Item {
   private getItemIcon(): string {
     switch (this.type) {
       case ItemType.SEED:
-        return '🌰';
+        return '';
       case ItemType.FERTILIZER:
-        return '💩';
+        return '';
       case ItemType.TOOL:
-        return '🔧';
+        return '';
       case ItemType.WATER_POT:
-        return '🚰';
+        return '';
       case ItemType.PET:
-        return '🐰';
+        return '';
       case ItemType.EXPLOSIVE:
-        return '💣';
+        return '';
       case ItemType.POTION:
-        return '🧪';
+        return '';
       case ItemType.RELIC:
-        return '🏺';
+        return '';
       case ItemType.FRUIT:
-        return '🍎';
+        return '';
       default:
-        return '❓';
+        return '';
     }
   }
 

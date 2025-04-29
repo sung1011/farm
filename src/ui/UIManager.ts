@@ -142,7 +142,7 @@ export class UIManager {
     // 添加正在清理的视觉效果
     plotElement.innerHTML = `
       <div class="plot plot-weed">
-        <div class="farmer">👨‍🌾</div>
+        <div class="farmer"></div>
       </div>
     `;
     plotElement.style.opacity = '0.7';
@@ -265,7 +265,6 @@ export class UIManager {
     // 特效
     const waterEffect = document.createElement('div');
     waterEffect.className = 'water-effect';
-    waterEffect.textContent = '💧';
     waterEffect.style.position = 'absolute';
     waterEffect.style.animation = 'fadeOut 1s forwards';
     plotElement.appendChild(waterEffect);
@@ -295,7 +294,7 @@ export class UIManager {
     // 显示收获特效
     const harvestEffect = document.createElement('div');
     harvestEffect.className = 'harvest-effect';
-    harvestEffect.textContent = '+20 💰';
+    harvestEffect.textContent = '+20';
     harvestEffect.style.position = 'absolute';
     harvestEffect.style.animation = 'floatUp 1.5s forwards';
     harvestEffect.style.color = '#fbbf24';
@@ -325,7 +324,7 @@ export class UIManager {
     // 显示收集特效
     const springEffect = document.createElement('div');
     springEffect.className = 'spring-effect';
-    springEffect.textContent = '+10 💧';
+    springEffect.textContent = '+10';
     springEffect.style.position = 'absolute';
     springEffect.style.animation = 'fadeOut 1s forwards';
     springEffect.style.color = '#3b82f6';
@@ -357,7 +356,6 @@ export class UIManager {
       // 创建一个新的野兽元素
       const boss = document.createElement('div');
       boss.className = 'beast boss';
-      boss.textContent = '🐉';
       boss.style.fontSize = '28px';
       boss.style.left = '50%';
       boss.style.top = '50%';
@@ -404,7 +402,6 @@ export class UIManager {
         // 爆炸特效
         const explosionEffect = document.createElement('div');
         explosionEffect.className = 'explosion-effect';
-        explosionEffect.textContent = '💥';
         explosionEffect.style.position = 'absolute';
         explosionEffect.style.fontSize = '30px';
         explosionEffect.style.animation = 'explosion 1s forwards';
@@ -476,7 +473,6 @@ export class UIManager {
         // 爆炸特效
         const smallExplosion = document.createElement('div');
         smallExplosion.className = 'small-explosion';
-        smallExplosion.textContent = '✨';
         smallExplosion.style.position = 'absolute';
         smallExplosion.style.animation = 'fadeOut 1s forwards';
         plot.appendChild(smallExplosion);

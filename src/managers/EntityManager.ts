@@ -140,23 +140,23 @@ export class EntityManager {
   // 获取物品图标
   private getItemIcon(name: string, type: string): string {
     switch (name) {
-      case '种子': return '🌰';
-      case '肥料': return '💩';
-      case '水壶': return '🚰';
-      case '工具': return '🔧';
+      case '种子': return '';
+      case '肥料': return '';
+      case '水壶': return '';
+      case '工具': return '';
       case '宠物': 
         switch (type) {
-          case 'dog': return '🐕';
-          case 'cat': return '🐈';
-          case 'rabbit': return '🐇';
-          case 'bird': return '🐦';
-          default: return '🐾';
+          case 'dog': return '';
+          case 'cat': return '';
+          case 'rabbit': return '';
+          case 'bird': return '';
+          default: return '';
         }
       case '果实':
-        return '🍎';
+        return '';
       case '药水':
-        return '🧪';
-      default: return '❓';
+        return '';
+      default: return '';
     }
   }
   

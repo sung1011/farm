@@ -26,17 +26,17 @@ export enum ItemType {
 
 // 物品图标常量
 export const ItemIcon = {
-  EMPTY: '⬜',
+  EMPTY: '',
   WEED: '',
-  GROWING_CROP: '🌱',
-  MATURE_CROP: '🍎',
-  SEED: '🌰',
-  ANIMAL: '🐰',
-  BOMB: '💣',
-  WATER: '🚰',
-  RELIC: '🏺',
-  POTION: '🧪',
-  UNKNOWN: '❓',
+  GROWING_CROP: '',
+  MATURE_CROP: '',
+  SEED: '',
+  ANIMAL: '',
+  BOMB: '',
+  WATER: '',
+  RELIC: '',
+  POTION: '',
+  UNKNOWN: '',
 };
 
 // 种子品质常量
