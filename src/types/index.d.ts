@@ -27,6 +27,20 @@ export interface IStats {
 }
 
 // ----------------- 实体类型定义 -----------------
+
+
+// 作物接口
+export interface ICrop {
+}
+
+// 宠物接口
+export interface IPet {
+}
+
+// 野兽接口
+export interface IBeast {
+}
+
 // 野兽技能接口
 export interface IBeastAbility {
   id: number;
@@ -68,14 +82,6 @@ export interface IPetAbility {
   currentCooldown: number;
   effect: string;
   magnitude: number;
-}
-
-// 宠物接口
-export interface IPet {
-}
-
-// 野兽接口
-export interface IBeast {
 }
 
 // ----------------- 事件类型定义 -----------------

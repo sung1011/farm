@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import { IStats, IPosition, IBeastAbility, IBeastBehavior } from '../types';
+import { IStats, IPosition, IBeastAbility, IBeastBehavior, IBeast } from '../types';
 import { BeastType } from '../constants/GameConstants';
 
 /**
@@ -19,7 +19,7 @@ export enum BeastBehaviorMode {
  * 表示游戏中的敌对生物，会攻击玩家的农场和作物
  * 不同类型的野兽有不同的属性和特殊能力
  */
-export class Beast {
+export class Beast implements IBeast { 
   public id: string;                // 野兽唯一标识符
   public type: BeastType;           // 野兽类型（如狼、熊、鼠等）
   public level: number;             // 野兽等级，影响属性强度

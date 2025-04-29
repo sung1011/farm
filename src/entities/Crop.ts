@@ -1,6 +1,6 @@
 import { IStats } from '../types/index.d';
 import { v4 as uuidv4 } from 'uuid';
-
+import { ICrop } from '../types/index.d';
 /**
  * 不同水壶类型的生长加成系数
  * 用于浇水时提升作物生长速度
@@ -17,7 +17,7 @@ const WATER_BOOST = {
  * 表示可以种植在地块上的农作物，具有生长、收获等功能
  * 作物需要浇水才能生长，生长到成熟阶段后可以收获
  */
-export class Crop {
+export class Crop implements ICrop {
   id: string;                   // 作物唯一标识符
   public quality: number;       // 作物品质，影响收获价值和属性
   public growthStage: number;   // 作物生长阶段（0-4）
