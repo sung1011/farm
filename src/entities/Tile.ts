@@ -1,7 +1,7 @@
 import { Stats } from '../types/index.d';
 import { TileType } from '../constants/GameConstants';
 import { Crop } from './Crop';
-import { IItem, IPet, IBeast } from './entityTypes';
+import { IPet, IBeast } from './entityTypes';
 import { v4 as uuidv4 } from 'uuid';
 
 // 定义效果接口
@@ -19,7 +19,6 @@ export class Tile {
   index: number;
   type: TileType;
   crop: Crop | null;
-  item: IItem | null;
   beast: IBeast | null;
   pet: IPet | null;
   stats: Stats;
@@ -36,7 +35,6 @@ export class Tile {
     this.index = index;
     this.type = TileType.EMPTY;
     this.crop = null;
-    this.item = null;
     this.beast = null;
     this.pet = null;
     this.stats = {
@@ -64,7 +62,6 @@ export class Tile {
     }
 
     if (this.type === TileType.SPRING || this.type === TileType.BOMB || this.type === TileType.RELIC) {
-      this.item = null;
       this.type = TileType.EMPTY;
       return;
     }

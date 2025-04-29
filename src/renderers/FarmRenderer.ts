@@ -2,7 +2,6 @@ import { GameStore } from '../core/GameStore';
 import { EventSystem } from '../systems/EventSystem';
 import { GameEvents } from '../constants/EventConstants';
 import { TileType } from '../constants/GameConstants';
-import { ItemType } from '../entities/Item';
 import { Tile } from '../entities/Tile';
 import { DOMElementId } from '../constants/UIConstants';
 
