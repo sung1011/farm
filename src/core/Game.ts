@@ -55,7 +55,7 @@ export class Game {
     
     // 初始化游戏系统
     this.farmSystem = new FarmSystem(this.eventSystem, this.gameState);
-    this.uiManager = new UIManager(this.gameState, this.farmRenderer, this.eventSystem);
+    this.uiManager = new UIManager(this.gameState, this.farmRenderer, this.eventSystem, this.topBarRenderer);
     
     // 初始化管理器
     this.resourceManager = new ResourceManager();

@@ -7,9 +7,9 @@ import { FarmRenderer } from '../renderers/FarmRenderer';
 import { EventSystem } from '../systems/EventSystem';
 import { EffectsRenderer } from '../renderers/EffectsRenderer';
 import { TooltipRenderer } from '../renderers/TooltipRenderer';
-import { StatusRenderer } from '../renderers/StatusRenderer';
 import { NavigationRenderer } from '../renderers/NavigationRenderer';
 import { SkillCardsRenderer } from '../renderers/SkillCardsRenderer';
+import { TopBarRenderer } from '../renderers/TopBarRenderer';
 
 /**
  * UI管理器类
@@ -23,9 +23,9 @@ export class UIManager {
   // 渲染器
   private effectsRenderer: EffectsRenderer;
   private tooltipRenderer: TooltipRenderer;
-  private statusRenderer: StatusRenderer;
   private navigationRenderer: NavigationRenderer;
   private skillCardsRenderer: SkillCardsRenderer;
+  private topBarRenderer: TopBarRenderer;
   
   private elements: {
     plots: NodeListOf<HTMLElement>;
@@ -38,16 +38,17 @@ export class UIManager {
    * @param gameState 游戏状态实例
    * @param farmRenderer 农场渲染器
    * @param eventSystem 事件系统
+   * @param topBarRenderer 顶部栏渲染器
    */
-  constructor(gameState: GameState, farmRenderer: FarmRenderer, eventSystem: EventSystem) {
+  constructor(gameState: GameState, farmRenderer: FarmRenderer, eventSystem: EventSystem, topBarRenderer: TopBarRenderer) {
     this.gameState = gameState;
     this.farmRenderer = farmRenderer;
     this.eventSystem = eventSystem;
+    this.topBarRenderer = topBarRenderer;
     
     // 创建各类渲染器
     this.effectsRenderer = new EffectsRenderer();
     this.tooltipRenderer = new TooltipRenderer();
-    this.statusRenderer = new StatusRenderer(gameState);
     this.navigationRenderer = new NavigationRenderer();
     this.skillCardsRenderer = new SkillCardsRenderer();
     
@@ -421,7 +422,7 @@ export class UIManager {
    */
   public updateUI(): void {
     // 更新资源显示
-    this.statusRenderer.updateResources();
+    this.topBarRenderer.update();
     
     // 通过FarmRenderer更新农场渲染
     this.farmRenderer.forceRender();
