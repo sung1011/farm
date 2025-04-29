@@ -6,7 +6,7 @@ import { FarmSystem } from '../systems/FarmSystem';
 import { UIManager } from '../ui/UIManager';
 import { ResourceManager } from '../managers/ResourceManager';
 import { EntityManager } from '../managers/EntityManager';
-import { RenderManager } from '../managers/RenderManager';
+import { FarmRenderer } from '../renderers/FarmRenderer';
 import { TileType } from '../constants/GameConstants';
 
 /**
@@ -26,7 +26,7 @@ export class Game {
   // 管理器
   private resourceManager: ResourceManager;
   private entityManager: EntityManager;
-  private renderManager: RenderManager;
+  private farmRenderer: FarmRenderer;
   
   constructor() {
     console.log('初始化游戏核心组件...');
@@ -36,14 +36,16 @@ export class Game {
     this.gameState = new GameState();
     this.gameStore = new GameStore();
     
+    // 初始化渲染器
+    this.farmRenderer = new FarmRenderer(this.gameStore, this.eventSystem);
+    
     // 初始化游戏系统
     this.farmSystem = new FarmSystem(this.eventSystem, this.gameState);
-    this.uiManager = new UIManager(this.gameState);
+    this.uiManager = new UIManager(this.gameState, this.farmRenderer);
     
     // 初始化管理器
     this.resourceManager = new ResourceManager();
     this.entityManager = new EntityManager(this.gameStore, this.eventSystem);
-    this.renderManager = new RenderManager(this.gameStore, this.eventSystem);
     
     // 注册事件处理器
     this.setupEventHandlers();
@@ -80,7 +82,7 @@ export class Game {
       farm: this.farmSystem,
       resources: this.resourceManager,
       entities: this.entityManager,
-      render: this.renderManager,
+      render: this.farmRenderer,
     };
     
     // 发送游戏初始化完成事件
