@@ -1,4 +1,5 @@
-import { TileType, ItemType, BeastType, PetType, GameMode } from '../constants/GameConstants';
+import { TileType, BeastType, PetType, GameMode } from '../constants/GameConstants';
+import { ItemType } from '../entities/Item';
 
 // 重新导出枚举供类型系统使用
 export { TileType, ItemType, BeastType, PetType, GameMode };

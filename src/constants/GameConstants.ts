@@ -11,19 +11,6 @@ export enum TileType {
   RELIC = 'relic',
 }
 
-// 物品类型常量
-export enum ItemType {
-  SEED = 'seed',
-  FERTILIZER = 'fertilizer',
-  TOOL = 'tool',
-  WATER_POT = 'waterPot',
-  PET = 'pet',
-  EXPLOSIVE = 'explosive',
-  POTION = 'potion',
-  RELIC = 'relic',
-  FRUIT = 'fruit'
-}
-
 // 物品图标常量
 export const ItemIcon = {
   EMPTY: '',
