@@ -1,7 +1,7 @@
 import { GameState } from './GameState';
 import { GameStore } from './GameStore';
 import { EventSystem } from '../systems/EventSystem';
-import { GameEvents, UIEvents } from '../constants/EventConstants';
+import { GameEvents } from '../constants/EventConstants';
 import { FarmSystem } from '../systems/FarmSystem';
 import { UIManager } from '../ui/UIManager';
 import { ResourceManager } from '../managers/ResourceManager';
@@ -164,7 +164,7 @@ export class Game {
     });
     
     // 处理技能使用事件
-    this.eventSystem.on(UIEvents.SKILL_USED, (data: { skillIndex: number }) => {
+    this.eventSystem.on(GameEvents.SKILL_USED, (data: { skillIndex: number }) => {
       console.log(`技能使用事件: ${data.skillIndex}`);
       // 魔力消耗已在SkillBarRenderer中处理，这里可以添加其他逻辑
     });

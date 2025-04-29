@@ -31,11 +31,6 @@ export enum FarmEvents {
   CROP_ACTION = 'farm:crop:action'  // 统一处理种植、浇水、收获等操作
 }
 
-// UI事件
-export enum UIEvents {
-  SKILL_USED = 'ui:skill:used',
-}
-
 // player
 export enum PlayerEvents {
   PLAYER_UPDATED = 'player:updated',
@@ -50,6 +45,11 @@ export enum BattleEvents {
   BEAST_ATTACKED = 'battle:beast_attacked',
 }
 
+// skill
+export enum SkillEvents {
+    SKILL_USED = "skill:used"
+}
+
 // 宠物事件
 export enum PetEvents {
 }
@@ -58,10 +58,10 @@ export enum PetEvents {
 export const GameEvents = {
   ...CoreEvents,
   ...FarmEvents,
-  ...UIEvents,
-  ...PetEvents,
   ...PlayerEvents,
   ...BattleEvents,
+  ...SkillEvents,
+  ...PetEvents,
 };
 
 // 事件数据类型定义

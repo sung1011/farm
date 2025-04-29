@@ -1,6 +1,6 @@
 import { GameState } from '../core/GameState';
 import { EventSystem } from '../systems/EventSystem';
-import { GameEvents, UIEvents } from '../constants/EventConstants';
+import { GameEvents } from '../constants/EventConstants';
 import { DOMElementId } from '../constants/UIConstants';
 
 /**
@@ -99,7 +99,7 @@ export class SkillBarRenderer {
     });
 
     // 监听技能使用事件
-    this.eventSystem.on(UIEvents.SKILL_USED, () => {
+    this.eventSystem.on(GameEvents.SKILL_USED, () => {
       this.update();
     });
   }
@@ -123,7 +123,7 @@ export class SkillBarRenderer {
     this.gameState.updateMana(-3);
     
     // 触发技能使用事件
-    this.eventSystem.emit(UIEvents.SKILL_USED, { skillIndex: index });
+    this.eventSystem.emit(GameEvents.SKILL_USED, { skillIndex: index });
     
     // 更新UI
     this.update();
