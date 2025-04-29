@@ -185,7 +185,7 @@ export class UIManager {
     // 添加作物信息
     this.gameState.updateTile(index, {
       crop,
-      type: TileType.GROWING_CROP as TileType,
+      type: TileType.CROP as TileType,
       beast: null,
       pet: null,
       effects: [],
@@ -202,7 +202,7 @@ export class UIManager {
     const growthInterval = setInterval(() => {
       // 获取当前地块的最新状态
       const tile = this.gameState.tiles[index];
-      if (!tile || !tile.crop || tile.type !== TileType.GROWING_CROP) {
+      if (!tile || !tile.crop || tile.type !== TileType.CROP) {
         clearInterval(growthInterval);
         return;
       }
@@ -218,7 +218,6 @@ export class UIManager {
       // 如果生长完成，更新状态
       if (newGrowth >= 100) {
         clearInterval(growthInterval);
-        this.gameState.changeTileTypeByIndex(index, TileType.MATURE_CROP);
         this.updateUI();
       }
     }, 3000);
@@ -258,7 +257,6 @@ export class UIManager {
     
     // 如果生长完成，更新状态
     if (newGrowth >= 100) {
-      this.gameState.changeTileTypeByIndex(index, TileType.MATURE_CROP);
       this.updateUI();
     }
   }

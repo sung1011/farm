@@ -90,7 +90,7 @@ export class Tile {
     }
 
     this.crop = crop;
-    this.type = TileType.GROWING_CROP;
+    this.type = TileType.CROP;
     return true;
   }
 
@@ -115,7 +115,7 @@ export class Tile {
    * @returns 浇水是否成功
    */
   waterCrop(waterType: '普通水壶' | '优质水壶' | '高级水壶' | '超级水壶' = '普通水壶'): boolean {
-    if (!this.crop || this.type !== TileType.GROWING_CROP) {
+    if (!this.crop || this.type !== TileType.CROP) {
       return false;
     }
 

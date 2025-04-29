@@ -114,7 +114,7 @@ export class FarmSystem {
 
     // 创建新作物
     const crop = new Crop(1, 1);
-    tile.type = TileType.GROWING_CROP;
+    tile.type = TileType.CROP;
     tile.crop = crop;
 
     // 更新状态
