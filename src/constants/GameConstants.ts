@@ -4,10 +4,23 @@
 export enum TileType {
   EMPTY = 'empty',
   WEED = 'weed',
-  ITEM = 'item',
   GROWING_CROP = 'growing_crop',
   MATURE_CROP = 'mature_crop',
+  ITEM = 'item',
   BEAST = 'beast',
+}
+
+// 物品类型常量
+export enum ItemType {
+  SEED = 'seed',
+  FERTILIZER = 'fertilizer',
+  TOOL = 'tool',
+  WATER_POT = 'waterPot',
+  PET = 'pet',
+  EXPLOSIVE = 'explosive',
+  POTION = 'potion',
+  RELIC = 'relic',
+  FRUIT = 'fruit'
 }
 
 // 物品图标常量
@@ -45,6 +58,12 @@ export const QualityColor = {
 
 // 野兽类型常量
 export enum BeastType {
+  // 基础类型（兼容index.d.ts的定义）
+  WOLF = 'wolf',
+  BEAR = 'bear',
+  SPIDER = 'spider',
+  SNAKE = 'snake',
+  
   // 基础野兽
   RAT = 'rat',                  // 田鼠
   BOAR = 'boar',                // 野猪
@@ -57,7 +76,6 @@ export enum BeastType {
   WATER_BIRD = 'waterBird',     // 水鸟
   SCORPION = 'scorpion',        // 蝎子
   GOAT = 'goat',                // 山羊
-  SPIDER = 'spider',            // 蜘蛛
   BAT = 'bat',                  // 蝙蝠
   
   // 精英野兽
@@ -77,6 +95,12 @@ export enum BeastType {
 
 // 宠物类型常量
 export enum PetType {
+  // 基础类型（兼容index.d.ts的定义）
+  DOG = 'dog',
+  CAT = 'cat',
+  RABBIT = 'rabbit',
+  BIRD = 'bird',
+  
   // 农场助手类宠物
   DILIGENT_DOG = 'diligentDog',       // 勤劳小狗
   GARDENER_RABBIT = 'gardenerRabbit', // 园丁兔子
@@ -113,6 +137,11 @@ export enum PetType {
 
 // 游戏模式常量
 export enum GameMode {
+  // 兼容index.d.ts的定义
+  PLANTING = 'planting',
+  INVENTORY = 'inventory',
+  
+  // 原有定义
   FARMING = 'farming',
   BATTLE = 'battle',
   MARKET = 'market',

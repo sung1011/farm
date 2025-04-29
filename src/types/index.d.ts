@@ -1,25 +1,7 @@
-// 地块类型枚举
-export enum TileType {
-  EMPTY = 'empty',
-  WEED = 'weed',
-  GROWING_CROP = 'growing_crop',
-  MATURE_CROP = 'mature_crop',
-  ITEM = 'item',
-  BEAST = 'beast'
-}
+import { TileType, ItemType, BeastType, PetType, GameMode } from '../constants/GameConstants';
 
-// 物品类型枚举
-export enum ItemType {
-  SEED = 'seed',
-  FERTILIZER = 'fertilizer',
-  TOOL = 'tool',
-  WATER_POT = 'waterPot',
-  PET = 'pet',
-  EXPLOSIVE = 'explosive',
-  POTION = 'potion',
-  RELIC = 'relic',
-  FRUIT = 'fruit'
-}
+// 重新导出枚举供类型系统使用
+export { TileType, ItemType, BeastType, PetType, GameMode };
 
 // 地块接口
 export interface Tile {
@@ -52,14 +34,6 @@ export interface Crop {
   maxHealth: number;
   waterLevel: number;
   effects?: Effect[];
-}
-
-// 野兽类型枚举
-export enum BeastType {
-  WOLF = 'wolf',
-  BEAR = 'bear',
-  SPIDER = 'spider',
-  SNAKE = 'snake'
 }
 
 // 野兽接口
@@ -103,14 +77,6 @@ export interface Item {
   description: string;
 }
 
-// 宠物类型枚举
-export enum PetType {
-  DOG = 'dog',
-  CAT = 'cat',
-  RABBIT = 'rabbit',
-  BIRD = 'bird'
-}
-
 // 宠物接口
 export interface Pet {
   type: PetType;
@@ -134,14 +100,6 @@ export interface Player {
   staminaMax: number;
   staminaCurrent: number;
   talentPoints: number;
-}
-
-// 游戏模式枚举
-export enum GameMode {
-  PLANTING = 'planting',
-  BATTLE = 'battle',
-  MARKET = 'market',
-  INVENTORY = 'inventory'
 }
 
 // 消息接口

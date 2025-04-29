@@ -1,6 +1,6 @@
-import { TileType } from '../types/index.d';
+import { TileType } from '../constants/GameConstants';
+import { Crop } from '../entities/Crop';
 import { Tile } from '../entities/Tile';
-import { Item } from '../entities/Item';
 import { Beast } from '../types/index.d';
 import { v4 as uuidv4 } from 'uuid';
 

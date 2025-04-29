@@ -1,9 +1,8 @@
 import { GameState } from '../core/GameState';
-import { TileType, ItemType } from '../types/index.d';
+import { TileType, ItemType, BeastType } from '../constants/GameConstants';
 import { GameEvents } from '../constants/EventConstants';
 import { DOMElementId } from '../constants/UIConstants';
 import { Crop } from '../entities/Crop';
-import { BeastType } from '../types/index.d';
 import { FarmRenderer } from '../renderers/FarmRenderer';
 
 /**

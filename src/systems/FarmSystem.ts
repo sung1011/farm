@@ -1,7 +1,7 @@
 import { EventSystem } from './EventSystem';
 import { GameState } from '../core/GameState';
+import { TileType } from '../constants/GameConstants';
 import { FarmEvents, EventData } from '../constants/EventConstants';
-import { TileType } from '../types/index.d';
 import { Tile } from '../entities/Tile';
 import { Crop } from '../entities/Crop';
 import { Item, ItemType } from '../entities/Item';
