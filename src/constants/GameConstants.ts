@@ -5,9 +5,6 @@ export enum TileType {
   EMPTY = 'empty',
   WEED = 'weed',
   CROP = 'crop',
-  SPRING = 'spring',
-  BOMB = 'bomb',
-  RELIC = 'relic',
 }
 
 // 种子品质常量

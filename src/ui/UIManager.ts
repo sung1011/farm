@@ -131,15 +131,6 @@ export class UIManager {
             this.waterCrop(index, plotElement);
         }
         break;
-      case TileType.SPRING:
-        this.collectSpring(index, plotElement);
-        break;
-      case TileType.BOMB:
-        this.startBombCountdown(index, plotElement);
-        break;
-      case TileType.RELIC:
-        this.interactWithRelic(index, plotElement);
-        break;
       default:
         console.log('未处理的地块类型:', tile.type);
     }
@@ -276,46 +267,6 @@ export class UIManager {
     // 地块变为空地
     this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
     this.updateUI();
-  }
-  
-  /**
-   * 收集泉水
-   * @param index 地块索引
-   * @param plotElement 地块DOM元素
-   */
-  private collectSpring(index: number, plotElement: HTMLElement): void {
-    // 获得水
-    this.gameState.updateWater(10);
-    
-    // 显示收集特效
-    this.effectsRenderer.showEffect(plotElement, '+10', '#3b82f6', 'spring-effect');
-    
-    // 地块变为空地
-    this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
-    this.updateUI();
-  }
-  
-  /**
-   * 与遗物互动
-   * @param index 地块索引
-   * @param plotElement 地块DOM元素
-   */
-  private interactWithRelic(index: number, plotElement: HTMLElement): void {
-    // 显示正在探索的提示
-    this.tooltipRenderer.showTooltip(plotElement, '正在探索遗物...');
-    
-    // 10秒后生成Boss
-    setTimeout(() => {
-      // 显示Boss生成特效
-      this.effectsRenderer.spawnBoss();
-      
-      // 地块变为空地
-      this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
-      this.updateUI();
-      
-      // 显示Boss出现的提示
-      this.tooltipRenderer.showMessage('Boss出现了！准备战斗！');
-    }, 3000);
   }
   
   /**

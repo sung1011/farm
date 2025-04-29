@@ -67,11 +67,6 @@ export class Tile {
       return;
     }
 
-    if (this.type === TileType.SPRING || this.type === TileType.BOMB || this.type === TileType.RELIC) {
-      this.type = TileType.EMPTY;
-      return;
-    }
-
     if (this.type === TileType.CROP) {
       this.crop = null;
       this.type = TileType.EMPTY;

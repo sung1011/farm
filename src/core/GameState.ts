@@ -29,7 +29,6 @@ export class GameState {
   private _beasts: Beast[] = [];
   private _farmSize = { rows: 9, cols: 6 };
   private _farmLevel: number = 1;
-  private _relicLevel: number = 1;
   
   // UI状态
   private _activePage: string = 'farm';
@@ -70,7 +69,6 @@ export class GameState {
     // 第二行
     this.changeTileTypeByIndex(8, TileType.CROP);
     this._tiles[8].growth = 65;
-    this.changeTileTypeByIndex(11, TileType.SPRING); // 泉水
 
     // 第三行
     this.changeTileTypeByIndex(12, TileType.WEED);
@@ -85,7 +83,6 @@ export class GameState {
 
     // 第五行
     this.changeTileTypeByIndex(25, TileType.WEED);
-    this.changeTileTypeByIndex(26, TileType.BOMB); // 炸弹
     this.changeTileTypeByIndex(28, TileType.CROP);
     this._tiles[28].growth = 80;
     this.changeTileTypeByIndex(29, TileType.WEED);
@@ -95,7 +92,6 @@ export class GameState {
     this.changeTileTypeByIndex(33, TileType.WEED);
 
     // 第七行
-    this.changeTileTypeByIndex(38, TileType.RELIC); // 遗物
     this.changeTileTypeByIndex(40, TileType.WEED);
 
     // 第八行
@@ -124,7 +120,6 @@ export class GameState {
   get farmers(): Farmer[] { return this._farmers; }
   get farmSize(): { rows: number, cols: number } { return this._farmSize; }
   get farmLevel(): number { return this._farmLevel; }
-  get relicLevel(): number { return this._relicLevel; }
   get activePage(): string { return this._activePage; }
   get activeSkill(): string { return this._activeSkill; }
   get skillDeck(): string[] { return this._skillDeck; }
@@ -173,10 +168,6 @@ export class GameState {
     this._farmLevel = level;
   }
 
-  setRelicLevel(level: number): void {
-    this._relicLevel = level;
-  }
-
   // 状态查询方法
   getAvailableFarmers(): number {
     return this._farmers.filter(f => f.status === 'idle').length;
@@ -200,7 +191,6 @@ export class GameState {
       }),
       farmers: this._farmers.map(farmer => ({ ...farmer })),
       farmLevel: this._farmLevel,
-      relicLevel: this._relicLevel,
       activePage: this._activePage,
       activeSkill: this._activeSkill,
       skillDeck: [...this._skillDeck],
@@ -218,7 +208,6 @@ export class GameState {
     if (snapshot.farmers !== undefined) this._farmers = snapshot.farmers;
     if (snapshot.tiles !== undefined) this._tiles = snapshot.tiles;
     if (snapshot.farmLevel !== undefined) this._farmLevel = snapshot.farmLevel;
-    if (snapshot.relicLevel !== undefined) this._relicLevel = snapshot.relicLevel;
     if (snapshot.activePage !== undefined) this._activePage = snapshot.activePage;
     if (snapshot.activeSkill !== undefined) this._activeSkill = snapshot.activeSkill;
     if (snapshot.skillDeck !== undefined) this._skillDeck = snapshot.skillDeck;
@@ -236,7 +225,6 @@ export class GameState {
     this._tiles = [];
     this._beasts = [];
     this._farmLevel = 1;
-    this._relicLevel = 1;
     this._activePage = 'farm';
     this.initializeState();
   }

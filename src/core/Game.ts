@@ -107,10 +107,36 @@ export class Game {
       }
     };
     
+    // 启动游戏主循环
+    this.startGameLoop();
+    
     // 发送游戏初始化完成事件
     this.eventSystem.emit(GameEvents.GAME_INITIALIZED, null);
     
     console.log('游戏启动完成');
+  }
+  
+  /**
+   * 启动游戏主循环
+   * 使用requestAnimationFrame实现游戏循环
+   */
+  private startGameLoop(): void {
+    let lastTime = performance.now();
+    
+    const gameLoop = (currentTime: number) => {
+      // 计算时间增量（毫秒）
+      const deltaTime = currentTime - lastTime;
+      lastTime = currentTime;
+      
+      // 更新农场系统
+      this.farmSystem.update(deltaTime);
+      
+      // 继续下一帧
+      requestAnimationFrame(gameLoop);
+    };
+    
+    // 启动游戏循环
+    requestAnimationFrame(gameLoop);
   }
   
   /**

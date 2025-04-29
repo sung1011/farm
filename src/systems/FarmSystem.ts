@@ -50,15 +50,6 @@ export class FarmSystem {
           this.handleGrowingCropClick(tileIndex);
         }
         break;
-      case TileType.SPRING:
-        this.handleSpringCollection(tileIndex);
-        break;
-      case TileType.BOMB:
-        this.handleBombInteraction(tileIndex);
-        break;
-      case TileType.RELIC:
-        this.handleRelicInteraction(tileIndex);
-        break;
     }
   }
 
@@ -200,91 +191,6 @@ export class FarmSystem {
   }
 
   /**
-   * 处理泉水收集
-   */
-  private handleSpringCollection(tileIndex: number): void {
-    const tile = this.gameState.getTile(tileIndex);
-    if (!tile) return;
-
-    const waterAmount = 10;
-    this.gameState.updateWater(waterAmount);
-
-    // 清除泉水
-    tile.type = TileType.EMPTY;
-    this.gameState.updateTile(tileIndex, tile);
-
-    // 发送事件
-    this.eventSystem.emit<IEventData>(FarmEvents.ITEM_COLLECTED, {
-      item: {
-        type: 'spring',
-        amount: waterAmount,
-        tileIndex: tileIndex
-      }
-    });
-  }
-
-  /**
-   * 处理炸弹互动
-   */
-  private handleBombInteraction(tileIndex: number): void {
-    const tile = this.gameState.getTile(tileIndex);
-    if (!tile) return;
-
-    // 假设炸弹等级为1，如果需要可以根据游戏状态或其他属性获取
-    const bombLevel = 1;
-    const range = bombLevel;
-
-    // 获取爆炸范围内的地块
-    const affectedTiles = this.getCrossRangeTiles(tileIndex, range);
-
-    // 清理范围内的杂草
-    affectedTiles.forEach(index => {
-      const affectedTile = this.gameState.getTile(index);
-      if (affectedTile && affectedTile.type === TileType.WEED) {
-        affectedTile.type = TileType.EMPTY;
-        this.gameState.updateTile(index, affectedTile);
-      }
-    });
-
-    // 清除炸弹
-    tile.type = TileType.EMPTY;
-    this.gameState.updateTile(tileIndex, tile);
-
-    // 发送事件
-    this.eventSystem.emit<IEventData>(FarmEvents.ITEM_COLLECTED, {
-      item: {
-        type: 'bomb',
-        amount: range,
-        tileIndex: tileIndex
-      }
-    });
-  }
-
-  /**
-   * 处理遗物互动
-   */
-  private handleRelicInteraction(tileIndex: number): void {
-    const tile = this.gameState.getTile(tileIndex);
-    if (!tile) return;
-
-    // 提升遗物等级
-    this.gameState.setRelicLevel(this.gameState.relicLevel + 1);
-
-    // 清除遗物
-    tile.type = TileType.EMPTY;
-    this.gameState.updateTile(tileIndex, tile);
-
-    // 发送事件
-    this.eventSystem.emit<IEventData>(FarmEvents.ITEM_COLLECTED, {
-      item: {
-        type: 'relic',
-        amount: this.gameState.relicLevel,
-        tileIndex: tileIndex
-      }
-    });
-  }
-
-  /**
    * 更新农民状态
    */
   private updateFarmers(): void {
@@ -323,6 +229,52 @@ export class FarmSystem {
       const seedDropChance = 0.1 + (this.gameState.farmLevel - 1) * 0.01;
       if (Math.random() < seedDropChance) {
         this.gameState.updateSeeds(1);
+        this.eventSystem.emit<IEventData>(FarmEvents.ITEM_COLLECTED, {
+          item: {
+            type: 'seed',
+            amount: 1,
+            tileIndex: farmer.targetTileIndex
+          }
+        });
+      }
+
+      // 随机掉落泉水
+      const springDropChance = 0.05 + (this.gameState.farmLevel - 1) * 0.005;
+      if (Math.random() < springDropChance) {
+        const waterAmount = 10;
+        this.gameState.updateWater(waterAmount);
+        this.eventSystem.emit<IEventData>(FarmEvents.ITEM_COLLECTED, {
+          item: {
+            type: 'spring',
+            amount: waterAmount,
+            tileIndex: farmer.targetTileIndex
+          }
+        });
+      }
+
+      // 随机掉落炸弹
+      const bombDropChance = 0.02;
+      if (Math.random() < bombDropChance) {
+        const range = 1;
+        // 获取爆炸范围内的地块
+        const affectedTiles = this.getCrossRangeTiles(farmer.targetTileIndex, range);
+
+        // 清理范围内的杂草
+        affectedTiles.forEach(index => {
+          const affectedTile = this.gameState.getTile(index);
+          if (affectedTile && affectedTile.type === TileType.WEED) {
+            affectedTile.type = TileType.EMPTY;
+            this.gameState.updateTile(index, affectedTile);
+          }
+        });
+
+        this.eventSystem.emit<IEventData>(FarmEvents.ITEM_COLLECTED, {
+          item: {
+            type: 'bomb',
+            amount: range,
+            tileIndex: farmer.targetTileIndex
+          }
+        });
       }
     }
 
