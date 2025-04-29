@@ -51,8 +51,6 @@ export class Tile {
       maxHealth: 100,
       attack: 10,
       defense: 5,
-      level: 1,
-      experience: 0
     };
     this.effects = [];
     this.isLocked = false; // 所有地块都解锁，允许满地杂草

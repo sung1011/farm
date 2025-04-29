@@ -257,9 +257,6 @@ export interface GameStateInterface {
     tiles: Tile[];
   };
   beasts: { [id: string]: Beast };
-  inventory: {
-    items: { [id: string]: Item };
-  };
   battle: {
     inProgress: boolean;
     timer: number;

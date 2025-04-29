@@ -1,5 +1,5 @@
 import { TileType, BeastType, PetType } from '../constants/GameConstants';
-import { Beast, Crop, Item, Effect, SpecialAbility } from '../types/index.d';
+import { Beast, Crop, Effect, SpecialAbility } from '../types/index.d';
 import { Tile } from '../entities/Tile';
 import { GameStore } from '../core/GameStore';
 import { EventSystem } from '../systems/EventSystem';
@@ -122,69 +122,6 @@ export class EntityManager {
       maxHealth: 100 + quality * 30,
       waterLevel: 50 // 初始水分
     };
-  }
-  
-  // 创建物品
-  createItem(name: string, type: string, quality?: number): Item {
-    return {
-      id: generateUniqueId(),
-      name,
-      type,
-      quality,
-      quantity: 1,
-      icon: this.getItemIcon(name, type),
-      description: this.getItemDescription(name, type, quality)
-    };
-  }
-  
-  // 获取物品图标
-  private getItemIcon(name: string, type: string): string {
-    switch (name) {
-      case '种子': return '';
-      case '肥料': return '';
-      case '水壶': return '';
-      case '工具': return '';
-      case '宠物': 
-        switch (type) {
-          case 'dog': return '';
-          case 'cat': return '';
-          case 'rabbit': return '';
-          case 'bird': return '';
-          default: return '';
-        }
-      case '果实':
-        return '';
-      case '药水':
-        return '';
-      default: return '';
-    }
-  }
-  
-  // 获取物品描述
-  private getItemDescription(name: string, type: string, quality?: number): string {
-    switch (name) {
-      case '种子':
-        return `品质${quality}的种子，可以种植出作物。品质越高，产出的果实价值越高。`;
-      case '肥料':
-        return '可以加速作物生长，增加作物的生命值。';
-      case '水壶':
-        switch (type) {
-          case '普通水壶': return '基础浇水工具，可以补充作物水分。';
-          case '高级水壶': return '高级浇水工具，补充水分效果更好，并有几率加速生长。';
-          case '魔力水壶': return '魔力浇水工具，大幅提升水分，并有较高几率加速生长。';
-          default: return '浇水工具，可以补充作物水分。';
-        }
-      case '宠物':
-        switch (type) {
-          case 'dog': return '忠诚的狗狗，可以在战斗中减少受到的伤害。';
-          case 'cat': return '敏捷的猫咪，可以提高闪避率。';
-          case 'rabbit': return '可爱的兔子，可以增加金币获取量。';
-          case 'bird': return '聪明的小鸟，可以提高经验获取量。';
-          default: return '可爱的宠物，可以在农场工作时提供帮助。';
-        }
-      default:
-        return '一个神秘的物品，不知道有什么用途。';
-    }
   }
   
   // 更新地块
