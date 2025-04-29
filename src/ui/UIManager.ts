@@ -86,25 +86,26 @@ export class UIManager {
   }
   
   /**
-   * 处理地块点击事件
+   * 处理地块点击
    * @param index 地块索引
    */
   private handleTileClick(index: number): void {
-    if (index < 0 || index >= this.gameState.tiles.length) {
-      console.warn(`无效的地块索引: ${index}`);
-      return;
-    }
-    
+    // 获取地块数据
     const tile = this.gameState.tiles[index];
-    const plotElement = this.elements.plots[index];
+    if (!tile) return;
     
-    // 根据地块类型执行相应操作
+    // 获取地块DOM元素
+    const plotElements = document.querySelectorAll('.plot');
+    if (!plotElements || plotElements.length <= index) return;
+    const plotElement = plotElements[index] as HTMLElement;
+    
+    // 根据地块类型执行不同操作
     switch (tile.type) {
-      case TileType.WEED:
-        this.clearWeed(index, plotElement);
-        break;
       case TileType.EMPTY:
         this.plantCrop(index, plotElement);
+        break;
+      case TileType.WEED:
+        this.clearWeed(index, plotElement);
         break;
       case TileType.GROWING_CROP:
         this.waterCrop(index, plotElement);
@@ -112,8 +113,14 @@ export class UIManager {
       case TileType.MATURE_CROP:
         this.harvestFruit(index, plotElement);
         break;
-      case TileType.ITEM:
-        this.interactWithItem(index, plotElement);
+      case TileType.SPRING:
+        this.collectSpring(index, plotElement);
+        break;
+      case TileType.BOMB:
+        this.startBombCountdown(index, plotElement);
+        break;
+      case TileType.RELIC:
+        this.interactWithRelic(index, plotElement);
         break;
       default:
         console.log('未处理的地块类型:', tile.type);
@@ -304,30 +311,6 @@ export class UIManager {
     // 地块变为空地
     this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
     this.updateUI();
-  }
-  
-  /**
-   * 与特殊物品互动
-   * @param index 地块索引
-   * @param plotElement 地块DOM元素
-   */
-  private interactWithItem(index: number, plotElement: HTMLElement): void {
-    const tile = this.gameState.tiles[index];
-    if (!tile.item) return;
-
-    switch (tile.item.type) {
-      case ItemType.WATER_POT:
-        this.collectSpring(index, plotElement);
-        break;
-      case ItemType.RELIC:
-        this.interactWithRelic(index, plotElement);
-        break;
-      case ItemType.EXPLOSIVE:
-        this.showTooltip(plotElement, '炸弹正在倒计时...');
-        break;
-      default:
-        console.log('未知物品类型:', tile.item.type);
-    }
   }
   
   /**

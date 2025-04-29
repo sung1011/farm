@@ -126,39 +126,22 @@ export class FarmRenderer {
           break;
         case TileType.MATURE_CROP:
           tileElement.className = 'plot plot-fruit';
-          tileElement.innerHTML = `
-            <div class="health-bar">
-              <div class="health-bar-fill" style="width: 100%;"></div>
-            </div>
-            🌾
-          `;
-          break;
-        case TileType.ITEM:
-          if (tile.item) {
-            switch (tile.item.type) {
-              case ItemType.WATER_POT:
-                tileElement.className = 'plot plot-spring';
-                tileElement.textContent = '💧';
-                break;
-              case ItemType.RELIC:
-                tileElement.className = 'plot plot-relic';
-                tileElement.textContent = '🗿';
-                break;
-              case ItemType.EXPLOSIVE:
-                tileElement.className = 'plot plot-bomb';
-                tileElement.textContent = '💣';
-                break;
-              default:
-                tileElement.className = 'plot plot-item';
-                tileElement.textContent = '❓';
-            }
+          if (tile.crop) {
+            const healthPercent = (tile.crop.stats.health / tile.crop.stats.maxHealth) * 100;
+            tileElement.innerHTML = `<div class="health-bar"><div class="health-bar-fill" style="width: ${healthPercent}%;"></div></div>`;
           }
           break;
-        case TileType.BEAST:
-          tileElement.className = 'plot plot-beast';
-          if (tile.beast) {
-            tileElement.textContent = this.getBeastEmoji(tile.beast.type);
-          }
+        case TileType.SPRING:
+          tileElement.className = 'plot plot-spring';
+          tileElement.textContent = '🚰';
+          break;
+        case TileType.BOMB:
+          tileElement.className = 'plot plot-bomb';
+          tileElement.textContent = '💣';
+          break;
+        case TileType.RELIC:
+          tileElement.className = 'plot plot-relic';
+          tileElement.textContent = '🏺';
           break;
         default:
           tileElement.className = 'plot';
@@ -200,30 +183,6 @@ export class FarmRenderer {
     
     // 重新渲染该地块
     this.renderTiles(state.tiles);
-  }
-
-  /**
-   * 获取野兽对应的emoji
-   * @param type 野兽类型
-   * @returns emoji字符
-   */
-  private getBeastEmoji(type: string): string {
-    switch (type) {
-      case 'rat': return '🐀';
-      case 'boar': return '🐗';
-      case 'fox': return '🦊';
-      case 'rabbit': return '🐰';
-      case 'chicken': return '🐔';
-      case 'wildCat': return '🐱';
-      case 'spider': return '🕷️';
-      case 'bat': return '🦇';
-      case 'bearKing': return '🐻';
-      case 'ghostOwl': return '🦉';
-      case 'ancientTurtle': return '🐢';
-      case 'peacock': return '🦚';
-      case 'dragon': return '🐉';
-      default: return '🐾';
-    }
   }
 
   /**

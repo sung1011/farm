@@ -6,8 +6,9 @@ export enum TileType {
   WEED = 'weed',
   GROWING_CROP = 'growing_crop',
   MATURE_CROP = 'mature_crop',
-  ITEM = 'item',
-  BEAST = 'beast',
+  SPRING = 'spring',
+  BOMB = 'bomb',
+  RELIC = 'relic',
 }
 
 // 物品类型常量

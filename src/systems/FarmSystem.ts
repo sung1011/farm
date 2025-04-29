@@ -31,7 +31,7 @@ export class FarmSystem {
   }
 
   /**
-   * 处理地块点击
+   * 处理地块点击事件
    */
   public handleTileClick(tileIndex: number): void {
     const tile = this.gameState.getTile(tileIndex);
@@ -50,8 +50,14 @@ export class FarmSystem {
       case TileType.MATURE_CROP:
         this.handleMatureCropClick(tileIndex);
         break;
-      case TileType.ITEM:
-        this.handleItemClick(tileIndex);
+      case TileType.SPRING:
+        this.handleSpringCollection(tileIndex);
+        break;
+      case TileType.BOMB:
+        this.handleBombInteraction(tileIndex);
+        break;
+      case TileType.RELIC:
+        this.handleRelicInteraction(tileIndex);
         break;
     }
   }
@@ -193,33 +199,13 @@ export class FarmSystem {
   }
 
   /**
-   * 处理物品地块点击
-   */
-  private handleItemClick(tileIndex: number): void {
-    const tile = this.gameState.getTile(tileIndex);
-    if (!tile || !tile.item) return;
-
-    switch (tile.item.type) {
-      case ItemType.WATER_POT:
-        this.handleSpringCollection(tileIndex);
-        break;
-      case ItemType.EXPLOSIVE:
-        this.handleBombInteraction(tileIndex);
-        break;
-      case ItemType.RELIC:
-        this.handleRelicInteraction(tileIndex);
-        break;
-    }
-  }
-
-  /**
    * 处理泉水收集
    */
   private handleSpringCollection(tileIndex: number): void {
     const tile = this.gameState.getTile(tileIndex);
-    if (!tile || !tile.item) return;
+    if (!tile) return;
 
-    const waterAmount = 10 * Math.max(1, tile.item.quality);
+    const waterAmount = 10;
     this.gameState.updateWater(waterAmount);
 
     // 清除泉水
