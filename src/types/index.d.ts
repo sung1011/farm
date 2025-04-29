@@ -142,3 +142,30 @@ export interface IGameConfig {
   maxMagic: number;
   magicRegenRate: number;
 }
+
+// ----------------- 缺失类型定义 -----------------
+
+// 特殊能力接口
+export interface ISpecialAbility {
+  name: string;
+  cooldown: number;
+  currentCooldown: number;
+}
+
+// 效果接口
+export interface Effect {
+  type: string;
+  duration: number;
+  magnitude: number;
+  startTime: number;
+}
+
+// 地块效果接口
+export interface TileEffect {
+  id: string;
+  type: string;
+  duration: number;
+  magnitude: number;
+  remainingTime: number;
+  source: string;
+}

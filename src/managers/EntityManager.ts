@@ -5,6 +5,7 @@ import { GameStore } from '../core/GameStore';
 import { EventSystem } from '../systems/EventSystem';
 import { GameEvents } from '../constants/EventConstants';
 import { Crop } from '../entities/Crop';
+import { ISpecialAbility, Effect, TileEffect, IBeastAbility } from '../types';
 
 // 生成唯一ID的辅助函数
 function generateUniqueId(): string {
@@ -37,17 +38,14 @@ export class EntityManager {
   createBeast(type: BeastType, level: number): Beast {
     const baseStats = this.getBeastBaseStats(type, level);
     
-    const beast: Beast = {
-      id: generateUniqueId(),
-      type: type,
-      position: { x: -1, y: -1 }, // 初始位置，将在战斗开始时设置
-      level: level,
-      stats: baseStats,
-      isTrapped: false,
-      isFeared: false,
-      isSlowed: false,
-      abilities: baseStats.specialAbilities,
-    };
+    // 创建Beast实例，使用构造函数
+    const position = { x: -1, y: -1 }; // 初始位置，将在战斗开始时设置
+    const beast = new Beast(type, level, position);
+    
+    // 自定义一些属性（如果需要）
+    beast.isTrapped = false;
+    beast.isFeared = false;
+    beast.isSlowed = false;
     
     this.store.dispatch(GameEvents.BEAST_ATTACKED, beast);
     
@@ -57,6 +55,7 @@ export class EntityManager {
   // 获取野兽基础属性
   private getBeastBaseStats(type: BeastType, level: number): { 
     health: number; 
+    maxHealth: number;
     attackPower: number; 
     speed: number;
     specialAbilities: ISpecialAbility[]
@@ -65,6 +64,7 @@ export class EntityManager {
       case BeastType.WOLF:
         return {
           health: 100 + level * 20,
+          maxHealth: 100 + level * 20,
           attackPower: 10 + level * 2,
           speed: 3,
           specialAbilities: [
@@ -75,6 +75,7 @@ export class EntityManager {
       case BeastType.BEAR:
         return {
           health: 200 + level * 30,
+          maxHealth: 200 + level * 30,
           attackPower: 15 + level * 3,
           speed: 2,
           specialAbilities: [
@@ -85,6 +86,7 @@ export class EntityManager {
       case BeastType.SPIDER:
         return {
           health: 80 + level * 15,
+          maxHealth: 80 + level * 15,
           attackPower: 8 + level * 2,
           speed: 4,
           specialAbilities: [
@@ -95,6 +97,7 @@ export class EntityManager {
       case BeastType.SNAKE:
         return {
           health: 120 + level * 18,
+          maxHealth: 120 + level * 18,
           attackPower: 12 + level * 2.5,
           speed: 3,
           specialAbilities: [
@@ -106,6 +109,7 @@ export class EntityManager {
         console.warn(`Unknown beast type: ${type}`);
         return {
           health: 100,
+          maxHealth: 100,
           attackPower: 10,
           speed: 2,
           specialAbilities: []
@@ -115,14 +119,7 @@ export class EntityManager {
   
   // 创建作物
   createCrop(quality: number): Crop {
-    return {
-      quality,
-      growth: 0,
-      maxGrowth: 100 + quality * 20, // 品质越高，需要的生长时间越长
-      health: 100 + quality * 30, // 品质越高，初始生命值越高
-      maxHealth: 100 + quality * 30,
-      waterLevel: 50 // 初始水分
-    };
+    return new Crop(quality);
   }
   
   // 更新地块
@@ -161,7 +158,7 @@ export class EntityManager {
   }
   
   // 添加效果到地块
-  addEffectToTile(index: number, effect: Effect): void {
+  addEffectToTile(index: number, effect: TileEffect): void {
     const state = this.store.getState();
     const tile = state.tiles[index];
     
@@ -170,7 +167,7 @@ export class EntityManager {
       return;
     }
     
-    const updatedEffects = [...tile.effects, effect];
+    const updatedEffects = tile.effects ? [...tile.effects, effect] : [effect];
     
     this.updateTile(index, { effects: updatedEffects });
   }
@@ -206,7 +203,10 @@ export class EntityManager {
     // 更新效果
     const updatedEffects = [...currentEffects, effect];
     
-    // 分发更新事件
-    this.updateBeast(id, { effects: updatedEffects });
+    // 更新beast，不包括effects字段，由状态管理器处理
+    const beastUpdate: Partial<Beast> = {};
+    (beastUpdate as any).effects = updatedEffects;
+    
+    this.updateBeast(id, beastUpdate);
   }
 } 
