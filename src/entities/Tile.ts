@@ -24,9 +24,6 @@ export class Tile {
   stats: Stats;
   effects: TileEffect[];
   isLocked: boolean;
-  level: number;
-  experience: number;
-  experienceToNextLevel: number;
   growth: number;
   growthStage: number;
 
@@ -47,9 +44,6 @@ export class Tile {
     };
     this.effects = [];
     this.isLocked = false; // 所有地块都解锁，允许满地杂草
-    this.level = 1;
-    this.experience = 0;
-    this.experienceToNextLevel = this.calculateExpToNextLevel();
     this.growth = 0;
     this.growthStage = 0;
   }
@@ -204,42 +198,5 @@ export class Tile {
     }
     
     return attack;
-  }
-
-  // 添加经验值
-  addExperience(exp: number): boolean {
-    this.experience += exp;
-    
-    // 检查是否可以升级
-    if (this.experience >= this.experienceToNextLevel) {
-      this.levelUp();
-      return true;
-    }
-    
-    return false;
-  }
-
-  // 升级
-  private levelUp(): void {
-    this.level += 1;
-    this.experience -= this.experienceToNextLevel;
-    this.experienceToNextLevel = this.calculateExpToNextLevel();
-    
-    // 提升属性
-    this.stats.maxHealth += 20;
-    this.stats.health = this.stats.maxHealth; // 升级时回满血
-    this.stats.attack = (this.stats.attack || 0) + 5;
-    this.stats.defense = (this.stats.defense || 0) + 2;
-    this.stats.level = this.level;
-  }
-
-  // 计算升级所需经验
-  private calculateExpToNextLevel(): number {
-    return 100 * Math.pow(1.5, this.level - 1);
-  }
-
-  // 获取剩余经验百分比
-  getExperiencePercentage(): number {
-    return (this.experience / this.experienceToNextLevel) * 100;
   }
 } 

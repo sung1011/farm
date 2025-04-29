@@ -111,7 +111,7 @@ export class FarmSystem {
     if (!tile) return;
 
     // 创建新作物
-    const crop = new Crop(1, tile.level);
+    const crop = new Crop(1, 1);
     tile.type = TileType.GROWING_CROP;
     tile.crop = crop;
 
@@ -227,7 +227,8 @@ export class FarmSystem {
     const tile = this.gameState.getTile(tileIndex);
     if (!tile) return;
 
-    const bombLevel = tile.item.quality;
+    // 假设炸弹等级为1，如果需要可以根据游戏状态或其他属性获取
+    const bombLevel = 1;
     const range = bombLevel;
 
     // 获取爆炸范围内的地块

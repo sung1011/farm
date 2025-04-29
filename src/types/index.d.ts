@@ -1,8 +1,7 @@
 import { TileType, BeastType, PetType, GameMode } from '../constants/GameConstants';
-import { ItemType } from '../entities/Item';
 
 // 重新导出枚举供类型系统使用
-export { TileType, ItemType, BeastType, PetType, GameMode };
+export { TileType, BeastType, PetType, GameMode };
 
 // 地块接口
 export interface Tile {
@@ -10,18 +9,11 @@ export interface Tile {
   index: number;
   type: TileType | undefined;
   crop: Crop | null;
-  item: {
-    type: ItemType;
-    [key: string]: any;
-  } | null;
   beast: Beast | null;
   pet: Pet | null;
   stats: Stats;
   effects: Effect[];
   isLocked: boolean;
-  level: number;
-  experience: number;
-  experienceToNextLevel: number;
   growth: number;
   growthStage: number;
 }
@@ -206,7 +198,7 @@ export interface Size {
   height: number;
 }
 
-// 属性类型
+// 通用属性类型
 export interface Stats {
   health: number;
   maxHealth: number;

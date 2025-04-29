@@ -1,7 +1,6 @@
 import { GameState } from '../core/GameState';
 import { TileType } from '../constants/GameConstants';
 import { GameEvents } from '../constants/EventConstants';
-import { DOMElementId } from '../constants/UIConstants';
 import { Crop } from '../entities/Crop';
 import { FarmRenderer } from '../renderers/FarmRenderer';
 import { EventSystem } from '../systems/EventSystem';
@@ -10,14 +9,7 @@ import { TooltipRenderer } from '../renderers/TooltipRenderer';
 import { NavigationRenderer } from '../renderers/NavigationRenderer';
 import { SkillCardsRenderer } from '../renderers/SkillCardsRenderer';
 import { TopBarRenderer } from '../renderers/TopBarRenderer';
-import { v4 as uuidv4 } from 'uuid';
-import { ItemType } from '../entities/Item';
-import { GameStore } from '../core/GameStore';
-import { GameState as GameStateType } from '../types';
-import { InventoryManager } from '../managers/InventoryManager';
-import { FarmManager } from '../managers/FarmManager';
-import { BeastManager } from '../managers/BeastManager';
-import { Modal } from '../components/Modal';
+
 
 /**
  * UI管理器类
@@ -193,7 +185,6 @@ export class UIManager {
     this.gameState.updateTile(index, {
       crop,
       type: TileType.GROWING_CROP as TileType,
-      item: null,
       beast: null,
       pet: null,
       effects: [],

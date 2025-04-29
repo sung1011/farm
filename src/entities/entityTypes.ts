@@ -4,23 +4,10 @@
  */
 
 // 从已有的其他实体文件中导入类型
-import { ItemType } from './Item';
 import { PetType } from '../constants/GameConstants';
 import { BeastType } from '../constants/GameConstants';
 
-// Item 接口
-export interface IItem {
-  id: string;
-  name: string;
-  type: ItemType;
-  quality: number;
-  quantity: number;
-  value: number;
-  effect?: string;
-  usable: boolean;
-  icon: string;
-  description: string;
-}
+
 
 // Pet 接口
 export interface IPet {
