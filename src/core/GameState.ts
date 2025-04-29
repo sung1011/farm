@@ -1,7 +1,6 @@
 import { TileType } from '../constants/GameConstants';
-import { Crop } from '../entities/Crop';
 import { Tile } from '../entities/Tile';
-import { Beast } from '../types/index.d';
+import { IBeast } from '../types/index.d';
 import { v4 as uuidv4 } from 'uuid';
 
 // 定义农民接口
@@ -22,14 +21,13 @@ export class GameState {
   private _mana: number = 3;
   private _maxMana: number = 10;
   private _farmers: Farmer[] = [];
-  private _maxFarmers: number = 10;
   private _water: number = 100;
   private _coins: number = 100;
   private _seeds: number = 20;
   
   // 农场状态
   private _tiles: Tile[] = [];
-  private _beasts: Beast[] = [];
+  private _beasts: IBeast[] = [];
   private _farmSize = { rows: 9, cols: 6 };
   private _farmLevel: number = 1;
   private _relicLevel: number = 1;
@@ -136,10 +134,10 @@ export class GameState {
   get activePage(): string { return this._activePage; }
   get activeSkill(): string { return this._activeSkill; }
   get skillDeck(): string[] { return this._skillDeck; }
-  get beasts(): Beast[] { return this._beasts; }
+  get beasts(): IBeast[] { return this._beasts; }
   
   // Setters
-  set beasts(beasts: Beast[]) { this._beasts = beasts; }
+  set beasts(beasts: IBeast[]) { this._beasts = beasts; }
 
   // 状态更新方法
   updateMana(amount: number): void {

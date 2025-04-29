@@ -42,6 +42,7 @@ export interface IPet {
 
 // 野兽接口
 export interface IBeast {
+  id: string;
 }
 
 // 野兽技能接口

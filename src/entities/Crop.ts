@@ -144,4 +144,11 @@ export class Crop implements ICrop {
     // 增加防御
     this.stats.defense = this.quality * 2 + this.growthStage;
   }
+
+  /**
+   * 是否果实状态
+   */
+  isFruit(): boolean {
+    return this.stats.health > this.stats.maxHealth;
+  }
 } 
