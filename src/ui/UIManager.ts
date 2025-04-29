@@ -647,13 +647,107 @@ export class UIManager {
       this.elements.coinCount.textContent = this.gameState.coins.toString();
     }
 
-    // 通过事件系统触发渲染
-    const eventSystem = (window as any).game?.events;
-    if (eventSystem) {
-      eventSystem.emit(GameEvents.STATE_UPDATED, this.gameState);
-    }
+    // 渲染地块
+    this.renderTiles();
   }
   
+  /**
+   * 渲染农场地图
+   */
+  private renderTiles(): void {
+    const farmGrid = document.getElementById('farm-grid');
+    if (!farmGrid) return;
+
+    // 清空现有内容
+    farmGrid.innerHTML = '';
+
+    // 获取农场大小
+    const { rows, cols } = this.gameState.farmSize;
+    const totalTiles = rows * cols;
+
+    // 渲染每个地块
+    for (let i = 0; i < totalTiles; i++) {
+      const tile = this.gameState.tiles[i];
+      const tileElement = document.createElement('div');
+
+      // 根据地块类型设置内容
+      switch (tile.type) {
+        case TileType.EMPTY:
+          tileElement.className = 'plot plot-empty';
+          break;
+        case TileType.WEED:
+          tileElement.className = 'plot plot-weed';
+          tileElement.textContent = '';
+          break;
+        case TileType.GROWING_CROP:
+          tileElement.className = 'plot plot-crop';
+          tileElement.innerHTML = `
+            <div class="health-bar">
+              <div class="health-bar-fill" style="width: ${tile.crop?.getGrowthProgress() || 20}%;"></div>
+            </div>
+            🌱
+          `;
+          break;
+        case TileType.MATURE_CROP:
+          tileElement.className = 'plot plot-fruit';
+          tileElement.innerHTML = `
+            <div class="health-bar">
+              <div class="health-bar-fill" style="width: 100%;"></div>
+            </div>
+            🌾
+          `;
+          break;
+        case TileType.ITEM:
+          // 根据物品类型设置不同的显示
+          if (tile.item) {
+            switch (tile.item.type) {
+              case ItemType.WATER_POT:
+                tileElement.className = 'plot plot-spring';
+                tileElement.textContent = '💧';
+                break;
+              case ItemType.RELIC:
+                tileElement.className = 'plot plot-relic';
+                tileElement.textContent = '🗿';
+                break;
+              case ItemType.EXPLOSIVE:
+                tileElement.className = 'plot plot-bomb';
+                tileElement.textContent = '💣';
+                break;
+              default:
+                tileElement.className = 'plot plot-item';
+                tileElement.textContent = '❓';
+            }
+          }
+          break;
+        case TileType.BEAST:
+          tileElement.className = 'plot plot-beast';
+          const beast = tile.beast;
+          if (beast) {
+            const beastEmoji = this.getBeastEmoji(beast.type);
+            tileElement.textContent = beastEmoji;
+          }
+          break;
+        default:
+          tileElement.className = 'plot';
+      }
+
+      // 添加点击事件
+      tileElement.addEventListener('click', () => this.handleTileClick(i));
+      
+      // 添加触摸反馈效果
+      tileElement.addEventListener('touchstart', function() {
+        this.style.transform = 'scale(0.95)';
+      });
+      
+      tileElement.addEventListener('touchend', function() {
+        this.style.transform = 'scale(1)';
+      });
+
+      // 将地块添加到网格中
+      farmGrid.appendChild(tileElement);
+    }
+  }
+
   /**
    * 获取野兽对应的emoji
    * @param type 野兽类型
