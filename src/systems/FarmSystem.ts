@@ -208,7 +208,6 @@ export class FarmSystem {
 
     // 清除泉水
     tile.type = TileType.EMPTY;
-    tile.item = null;
     this.gameState.updateTile(tileIndex, tile);
 
     // 发送事件
@@ -226,7 +225,7 @@ export class FarmSystem {
    */
   private handleBombInteraction(tileIndex: number): void {
     const tile = this.gameState.getTile(tileIndex);
-    if (!tile || !tile.item) return;
+    if (!tile) return;
 
     const bombLevel = tile.item.quality;
     const range = bombLevel;
@@ -245,7 +244,6 @@ export class FarmSystem {
 
     // 清除炸弹
     tile.type = TileType.EMPTY;
-    tile.item = null;
     this.gameState.updateTile(tileIndex, tile);
 
     // 发送事件
@@ -263,14 +261,13 @@ export class FarmSystem {
    */
   private handleRelicInteraction(tileIndex: number): void {
     const tile = this.gameState.getTile(tileIndex);
-    if (!tile || !tile.item) return;
+    if (!tile) return;
 
     // 提升遗物等级
     this.gameState.setRelicLevel(this.gameState.relicLevel + 1);
 
     // 清除遗物
     tile.type = TileType.EMPTY;
-    tile.item = null;
     this.gameState.updateTile(tileIndex, tile);
 
     // 发送事件
