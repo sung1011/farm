@@ -60,9 +60,62 @@ export class GameState {
     const totalTiles = this._farmSize.rows * this._farmSize.cols;
     for (let i = 0; i < totalTiles; i++) {
       const tile = new Tile(i);
-      tile.type = TileType.WEED;
+      // 默认设置为空地
+      tile.type = TileType.EMPTY;
       this._tiles.push(tile);
     }
+
+    // 根据 index.html 中的布局设置不同类型的地块
+    // 第一行
+    this.changeTileTypeByIndex(1, TileType.WEED);
+    this.changeTileTypeByIndex(4, TileType.WEED);
+
+    // 第二行
+    this.changeTileTypeByIndex(8, TileType.GROWING_CROP);
+    this._tiles[8].growth = 65;
+    this._tiles[8].growthStage = 2;
+    this.changeTileTypeByIndex(11, TileType.ITEM); // 泉水
+
+    // 第三行
+    this.changeTileTypeByIndex(12, TileType.WEED);
+    this.changeTileTypeByIndex(15, TileType.MATURE_CROP); // 成熟水果
+    this._tiles[15].growth = 100;
+    this._tiles[15].growthStage = 3;
+    this.changeTileTypeByIndex(17, TileType.WEED);
+
+    // 第四行
+    this.changeTileTypeByIndex(19, TileType.GROWING_CROP);
+    this._tiles[19].growth = 40;
+    this._tiles[19].growthStage = 1;
+    this.changeTileTypeByIndex(21, TileType.WEED);
+
+    // 第五行
+    this.changeTileTypeByIndex(25, TileType.WEED);
+    this.changeTileTypeByIndex(26, TileType.ITEM); // 炸弹
+    this.changeTileTypeByIndex(28, TileType.GROWING_CROP);
+    this._tiles[28].growth = 80;
+    this._tiles[28].growthStage = 2;
+    this.changeTileTypeByIndex(29, TileType.WEED);
+
+    // 第六行
+    this.changeTileTypeByIndex(30, TileType.WEED);
+    this.changeTileTypeByIndex(33, TileType.WEED);
+
+    // 第七行
+    this.changeTileTypeByIndex(38, TileType.ITEM); // 遗物
+    this.changeTileTypeByIndex(40, TileType.WEED);
+
+    // 第八行
+    this.changeTileTypeByIndex(42, TileType.WEED);
+    this.changeTileTypeByIndex(44, TileType.WEED);
+    this.changeTileTypeByIndex(45, TileType.GROWING_CROP);
+    this._tiles[45].growth = 20;
+    this._tiles[45].growthStage = 1;
+    this.changeTileTypeByIndex(47, TileType.WEED);
+
+    // 第九行
+    this.changeTileTypeByIndex(49, TileType.WEED);
+    this.changeTileTypeByIndex(52, TileType.WEED);
     
     // 初始化 beasts
     this._beasts = [];
