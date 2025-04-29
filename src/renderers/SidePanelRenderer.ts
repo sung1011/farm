@@ -117,7 +117,7 @@ export class SidePanelRenderer {
 
     // 获取所有正在生长的作物
     const growingCrops = this.gameState.tiles.filter(
-      tile => tile.type === TileType.GROWING_CROP && tile.crop
+      tile => tile.type === TileType.CROP && tile.crop
     );
 
     if (growingCrops.length === 0) {

@@ -43,11 +43,12 @@ export class FarmSystem {
       case TileType.EMPTY:
         this.handleEmptyTileClick(tileIndex);
         break;
-      case TileType.GROWING_CROP:
-        this.handleGrowingCropClick(tileIndex);
-        break;
-      case TileType.MATURE_CROP:
-        this.handleMatureCropClick(tileIndex);
+      case TileType.CROP:
+        if (tile.crop?.isFruit()) {
+          this.handleMatureCropClick(tileIndex);
+        } else {
+          this.handleGrowingCropClick(tileIndex);
+        }
         break;
       case TileType.SPRING:
         this.handleSpringCollection(tileIndex);

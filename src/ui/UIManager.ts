@@ -124,11 +124,12 @@ export class UIManager {
       case TileType.WEED:
         this.clearWeed(index, plotElement);
         break;
-      case TileType.GROWING_CROP:
-        this.waterCrop(index, plotElement);
-        break;
-      case TileType.MATURE_CROP:
-        this.harvestFruit(index, plotElement);
+      case TileType.CROP:
+        if (tile.crop?.isFruit()) {
+            this.harvestFruit(index, plotElement);
+        } else {
+            this.waterCrop(index, plotElement);
+        }
         break;
       case TileType.SPRING:
         this.collectSpring(index, plotElement);

@@ -72,7 +72,7 @@ export class Tile {
       return;
     }
 
-    if (this.type === TileType.GROWING_CROP || this.type === TileType.MATURE_CROP) {
+    if (this.type === TileType.CROP) {
       this.crop = null;
       this.type = TileType.EMPTY;
       return;
@@ -99,7 +99,7 @@ export class Tile {
    * @returns 包含收获成功状态和作物品质的对象
    */
   harvestCrop(): { success: boolean; quality?: number } {
-    if (this.type !== TileType.MATURE_CROP || !this.crop) {
+    if (this.type !== TileType.CROP || !this.crop || !this.crop.isFruit()) {
       return { success: false };
     }
 
@@ -129,14 +129,8 @@ export class Tile {
    */
   update(deltaTime: number): void {
     // 更新作物
-    if (this.crop && (this.type === TileType.GROWING_CROP || this.type === TileType.MATURE_CROP)) {
-      const wasGrowing = this.type === TileType.GROWING_CROP;
+    if (this.crop && (this.type === TileType.CROP)) {
       this.crop.update(deltaTime);
-      
-      // 检查作物是否成熟
-      if (wasGrowing && this.crop.getGrowthProgress() >= 100) {
-        this.type = TileType.MATURE_CROP;
-      }
     }
 
     // 更新效果

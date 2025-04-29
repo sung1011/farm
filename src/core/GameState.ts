@@ -68,25 +68,25 @@ export class GameState {
     this.changeTileTypeByIndex(4, TileType.WEED);
 
     // 第二行
-    this.changeTileTypeByIndex(8, TileType.GROWING_CROP);
+    this.changeTileTypeByIndex(8, TileType.CROP);
     this._tiles[8].growth = 65;
     this.changeTileTypeByIndex(11, TileType.SPRING); // 泉水
 
     // 第三行
     this.changeTileTypeByIndex(12, TileType.WEED);
-    this.changeTileTypeByIndex(15, TileType.MATURE_CROP); // 成熟水果
+    this.changeTileTypeByIndex(15, TileType.CROP); // 成熟水果
     this._tiles[15].growth = 100;
     this.changeTileTypeByIndex(17, TileType.WEED);
 
     // 第四行
-    this.changeTileTypeByIndex(19, TileType.GROWING_CROP);
+    this.changeTileTypeByIndex(19, TileType.CROP);
     this._tiles[19].growth = 40;
     this.changeTileTypeByIndex(21, TileType.WEED);
 
     // 第五行
     this.changeTileTypeByIndex(25, TileType.WEED);
     this.changeTileTypeByIndex(26, TileType.BOMB); // 炸弹
-    this.changeTileTypeByIndex(28, TileType.GROWING_CROP);
+    this.changeTileTypeByIndex(28, TileType.CROP);
     this._tiles[28].growth = 80;
     this.changeTileTypeByIndex(29, TileType.WEED);
 
@@ -101,7 +101,7 @@ export class GameState {
     // 第八行
     this.changeTileTypeByIndex(42, TileType.WEED);
     this.changeTileTypeByIndex(44, TileType.WEED);
-    this.changeTileTypeByIndex(45, TileType.GROWING_CROP);
+    this.changeTileTypeByIndex(45, TileType.CROP);
     this._tiles[45].growth = 20;
     this.changeTileTypeByIndex(47, TileType.WEED);
 

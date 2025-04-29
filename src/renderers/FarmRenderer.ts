@@ -114,21 +114,22 @@ export class FarmRenderer {
         case TileType.WEED:
           tileElement.className = 'plot plot-weed';
           break;
-        case TileType.GROWING_CROP:
-          tileElement.className = 'plot plot-crop';
-          tileElement.innerHTML = `
-            <div class="health-bar">
-              <div class="health-bar-fill" style="width: ${tile.crop?.getGrowthProgress() || 20}%;"></div>
-            </div>
-          `;
-          break;
-        case TileType.MATURE_CROP:
-          tileElement.className = 'plot plot-fruit';
-          if (tile.crop) {
-            const healthPercent = (tile.crop.stats.health / tile.crop.stats.maxHealth) * 100;
-            tileElement.innerHTML = `<div class="health-bar"><div class="health-bar-fill" style="width: ${healthPercent}%;"></div></div>`;
-          }
-          break;
+        case TileType.CROP:
+            if (tile.crop?.isFruit()) {
+                tileElement.className = 'plot plot-fruit';
+                tileElement.innerHTML = `
+                    <div class="health-bar">
+                        <div class="health-bar-fill" style="width: ${tile.crop?.getGrowthProgress() || 20}%;"></div>
+                    </div>
+                `;
+            } else {
+                tileElement.className = 'plot plot-crop';
+                if (tile.crop) {
+                    const healthPercent = (tile.crop.stats.health / tile.crop.stats.maxHealth) * 100;
+                    tileElement.innerHTML = `<div class="health-bar"><div class="health-bar-fill" style="width: ${healthPercent}%;"></div></div>`;
+                }
+            }
+            break;
         case TileType.SPRING:
           tileElement.className = 'plot plot-spring';
           break;

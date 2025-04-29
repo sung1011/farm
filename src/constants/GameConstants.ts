@@ -6,6 +6,7 @@ export enum TileType {
   WEED = 'weed',
   GROWING_CROP = 'growing_crop',
   MATURE_CROP = 'mature_crop',
+  CROP = 'crop',
   SPRING = 'spring',
   BOMB = 'bomb',
   RELIC = 'relic',
