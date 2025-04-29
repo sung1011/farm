@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import { IPlayer, IStats, IPlayerSkill } from '../types';
+import { IStats, IPlayerSkill } from '../types';
 import { PetType } from '../constants/GameConstants';
 import { Pet } from './Pet';
  
@@ -8,7 +8,7 @@ import { Pet } from './Pet';
  * 代表游戏中的玩家角色，管理玩家的属性、技能、宠物和进度
  * 玩家可以使用技能、收集资源、饲养宠物等
  */
-export class Player implements IPlayer {
+export class Player {
   id: string;                  // 玩家唯一标识符
   name: string;                // 玩家名称
   gold: number;                // 玩家金币数量

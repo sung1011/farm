@@ -1,14 +1,13 @@
 import { v4 as uuidv4 } from 'uuid';
 import { IStats, IPetAbility } from '../types';
 import { PetType } from '../constants/GameConstants';
-import { IPet } from '../types/index.d'
 
 /**
  * 宠物类
  * 表示玩家可以收集和使用的宠物
  * 宠物有不同的类型和能力，可以辅助玩家进行农场管理或战斗
  */
-export class Pet implements IPet {
+export class Pet {
   id: string;             // 宠物唯一标识符
   type: PetType;          // 宠物类型（如狗、猫、兔等）
   level: number;          // 宠物等级，影响属性和能力强度

@@ -28,23 +28,6 @@ export interface IStats {
 
 // ----------------- 实体类型定义 -----------------
 
-// 玩家接口
-export interface IPlayer {
-}
-
-// 作物接口
-export interface ICrop {
-}
-
-// 宠物接口
-export interface IPet {
-}
-
-// 野兽接口
-export interface IBeast {
-  id: string;
-}
-
 // 野兽技能接口
 export interface IBeastAbility {
   id: number;

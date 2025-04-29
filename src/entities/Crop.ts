@@ -1,6 +1,5 @@
 import { IStats } from '../types/index.d';
 import { v4 as uuidv4 } from 'uuid';
-import { ICrop } from '../types/index.d';
 /**
  * 不同水壶类型的生长加成系数
  * 用于浇水时提升作物生长速度
@@ -17,10 +16,9 @@ const WATER_BOOST = {
  * 表示可以种植在地块上的农作物，具有生长、收获等功能
  * 作物需要浇水才能生长，生长到成熟阶段后可以收获
  */
-export class Crop implements ICrop {
+export class Crop {
   id: string;                   // 作物唯一标识符
   public quality: number;       // 作物品质，影响收获价值和属性
-  public growthStage: number;   // 作物生长阶段（0-4）
   public growthProgress: number; // 作物生长进度（0-100）
   public growthRate: number;    // 作物生长速率，受品质和地块等级影响
   public isWatered: boolean;    // 作物是否已浇水
@@ -34,7 +32,6 @@ export class Crop implements ICrop {
   constructor(quality: number, slotLevel: number = 1) {
     this.id = uuidv4();
     this.quality = quality;
-    this.growthStage = 0;
     this.growthProgress = 0;
     
     // 根据品质和地块等级调整生长速率
@@ -65,11 +62,11 @@ export class Crop implements ICrop {
     this.growthProgress += deltaTime * this.growthRate;
     
     // 更新生长阶段 (0-4)
-    const previousStage = this.growthStage;
-    this.growthStage = Math.min(4, Math.floor(this.growthProgress / 25));
+    const previousStage = this.getGrowthStage();
+    const newStage = this.getGrowthStage();
     
     // 如果阶段变化，更新属性
-    if (previousStage !== this.growthStage) {
+    if (previousStage !== newStage) {
       this.updateStats();
     }
   }
@@ -90,11 +87,11 @@ export class Crop implements ICrop {
     this.growthProgress += instantGrowth;
     
     // 更新生长阶段 (0-4)
-    const previousStage = this.growthStage;
-    this.growthStage = Math.min(4, Math.floor(this.growthProgress / 25));
+    const previousStage = this.getGrowthStage();
+    const newStage = this.getGrowthStage();
     
     // 如果阶段变化，更新属性
-    if (previousStage !== this.growthStage) {
+    if (previousStage !== newStage) {
       this.updateStats();
     }
   }
@@ -120,6 +117,14 @@ export class Crop implements ICrop {
   getGrowthProgress(): number {
     return Math.min(100, this.growthProgress);
   }
+
+  /**
+   * 获取作物当前的生长阶段
+   * @returns 生长阶段（0-4）
+   */
+  getGrowthStage(): number {
+    return Math.min(4, Math.floor(this.growthProgress / 25));
+  }
   
   /**
    * 获取作物得分，用于计算收获价值
@@ -127,7 +132,7 @@ export class Crop implements ICrop {
    * @returns 作物得分
    */
   getScore(): number {
-    return this.quality * this.growthStage;
+      return this.quality * this.getGrowthStage();
   }
   
   /**
@@ -137,12 +142,12 @@ export class Crop implements ICrop {
    */
   private updateStats(): void {
     // 随着生长阶段提升，增加健康值
-    const healthIncrease = this.quality * 5 * this.growthStage;
+    const healthIncrease = this.quality * 5 * this.getGrowthStage();
     this.stats.maxHealth = 50 + this.quality * 10 + healthIncrease;
     this.stats.health = this.stats.maxHealth;
     
     // 增加防御
-    this.stats.defense = this.quality * 2 + this.growthStage;
+    this.stats.defense = this.quality * 2 + this.getGrowthStage();
   }
 
   /**

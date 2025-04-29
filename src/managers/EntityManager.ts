@@ -1,9 +1,10 @@
 import { TileType, BeastType, PetType } from '../constants/GameConstants';
-import { Beast, Crop, Effect, SpecialAbility } from '../types/index.d';
+import { Beast } from '../entities/Beast';
 import { Tile } from '../entities/Tile';
 import { GameStore } from '../core/GameStore';
 import { EventSystem } from '../systems/EventSystem';
 import { GameEvents } from '../constants/EventConstants';
+import { Crop } from '../entities/Crop';
 
 // 生成唯一ID的辅助函数
 function generateUniqueId(): string {
@@ -38,14 +39,14 @@ export class EntityManager {
     
     const beast: Beast = {
       id: generateUniqueId(),
-      type,
-      health: baseStats.health,
-      maxHealth: baseStats.health,
-      attackPower: baseStats.attackPower,
-      speed: baseStats.speed,
-      position: -1, // 初始位置，将在战斗开始时设置
-      effects: [],
-      specialAbilities: baseStats.specialAbilities
+      type: type,
+      position: { x: -1, y: -1 }, // 初始位置，将在战斗开始时设置
+      level: level,
+      stats: baseStats,
+      isTrapped: false,
+      isFeared: false,
+      isSlowed: false,
+      abilities: baseStats.specialAbilities,
     };
     
     this.store.dispatch(GameEvents.BEAST_ATTACKED, beast);
@@ -58,7 +59,7 @@ export class EntityManager {
     health: number; 
     attackPower: number; 
     speed: number;
-    specialAbilities: SpecialAbility[]
+    specialAbilities: ISpecialAbility[]
   } {
     switch (type) {
       case BeastType.WOLF:

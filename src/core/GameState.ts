@@ -1,8 +1,7 @@
 import { TileType } from '../constants/GameConstants';
 import { Tile } from '../entities/Tile';
-import { IBeast } from '../types/index.d';
 import { v4 as uuidv4 } from 'uuid';
-
+import { Beast } from '../entities/Beast';
 // 定义农民接口
 export interface Farmer {
   id: string;
@@ -27,7 +26,7 @@ export class GameState {
   
   // 农场状态
   private _tiles: Tile[] = [];
-  private _beasts: IBeast[] = [];
+  private _beasts: Beast[] = [];
   private _farmSize = { rows: 9, cols: 6 };
   private _farmLevel: number = 1;
   private _relicLevel: number = 1;
@@ -71,20 +70,17 @@ export class GameState {
     // 第二行
     this.changeTileTypeByIndex(8, TileType.GROWING_CROP);
     this._tiles[8].growth = 65;
-    this._tiles[8].growthStage = 2;
     this.changeTileTypeByIndex(11, TileType.SPRING); // 泉水
 
     // 第三行
     this.changeTileTypeByIndex(12, TileType.WEED);
     this.changeTileTypeByIndex(15, TileType.MATURE_CROP); // 成熟水果
     this._tiles[15].growth = 100;
-    this._tiles[15].growthStage = 3;
     this.changeTileTypeByIndex(17, TileType.WEED);
 
     // 第四行
     this.changeTileTypeByIndex(19, TileType.GROWING_CROP);
     this._tiles[19].growth = 40;
-    this._tiles[19].growthStage = 1;
     this.changeTileTypeByIndex(21, TileType.WEED);
 
     // 第五行
@@ -92,7 +88,6 @@ export class GameState {
     this.changeTileTypeByIndex(26, TileType.BOMB); // 炸弹
     this.changeTileTypeByIndex(28, TileType.GROWING_CROP);
     this._tiles[28].growth = 80;
-    this._tiles[28].growthStage = 2;
     this.changeTileTypeByIndex(29, TileType.WEED);
 
     // 第六行
@@ -108,7 +103,6 @@ export class GameState {
     this.changeTileTypeByIndex(44, TileType.WEED);
     this.changeTileTypeByIndex(45, TileType.GROWING_CROP);
     this._tiles[45].growth = 20;
-    this._tiles[45].growthStage = 1;
     this.changeTileTypeByIndex(47, TileType.WEED);
 
     // 第九行
@@ -134,10 +128,10 @@ export class GameState {
   get activePage(): string { return this._activePage; }
   get activeSkill(): string { return this._activeSkill; }
   get skillDeck(): string[] { return this._skillDeck; }
-  get beasts(): IBeast[] { return this._beasts; }
+  get beasts(): Beast[] { return this._beasts; }
   
   // Setters
-  set beasts(beasts: IBeast[]) { this._beasts = beasts; }
+  set beasts(beasts: Beast[]) { this._beasts = beasts; }
 
   // 状态更新方法
   updateMana(amount: number): void {
@@ -210,13 +204,25 @@ export class GameState {
       activePage: this._activePage,
       activeSkill: this._activeSkill,
       skillDeck: [...this._skillDeck],
-      beasts: this._beasts.map(beast => ({ ...beast }))
+      beasts: this._beasts
     };
   }
 
   // 从快照恢复
   restoreFromSnapshot(snapshot: Partial<GameState>): void {
-    Object.assign(this, snapshot);
+    if (snapshot.mana !== undefined) this._mana = snapshot.mana;
+    if (snapshot.maxMana !== undefined) this._maxMana = snapshot.maxMana;
+    if (snapshot.water !== undefined) this._water = snapshot.water;
+    if (snapshot.coins !== undefined) this._coins = snapshot.coins;
+    if (snapshot.seeds !== undefined) this._seeds = snapshot.seeds;
+    if (snapshot.farmers !== undefined) this._farmers = snapshot.farmers;
+    if (snapshot.tiles !== undefined) this._tiles = snapshot.tiles;
+    if (snapshot.farmLevel !== undefined) this._farmLevel = snapshot.farmLevel;
+    if (snapshot.relicLevel !== undefined) this._relicLevel = snapshot.relicLevel;
+    if (snapshot.activePage !== undefined) this._activePage = snapshot.activePage;
+    if (snapshot.activeSkill !== undefined) this._activeSkill = snapshot.activeSkill;
+    if (snapshot.skillDeck !== undefined) this._skillDeck = snapshot.skillDeck;
+    if (snapshot.beasts !== undefined) this._beasts = snapshot.beasts;
   }
 
   // 重置状态
@@ -270,16 +276,6 @@ export class GameState {
     if (index >= 0 && index < this._tiles.length) {
       const tile = this._tiles[index];
       tile.growth = Math.max(0, Math.min(100, growth));
-      // 根据生长进度更新生长阶段
-      if (tile.growth === 0) {
-        tile.growthStage = 0;
-      } else if (tile.growth < 33) {
-        tile.growthStage = 1;
-      } else if (tile.growth < 66) {
-        tile.growthStage = 2;
-      } else {
-        tile.growthStage = 3;
-      }
     }
   }
 }

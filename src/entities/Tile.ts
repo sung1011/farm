@@ -1,7 +1,9 @@
-import { IStats , IPet, IBeast } from '../types/index.d';
+import { IStats } from '../types/index.d';
 import { TileType } from '../constants/GameConstants';
 import { Crop } from './Crop';
 import { v4 as uuidv4 } from 'uuid';
+import { Beast } from './Beast';
+import { Pet } from './Pet';
 
 /**
  * 定义地块效果接口
@@ -26,13 +28,12 @@ export class Tile {
   index: number;          // 地块在网格中的索引位置
   type: TileType;         // 地块类型（空地、杂草、作物等）
   crop: Crop | null;      // 地块上的作物
-  beast: IBeast | null;   // 地块上的野兽
-  pet: IPet | null;       // 地块上的宠物
+  beast: Beast | null;   // 地块上的野兽
+  pet: Pet | null;       // 地块上的宠物
   stats: IStats;           // 地块基础属性（生命值、攻击力等）
   effects: TileEffect[];  // 地块上的效果列表
   isLocked: boolean;      // 地块是否被锁定
   growth: number;         // 地块生长值
-  growthStage: number;    // 地块生长阶段
 
   /**
    * 创建一个新的地块实例
@@ -54,7 +55,6 @@ export class Tile {
     this.effects = [];
     this.isLocked = false; // 所有地块都解锁，允许满地杂草
     this.growth = 0;
-    this.growthStage = 0;
   }
 
   /**
