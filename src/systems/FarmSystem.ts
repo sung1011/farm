@@ -66,6 +66,7 @@ export class FarmSystem {
    * 处理杂草地块点击
    */
   private handleWeedClick(tileIndex: number): void {
+    
     // 检查是否有空闲农民
     if (this.gameState.getAvailableFarmers() <= 0) {
       this.emitMessage("没有空闲农民");
