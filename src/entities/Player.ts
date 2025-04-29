@@ -1,25 +1,8 @@
 import { v4 as uuidv4 } from 'uuid';
-import { Stats } from '../types/index.d';
+import { Stats, IPlayerSkill } from '../types';
 import { PetType } from '../constants/GameConstants';
 import { Pet } from './Pet';
 import { Tile } from './Tile';
-
-/**
- * 玩家技能接口
- * 定义游戏中玩家可以使用的各种技能的属性和行为
- * 技能可以用于治疗、控制野兽、增强地块等
- */
-export interface PlayerSkill {
-  id: number;                   // 技能唯一标识符
-  name: string;                 // 技能名称
-  description: string;          // 技能描述文本
-  cooldown: number;             // 技能冷却时间（秒）
-  currentCooldown: number;      // 当前剩余冷却时间
-  magicCost: number;            // 使用技能消耗的魔法值
-  targetType: 'single' | 'area' | 'line' | 'cross' | 'global' | 'beast'; // 技能目标类型
-  category: string;             // 技能分类（治疗、控制、辅助等）
-  isSelected: boolean;          // 是否被玩家选中装备
-}
 
 /**
  * 玩家类
@@ -37,8 +20,8 @@ export class Player {
   stats: Stats;                // 玩家基础属性
   activePet: Pet | null;       // 当前激活的宠物
   pets: Pet[];                 // 拥有的所有宠物
-  skills: PlayerSkill[];       // 所有可用技能
-  selectedSkills: PlayerSkill[]; // 当前选择的技能
+  skills: IPlayerSkill[];       // 所有可用技能
+  selectedSkills: IPlayerSkill[]; // 当前选择的技能
   currentMagic: number;        // 当前魔法值
   maxMagic: number;            // 最大魔法值
   magicRegenRate: number;      // 魔法值恢复速率（每秒）
@@ -83,7 +66,7 @@ export class Player {
    * @returns 所有技能的数组
    * @private
    */
-  private initializeSkills(): PlayerSkill[] {
+  private initializeSkills(): IPlayerSkill[] {
     return [
       // 单体技能
       {
@@ -255,7 +238,7 @@ export class Player {
    * @returns 默认选择的技能数组
    * @private
    */
-  private selectDefaultSkills(): PlayerSkill[] {
+  private selectDefaultSkills(): IPlayerSkill[] {
     // 默认选择4个技能(每个类别一个)
     const defaultSkillIds = [4, 6, 11, 12];
     const selectedSkills = this.skills.filter(skill => defaultSkillIds.includes(skill.id));
@@ -314,7 +297,7 @@ export class Player {
    * @param skillId 要使用的技能ID
    * @returns 包含使用结果、消息和技能数据的对象
    */
-  useSkill(skillId: number): { success: boolean; message?: string; skillData?: PlayerSkill } {
+  useSkill(skillId: number): { success: boolean; message?: string; skillData?: IPlayerSkill } {
     const skill = this.skills.find(s => s.id === skillId);
     
     if (!skill) {

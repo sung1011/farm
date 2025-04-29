@@ -1,8 +1,9 @@
 import { EventSystem } from './EventSystem';
 import { GameState } from '../core/GameState';
 import { TileType } from '../constants/GameConstants';
-import { FarmEvents, EventData } from '../constants/EventConstants';
+import { FarmEvents } from '../constants/EventConstants';
 import { Crop } from '../entities/Crop';
+import { EventData } from '../types/index.d';
 
 /**
  * 农场系统类

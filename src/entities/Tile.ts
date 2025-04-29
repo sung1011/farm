@@ -1,7 +1,6 @@
-import { Stats } from '../types/index.d';
+import { Stats , IPet, IBeast } from '../types/index.d';
 import { TileType } from '../constants/GameConstants';
 import { Crop } from './Crop';
-import { IPet, IBeast } from './entityTypes';
 import { v4 as uuidv4 } from 'uuid';
 
 /**

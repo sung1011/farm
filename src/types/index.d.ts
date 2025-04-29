@@ -3,188 +3,12 @@ import { TileType, BeastType, PetType, GameMode } from '../constants/GameConstan
 // 重新导出枚举供类型系统使用
 export { TileType, BeastType, PetType, GameMode };
 
-// 地块接口
-export interface Tile {
-  id: string;
-  index: number;
-  type: TileType | undefined;
-  crop: Crop | null;
-  beast: Beast | null;
-  pet: Pet | null;
-  stats: Stats;
-  effects: Effect[];
-  isLocked: boolean;
-  growth: number;
-  growthStage: number;
-}
+/**
+ * 游戏类型定义文件
+ * 包含所有游戏类型的统一定义
+ */
 
-// 作物接口
-export interface Crop {
-  quality: number;
-  growth: number;
-  maxGrowth: number;
-  health: number;
-  maxHealth: number;
-  waterLevel: number;
-  effects?: Effect[];
-}
-
-// 野兽接口
-export interface Beast {
-  id: string;
-  type: BeastType;
-  health: number;
-  maxHealth: number;
-  attackPower: number;
-  speed: number;
-  position: number;
-  effects: Effect[];
-  specialAbilities: SpecialAbility[];
-}
-
-// 特殊能力接口
-export interface SpecialAbility {
-  name: string;
-  cooldown: number;
-  currentCooldown: number;
-}
-
-// 效果接口
-export interface Effect {
-  id: string;
-  type: string;
-  duration: number;
-  remainingTime: number;
-  magnitude: number;
-  source: string;
-}
-
-// 物品接口
-export interface Item {
-  id: string;
-  name: string;
-  type: string;
-  quality?: number;
-  quantity: number;
-  icon: string;
-  description: string;
-}
-
-// 宠物接口
-export interface Pet {
-  type: PetType;
-  level: number;
-  abilities: PetAbility[];
-}
-
-// 宠物能力接口
-export interface PetAbility {
-  name: string;
-  description: string;
-  effect: (gameState: GameState) => void;
-}
-
-// 玩家接口
-export interface Player {
-  name: string;
-  level: number;
-  gold: number;
-  score: number;
-  staminaMax: number;
-  staminaCurrent: number;
-  talentPoints: number;
-}
-
-// 消息接口
-export interface Message {
-  text: string;
-  type: 'info' | 'success' | 'warning' | 'error';
-  timestamp: number;
-}
-
-// 游戏状态接口
-export interface GameState {
-  player: Player;
-  farm: {
-    tiles: Tile[];
-    size: number;
-    maxCrops: number;
-    activeCrops: number;
-    level: number;
-  };
-  inventory: {
-    items: Record<string, any>;
-  };
-  beasts: Record<string, Beast>;
-  pets: {
-    owned: Record<string, Pet>;
-    active: PetType | null;
-  };
-  battle: {
-    inProgress: boolean;
-    timer: number;
-    victory: boolean;
-  };
-  talents: {
-    availablePoints: number;
-    usedPoints: number;
-    trees: Record<string, TalentTree>;
-  };
-  season: {
-    current: string;
-    timeRemaining: number;
-    leaderboard: LeaderboardEntry[];
-  };
-  ui: {
-    currentMode: GameMode;
-    activePanel: string | null;
-    messages: Message[];
-  };
-  score: number;
-  gold: number;
-  level: number;
-  mode: GameMode;
-  day: number;
-  isPaused: boolean;
-  lastUpdateTimestamp: number;
-}
-
-// 天赋树接口
-export interface TalentTree {
-  name: string;
-  talents: Talent[];
-}
-
-// 天赋接口
-export interface Talent {
-  id: number;
-  name: string;
-  description: string;
-  tier: number;
-  maxLevel: number;
-  currentLevel: number;
-  currentEffect: string;
-  prerequisite?: {
-    id: number;
-    points: number;
-  };
-}
-
-// 排行榜条目接口
-export interface LeaderboardEntry {
-  rank: number;
-  name: string;
-  level: number;
-  reward: string;
-}
-
-// 操作类型
-export interface Action {
-  type: string;
-  payload?: any;
-}
-
-// 基础类型定义
+// ----------------- 基础类型定义 -----------------
 
 // 坐标类型
 export interface Position {
@@ -208,21 +32,152 @@ export interface Stats {
   experience?: number;
 }
 
-// 实体基础类型
-export interface EntityBase {
-  id: string;
-  type: string;
-  position?: Position;
-  stats?: Stats;
+// ----------------- 实体类型定义 -----------------
+
+// 地块效果接口
+export interface TileEffect {
+  id: string;                 // 效果唯一标识符
+  type: string;               // 效果类型
+  duration: number;           // 效果持续时间（秒）
+  remainingTime: number;      // 剩余持续时间
+  magnitude: number;          // 效果强度
+  source: string;             // 效果来源
 }
 
-// 资源类型
-export interface Resource {
-  id: string;
-  type: 'image' | 'sound' | 'json' | 'other';
-  url: string;
-  data?: any;
+// 野兽技能接口
+export interface BeastAbility {
+  id: number;
+  name: string;
+  cooldown: number;
+  currentCooldown: number;
+  damage: number;
+  range: number;
+  effect?: string;
 }
+
+// 玩家技能接口
+export interface IPlayerSkill {
+  id: number;
+  name: string;
+  description: string;
+  cooldown: number;
+  currentCooldown: number;
+  manaCost: number;
+  targetType: 'single' | 'line' | 'cross' | 'area' | 'beast' | 'global';
+  category: 'single' | 'area' | 'control' | 'support';
+  isSelected: boolean;
+}
+
+// 野兽行为接口
+export interface BeastBehavior {
+  currentMode: 'idle' | 'wander' | 'approach' | 'attack' | 'retreat';
+  lastTargetChange: number;
+  attackCooldown: number;
+  specialCooldown: number;
+}
+
+// 宠物技能接口
+export interface PetAbility {
+  id: number;
+  name: string;
+  description: string;
+  cooldown: number;
+  currentCooldown: number;
+  effect: string;
+  magnitude: number;
+}
+
+// 宠物接口
+export interface IPet {
+  id: number;
+  name: string;
+  type: PetType;
+  level: number;
+  experience: number;
+  experienceToNextLevel: number;
+  stats: Stats;
+  abilities: PetAbility[];
+  position: Position;
+  isActive: boolean;
+  loyaltyLevel: number;
+  specialEffect?: string;
+  icon: string;
+  description: string;
+  unlockCost?: number;
+  isUnlocked: boolean;
+}
+
+// 野兽接口
+export interface IBeast {
+  id: number;
+  type: BeastType;
+  name: string;
+  stats: Stats;
+  position: Position;
+  abilities: BeastAbility[];
+  behavior: BeastBehavior;
+  loot: { type: string; chance: number; amount: number }[];
+  spawnRate: number;
+  territory: { center: Position; radius: number };
+  aggression: number; // 0-10, 敌意程度
+  moveSpeed: number;
+  icon: string;
+  isHostile: boolean;
+}
+
+// ----------------- 事件类型定义 -----------------
+
+// 事件数据接口
+// 事件数据类型定义
+export interface EventData {
+    // 资源更新事件数据
+    resourceUpdate?: {
+        type: 'mana' | 'water' | 'seeds' | 'coins';
+        amount: number;
+        total: number;
+    };
+
+    // 地块更新事件数据
+    tileUpdate?: {
+        index: number;
+        type: string;
+        changes: Record<string, any>;
+    };
+
+    // 作物操作事件数据
+    cropAction?: {
+        type: 'plant' | 'water' | 'harvest';
+        tileIndex: number;
+        success: boolean;
+        message?: string;
+        details?: Record<string, any>;
+    };
+
+    // 农民相关事件数据
+    farmer?: {
+        farmerId: string;
+        tileIndex: number;
+        action: string;
+        duration?: number;
+    };
+
+    // 物品相关事件数据
+    item?: {
+        type: string;
+        amount: number;
+        tileIndex?: number;
+    };
+
+    // UI相关事件数据
+    ui?: {
+        type: string;
+        message?: string;
+        duration?: number;
+        position?: { x: number; y: number };
+    };
+}
+
+// ----------------- 配置类型定义 -----------------
 
 // 配置类型
 export interface GameConfig {
@@ -232,47 +187,12 @@ export interface GameConfig {
   initialHealth: number;
   seasonDuration: number; // 以秒为单位
   difficultyLevel: number;
+  beastSpawnChance: number;
+  weedSpawnChance: number;
+  cropGrowthInterval: number;
+  maxPets: number;
+  initialUnlockedTiles: number;
+  skillSlots: number;
+  maxMagic: number;
+  magicRegenRate: number;
 }
-
-// 用户交互事件
-export interface GameEvent {
-  type: string;
-  payload?: any;
-  timestamp?: number;
-}
-
-// 游戏状态接口，用于 GameStore
-export interface GameStateInterface {
-  player: {
-    name: string;
-    level: number;
-    gold: number;
-    score: number;
-    staminaMax: number;
-    staminaCurrent: number;
-    talentPoints: number;
-  };
-  farm: {
-    level: number;
-    tiles: Tile[];
-  };
-  beasts: { [id: string]: Beast };
-  battle: {
-    inProgress: boolean;
-    timer: number;
-    victory: boolean;
-  };
-  ui: {
-    currentMode: GameMode;
-    activePanels: string[];
-  };
-  mode: GameMode;
-  gold: number;
-  score: number;
-  level: number;
-  day: number;
-  season: string;
-  pets: {
-    owned: { [id: string]: any };
-  };
-} 

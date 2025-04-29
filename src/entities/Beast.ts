@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import { Stats, Position } from '../types/index.d';
+import { Stats, Position, BeastAbility, BeastBehavior } from '../types';
 import { BeastType } from '../constants/GameConstants';
 
 /**
@@ -12,31 +12,6 @@ export enum BeastBehaviorMode {
   APPROACH = 'approach', // 接近目标状态，向目标移动
   ATTACK = 'attack',    // 攻击状态，攻击目标
   RETREAT = 'retreat',  // 撤退状态，远离威胁
-}
-
-/**
- * 野兽技能接口
- * 定义野兽可以使用的特殊能力
- */
-export interface BeastAbility {
-  id: number;            // 技能唯一标识符
-  name: string;          // 技能名称
-  cooldown: number;      // 冷却时间（秒）
-  currentCooldown: number; // 当前剩余冷却时间
-  damage: number;        // 技能造成的伤害
-  range: number;         // 技能作用范围
-  effect?: string;       // 附加效果（如减速、眩晕等）
-}
-
-/**
- * 野兽行为状态接口
- * 记录野兽当前的行为状态和相关计时器
- */
-export interface BeastBehavior {
-  currentMode: BeastBehaviorMode; // 当前行为模式
-  lastTargetChange: number;      // 上次改变目标的时间戳
-  attackCooldown: number;        // 普通攻击冷却时间
-  specialCooldown: number;       // 特殊技能冷却时间
 }
 
 /**

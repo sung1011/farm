@@ -1,20 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
-import { Stats } from '../types/index.d';
+import { Stats, PetAbility } from '../types';
 import { PetType } from '../constants/GameConstants';
-
-/**
- * 宠物技能接口
- * 定义宠物拥有的独特能力的属性和行为
- */
-export interface PetAbility {
-  id: number;             // 技能唯一标识符
-  name: string;           // 技能名称
-  description: string;    // 技能描述文本
-  cooldown: number;       // 技能冷却时间（秒）
-  currentCooldown: number; // 当前剩余冷却时间
-  effect: string;         // 效果类型（如治疗、增益、减益等）
-  magnitude: number;      // 效果强度或数值
-}
 
 /**
  * 宠物类
