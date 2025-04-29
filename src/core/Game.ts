@@ -1,12 +1,16 @@
 import { GameState } from './GameState';
 import { GameStore } from './GameStore';
 import { EventSystem } from '../systems/EventSystem';
-import { GameEvents } from '../constants/EventConstants';
+import { GameEvents, UIEvents } from '../constants/EventConstants';
 import { FarmSystem } from '../systems/FarmSystem';
 import { UIManager } from '../ui/UIManager';
 import { ResourceManager } from '../managers/ResourceManager';
 import { EntityManager } from '../managers/EntityManager';
 import { FarmRenderer } from '../renderers/FarmRenderer';
+import { TopBarRenderer } from '../renderers/TopBarRenderer';
+import { SkillBarRenderer } from '../renderers/SkillBarRenderer';
+import { BottomNavRenderer } from '../renderers/BottomNavRenderer';
+import { SidePanelRenderer } from '../renderers/SidePanelRenderer';
 import { TileType } from '../constants/GameConstants';
 
 /**
@@ -26,7 +30,13 @@ export class Game {
   // 管理器
   private resourceManager: ResourceManager;
   private entityManager: EntityManager;
+  
+  // 渲染器
   private farmRenderer: FarmRenderer;
+  private topBarRenderer: TopBarRenderer;
+  private skillBarRenderer: SkillBarRenderer;
+  private bottomNavRenderer: BottomNavRenderer;
+  private sidePanelRenderer: SidePanelRenderer;
   
   constructor() {
     console.log('初始化游戏核心组件...');
@@ -38,6 +48,10 @@ export class Game {
     
     // 初始化渲染器
     this.farmRenderer = new FarmRenderer(this.gameStore, this.eventSystem);
+    this.topBarRenderer = new TopBarRenderer(this.gameState, this.eventSystem);
+    this.skillBarRenderer = new SkillBarRenderer(this.gameState, this.eventSystem);
+    this.bottomNavRenderer = new BottomNavRenderer(this.gameState, this.eventSystem);
+    this.sidePanelRenderer = new SidePanelRenderer(this.gameState, this.eventSystem);
     
     // 初始化游戏系统
     this.farmSystem = new FarmSystem(this.eventSystem, this.gameState);
@@ -64,6 +78,9 @@ export class Game {
       if (this.gameState.mana < this.gameState.maxMana) {
         this.gameState.updateMana(1);
         this.uiManager.updateUI();
+        
+        // 更新魔力相关渲染器
+        this.skillBarRenderer.update();
       }
     }, 1000);
     
@@ -82,7 +99,13 @@ export class Game {
       farm: this.farmSystem,
       resources: this.resourceManager,
       entities: this.entityManager,
-      render: this.farmRenderer,
+      render: {
+        farm: this.farmRenderer,
+        topBar: this.topBarRenderer,
+        skillBar: this.skillBarRenderer,
+        bottomNav: this.bottomNavRenderer,
+        sidePanel: this.sidePanelRenderer
+      }
     };
     
     // 发送游戏初始化完成事件
@@ -108,30 +131,42 @@ export class Game {
       console.log(`获得了${data.seeds}个种子`);
       // 更新UI - 种子数量已在GameState中更新
       this.uiManager.updateUI();
+      this.topBarRenderer.update();
     });
     
     // 处理水量增加事件 - 不再需要更新GameState，FarmSystem直接更新
     this.eventSystem.on(GameEvents.WATER_ADDED, (data: { amount: number, total: number }) => {
       // 水量已在GameState中更新，只需更新UI
       this.uiManager.updateUI();
+      this.topBarRenderer.update();
     });
     
     // 处理农民分配事件
     this.eventSystem.on(GameEvents.FARMER_ASSIGNED, (data: { farmerId: string, tileIndex: number, duration: number }) => {
       // 农民已在GameState中被分配，只需更新UI
       this.uiManager.updateUI();
+      this.topBarRenderer.update();
     });
     
     // 处理农民完成工作事件
     this.eventSystem.on(GameEvents.FARMER_FINISHED, () => {
       // 农民状态已在GameState中更新，只需更新UI
       this.uiManager.updateUI();
+      this.topBarRenderer.update();
     });
     
     // 处理作物收获事件
     this.eventSystem.on(GameEvents.CROP_HARVESTED, (data: { tileIndex: number, quality: number }) => {
       // 金币增加和地块状态更新已在GameState中处理，只需更新UI
       this.uiManager.updateUI();
+      this.topBarRenderer.update();
+      this.sidePanelRenderer.update();
+    });
+    
+    // 处理技能使用事件
+    this.eventSystem.on(UIEvents.SKILL_USED, (data: { skillIndex: number }) => {
+      console.log(`技能使用事件: ${data.skillIndex}`);
+      // 魔力消耗已在SkillBarRenderer中处理，这里可以添加其他逻辑
     });
     
     // 设置 GameStore 和 EventSystem 的事件转发

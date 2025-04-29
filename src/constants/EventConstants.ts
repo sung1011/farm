@@ -33,6 +33,7 @@ export enum FarmEvents {
 
 // UI事件
 export enum UIEvents {
+  SKILL_USED = 'ui:skill:used',
 }
 
 // player
