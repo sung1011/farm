@@ -28,6 +28,9 @@ export interface IStats {
 
 // ----------------- 实体类型定义 -----------------
 
+// 玩家接口
+export interface IPlayer {
+}
 
 // 作物接口
 export interface ICrop {

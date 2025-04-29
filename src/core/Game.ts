@@ -11,7 +11,6 @@ import { TopBarRenderer } from '../renderers/TopBarRenderer';
 import { SkillBarRenderer } from '../renderers/SkillBarRenderer';
 import { BottomNavRenderer } from '../renderers/BottomNavRenderer';
 import { SidePanelRenderer } from '../renderers/SidePanelRenderer';
-import { TileType } from '../constants/GameConstants';
 
 /**
  * 游戏核心类
