@@ -1,7 +1,9 @@
 import { GameState } from '../core/GameState';
-import { TileType } from '../types/index.d';
+import { TileType, ItemType } from '../types/index.d';
 import { GameEvents } from '../constants/EventConstants';
 import { DOMElementId } from '../constants/UIConstants';
+import { Crop } from '../entities/Crop';
+import { BeastType } from '../types/index.d';
 
 /**
  * UI管理器类
@@ -50,7 +52,7 @@ export class UIManager {
   private initEventListeners(): void {
     // 地块点击事件
     this.elements.plots.forEach((plot, index) => {
-      plot.addEventListener('click', () => this.handlePlotClick(index));
+      plot.addEventListener('click', () => this.handleTileClick(index));
       
       // 触摸反馈效果
       plot.addEventListener('touchstart', function() {
@@ -84,12 +86,13 @@ export class UIManager {
    * 处理地块点击事件
    * @param index 地块索引
    */
-  private handlePlotClick(index: number): void {
-    if (index < 0 || index >= this.gameState.farmTiles.length) {
+  private handleTileClick(index: number): void {
+    if (index < 0 || index >= this.gameState.tiles.length) {
+      console.warn(`无效的地块索引: ${index}`);
       return;
     }
     
-    const tile = this.gameState.farmTiles[index];
+    const tile = this.gameState.tiles[index];
     const plotElement = this.elements.plots[index];
     
     // 根据地块类型执行相应操作
@@ -127,7 +130,11 @@ export class UIManager {
     }
     
     // 添加正在清理的视觉效果
-    plotElement.innerHTML = '<div class="farmer">👨‍🌾</div>';
+    plotElement.innerHTML = `
+      <div class="plot plot-weed">
+        <div class="farmer">👨‍🌾</div>
+      </div>
+    `;
     plotElement.style.opacity = '0.7';
     
     // 使用全局事件系统通知FarmSystem处理地块点击
@@ -135,9 +142,6 @@ export class UIManager {
     if (eventSystem) {
       eventSystem.emit(GameEvents.TILE_CLICKED, { index });
     }
-    
-    // 不再直接更新GameState，因为现在FarmSystem会处理这个逻辑
-    // 并通过事件系统通知其他系统
     
     // 更新UI
     this.updateUI();
@@ -158,39 +162,30 @@ export class UIManager {
     // 消耗魔力
     this.gameState.updateMana(-3);
     
-    // 更新地块类型
-    this.gameState.changeTileType(index, TileType.GROWING_CROP);
+    // 创建新作物
+    const crop = new Crop(1, 1); // 品质1，地块等级1
     
     // 添加作物信息
     this.gameState.updateTile(index, {
-      crop: {
-        quality: 1,
-        growth: 20,
-        maxGrowth: 100,
+      crop,
+      type: TileType.GROWING_CROP,
+      item: null,
+      beast: null,
+      pet: null,
+      effects: [],
+      stats: {
         health: 100,
-        maxHealth: 100,
-        waterLevel: 50
+        maxHealth: 100
       }
     });
     
     // 更新地块外观
-    plotElement.className = 'plot plot-crop';
-    
-    // 添加血条
-    const healthBar = document.createElement('div');
-    healthBar.className = 'health-bar';
-    
-    const healthBarFill = document.createElement('div');
-    healthBarFill.className = 'health-bar-fill';
-    healthBarFill.style.width = '20%';
-    
-    healthBar.appendChild(healthBarFill);
-    plotElement.appendChild(healthBar);
+    plotElement.innerHTML = this.getTileContent(TileType.GROWING_CROP);
     
     // 作物生长
     const growthInterval = setInterval(() => {
       // 获取当前地块的最新状态
-      const tile = this.gameState.farmTiles[index];
+      const tile = this.gameState.tiles[index];
       if (!tile || !tile.crop || tile.type !== TileType.GROWING_CROP) {
         clearInterval(growthInterval);
         return;
@@ -203,8 +198,12 @@ export class UIManager {
       }
       
       // 增加生长值
-      const newGrowth = Math.min(tile.crop.growth + 5, 100);
-      this.gameState.setTileGrowth(index, newGrowth);
+      const newGrowth = Math.min(tile.crop.getGrowthProgress() + 5, 100);
+      // 计算x,y坐标
+      const cols = this.gameState.farmSize.cols;
+      const x = index % cols;
+      const y = Math.floor(index / cols);
+      this.gameState.setTileGrowth(x, y, newGrowth);
       
       // 更新生长条
       fill.setAttribute('style', `width: ${newGrowth}%`);
@@ -212,7 +211,8 @@ export class UIManager {
       // 如果生长完成，更新外观
       if (newGrowth >= 100) {
         clearInterval(growthInterval);
-        plotElement.className = 'plot plot-fruit';
+        plotElement.innerHTML = this.getTileContent(TileType.MATURE_CROP);
+        this.gameState.changeTileTypeByIndex(index, TileType.MATURE_CROP);
       }
     }, 3000);
     
@@ -232,16 +232,21 @@ export class UIManager {
     }
     
     // 检查是否是作物地块
-    const tile = this.gameState.farmTiles[index];
+    const tile = this.gameState.tiles[index];
     if (!tile.crop) return;
     
     // 消耗水
     this.gameState.updateWater(-1);
     
+    // 计算x,y坐标
+    const cols = this.gameState.farmSize.cols;
+    const x = index % cols;
+    const y = Math.floor(index / cols);
+    
     // 增加作物生长度
-    const currentGrowth = tile.crop.growth;
+    const currentGrowth = tile.crop.getGrowthProgress();
     const newGrowth = Math.min(currentGrowth + 5, 100);
-    this.gameState.setTileGrowth(index, newGrowth);
+    this.gameState.setTileGrowth(x, y, newGrowth);
     
     // 更新生长条
     const healthBar = plotElement.querySelector('.health-bar-fill');
@@ -265,8 +270,8 @@ export class UIManager {
     
     // 如果生长完成，更新外观和状态
     if (newGrowth >= 100) {
-      plotElement.className = 'plot plot-fruit';
-      this.gameState.changeTileType(index, TileType.MATURE_CROP);
+      plotElement.innerHTML = this.getTileContent(TileType.MATURE_CROP);
+      this.gameState.changeTileTypeByIndex(index, TileType.MATURE_CROP);
     }
     
     this.updateUI();
@@ -298,9 +303,8 @@ export class UIManager {
     }, 1500);
     
     // 地块变为空地
-    plotElement.className = 'plot plot-empty';
-    this.gameState.changeTileType(index, TileType.EMPTY);
-    plotElement.innerHTML = '';
+    plotElement.innerHTML = this.getTileContent(TileType.EMPTY);
+    this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
     
     this.updateUI();
   }
@@ -336,7 +340,7 @@ export class UIManager {
     springEffect.className = 'spring-effect';
     springEffect.textContent = '+10 💧';
     springEffect.style.position = 'absolute';
-    springEffect.style.animation = 'floatUp 1.5s forwards';
+    springEffect.style.animation = 'fadeOut 1s forwards';
     springEffect.style.color = '#3b82f6';
     springEffect.style.fontWeight = 'bold';
     plotElement.appendChild(springEffect);
@@ -345,11 +349,16 @@ export class UIManager {
       if (plotElement.contains(springEffect)) {
         plotElement.removeChild(springEffect);
       }
-    }, 1500);
+    }, 1000);
+    
+    // 计算x,y坐标
+    const cols = this.gameState.farmSize.cols;
+    const x = index % cols;
+    const y = Math.floor(index / cols);
     
     // 地块变为空地
-    plotElement.className = 'plot plot-empty';
-    this.gameState.changeTileType(index, TileType.EMPTY);
+    plotElement.innerHTML = this.getTileContent(TileType.EMPTY);
+    this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
     
     this.updateUI();
   }
@@ -377,8 +386,8 @@ export class UIManager {
       document.querySelector('.main-content')?.appendChild(boss);
       
       // 地块变为空地
-      plotElement.className = 'plot plot-empty';
-      this.gameState.changeTileType(index, TileType.EMPTY);
+      plotElement.innerHTML = this.getTileContent(TileType.EMPTY);
+      this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
       
       // 显示Boss出现的提示
       this.showMessage('Boss出现了！准备战斗！');
@@ -409,11 +418,8 @@ export class UIManager {
       if (countdown <= 0) {
         // 爆炸
         clearInterval(timer);
-        bombElement.className = 'plot plot-empty';
-        bombElement.innerHTML = '';
-        
-        // 更新状态
-        this.gameState.changeTileType(index, TileType.EMPTY);
+        bombElement.innerHTML = this.getTileContent(TileType.EMPTY);
+        this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
         
         // 爆炸特效
         const explosionEffect = document.createElement('div');
@@ -476,16 +482,15 @@ export class UIManager {
     
     // 清理爆炸范围内的杂草
     validIndices.forEach(index => {
-      const tile = this.gameState.farmTiles[index];
+      const tile = this.gameState.tiles[index];
       const plot = this.elements.plots[index];
       
       if (tile && tile.type === TileType.WEED && plot) {
         // 更新状态
-        this.gameState.changeTileType(index, TileType.EMPTY);
+        this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
         
         // 更新UI
-        plot.className = 'plot plot-empty';
-        plot.innerHTML = '';
+        plot.innerHTML = this.getTileContent(TileType.EMPTY);
         
         // 爆炸特效
         const smallExplosion = document.createElement('div');
@@ -550,8 +555,12 @@ export class UIManager {
       this.elements.skillCards[index + 1].classList.add('next');
     }
     
-    // 更新游戏状态中的激活技能
-    this.gameState.activeSkill = activeCard.querySelector('text')?.textContent || this.gameState.activeSkill;
+    // 通过事件系统更新游戏状态中的激活技能
+    const eventSystem = (window as any).game?.events;
+    if (eventSystem) {
+      const skillName = activeCard.querySelector('text')?.textContent || '';
+      eventSystem.emit('skillActivated', { skillId: index, skillName });
+    }
     
     console.log('激活技能:', this.gameState.activeSkill);
   }
@@ -642,12 +651,190 @@ export class UIManager {
     if (this.elements.coinCount) {
       this.elements.coinCount.textContent = this.gameState.coins.toString();
     }
+
+    // 渲染地块
+    this.renderTiles();
   }
   
+  /**
+   * 渲染农场地图
+   */
+  private renderTiles(): void {
+    const farmGrid = document.getElementById('farm-grid');
+    if (!farmGrid) return;
+
+    // 清空现有内容
+    farmGrid.innerHTML = '';
+
+    // 获取农场大小
+    const { rows, cols } = this.gameState.farmSize;
+    const totalTiles = rows * cols;
+
+    // 渲染每个地块
+    for (let i = 0; i < totalTiles; i++) {
+      const tile = this.gameState.tiles[i];
+      const tileElement = document.createElement('div');
+
+      // 根据地块类型设置内容
+      switch (tile.type) {
+        case TileType.EMPTY:
+          tileElement.className = 'plot plot-empty';
+          break;
+        case TileType.WEED:
+          tileElement.className = 'plot plot-weed';
+          tileElement.textContent = '🌿';
+          break;
+        case TileType.GROWING_CROP:
+          tileElement.className = 'plot plot-crop';
+          tileElement.innerHTML = `
+            <div class="health-bar">
+              <div class="health-bar-fill" style="width: ${tile.crop?.getGrowthProgress() || 20}%;"></div>
+            </div>
+            🌱
+          `;
+          break;
+        case TileType.MATURE_CROP:
+          tileElement.className = 'plot plot-fruit';
+          tileElement.innerHTML = `
+            <div class="health-bar">
+              <div class="health-bar-fill" style="width: 100%;"></div>
+            </div>
+            🌾
+          `;
+          break;
+        case TileType.ITEM:
+          // 根据物品类型设置不同的显示
+          if (tile.item) {
+            switch (tile.item.type) {
+              case ItemType.SPRING:
+                tileElement.className = 'plot plot-spring';
+                tileElement.textContent = '💧';
+                break;
+              case ItemType.RELIC:
+                tileElement.className = 'plot plot-relic';
+                tileElement.textContent = '🗿';
+                break;
+              case ItemType.BOMB:
+                tileElement.className = 'plot plot-bomb';
+                tileElement.textContent = '💣';
+                break;
+              default:
+                tileElement.className = 'plot plot-item';
+                tileElement.textContent = '❓';
+            }
+          }
+          break;
+        case TileType.BEAST:
+          tileElement.className = 'plot plot-beast';
+          const beast = tile.beast;
+          if (beast) {
+            const beastEmoji = this.getBeastEmoji(beast.type);
+            tileElement.textContent = beastEmoji;
+          }
+          break;
+        default:
+          tileElement.className = 'plot';
+      }
+
+      // 添加点击事件
+      tileElement.addEventListener('click', () => this.handleTileClick(i));
+      
+      // 添加触摸反馈效果
+      tileElement.addEventListener('touchstart', function() {
+        this.style.transform = 'scale(0.95)';
+      });
+      
+      tileElement.addEventListener('touchend', function() {
+        this.style.transform = 'scale(1)';
+      });
+
+      // 将地块添加到网格中
+      farmGrid.appendChild(tileElement);
+    }
+  }
+
+  /**
+   * 获取野兽对应的emoji
+   * @param type 野兽类型
+   * @returns emoji字符
+   */
+  private getBeastEmoji(type: string): string {
+    switch (type) {
+      case 'rat':
+        return '🐀';
+      case 'boar':
+        return '🐗';
+      case 'fox':
+        return '🦊';
+      case 'rabbit':
+        return '🐰';
+      case 'chicken':
+        return '🐔';
+      case 'wildCat':
+        return '🐱';
+      case 'spider':
+        return '🕷️';
+      case 'bat':
+        return '🦇';
+      case 'bearKing':
+        return '🐻';
+      case 'ghostOwl':
+        return '🦉';
+      case 'ancientTurtle':
+        return '🐢';
+      case 'peacock':
+        return '🦚';
+      case 'dragon':
+        return '🐉';
+      default:
+        return '🐾';
+    }
+  }
+
   /**
    * 获取UI元素
    */
   public getElements(): Record<string, any> {
     return this.elements;
+  }
+
+  /**
+   * 获取地块内容
+   * @param type 地块类型
+   * @returns 地块HTML内容
+   */
+  private getTileContent(type: TileType): string {
+    switch (type) {
+      case TileType.EMPTY:
+        return `<div class="plot plot-empty"></div>`;
+      case TileType.WEED:
+        return `<div class="plot plot-weed">🌿</div>`;
+      case TileType.GROWING_CROP:
+        return `
+          <div class="plot plot-crop">
+            <div class="health-bar">
+              <div class="health-bar-fill" style="width: 20%;"></div>
+            </div>
+            🌱
+          </div>
+        `;
+      case TileType.MATURE_CROP:
+        return `
+          <div class="plot plot-fruit">
+            <div class="health-bar">
+              <div class="health-bar-fill" style="width: 100%;"></div>
+            </div>
+            🌾
+          </div>
+        `;
+      case TileType.SPRING:
+        return `<div class="plot plot-spring">💧</div>`;
+      case TileType.RELIC:
+        return `<div class="plot plot-relic">🗿</div>`;
+      case TileType.BOMB:
+        return `<div class="plot plot-bomb">💣</div>`;
+      default:
+        return `<div class="plot"></div>`;
+    }
   }
 }

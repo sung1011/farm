@@ -1,4 +1,5 @@
-import { Tile, Beast, TileType, BeastType, Crop, Item, Effect, SpecialAbility, PetType } from '../types/index.d';
+import { TileType, Beast, BeastType, Crop, Item, Effect, SpecialAbility, PetType } from '../types/index.d';
+import { Tile } from '../entities/Tile';
 import { GameStore } from '../core/GameStore';
 import { EventSystem } from '../systems/EventSystem';
 import { GameEvents } from '../constants/EventConstants';
@@ -22,16 +23,9 @@ export class EntityManager {
     const tiles: Tile[] = [];
     
     for (let i = 0; i < size; i++) {
-      tiles.push({
-        type: TileType.EMPTY,
-        index: i,
-        health: 100,
-        maxHealth: 100,
-        attackPower: 10,
-        level: 1,
-        experience: 0,
-        effects: []
-      });
+      const tile = new Tile(i);
+      tile.type = TileType.EMPTY;
+      tiles.push(tile);
     }
     
     this.store.dispatch(GameEvents.TILE_INITIALIZED, tiles);
@@ -230,7 +224,7 @@ export class EntityManager {
   // 添加效果到地块
   addEffectToTile(index: number, effect: Effect): void {
     const state = this.store.getState();
-    const tile = state.farmTiles[index];
+    const tile = state.tiles[index];
     
     if (!tile) {
       console.warn(`Cannot add effect to tile at index ${index}, tile not found`);

@@ -28,6 +28,8 @@ export class Tile {
   level: number;
   experience: number;
   experienceToNextLevel: number;
+  growth: number;
+  growthStage: number;
 
   constructor(index: number) {
     this.id = uuidv4();
@@ -50,6 +52,8 @@ export class Tile {
     this.level = 1;
     this.experience = 0;
     this.experienceToNextLevel = this.calculateExpToNextLevel();
+    this.growth = 0;
+    this.growthStage = 0;
   }
 
   // 清除地块

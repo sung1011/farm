@@ -1,6 +1,7 @@
 import { TileType } from '../types/index.d';
 import { Tile } from '../entities/Tile';
 import { Item } from '../entities/Item';
+import { Beast } from '../types/index.d';
 import { v4 as uuidv4 } from 'uuid';
 
 // 定义农民接口
@@ -28,6 +29,7 @@ export class GameState {
   
   // 农场状态
   private _tiles: Tile[] = [];
+  private _beasts: Beast[] = [];
   private _farmSize = { rows: 9, cols: 6 };
   private _farmLevel: number = 1;
   private _relicLevel: number = 1;
@@ -61,6 +63,9 @@ export class GameState {
       tile.type = TileType.WEED;
       this._tiles.push(tile);
     }
+    
+    // 初始化 beasts
+    this._beasts = [];
   }
 
   // Getters
@@ -70,6 +75,7 @@ export class GameState {
   get coins(): number { return this._coins; }
   get seeds(): number { return this._seeds; }
   get tiles(): Tile[] { return this._tiles; }
+  set tiles(tiles: Tile[]) { this._tiles = tiles; }
   get farmers(): Farmer[] { return this._farmers; }
   get farmSize(): { rows: number, cols: number } { return this._farmSize; }
   get farmLevel(): number { return this._farmLevel; }
@@ -77,6 +83,10 @@ export class GameState {
   get activePage(): string { return this._activePage; }
   get activeSkill(): string { return this._activeSkill; }
   get skillDeck(): string[] { return this._skillDeck; }
+  get beasts(): Beast[] { return this._beasts; }
+  
+  // Setters
+  set beasts(beasts: Beast[]) { this._beasts = beasts; }
 
   // 状态更新方法
   updateMana(amount: number): void {
@@ -97,7 +107,9 @@ export class GameState {
 
   updateTile(index: number, updates: Partial<Tile>): void {
     if (index >= 0 && index < this._tiles.length) {
-      this._tiles[index] = { ...this._tiles[index], ...updates };
+      const currentTile = this._tiles[index];
+      const updatedTile = Object.assign(new Tile(index), currentTile, updates);
+      this._tiles[index] = updatedTile;
     }
   }
 
@@ -132,18 +144,22 @@ export class GameState {
   // 状态快照
   createSnapshot(): Partial<GameState> {
     return {
-      _mana: this._mana,
-      _maxMana: this._maxMana,
-      _water: this._water,
-      _coins: this._coins,
-      _seeds: this._seeds,
-      _tiles: this._tiles.map(tile => ({ ...tile })),
-      _farmers: this._farmers.map(farmer => ({ ...farmer })),
-      _farmLevel: this._farmLevel,
-      _relicLevel: this._relicLevel,
-      _activePage: this._activePage,
-      _activeSkill: this._activeSkill,
-      _skillDeck: [...this._skillDeck]
+      mana: this._mana,
+      maxMana: this._maxMana,
+      water: this._water,
+      coins: this._coins,
+      seeds: this._seeds,
+      tiles: this._tiles.map(tile => {
+        const newTile = new Tile(tile.index);
+        return Object.assign(newTile, tile);
+      }),
+      farmers: this._farmers.map(farmer => ({ ...farmer })),
+      farmLevel: this._farmLevel,
+      relicLevel: this._relicLevel,
+      activePage: this._activePage,
+      activeSkill: this._activeSkill,
+      skillDeck: [...this._skillDeck],
+      beasts: this._beasts.map(beast => ({ ...beast }))
     };
   }
 
@@ -161,9 +177,58 @@ export class GameState {
     this._seeds = 20;
     this._farmers = [];
     this._tiles = [];
+    this._beasts = [];
     this._farmLevel = 1;
     this._relicLevel = 1;
     this._activePage = 'farm';
     this.initializeState();
+  }
+
+  /**
+   * 改变指定位置地块的类型
+   * @param x 横坐标
+   * @param y 纵坐标
+   * @param type 新的地块类型
+   */
+  changeTileTypeByXY(x: number, y: number, type: TileType): void {
+    const index = y * this._farmSize.cols + x;
+    if (index >= 0 && index < this._tiles.length) {
+      this._tiles[index].type = type;
+    }
+  }
+
+  /**
+   * 改变指定索引地块的类型
+   * @param index 地块索引
+   * @param type 新的地块类型
+   */
+  changeTileTypeByIndex(index: number, type: TileType): void {
+    if (index >= 0 && index < this._tiles.length) {
+      this._tiles[index].type = type;
+    }
+  }
+
+  /**
+   * 设置指定位置地块的生长状态
+   * @param x 横坐标
+   * @param y 纵坐标
+   * @param growth 生长进度（0-100）
+   */
+  setTileGrowth(x: number, y: number, growth: number): void {
+    const index = y * this._farmSize.cols + x;
+    if (index >= 0 && index < this._tiles.length) {
+      const tile = this._tiles[index];
+      tile.growth = Math.max(0, Math.min(100, growth));
+      // 根据生长进度更新生长阶段
+      if (tile.growth === 0) {
+        tile.growthStage = 0;
+      } else if (tile.growth < 33) {
+        tile.growthStage = 1;
+      } else if (tile.growth < 66) {
+        tile.growthStage = 2;
+      } else {
+        tile.growthStage = 3;
+      }
+    }
   }
 }

@@ -7,7 +7,6 @@ import { UIManager } from '../ui/UIManager';
 import { ResourceManager } from '../managers/ResourceManager';
 import { EntityManager } from '../managers/EntityManager';
 import { RenderManager } from '../managers/RenderManager';
-import { DebugManager } from '../managers/DebugManager';
 import { TileType } from '../constants/GameConstants';
 
 /**
@@ -28,7 +27,6 @@ export class Game {
   private resourceManager: ResourceManager;
   private entityManager: EntityManager;
   private renderManager: RenderManager;
-  private debugManager: DebugManager;
   
   constructor() {
     console.log('初始化游戏核心组件...');
@@ -46,7 +44,6 @@ export class Game {
     this.resourceManager = new ResourceManager();
     this.entityManager = new EntityManager(this.gameStore, this.eventSystem);
     this.renderManager = new RenderManager(this.gameStore, this.eventSystem);
-    this.debugManager = new DebugManager(this.gameStore, this.eventSystem);
     
     // 注册事件处理器
     this.setupEventHandlers();
@@ -84,7 +81,6 @@ export class Game {
       resources: this.resourceManager,
       entities: this.entityManager,
       render: this.renderManager,
-      debug: this.debugManager
     };
     
     // 发送游戏初始化完成事件

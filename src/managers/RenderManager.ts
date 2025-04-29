@@ -1,7 +1,8 @@
 import { GameStore } from '../core/GameStore';
 import { EventSystem } from '../systems/EventSystem';
 import { GameEvents } from '../constants/EventConstants';
-import { TileType, Tile } from '../types/index.d';
+import { TileType } from '../types/index.d';
+import { Tile } from '../entities/Tile';
 import { DOMElementId } from '../constants/UIConstants';
 
 /**
@@ -60,11 +61,11 @@ export class RenderManager {
   private checkAndRenderCurrentState(): void {
     console.log('检查当前状态并渲染');
     const state = this.store.getState();
-    if (state && state.farmTiles && state.farmTiles.length > 0) {
-      console.log(`当前状态中有 ${state.farmTiles.length} 个地块，准备渲染`);
-      this.renderFarmTiles(state.farmTiles);
+    if (state && state.tiles && state.tiles.length > 0) {
+      console.log(`当前状态中有 ${state.tiles.length} 个地块，准备渲染`);
+      this.renderTiles(state.tiles);
     } else {
-      console.log('当前状态中没有地块数据');
+      console.log('当前状态中没有地块数据，等待初始化...');
     }
   }
   
@@ -75,9 +76,9 @@ export class RenderManager {
     console.log('设置RenderManager事件监听器');
     
     // 监听地块初始化事件
-      this.eventSystem.on(GameEvents.TILE_INITIALIZED, (tiles: Tile[]) => {
-      console.log(`收到INIT_FARM_TILES事件，有 ${tiles.length} 个地块`);
-      this.renderFarmTiles(tiles);
+    this.eventSystem.on(GameEvents.TILE_INITIALIZED, (tiles: Tile[]) => {
+      console.log('收到地块初始化事件，准备渲染地块...');
+      this.renderTiles(tiles);
     });
     
     // 监听地块更新事件
@@ -91,20 +92,20 @@ export class RenderManager {
       console.log('收到GAME_INITIALIZED事件，游戏初始化完成');
       // 获取初始状态并渲染
       const state = this.store.getState();
-      if (state && state.farmTiles && state.farmTiles.length > 0) {
-        console.log(`游戏初始化完成后，状态中有 ${state.farmTiles.length} 个地块，准备渲染`);
-        this.renderFarmTiles(state.farmTiles);
+      if (state && state.tiles && state.tiles.length > 0) {
+        console.log(`游戏初始化完成后，状态中有 ${state.tiles.length} 个地块，准备渲染`);
+        this.renderTiles(state.tiles);
       } else {
-        console.log('游戏初始化完成后，状态中没有地块数据');
+        console.log('游戏初始化完成，但没有地块数据');
       }
     });
     
     // 添加额外的状态更新监听器
     this.eventSystem.on(GameEvents.STATE_UPDATED, (state: any) => {
       console.log('收到STATE_UPDATED事件，状态已更新');
-      if (state.farm && state.farmTiles && state.farmTiles.length > 0 && this.tileElements.length === 0) {
-        console.log('状态更新后，检测到地块数据但UI未渲染，准备渲染');
-        this.renderFarmTiles(state.farmTiles);
+      if (state.farm && state.tiles && state.tiles.length > 0 && this.tileElements.length === 0) {
+        console.log('检测到状态更新，且当前没有渲染地块，开始渲染...');
+        this.renderTiles(state.tiles);
       }
     });
   }
@@ -113,7 +114,7 @@ export class RenderManager {
    * 渲染农场地块
    * @param tiles 地块数组
    */
-  renderFarmTiles(tiles: Tile[]): void {
+  renderTiles(tiles: Tile[]): void {
     console.log(`开始渲染 ${tiles.length} 个农场地块`);
     
     if (!this.farmGridElement) {
@@ -190,7 +191,7 @@ export class RenderManager {
     
     // 获取完整的地块数据
     const state = this.store.getState();
-    const tile = state.farmTiles[index];
+    const tile = state.tiles[index];
     if (!tile) {
       console.error(`找不到索引为 ${index} 的地块数据`);
       return;
@@ -248,38 +249,53 @@ export class RenderManager {
         content = '<span class="tile-icon">🌿</span>';
         break;
       case TileType.GROWING_CROP:
-        content = `
-          <span class="tile-icon">🌱</span>
-          <div class="growth-bar">
-            <div class="growth-progress" style="width: ${tile.crop ? (tile.crop.growth / tile.crop.maxGrowth) * 100 : 0}%"></div>
-          </div>
-        `;
+        if (tile.crop) {
+          const progress = tile.crop.getGrowthProgress();
+          content = `
+            <span class="tile-icon">🌱</span>
+            <div class="growth-bar">
+              <div class="growth-progress" style="width: ${progress}%"></div>
+            </div>
+            <div class="health-bar-container">
+              <div class="health-bar" style="width: ${(tile.stats.health / tile.stats.maxHealth) * 100}%"></div>
+            </div>
+          `;
+        }
         break;
       case TileType.MATURE_CROP:
-        content = '<span class="tile-icon">🍎</span>';
+        if (tile.crop) {
+          content = `
+            <span class="tile-icon">🌾</span>
+            <div class="health-bar-container">
+              <div class="health-bar" style="width: ${(tile.stats.health / tile.stats.maxHealth) * 100}%"></div>
+            </div>
+          `;
+        }
         break;
       case TileType.ITEM:
-        content = '<span class="tile-icon">📦</span>';
+        if (tile.item) {
+          content = `<span class="tile-icon">${tile.item.icon}</span>`;
+        }
+        break;
+      case TileType.BEAST:
+        if (tile.beast) {
+          content = `
+            <span class="tile-icon">👾</span>
+            <div class="health-bar-container">
+              <div class="health-bar" style="width: ${(tile.stats.health / tile.stats.maxHealth) * 100}%"></div>
+            </div>
+          `;
+        }
         break;
       default:
         content = '<span class="tile-icon">❓</span>';
     }
     
-    // 添加健康度显示（如果有）
-    if (tile.health < tile.maxHealth) {
-      content += `
-        <div class="health-bar">
-          <div class="health-progress" style="width: ${(tile.health / tile.maxHealth) * 100}%"></div>
-        </div>
-        <div class="health-text">${Math.floor(tile.health)}/${tile.maxHealth}</div>
-      `;
-    }
-    
-    // 添加效果图标（如果有）
+    // 添加效果图标
     if (tile.effects && tile.effects.length > 0) {
-      content += '<div class="tile-effects">';
+      content += '<div class="effect-icons">';
       tile.effects.forEach(effect => {
-        content += `<span class="effect-icon" title="${effect.type}">${this.getEffectIcon(effect.type)}</span>`;
+        content += `<span class="effect-icon">${this.getEffectIcon(effect.type)}</span>`;
       });
       content += '</div>';
     }
@@ -316,8 +332,8 @@ export class RenderManager {
   public forceRender(): void {
     console.log('手动触发重新渲染');
     const state = this.store.getState();
-    if (state && state.farmTiles) {
-      this.renderFarmTiles(state.farmTiles);
+    if (state && state.tiles) {
+      this.renderTiles(state.tiles);
     } else {
       console.error('没有找到地块数据，无法强制渲染');
     }

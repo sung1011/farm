@@ -5,21 +5,41 @@ export enum TileType {
   GROWING_CROP = 'growing_crop',
   MATURE_CROP = 'mature_crop',
   ITEM = 'item',
-  BEAST = 'beast'
+  BEAST = 'beast',
+  SPRING = 'spring',
+  RELIC = 'relic',
+  BOMB = 'bomb'
+}
+
+// 物品类型枚举
+export enum ItemType {
+  SPRING = 'spring',
+  RELIC = 'relic',
+  BOMB = 'bomb',
+  SEED = 'seed',
+  POTION = 'potion'
 }
 
 // 地块接口
 export interface Tile {
-  type: TileType;
+  id: string;
   index: number;
-  health: number;
-  maxHealth: number;
-  attackPower: number;
+  type: TileType | undefined;
+  crop: Crop | null;
+  item: {
+    type: ItemType;
+    [key: string]: any;
+  } | null;
+  beast: Beast | null;
+  pet: Pet | null;
+  stats: Stats;
+  effects: Effect[];
+  isLocked: boolean;
   level: number;
   experience: number;
-  effects: Effect[];
-  crop?: Crop;
-  item?: Item;
+  experienceToNextLevel: number;
+  growth: number;
+  growthStage: number;
 }
 
 // 作物接口
@@ -65,8 +85,8 @@ export interface SpecialAbility {
 export interface Effect {
   id: string;
   type: string;
-  startTime: number;
   duration: number;
+  remainingTime: number;
   magnitude: number;
   source: string;
 }

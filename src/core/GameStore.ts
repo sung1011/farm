@@ -88,17 +88,17 @@ export class GameStore {
     switch (eventType) {
       case GameEvents.TILE_INITIALIZED:
         // 更新状态中的地块数据
-        this.state.farmTiles = data;
+        this.state.tiles = data;
         // 触发状态更新事件
         this.notifyObservers('state:updated', this.state);
         break;
         
       case GameEvents.TILE_UPDATED:
         const { index, ...tileData } = data;
-        if (this.state && this.state.farmTiles && this.state.farmTiles[index]) {
+        if (this.state && this.state.tiles && this.state.tiles[index]) {
           // 更新指定索引的地块
-          this.state.farmTiles[index] = { 
-            ...this.state.farmTiles[index],
+          this.state.tiles[index] = { 
+            ...this.state.tiles[index],
             ...tileData
           };
           // 触发状态更新事件
