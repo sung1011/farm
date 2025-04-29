@@ -1,18 +1,19 @@
 import { v4 as uuidv4 } from 'uuid';
-import { Stats, PetAbility } from '../types';
+import { IStats, IPetAbility } from '../types';
 import { PetType } from '../constants/GameConstants';
+import { IPet } from '../types/index.d'
 
 /**
  * 宠物类
  * 表示玩家可以收集和使用的宠物
  * 宠物有不同的类型和能力，可以辅助玩家进行农场管理或战斗
  */
-export class Pet {
+export class Pet implements IPet {
   id: string;             // 宠物唯一标识符
   type: PetType;          // 宠物类型（如狗、猫、兔等）
   level: number;          // 宠物等级，影响属性和能力强度
-  stats: Stats;           // 宠物基础属性（生命值、攻击力等）
-  ability: PetAbility;    // 宠物特殊能力
+  stats: IStats;           // 宠物基础属性（生命值、攻击力等）
+  ability: IPetAbility;    // 宠物特殊能力
   isActive: boolean;      // 是否处于激活状态
   name: string;           // 宠物名称（自动生成）
 
@@ -42,7 +43,7 @@ export class Pet {
    * @returns 初始化后的属性对象
    * @private
    */
-  private initializeStats(): Stats {
+  private initializeStats(): IStats {
     // 基础属性
     let baseHealth = 0;
     let baseAttack = 0;
@@ -207,7 +208,7 @@ export class Pet {
    * @returns 初始化后的宠物能力对象
    * @private
    */
-  private initializeAbility(): PetAbility {
+  private initializeAbility(): IPetAbility {
     switch (this.type) {
       // 农场助手类宠物
       case PetType.DILIGENT_DOG:

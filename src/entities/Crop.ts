@@ -1,4 +1,4 @@
-import { Stats } from '../types/index.d';
+import { IStats } from '../types/index.d';
 import { v4 as uuidv4 } from 'uuid';
 
 /**
@@ -24,7 +24,7 @@ export class Crop {
   public growthProgress: number; // 作物生长进度（0-100）
   public growthRate: number;    // 作物生长速率，受品质和地块等级影响
   public isWatered: boolean;    // 作物是否已浇水
-  public stats: Stats;          // 作物属性（生命值、防御等）
+  public stats: IStats;          // 作物属性（生命值、防御等）
   
   /**
    * 创建一个新的作物实例

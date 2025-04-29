@@ -1,4 +1,4 @@
-import { GameConfig as IGameConfig } from '../types/index.d';
+import { IGameConfig as IGameConfig } from '../types/index.d';
 
 /**
  * 游戏配置类

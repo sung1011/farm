@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import { Stats, Position, BeastAbility, BeastBehavior } from '../types';
+import { IStats, IPosition, IBeastAbility, IBeastBehavior } from '../types';
 import { BeastType } from '../constants/GameConstants';
 
 /**
@@ -23,14 +23,14 @@ export class Beast {
   public id: string;                // 野兽唯一标识符
   public type: BeastType;           // 野兽类型（如狼、熊、鼠等）
   public level: number;             // 野兽等级，影响属性强度
-  public stats: Stats;              // 野兽属性（生命值、攻击力等）
-  public position: Position;        // 野兽在地图上的位置
+  public stats: IStats;              // 野兽属性（生命值、攻击力等）
+  public position: IPosition;        // 野兽在地图上的位置
   public targetIndex?: number;      // 当前攻击目标的索引
   public isTrapped: boolean;        // 是否被陷阱困住
   public isFeared: boolean;         // 是否处于恐惧状态
   public isSlowed: boolean;         // 是否被减速
-  public abilities: BeastAbility[]; // 野兽的特殊技能列表
-  public behaviorState: BeastBehavior; // 野兽的行为状态
+  public abilities: IBeastAbility[]; // 野兽的特殊技能列表
+  public behaviorState: IBeastBehavior; // 野兽的行为状态
   
   /**
    * 创建一个新的野兽实例
@@ -41,7 +41,7 @@ export class Beast {
   constructor(
     type: BeastType,
     level: number,
-    position: Position
+    position: IPosition
   ) {
     this.id = uuidv4();
     this.type = type;
@@ -72,7 +72,7 @@ export class Beast {
    * @returns 初始化后的属性对象
    * @private
    */
-  private initializeStats(): Stats {
+  private initializeStats(): IStats {
     // 基础属性
     let health = 0;
     let attack = 0;
@@ -238,8 +238,8 @@ export class Beast {
    * 初始化技能
    * @returns 初始化后的技能列表
    */
-  private initializeAbilities(): BeastAbility[] {
-    const abilities: BeastAbility[] = [];
+  private initializeAbilities(): IBeastAbility[] {
+    const abilities: IBeastAbility[] = [];
     
     // 所有野兽都有基础攻击
     abilities.push({

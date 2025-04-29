@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import { Stats, IPlayerSkill } from '../types';
+import { IStats, IPlayerSkill } from '../types';
 import { PetType } from '../constants/GameConstants';
 import { Pet } from './Pet';
 import { Tile } from './Tile';
@@ -17,7 +17,7 @@ export class Player {
   level: number;               // 玩家等级
   experience: number;          // 当前经验值
   experienceToNextLevel: number; // 升级所需经验值
-  stats: Stats;                // 玩家基础属性
+  stats: IStats;                // 玩家基础属性
   activePet: Pet | null;       // 当前激活的宠物
   pets: Pet[];                 // 拥有的所有宠物
   skills: IPlayerSkill[];       // 所有可用技能

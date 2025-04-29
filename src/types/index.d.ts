@@ -11,19 +11,13 @@ export { TileType, BeastType, PetType, GameMode };
 // ----------------- 基础类型定义 -----------------
 
 // 坐标类型
-export interface Position {
+export interface IPosition {
   x: number;
   y: number;
 }
 
-// 尺寸类型
-export interface Size {
-  width: number;
-  height: number;
-}
-
 // 通用属性类型
-export interface Stats {
+export interface IStats {
   health: number;
   maxHealth: number;
   attack?: number;
@@ -33,19 +27,8 @@ export interface Stats {
 }
 
 // ----------------- 实体类型定义 -----------------
-
-// 地块效果接口
-export interface TileEffect {
-  id: string;                 // 效果唯一标识符
-  type: string;               // 效果类型
-  duration: number;           // 效果持续时间（秒）
-  remainingTime: number;      // 剩余持续时间
-  magnitude: number;          // 效果强度
-  source: string;             // 效果来源
-}
-
 // 野兽技能接口
-export interface BeastAbility {
+export interface IBeastAbility {
   id: number;
   name: string;
   cooldown: number;
@@ -69,7 +52,7 @@ export interface IPlayerSkill {
 }
 
 // 野兽行为接口
-export interface BeastBehavior {
+export interface IBeastBehavior {
   currentMode: 'idle' | 'wander' | 'approach' | 'attack' | 'retreat';
   lastTargetChange: number;
   attackCooldown: number;
@@ -77,7 +60,7 @@ export interface BeastBehavior {
 }
 
 // 宠物技能接口
-export interface PetAbility {
+export interface IPetAbility {
   id: number;
   name: string;
   description: string;
@@ -89,47 +72,17 @@ export interface PetAbility {
 
 // 宠物接口
 export interface IPet {
-  id: number;
-  name: string;
-  type: PetType;
-  level: number;
-  experience: number;
-  experienceToNextLevel: number;
-  stats: Stats;
-  abilities: PetAbility[];
-  position: Position;
-  isActive: boolean;
-  loyaltyLevel: number;
-  specialEffect?: string;
-  icon: string;
-  description: string;
-  unlockCost?: number;
-  isUnlocked: boolean;
 }
 
 // 野兽接口
 export interface IBeast {
-  id: number;
-  type: BeastType;
-  name: string;
-  stats: Stats;
-  position: Position;
-  abilities: BeastAbility[];
-  behavior: BeastBehavior;
-  loot: { type: string; chance: number; amount: number }[];
-  spawnRate: number;
-  territory: { center: Position; radius: number };
-  aggression: number; // 0-10, 敌意程度
-  moveSpeed: number;
-  icon: string;
-  isHostile: boolean;
 }
 
 // ----------------- 事件类型定义 -----------------
 
 // 事件数据接口
 // 事件数据类型定义
-export interface EventData {
+export interface IEventData {
     // 资源更新事件数据
     resourceUpdate?: {
         type: 'mana' | 'water' | 'seeds' | 'coins';
@@ -180,7 +133,7 @@ export interface EventData {
 // ----------------- 配置类型定义 -----------------
 
 // 配置类型
-export interface GameConfig {
+export interface IGameConfig {
   gridSize: number;
   tileSize: number;
   initialGold: number;

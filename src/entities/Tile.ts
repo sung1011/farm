@@ -1,4 +1,4 @@
-import { Stats , IPet, IBeast } from '../types/index.d';
+import { IStats , IPet, IBeast } from '../types/index.d';
 import { TileType } from '../constants/GameConstants';
 import { Crop } from './Crop';
 import { v4 as uuidv4 } from 'uuid';
@@ -28,7 +28,7 @@ export class Tile {
   crop: Crop | null;      // 地块上的作物
   beast: IBeast | null;   // 地块上的野兽
   pet: IPet | null;       // 地块上的宠物
-  stats: Stats;           // 地块基础属性（生命值、攻击力等）
+  stats: IStats;           // 地块基础属性（生命值、攻击力等）
   effects: TileEffect[];  // 地块上的效果列表
   isLocked: boolean;      // 地块是否被锁定
   growth: number;         // 地块生长值

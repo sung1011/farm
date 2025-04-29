@@ -3,7 +3,7 @@ import { GameState } from '../core/GameState';
 import { TileType } from '../constants/GameConstants';
 import { FarmEvents } from '../constants/EventConstants';
 import { Crop } from '../entities/Crop';
-import { EventData } from '../types/index.d';
+import { IEventData } from '../types/index.d';
 
 /**
  * 农场系统类
@@ -87,7 +87,7 @@ export class FarmSystem {
         workDuration: clearTime
       });
 
-      this.eventSystem.emit<EventData>(FarmEvents.FARMER_ASSIGNED, {
+      this.eventSystem.emit<IEventData>(FarmEvents.FARMER_ASSIGNED, {
         farmer: {
           farmerId: farmer.id,
           tileIndex: tileIndex,
@@ -121,7 +121,7 @@ export class FarmSystem {
     this.gameState.updateTile(tileIndex, tile);
 
     // 发送事件
-    this.eventSystem.emit<EventData>(FarmEvents.CROP_ACTION, {
+    this.eventSystem.emit<IEventData>(FarmEvents.CROP_ACTION, {
       cropAction: {
         type: 'plant',
         tileIndex: tileIndex,
@@ -153,7 +153,7 @@ export class FarmSystem {
     this.gameState.updateTile(tileIndex, tile);
 
     // 发送事件
-    this.eventSystem.emit<EventData>(FarmEvents.CROP_ACTION, {
+    this.eventSystem.emit<IEventData>(FarmEvents.CROP_ACTION, {
       cropAction: {
         type: 'water',
         tileIndex: tileIndex,
@@ -184,7 +184,7 @@ export class FarmSystem {
     this.gameState.updateTile(tileIndex, tile);
 
     // 发送事件
-    this.eventSystem.emit<EventData>(FarmEvents.CROP_ACTION, {
+    this.eventSystem.emit<IEventData>(FarmEvents.CROP_ACTION, {
       cropAction: {
         type: 'harvest',
         tileIndex: tileIndex,
@@ -212,7 +212,7 @@ export class FarmSystem {
     this.gameState.updateTile(tileIndex, tile);
 
     // 发送事件
-    this.eventSystem.emit<EventData>(FarmEvents.ITEM_COLLECTED, {
+    this.eventSystem.emit<IEventData>(FarmEvents.ITEM_COLLECTED, {
       item: {
         type: 'spring',
         amount: waterAmount,
@@ -249,7 +249,7 @@ export class FarmSystem {
     this.gameState.updateTile(tileIndex, tile);
 
     // 发送事件
-    this.eventSystem.emit<EventData>(FarmEvents.ITEM_COLLECTED, {
+    this.eventSystem.emit<IEventData>(FarmEvents.ITEM_COLLECTED, {
       item: {
         type: 'bomb',
         amount: range,
@@ -273,7 +273,7 @@ export class FarmSystem {
     this.gameState.updateTile(tileIndex, tile);
 
     // 发送事件
-    this.eventSystem.emit<EventData>(FarmEvents.ITEM_COLLECTED, {
+    this.eventSystem.emit<IEventData>(FarmEvents.ITEM_COLLECTED, {
       item: {
         type: 'relic',
         amount: this.gameState.relicLevel,
@@ -421,7 +421,7 @@ export class FarmSystem {
    * 发送消息事件
    */
   private emitMessage(message: string): void {
-    this.eventSystem.emit<EventData>(FarmEvents.RESOURCE_UPDATED, {
+    this.eventSystem.emit<IEventData>(FarmEvents.RESOURCE_UPDATED, {
       ui: {
         type: 'message',
         message: message
