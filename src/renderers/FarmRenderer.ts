@@ -75,6 +75,18 @@ export class FarmRenderer {
       this.updateTile(data.index, data);
     });
     
+    // 监听农民分配事件
+    this.eventSystem.on(GameEvents.FARMER_ASSIGNED, (data: any) => {
+      // 强制重新渲染地块，显示工作状态
+      this.forceRender();
+    });
+    
+    // 监听农民完成工作事件
+    this.eventSystem.on(GameEvents.FARMER_FINISHED, () => {
+      // 强制重新渲染地块，更新工作状态
+      this.forceRender();
+    });
+    
     // 监听游戏初始化完成事件
     this.eventSystem.on(GameEvents.GAME_INITIALIZED, () => {
       const state = this.store.getState();
@@ -106,13 +118,28 @@ export class FarmRenderer {
     tiles.forEach((tile, index) => {
       const tileElement = document.createElement('div');
       
+      // 检查该地块是否有农民正在工作
+      const state = this.store.getState();
+      const isBeingWorkedOn = state.farmers ? state.farmers.some((farmer: any) => 
+        farmer.status === 'working' && farmer.targetTileIndex === index
+      ) : false;
+      
       // 根据地块类型设置内容
       switch (tile.type) {
         case TileType.EMPTY:
           tileElement.className = 'plot plot-empty';
           break;
         case TileType.WEED:
-          tileElement.className = 'plot plot-weed';
+          tileElement.className = isBeingWorkedOn ? 'plot plot-weed plot-working' : 'plot plot-weed';
+          
+          // 显示杂草血量
+          const healthPercent = (tile.stats.health / tile.stats.maxHealth) * 100;
+          tileElement.innerHTML = `
+            <div class="health-bar">
+              <div class="health-bar-fill" style="width: ${healthPercent}%;"></div>
+            </div>
+            ${isBeingWorkedOn ? '<div class="working-indicator">清理中...</div>' : ''}
+          `;
           break;
         case TileType.CROP:
             if (tile.crop?.isFruit()) {
@@ -130,15 +157,6 @@ export class FarmRenderer {
                 }
             }
             break;
-        case TileType.SPRING:
-          tileElement.className = 'plot plot-spring';
-          break;
-        case TileType.BOMB:
-          tileElement.className = 'plot plot-bomb';
-          break;
-        case TileType.RELIC:
-          tileElement.className = 'plot plot-relic';
-          break;
         default:
           tileElement.className = 'plot';
       }
