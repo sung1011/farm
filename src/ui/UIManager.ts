@@ -4,21 +4,32 @@ import { GameEvents } from '../constants/EventConstants';
 import { DOMElementId } from '../constants/UIConstants';
 import { Crop } from '../entities/Crop';
 import { FarmRenderer } from '../renderers/FarmRenderer';
+import { EventSystem } from '../systems/EventSystem';
+import { EffectsRenderer } from '../renderers/EffectsRenderer';
+import { TooltipRenderer } from '../renderers/TooltipRenderer';
+import { StatusRenderer } from '../renderers/StatusRenderer';
+import { NavigationRenderer } from '../renderers/NavigationRenderer';
+import { SkillCardsRenderer } from '../renderers/SkillCardsRenderer';
 
 /**
  * UI管理器类
- * 负责管理游戏界面的交互和特效
+ * 负责管理游戏界面的交互
  */
 export class UIManager {
   private gameState: GameState;
   private farmRenderer: FarmRenderer;
+  private eventSystem: EventSystem;
+  
+  // 渲染器
+  private effectsRenderer: EffectsRenderer;
+  private tooltipRenderer: TooltipRenderer;
+  private statusRenderer: StatusRenderer;
+  private navigationRenderer: NavigationRenderer;
+  private skillCardsRenderer: SkillCardsRenderer;
+  
   private elements: {
     plots: NodeListOf<HTMLElement>;
     navButtons: NodeListOf<HTMLElement>;
-    manaFill: HTMLElement | null;
-    farmerCount: HTMLElement | null;
-    waterCount: HTMLElement | null;
-    coinCount: HTMLElement | null;
     skillCards: NodeListOf<HTMLElement>;
   };
 
@@ -26,19 +37,24 @@ export class UIManager {
    * 构造函数
    * @param gameState 游戏状态实例
    * @param farmRenderer 农场渲染器
+   * @param eventSystem 事件系统
    */
-  constructor(gameState: GameState, farmRenderer: FarmRenderer) {
+  constructor(gameState: GameState, farmRenderer: FarmRenderer, eventSystem: EventSystem) {
     this.gameState = gameState;
     this.farmRenderer = farmRenderer;
+    this.eventSystem = eventSystem;
+    
+    // 创建各类渲染器
+    this.effectsRenderer = new EffectsRenderer();
+    this.tooltipRenderer = new TooltipRenderer();
+    this.statusRenderer = new StatusRenderer(gameState);
+    this.navigationRenderer = new NavigationRenderer();
+    this.skillCardsRenderer = new SkillCardsRenderer();
     
     // 获取UI元素
     this.elements = {
       plots: document.querySelectorAll('.plot'),
       navButtons: document.querySelectorAll('.nav-btn'),
-      manaFill: document.getElementById(DOMElementId.MANA_FILL),
-      farmerCount: document.querySelector('.resource:nth-child(1) span'),
-      waterCount: document.querySelector('.resource:nth-child(2) span'),
-      coinCount: document.querySelector('.resource:nth-child(3) span'),
       skillCards: document.querySelectorAll('.skill-card')
     };
     
@@ -135,23 +151,12 @@ export class UIManager {
   private clearWeed(index: number, plotElement: HTMLElement): void {
     // 检查是否有空闲农民
     if (this.gameState.getAvailableFarmers() <= 0) {
-      this.showTooltip(plotElement, '没有空闲农民');
+      this.tooltipRenderer.showTooltip(plotElement, '没有空闲农民');
       return;
     }
     
-    // 添加正在清理的视觉效果
-    plotElement.innerHTML = `
-      <div class="plot plot-weed">
-        <div class="farmer"></div>
-      </div>
-    `;
-    plotElement.style.opacity = '0.7';
-    
     // 使用全局事件系统通知FarmSystem处理地块点击
-    const eventSystem = (window as any).game?.events;
-    if (eventSystem) {
-      eventSystem.emit(GameEvents.TILE_CLICKED, { index });
-    }
+    this.eventSystem.emit(GameEvents.TILE_CLICKED, { index });
     
     // 更新UI
     this.updateUI();
@@ -165,7 +170,7 @@ export class UIManager {
   private plantCrop(index: number, plotElement: HTMLElement): void {
     // 检查魔力是否足够
     if (this.gameState.mana < 3) {
-      this.showTooltip(plotElement, '魔力不足');
+      this.tooltipRenderer.showTooltip(plotElement, '魔力不足');
       return;
     }
     
@@ -189,7 +194,7 @@ export class UIManager {
       }
     });
     
-    // 更新UI会触发renderTiles重新渲染所有地块
+    // 更新UI
     this.updateUI();
     
     // 作物生长
@@ -201,12 +206,6 @@ export class UIManager {
         return;
       }
       
-      const fill = plotElement.querySelector('.health-bar-fill');
-      if (!fill) {
-        clearInterval(growthInterval);
-        return;
-      }
-      
       // 增加生长值
       const newGrowth = Math.min(tile.crop.getGrowthProgress() + 5, 100);
       // 计算x,y坐标
@@ -214,9 +213,6 @@ export class UIManager {
       const x = index % cols;
       const y = Math.floor(index / cols);
       this.gameState.setTileGrowth(x, y, newGrowth);
-      
-      // 更新生长条
-      fill.setAttribute('style', `width: ${newGrowth}%`);
       
       // 如果生长完成，更新状态
       if (newGrowth >= 100) {
@@ -235,7 +231,7 @@ export class UIManager {
   private waterCrop(index: number, plotElement: HTMLElement): void {
     // 检查是否有水
     if (this.gameState.water <= 0) {
-      this.showTooltip(plotElement, '没有水了');
+      this.tooltipRenderer.showTooltip(plotElement, '没有水了');
       return;
     }
     
@@ -256,24 +252,8 @@ export class UIManager {
     const newGrowth = Math.min(currentGrowth + 5, 100);
     this.gameState.setTileGrowth(x, y, newGrowth);
     
-    // 更新生长条
-    const healthBar = plotElement.querySelector('.health-bar-fill');
-    if (healthBar) {
-      healthBar.setAttribute('style', `width: ${newGrowth}%`);
-    }
-    
-    // 特效
-    const waterEffect = document.createElement('div');
-    waterEffect.className = 'water-effect';
-    waterEffect.style.position = 'absolute';
-    waterEffect.style.animation = 'fadeOut 1s forwards';
-    plotElement.appendChild(waterEffect);
-    
-    setTimeout(() => {
-      if (plotElement.contains(waterEffect)) {
-        plotElement.removeChild(waterEffect);
-      }
-    }, 1000);
+    // 显示浇水特效
+    this.effectsRenderer.showWaterEffect(plotElement);
     
     // 如果生长完成，更新状态
     if (newGrowth >= 100) {
@@ -292,20 +272,7 @@ export class UIManager {
     this.gameState.updateCoins(20);
     
     // 显示收获特效
-    const harvestEffect = document.createElement('div');
-    harvestEffect.className = 'harvest-effect';
-    harvestEffect.textContent = '+20';
-    harvestEffect.style.position = 'absolute';
-    harvestEffect.style.animation = 'floatUp 1.5s forwards';
-    harvestEffect.style.color = '#fbbf24';
-    harvestEffect.style.fontWeight = 'bold';
-    plotElement.appendChild(harvestEffect);
-    
-    setTimeout(() => {
-      if (plotElement.contains(harvestEffect)) {
-        plotElement.removeChild(harvestEffect);
-      }
-    }, 1500);
+    this.effectsRenderer.showHarvestEffect(plotElement, '+20');
     
     // 地块变为空地
     this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
@@ -322,20 +289,7 @@ export class UIManager {
     this.gameState.updateWater(10);
     
     // 显示收集特效
-    const springEffect = document.createElement('div');
-    springEffect.className = 'spring-effect';
-    springEffect.textContent = '+10';
-    springEffect.style.position = 'absolute';
-    springEffect.style.animation = 'fadeOut 1s forwards';
-    springEffect.style.color = '#3b82f6';
-    springEffect.style.fontWeight = 'bold';
-    plotElement.appendChild(springEffect);
-    
-    setTimeout(() => {
-      if (plotElement.contains(springEffect)) {
-        plotElement.removeChild(springEffect);
-      }
-    }, 1000);
+    this.effectsRenderer.showEffect(plotElement, '+10', '#3b82f6', 'spring-effect');
     
     // 地块变为空地
     this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
@@ -349,26 +303,19 @@ export class UIManager {
    */
   private interactWithRelic(index: number, plotElement: HTMLElement): void {
     // 显示正在探索的提示
-    this.showTooltip(plotElement, '正在探索遗物...');
+    this.tooltipRenderer.showTooltip(plotElement, '正在探索遗物...');
     
-    // 10秒后生成Boss (简化版只改变外观)
+    // 10秒后生成Boss
     setTimeout(() => {
-      // 创建一个新的野兽元素
-      const boss = document.createElement('div');
-      boss.className = 'beast boss';
-      boss.style.fontSize = '28px';
-      boss.style.left = '50%';
-      boss.style.top = '50%';
-      
-      // 添加到游戏区域
-      document.querySelector('.main-content')?.appendChild(boss);
+      // 显示Boss生成特效
+      this.effectsRenderer.spawnBoss();
       
       // 地块变为空地
       this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
       this.updateUI();
       
       // 显示Boss出现的提示
-      this.showMessage('Boss出现了！准备战斗！');
+      this.tooltipRenderer.showMessage('Boss出现了！准备战斗！');
     }, 3000);
   }
   
@@ -378,48 +325,15 @@ export class UIManager {
    * @param bombElement 炸弹DOM元素
    */
   private startBombCountdown(index: number, bombElement: HTMLElement): void {
-    let countdown = 3; // 3秒倒计时
-    
-    // 显示倒计时
-    const countdownElement = document.createElement('div');
-    countdownElement.className = 'countdown';
-    countdownElement.textContent = countdown.toString();
-    countdownElement.style.position = 'absolute';
-    countdownElement.style.fontSize = '20px';
-    countdownElement.style.fontWeight = 'bold';
-    bombElement.appendChild(countdownElement);
-    
-    // 倒计时定时器
-    const timer = setInterval(() => {
-      countdown--;
+    // 启动炸弹倒计时
+    this.effectsRenderer.startBombCountdown(bombElement, 3, () => {
+      // 爆炸完成后清理周围杂草
+      this.clearNearbyWeeds(index, bombElement);
       
-      if (countdown <= 0) {
-        // 爆炸
-        clearInterval(timer);
-        this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
-        this.updateUI();
-        
-        // 爆炸特效
-        const explosionEffect = document.createElement('div');
-        explosionEffect.className = 'explosion-effect';
-        explosionEffect.style.position = 'absolute';
-        explosionEffect.style.fontSize = '30px';
-        explosionEffect.style.animation = 'explosion 1s forwards';
-        bombElement.appendChild(explosionEffect);
-        
-        setTimeout(() => {
-          if (bombElement.contains(explosionEffect)) {
-            bombElement.removeChild(explosionEffect);
-          }
-          
-          // 清理周围的杂草
-          this.clearNearbyWeeds(index, bombElement);
-        }, 1000);
-      } else {
-        // 更新倒计时显示
-        countdownElement.textContent = countdown.toString();
-      }
-    }, 1000);
+      // 更新地块状态
+      this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
+      this.updateUI();
+    });
   }
   
   /**
@@ -466,22 +380,8 @@ export class UIManager {
         // 更新状态
         this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
         
-        // 更新UI - 清空内容并设置空地样式
-        plot.innerHTML = '';
-        plot.className = 'plot plot-empty';
-        
-        // 爆炸特效
-        const smallExplosion = document.createElement('div');
-        smallExplosion.className = 'small-explosion';
-        smallExplosion.style.position = 'absolute';
-        smallExplosion.style.animation = 'fadeOut 1s forwards';
-        plot.appendChild(smallExplosion);
-        
-        setTimeout(() => {
-          if (plot.contains(smallExplosion)) {
-            plot.removeChild(smallExplosion);
-          }
-        }, 1000);
+        // 显示小爆炸特效
+        this.effectsRenderer.showSmallExplosion(plot);
       }
     });
   }
@@ -494,15 +394,8 @@ export class UIManager {
     // 更新游戏状态
     this.gameState.setActivePage(page);
     
-    // 更新导航按钮状态
-    this.elements.navButtons.forEach(btn => {
-      const btnPage = btn.querySelector('span')?.textContent || '';
-      if (btnPage === page) {
-        btn.classList.add('active');
-      } else {
-        btn.classList.remove('active');
-      }
-    });
+    // 更新UI
+    this.navigationRenderer.updateNavButtons(page);
     
     // 实际项目中这里会显示不同的内容面板
     console.log('切换到页面:', page);
@@ -513,130 +406,24 @@ export class UIManager {
    * @param index 技能索引
    */
   private activateSkill(index: number): void {
-    // 如果点击的是已激活的技能，不做任何处理
-    if (index === 0 && this.elements.skillCards[index].classList.contains('active')) {
-      return;
-    }
-    
     // 更新技能卡状态
-    this.elements.skillCards.forEach(card => {
-      card.classList.remove('active');
-      card.classList.remove('next');
-    });
-    
-    const activeCard = this.elements.skillCards[index];
-    activeCard.classList.add('active');
-    
-    // 如果有下一个卡，标记为next
-    if (index + 1 < this.elements.skillCards.length && !this.elements.skillCards[index + 1].classList.contains('deck')) {
-      this.elements.skillCards[index + 1].classList.add('next');
-    }
+    this.skillCardsRenderer.updateSkillCards(index);
     
     // 通过事件系统更新游戏状态中的激活技能
-    const eventSystem = (window as any).game?.events;
-    if (eventSystem) {
-      const skillName = activeCard.querySelector('text')?.textContent || '';
-      eventSystem.emit('skillActivated', { skillId: index, skillName });
-    }
+    const skillName = this.elements.skillCards[index].querySelector('text')?.textContent || '';
+    this.eventSystem.emit('skillActivated', { skillId: index, skillName });
     
     console.log('激活技能:', this.gameState.activeSkill);
-  }
-  
-  /**
-   * 显示工具提示
-   * @param element 元素
-   * @param message 消息
-   */
-  private showTooltip(element: HTMLElement, message: string): void {
-    const tooltip = document.createElement('div');
-    tooltip.className = 'tooltip';
-    tooltip.textContent = message;
-    
-    // 定位到元素中心
-    const rect = element.getBoundingClientRect();
-    tooltip.style.left = rect.left + rect.width / 2 + 'px';
-    tooltip.style.top = rect.top - 30 + 'px';
-    tooltip.style.transform = 'translateX(-50%)';
-    
-    document.body.appendChild(tooltip);
-    
-    // 显示提示
-    setTimeout(() => {
-      tooltip.style.opacity = '1';
-    }, 10);
-    
-    // 2秒后隐藏
-    setTimeout(() => {
-      tooltip.style.opacity = '0';
-      
-      // 移除元素
-      setTimeout(() => {
-        if (document.body.contains(tooltip)) {
-          document.body.removeChild(tooltip);
-        }
-      }, 300);
-    }, 2000);
-  }
-  
-  /**
-   * 显示全局消息
-   * @param message 消息
-   */
-  private showMessage(message: string): void {
-    const messageElement = document.createElement('div');
-    messageElement.className = 'global-message';
-    messageElement.textContent = message;
-    messageElement.style.position = 'fixed';
-    messageElement.style.top = '50%';
-    messageElement.style.left = '50%';
-    messageElement.style.transform = 'translate(-50%, -50%)';
-    messageElement.style.backgroundColor = 'rgba(0,0,0,0.8)';
-    messageElement.style.color = 'white';
-    messageElement.style.padding = '15px 20px';
-    messageElement.style.borderRadius = '8px';
-    messageElement.style.zIndex = '100';
-    messageElement.style.animation = 'fadeInOut 3s forwards';
-    
-    document.body.appendChild(messageElement);
-    
-    // 3秒后移除
-    setTimeout(() => {
-      if (document.body.contains(messageElement)) {
-        document.body.removeChild(messageElement);
-      }
-    }, 3000);
   }
   
   /**
    * 更新UI
    */
   public updateUI(): void {
-    // 更新魔力条
-    if (this.elements.manaFill) {
-      this.elements.manaFill.style.width = (this.gameState.mana / this.gameState.maxMana * 100) + '%';
-    }
-    
     // 更新资源显示
-    if (this.elements.farmerCount) {
-      this.elements.farmerCount.textContent = `${this.gameState.getAvailableFarmers()}/${this.gameState.farmers}`;
-    }
+    this.statusRenderer.updateResources();
     
-    if (this.elements.waterCount) {
-      this.elements.waterCount.textContent = this.gameState.water.toString();
-    }
-    
-    if (this.elements.coinCount) {
-      this.elements.coinCount.textContent = this.gameState.coins.toString();
-    }
-
     // 通过FarmRenderer更新农场渲染
     this.farmRenderer.forceRender();
-  }
-
-  /**
-   * 获取UI元素
-   */
-  public getElements(): Record<string, any> {
-    return this.elements;
   }
 }
