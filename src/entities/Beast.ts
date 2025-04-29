@@ -3,61 +3,65 @@ import { Stats, Position } from '../types/index.d';
 import { BeastType } from '../constants/GameConstants';
 
 /**
- * 野兽行为状态
+ * 野兽行为状态枚举
+ * 定义野兽在不同情况下的行为模式
  */
 export enum BeastBehaviorMode {
-  IDLE = 'idle',
-  WANDER = 'wander',
-  APPROACH = 'approach',
-  ATTACK = 'attack',
-  RETREAT = 'retreat',
+  IDLE = 'idle',        // 空闲状态，不移动不攻击
+  WANDER = 'wander',    // 漫游状态，随机移动
+  APPROACH = 'approach', // 接近目标状态，向目标移动
+  ATTACK = 'attack',    // 攻击状态，攻击目标
+  RETREAT = 'retreat',  // 撤退状态，远离威胁
 }
 
 /**
  * 野兽技能接口
+ * 定义野兽可以使用的特殊能力
  */
 export interface BeastAbility {
-  id: number;
-  name: string;
-  cooldown: number;
-  currentCooldown: number;
-  damage: number;
-  range: number;
-  effect?: string;
+  id: number;            // 技能唯一标识符
+  name: string;          // 技能名称
+  cooldown: number;      // 冷却时间（秒）
+  currentCooldown: number; // 当前剩余冷却时间
+  damage: number;        // 技能造成的伤害
+  range: number;         // 技能作用范围
+  effect?: string;       // 附加效果（如减速、眩晕等）
 }
 
 /**
  * 野兽行为状态接口
+ * 记录野兽当前的行为状态和相关计时器
  */
 export interface BeastBehavior {
-  currentMode: BeastBehaviorMode;
-  lastTargetChange: number;
-  attackCooldown: number;
-  specialCooldown: number;
+  currentMode: BeastBehaviorMode; // 当前行为模式
+  lastTargetChange: number;      // 上次改变目标的时间戳
+  attackCooldown: number;        // 普通攻击冷却时间
+  specialCooldown: number;       // 特殊技能冷却时间
 }
 
 /**
  * 野兽类
- * 表示农场中的敌对生物，会攻击作物
+ * 表示游戏中的敌对生物，会攻击玩家的农场和作物
+ * 不同类型的野兽有不同的属性和特殊能力
  */
 export class Beast {
-  public id: string;
-  public type: BeastType;
-  public level: number;
-  public stats: Stats;
-  public position: Position;
-  public targetIndex?: number;
-  public isTrapped: boolean;
-  public isFeared: boolean;
-  public isSlowed: boolean;
-  public abilities: BeastAbility[];
-  public behaviorState: BeastBehavior;
+  public id: string;                // 野兽唯一标识符
+  public type: BeastType;           // 野兽类型（如狼、熊、鼠等）
+  public level: number;             // 野兽等级，影响属性强度
+  public stats: Stats;              // 野兽属性（生命值、攻击力等）
+  public position: Position;        // 野兽在地图上的位置
+  public targetIndex?: number;      // 当前攻击目标的索引
+  public isTrapped: boolean;        // 是否被陷阱困住
+  public isFeared: boolean;         // 是否处于恐惧状态
+  public isSlowed: boolean;         // 是否被减速
+  public abilities: BeastAbility[]; // 野兽的特殊技能列表
+  public behaviorState: BeastBehavior; // 野兽的行为状态
   
   /**
-   * 构造函数
-   * @param type 野兽类型
-   * @param level 野兽等级
-   * @param position 初始位置
+   * 创建一个新的野兽实例
+   * @param type 野兽类型，决定基础属性和特殊能力
+   * @param level 野兽等级，影响属性和能力强度
+   * @param position 初始位置坐标
    */
   constructor(
     type: BeastType,
@@ -88,8 +92,10 @@ export class Beast {
   }
   
   /**
-   * 初始化属性
-   * @returns 初始化后的属性
+   * 根据野兽类型和等级初始化基础属性
+   * 不同类型的野兽有不同的基础属性值
+   * @returns 初始化后的属性对象
+   * @private
    */
   private initializeStats(): Stats {
     // 基础属性
@@ -517,6 +523,8 @@ export class Beast {
   
   /**
    * 更新野兽状态
+   * 处理野兽的冷却时间、行为状态等
+   * 根据当前行为模式执行不同的逻辑
    * @param deltaTime 时间间隔（秒）
    */
   update(deltaTime: number): void {
@@ -549,8 +557,10 @@ export class Beast {
   }
   
   /**
-   * 更新技能冷却时间
+   * 更新技能和攻击的冷却时间
+   * 随着时间推移减少所有冷却计时器的值
    * @param deltaTime 时间间隔（秒）
+   * @private
    */
   private updateCooldowns(deltaTime: number): void {
     // 更新攻击冷却
@@ -572,9 +582,11 @@ export class Beast {
   }
   
   /**
-   * 野兽攻击
-   * @param targetIndex 目标索引
-   * @returns 攻击结果
+   * 野兽对目标进行普通攻击
+   * 计算伤害值，并有几率触发暴击
+   * 攻击会触发冷却时间
+   * @param targetIndex 攻击目标的索引
+   * @returns 包含伤害值和可能的效果的对象
    */
   attack(targetIndex: number): { damage: number; effect?: string } {
     // 如果处于攻击冷却中，返回零伤害
@@ -600,8 +612,10 @@ export class Beast {
   }
   
   /**
-   * 使用特殊技能
-   * @returns 使用结果
+   * 使用野兽的特殊技能
+   * 随机选择一个可用的特殊技能（ID > 100）
+   * 使用后会触发技能冷却和全局特殊技能冷却
+   * @returns 包含使用结果、技能ID和目标的对象
    */
   useSpecialAbility(): { success: boolean; abilityId?: number; targetIndex?: number } {
     // 如果处于特殊技能冷却中，无法使用
@@ -632,9 +646,11 @@ export class Beast {
   }
   
   /**
-   * 受到伤害
-   * @param damage 伤害量
-   * @returns 实际受到的伤害
+   * 野兽受到伤害
+   * 计算实际伤害（考虑防御值），并更新生命值
+   * 当生命值过低时，有几率转为撤退模式
+   * @param damage 原始伤害值
+   * @returns 实际受到的伤害值
    */
   takeDamage(damage: number): number {
     // 应用防御减伤
@@ -652,8 +668,9 @@ export class Beast {
   }
   
   /**
-   * 设置行为模式
-   * @param mode 行为模式
+   * 设置野兽的行为模式
+   * 同时更新目标变更时间戳
+   * @param mode 要设置的新行为模式
    */
   setBehaviorMode(mode: BeastBehaviorMode): void {
     this.behaviorState.currentMode = mode;
@@ -661,8 +678,9 @@ export class Beast {
   }
   
   /**
-   * 设置目标
-   * @param targetIndex 目标索引
+   * 设置野兽的攻击目标
+   * 更新目标索引并切换到接近模式
+   * @param targetIndex 目标地块的索引
    */
   setTarget(targetIndex: number): void {
     this.targetIndex = targetIndex;
@@ -673,7 +691,8 @@ export class Beast {
   }
   
   /**
-   * 检查是否死亡
+   * 检查野兽是否已死亡
+   * 当生命值小于等于0时视为死亡
    * @returns 是否死亡
    */
   isDead(): boolean {
@@ -681,8 +700,10 @@ export class Beast {
   }
   
   /**
-   * 应用陷阱效果
-   * @param duration 持续时间（秒）
+   * 对野兽应用陷阱效果
+   * 被困住的野兽无法移动和行动
+   * 陷阱效果会在外部系统中自动解除
+   * @param duration 陷阱持续时间（秒）
    */
   applyTrap(duration: number): void {
     this.isTrapped = true;
@@ -691,8 +712,10 @@ export class Beast {
   }
   
   /**
-   * 应用恐惧效果
-   * @param duration 持续时间（秒）
+   * 对野兽应用恐惧效果
+   * 恐惧状态下野兽会切换到撤退模式
+   * 恐惧效果会在外部系统中自动解除
+   * @param duration 恐惧效果持续时间（秒）
    */
   applyFear(duration: number): void {
     this.isFeared = true;
@@ -702,9 +725,11 @@ export class Beast {
   }
   
   /**
-   * 应用减速效果
-   * @param slowFactor 减速因子
-   * @param duration 持续时间（秒）
+   * 对野兽应用减速效果
+   * 减速会降低野兽的移动速度
+   * 减速效果会在外部系统中自动解除
+   * @param slowFactor 减速系数（0-1之间，表示速度降低的比例）
+   * @param duration 减速效果持续时间（秒）
    */
   applySlow(slowFactor: number, duration: number): void {
     this.isSlowed = true;

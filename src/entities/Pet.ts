@@ -2,26 +2,39 @@ import { v4 as uuidv4 } from 'uuid';
 import { Stats } from '../types/index.d';
 import { PetType } from '../constants/GameConstants';
 
-// 宠物技能接口
+/**
+ * 宠物技能接口
+ * 定义宠物拥有的独特能力的属性和行为
+ */
 export interface PetAbility {
-  id: number;
-  name: string;
-  description: string;
-  cooldown: number;
-  currentCooldown: number;
-  effect: string;
-  magnitude: number;
+  id: number;             // 技能唯一标识符
+  name: string;           // 技能名称
+  description: string;    // 技能描述文本
+  cooldown: number;       // 技能冷却时间（秒）
+  currentCooldown: number; // 当前剩余冷却时间
+  effect: string;         // 效果类型（如治疗、增益、减益等）
+  magnitude: number;      // 效果强度或数值
 }
 
+/**
+ * 宠物类
+ * 表示玩家可以收集和使用的宠物
+ * 宠物有不同的类型和能力，可以辅助玩家进行农场管理或战斗
+ */
 export class Pet {
-  id: string;
-  type: PetType;
-  level: number;
-  stats: Stats;
-  ability: PetAbility;
-  isActive: boolean;
-  name: string;
+  id: string;             // 宠物唯一标识符
+  type: PetType;          // 宠物类型（如狗、猫、兔等）
+  level: number;          // 宠物等级，影响属性和能力强度
+  stats: Stats;           // 宠物基础属性（生命值、攻击力等）
+  ability: PetAbility;    // 宠物特殊能力
+  isActive: boolean;      // 是否处于激活状态
+  name: string;           // 宠物名称（自动生成）
 
+  /**
+   * 创建一个新的宠物实例
+   * @param type 宠物类型，决定基础属性和特殊能力
+   * @param level 宠物等级，默认为1级
+   */
   constructor(type: PetType, level: number = 1) {
     this.id = uuidv4();
     this.type = type;
@@ -36,7 +49,13 @@ export class Pet {
     this.ability = this.initializeAbility();
   }
 
-  // 初始化属性
+  /**
+   * 根据宠物类型和等级初始化基础属性
+   * 不同类型的宠物有不同的基础属性
+   * 属性值会随等级提升而增加
+   * @returns 初始化后的属性对象
+   * @private
+   */
   private initializeStats(): Stats {
     // 基础属性
     let baseHealth = 0;
@@ -196,7 +215,12 @@ export class Pet {
     };
   }
 
-  // 初始化技能
+  /**
+   * 根据宠物类型初始化特殊能力
+   * 每种宠物有一种独特的能力
+   * @returns 初始化后的宠物能力对象
+   * @private
+   */
   private initializeAbility(): PetAbility {
     switch (this.type) {
       // 农场助手类宠物
@@ -469,24 +493,36 @@ export class Pet {
     }
   }
 
-  // 宠物升级
+  /**
+   * 提升宠物等级
+   * 更新宠物的属性和特殊能力
+   */
   levelUp(): void {
     this.level += 1;
     this.stats = this.initializeStats();
     this.ability = this.initializeAbility();
   }
   
-  // 激活宠物
+  /**
+   * 激活宠物，使其特殊能力生效
+   * 一次只能有一只宠物处于激活状态
+   */
   activate(): void {
     this.isActive = true;
   }
   
-  // 停用宠物
+  /**
+   * 停用宠物，取消其特殊能力效果
+   */
   deactivate(): void {
     this.isActive = false;
   }
   
-  // 使用技能
+  /**
+   * 使用宠物的特殊能力
+   * 只有当技能不在冷却中时才能使用
+   * @returns 是否成功使用能力
+   */
   useAbility(): boolean {
     if (this.ability.currentCooldown > 0) {
       return false; // 技能冷却中
@@ -497,7 +533,10 @@ export class Pet {
     return true;
   }
   
-  // 更新宠物状态
+  /**
+   * 更新宠物状态，主要是技能冷却时间
+   * @param deltaTime 时间增量（秒）
+   */
   update(deltaTime: number): void {
     // 更新技能冷却
     if (this.ability.currentCooldown > 0) {
@@ -505,7 +544,11 @@ export class Pet {
     }
   }
 
-  // 获取宠物描述
+  /**
+   * 获取宠物的详细描述文本
+   * 包括名称、类型描述、等级和技能信息
+   * @returns 宠物描述文本
+   */
   getDescription(): string {
     let typeDesc = '';
     
@@ -593,7 +636,12 @@ export class Pet {
     return `${this.name} - ${typeDesc}。等级：${this.level}，技能：${this.ability.name}（${this.ability.description}）`;
   }
 
-  // 生成随机宠物名称
+  /**
+   * 根据宠物类型生成随机名称
+   * 每种类型的宠物都有一组特定的可能名称
+   * @returns 随机生成的宠物名称
+   * @private
+   */
   private generateName(): string {
     const names: Record<string, string[]> = {
       // 农场助手类宠物

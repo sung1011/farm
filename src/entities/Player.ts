@@ -4,35 +4,49 @@ import { PetType } from '../constants/GameConstants';
 import { Pet } from './Pet';
 import { Tile } from './Tile';
 
+/**
+ * 玩家技能接口
+ * 定义游戏中玩家可以使用的各种技能的属性和行为
+ * 技能可以用于治疗、控制野兽、增强地块等
+ */
 export interface PlayerSkill {
-  id: number;
-  name: string;
-  description: string;
-  cooldown: number;
-  currentCooldown: number;
-  magicCost: number;
-  targetType: 'single' | 'area' | 'line' | 'cross' | 'global' | 'beast';
-  category: string;
-  isSelected: boolean;
+  id: number;                   // 技能唯一标识符
+  name: string;                 // 技能名称
+  description: string;          // 技能描述文本
+  cooldown: number;             // 技能冷却时间（秒）
+  currentCooldown: number;      // 当前剩余冷却时间
+  magicCost: number;            // 使用技能消耗的魔法值
+  targetType: 'single' | 'area' | 'line' | 'cross' | 'global' | 'beast'; // 技能目标类型
+  category: string;             // 技能分类（治疗、控制、辅助等）
+  isSelected: boolean;          // 是否被玩家选中装备
 }
 
+/**
+ * 玩家类
+ * 代表游戏中的玩家角色，管理玩家的属性、技能、宠物和进度
+ * 玩家可以使用技能、收集资源、饲养宠物等
+ */
 export class Player {
-  id: string;
-  name: string;
-  gold: number;
-  score: number;
-  level: number;
-  experience: number;
-  experienceToNextLevel: number;
-  stats: Stats;
-  activePet: Pet | null;
-  pets: Pet[];
-  skills: PlayerSkill[];
-  selectedSkills: PlayerSkill[];
-  currentMagic: number;
-  maxMagic: number;
-  magicRegenRate: number;
+  id: string;                  // 玩家唯一标识符
+  name: string;                // 玩家名称
+  gold: number;                // 玩家金币数量
+  score: number;               // 玩家得分
+  level: number;               // 玩家等级
+  experience: number;          // 当前经验值
+  experienceToNextLevel: number; // 升级所需经验值
+  stats: Stats;                // 玩家基础属性
+  activePet: Pet | null;       // 当前激活的宠物
+  pets: Pet[];                 // 拥有的所有宠物
+  skills: PlayerSkill[];       // 所有可用技能
+  selectedSkills: PlayerSkill[]; // 当前选择的技能
+  currentMagic: number;        // 当前魔法值
+  maxMagic: number;            // 最大魔法值
+  magicRegenRate: number;      // 魔法值恢复速率（每秒）
 
+  /**
+   * 创建一个新的玩家实例
+   * @param name 玩家名称，默认为'农场主'
+   */
   constructor(name: string = '农场主') {
     this.id = uuidv4();
     this.name = name;
@@ -63,7 +77,12 @@ export class Player {
     this.magicRegenRate = 10; // 每秒恢复10点魔力值
   }
 
-  // 初始化所有技能
+  /**
+   * 初始化所有技能
+   * 创建游戏中所有可用的技能列表
+   * @returns 所有技能的数组
+   * @private
+   */
   private initializeSkills(): PlayerSkill[] {
     return [
       // 单体技能
@@ -230,7 +249,12 @@ export class Player {
     ];
   }
 
-  // 选择默认技能
+  /**
+   * 选择默认技能
+   * 在游戏开始时，为玩家选择一组默认的技能装备
+   * @returns 默认选择的技能数组
+   * @private
+   */
   private selectDefaultSkills(): PlayerSkill[] {
     // 默认选择4个技能(每个类别一个)
     const defaultSkillIds = [4, 6, 11, 12];
@@ -242,7 +266,11 @@ export class Player {
     return selectedSkills;
   }
 
-  // 更新玩家状态
+  /**
+   * 更新玩家状态
+   * 每帧调用，处理魔力恢复、技能冷却和宠物更新
+   * @param deltaTime 时间增量（秒）
+   */
   update(deltaTime: number): void {
     // 更新魔力值恢复
     this.regenerateMagic(deltaTime);
@@ -256,12 +284,22 @@ export class Player {
     }
   }
 
-  // 恢复魔力值
+  /**
+   * 恢复魔力值
+   * 根据时间增量和魔力恢复速率恢复魔力
+   * @param deltaTime 时间增量（秒）
+   * @private
+   */
   private regenerateMagic(deltaTime: number): void {
     this.currentMagic = Math.min(this.maxMagic, this.currentMagic + this.magicRegenRate * deltaTime);
   }
 
-  // 更新技能冷却
+  /**
+   * 更新技能冷却时间
+   * 降低所有处于冷却中的技能的剩余冷却时间
+   * @param deltaTime 时间增量（秒）
+   * @private
+   */
   private updateSkillCooldowns(deltaTime: number): void {
     for (const skill of this.skills) {
       if (skill.currentCooldown > 0) {
@@ -270,7 +308,12 @@ export class Player {
     }
   }
 
-  // 使用技能
+  /**
+   * 使用技能
+   * 检查技能是否可用，并消耗相应魔力值
+   * @param skillId 要使用的技能ID
+   * @returns 包含使用结果、消息和技能数据的对象
+   */
   useSkill(skillId: number): { success: boolean; message?: string; skillData?: PlayerSkill } {
     const skill = this.skills.find(s => s.id === skillId);
     
@@ -295,7 +338,12 @@ export class Player {
     return { success: true, skillData: skill };
   }
 
-  // 添加宠物
+  /**
+   * 添加宠物
+   * 向玩家的宠物列表中添加新宠物，或升级已有的同类型宠物
+   * @param type 宠物类型
+   * @returns 添加或升级后的宠物实例
+   */
   addPet(type: PetType): Pet {
     // 检查是否已有相同类型的宠物
     const existingPet = this.pets.find(p => p.type === type);
@@ -319,7 +367,12 @@ export class Player {
     }
   }
 
-  // 切换激活宠物
+  /**
+   * 激活指定类型的宠物
+   * 将当前激活的宠物切换为指定类型的宠物
+   * @param type 要激活的宠物类型
+   * @returns 激活是否成功
+   */
   activatePet(type: PetType): boolean {
     // 先停用当前宠物
     if (this.activePet) {
@@ -338,7 +391,13 @@ export class Player {
     return false;
   }
 
-  // 替换技能
+  /**
+   * 替换已选择的技能
+   * 用新技能替换玩家已装备的旧技能
+   * @param oldSkillId 要替换的技能ID
+   * @param newSkillId 新选择的技能ID
+   * @returns 替换是否成功
+   */
   replaceSkill(oldSkillId: number, newSkillId: number): boolean {
     if (oldSkillId === newSkillId) return false;
     
@@ -363,12 +422,19 @@ export class Player {
     return true;
   }
 
-  // 获取当前激活宠物的等级
+  /**
+   * 获取当前激活宠物的等级
+   * @returns 宠物等级，如果没有激活宠物则返回0
+   */
   getActivePetLevel(): number {
     return this.activePet ? this.activePet.level : 0;
   }
 
-  // 添加经验值
+  /**
+   * 给玩家添加经验值，可能触发升级
+   * @param exp 要添加的经验值数量
+   * @returns 是否触发了升级
+   */
   addExperience(exp: number): boolean {
     this.experience += exp;
     
@@ -381,7 +447,10 @@ export class Player {
     return false;
   }
 
-  // 升级
+  /**
+   * 玩家升级，提升属性并重置经验值
+   * @private
+   */
   private levelUp(): void {
     this.level += 1;
     this.experience -= this.experienceToNextLevel;
@@ -402,16 +471,29 @@ export class Player {
     // todo: 实现技能点系统
   }
 
+  /**
+   * 计算升级所需的经验值
+   * 经验需求随等级增长而提高
+   * @returns 下一级所需的经验值
+   * @private
+   */
   private calculateExpToNextLevel(): number {
     return 100 * Math.pow(1.5, this.level - 1);
   }
 
-  // 添加金币
+  /**
+   * 给玩家添加金币
+   * @param amount 要添加的金币数量
+   */
   addGold(amount: number): void {
     this.gold += amount;
   }
 
-  // 消费金币
+  /**
+   * 玩家消费金币
+   * @param amount 要消费的金币数量
+   * @returns 消费是否成功（金币是否足够）
+   */
   spendGold(amount: number): boolean {
     if (this.gold < amount) {
       return false;
@@ -421,7 +503,10 @@ export class Player {
     return true;
   }
 
-  // 增加分数
+  /**
+   * 添加得分
+   * @param points 要添加的分数
+   */
   addScore(points: number): void {
     this.score += points;
   }

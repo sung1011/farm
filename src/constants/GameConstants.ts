@@ -11,21 +11,6 @@ export enum TileType {
   RELIC = 'relic',
 }
 
-// 物品图标常量
-export const ItemIcon = {
-  EMPTY: '',
-  WEED: '',
-  GROWING_CROP: '',
-  MATURE_CROP: '',
-  SEED: '',
-  ANIMAL: '',
-  BOMB: '',
-  WATER: '',
-  RELIC: '',
-  POTION: '',
-  UNKNOWN: '',
-};
-
 // 种子品质常量
 export enum SeedQuality {
   COMMON = 1,

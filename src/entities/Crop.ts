@@ -1,7 +1,10 @@
 import { Stats } from '../types/index.d';
 import { v4 as uuidv4 } from 'uuid';
 
-// 各种水壶的加成效果
+/**
+ * 不同水壶类型的生长加成系数
+ * 用于浇水时提升作物生长速度
+ */
 const WATER_BOOST = {
   '普通水壶': 1,    // 基础增长率
   '优质水壶': 1.5,  // 增长率提升50%
@@ -11,21 +14,22 @@ const WATER_BOOST = {
 
 /**
  * 作物类
- * 表示可以种植的作物，具有生长、收获等功能
+ * 表示可以种植在地块上的农作物，具有生长、收获等功能
+ * 作物需要浇水才能生长，生长到成熟阶段后可以收获
  */
 export class Crop {
-  id: string;
-  public quality: number;
-  public growthStage: number;
-  public growthProgress: number;
-  public growthRate: number;
-  public isWatered: boolean;
-  public stats: Stats;
+  id: string;                   // 作物唯一标识符
+  public quality: number;       // 作物品质，影响收获价值和属性
+  public growthStage: number;   // 作物生长阶段（0-4）
+  public growthProgress: number; // 作物生长进度（0-100）
+  public growthRate: number;    // 作物生长速率，受品质和地块等级影响
+  public isWatered: boolean;    // 作物是否已浇水
+  public stats: Stats;          // 作物属性（生命值、防御等）
   
   /**
-   * 构造函数
-   * @param quality 作物品质，影响成熟后的价值和收获量
-   * @param slotLevel 地块等级，影响生长速率
+   * 创建一个新的作物实例
+   * @param quality 作物品质，影响成熟后的价值和收获量，品质越高生长越慢
+   * @param slotLevel 地块等级，影响生长速率，等级越高生长越快
    */
   constructor(quality: number, slotLevel: number = 1) {
     this.id = uuidv4();
@@ -48,7 +52,8 @@ export class Crop {
   }
   
   /**
-   * 更新作物状态
+   * 更新作物状态，推进生长进度
+   * 只有当作物已浇水时才会生长
    * @param deltaTime 时间间隔（秒）
    */
   update(deltaTime: number): void {
@@ -70,7 +75,8 @@ export class Crop {
   }
   
   /**
-   * 浇水
+   * 给作物浇水，使其能够生长
+   * 不同类型的水壶会提供不同的生长加成
    * @param waterType 水壶类型，影响水分增加效果
    */
   water(waterType: keyof typeof WATER_BOOST = '普通水壶'): void {
@@ -94,8 +100,9 @@ export class Crop {
   }
   
   /**
-   * 受到伤害
-   * @param damage 伤害量
+   * 使作物受到伤害（如野兽攻击）
+   * 伤害会受到作物防御值的减免
+   * @param damage 原始伤害量
    * @returns 实际受到的伤害量
    */
   takeDamage(damage: number): number {
@@ -106,7 +113,8 @@ export class Crop {
   }
   
   /**
-   * 获取生长进度百分比
+   * 获取作物当前的生长进度百分比
+   * 用于显示生长进度条和判断是否成熟
    * @returns 生长进度百分比（0-100）
    */
   getGrowthProgress(): number {
@@ -114,7 +122,8 @@ export class Crop {
   }
   
   /**
-   * 获取作物得分（用于计算收获价值）
+   * 获取作物得分，用于计算收获价值
+   * 得分由品质和生长阶段共同决定
    * @returns 作物得分
    */
   getScore(): number {
@@ -122,7 +131,9 @@ export class Crop {
   }
   
   /**
-   * 更新作物属性
+   * 根据当前生长阶段更新作物属性
+   * 随着生长，作物的生命值和防御值会提升
+   * 私有方法，在生长阶段变化时自动调用
    */
   private updateStats(): void {
     // 随着生长阶段提升，增加健康值
