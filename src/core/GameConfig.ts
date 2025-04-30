@@ -29,7 +29,7 @@ export class GameConfig {
   springWaterAmount: number = 10;        // 泉水提供的水量
   
   // 杂草生成检查间隔（毫秒）
-  weedCheckInterval: number = 1000; // 每秒检查一次杂草生成
+  weedCheckInterval: number = 5000; // 每秒检查一次杂草生成
   
   // 作物生长间隔（秒）
   cropGrowthInterval: number = 5;

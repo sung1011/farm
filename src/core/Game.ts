@@ -7,6 +7,7 @@ import { FarmSystem } from '../systems/FarmSystem';
 import { UIManager } from '../ui/UIManager';
 import { ResourceManager } from '../managers/ResourceManager';
 import { EntityManager } from '../managers/EntityManager';
+import { MessageManager } from '../managers/MessageManager';
 import { FarmRenderer } from '../renderers/FarmRenderer';
 import { TopBarRenderer } from '../renderers/TopBarRenderer';
 import { SkillBarRenderer } from '../renderers/SkillBarRenderer';
@@ -34,6 +35,7 @@ export class Game {
   // 管理器
   private resourceManager: ResourceManager;
   private entityManager: EntityManager;
+  private messageManager: MessageManager;
   
   // 渲染器
   private farmRenderer: FarmRenderer;
@@ -73,6 +75,7 @@ export class Game {
     // 初始化管理器
     this.resourceManager = new ResourceManager();
     this.entityManager = new EntityManager(this.gameStore, this.eventSystem);
+    this.messageManager = new MessageManager(this.eventSystem);
     
     // 注册事件处理器
     this.setupEventHandlers();
@@ -190,8 +193,8 @@ export class Game {
     // 处理资源更新事件（包括显示消息）
     this.eventSystem.on(FarmEvents.RESOURCE_UPDATED, (data: any) => {
       if (data && data.ui && data.ui.type === 'message' && data.ui.message) {
-        // 显示消息
-        this.tooltipRenderer.showMessage(data.ui.message);
+        // 显示消息 - 现在由MessageManager处理
+        // this.tooltipRenderer.showMessage(data.ui.message);
       }
       // 更新UI
       this.uiManager.updateUI();

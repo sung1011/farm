@@ -66,6 +66,10 @@ export class TopBarRenderer {
           <span>${this.gameState.water}</span>
         </div>
         <div class="resource">
+          <div class="resource-icon">🌱</div>
+          <span>${this.gameState.seeds}</span>
+        </div>
+        <div class="resource">
           <div class="resource-icon">💰</div>
           <span>${this.gameState.coins}</span>
         </div>
@@ -75,6 +79,61 @@ export class TopBarRenderer {
 
     // 将顶部栏插入到文档中，放在主内容区域之前
     document.body.insertBefore(this.topBarElement, mainContent);
+
+    // 添加样式
+    const style = document.createElement('style');
+    style.textContent = `
+      .top-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 12px;
+        background-color: rgba(255, 255, 255, 0.9);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        position: sticky;
+        top: 0;
+        z-index: 100;
+      }
+      
+      .player-info {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      
+      .player-avatar {
+        width: 32px;
+        height: 32px;
+        background-color: #4a90e2;
+        color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+      }
+      
+      .resources {
+        display: flex;
+        gap: 15px;
+      }
+      
+      .resource {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      
+      .resource-icon {
+        font-size: 18px;
+      }
+      
+      .settings-btn {
+        font-size: 20px;
+        cursor: pointer;
+      }
+    `;
+    document.head.appendChild(style);
 
     // 初始渲染
     this.update();
@@ -93,6 +152,16 @@ export class TopBarRenderer {
     this.eventSystem.on(GameEvents.PLAYER_UPDATED, () => {
       this.update();
     });
+    
+    // 监听种子资源更新事件
+    this.eventSystem.on(GameEvents.SEED_OBTAINED, () => {
+      this.update();
+    });
+    
+    // 监听资源更新事件
+    this.eventSystem.on(GameEvents.RESOURCE_UPDATED, () => {
+      this.update();
+    });
   }
 
   /**
@@ -105,15 +174,18 @@ export class TopBarRenderer {
     const resourcesPanel = this.topBarElement.querySelector(`#${DOMElementId.RESOURCES_PANEL}`);
     if (resourcesPanel) {
       const resourceElements = resourcesPanel.querySelectorAll('.resource span');
-      if (resourceElements.length >= 3) {
+      if (resourceElements.length >= 4) {
         // 更新农民数量
         resourceElements[0].textContent = `${this.gameState.getAvailableFarmers()}/${this.gameState.farmers.length}`;
         
         // 更新水量
         resourceElements[1].textContent = `${this.gameState.water}`;
         
+        // 更新种子数量
+        resourceElements[2].textContent = `${this.gameState.seeds}`;
+        
         // 更新金币
-        resourceElements[2].textContent = `${this.gameState.coins}`;
+        resourceElements[3].textContent = `${this.gameState.coins}`;
       }
     }
 

@@ -361,8 +361,33 @@ export class GameState {
     this._coins = Math.max(0, this._coins + amount);
   }
 
+  /**
+   * 更新种子数量
+   * @param amount 增加（正数）或减少（负数）的种子数量
+   */
   updateSeeds(amount: number): void {
     this._seeds = Math.max(0, this._seeds + amount);
+    
+    // 如果提供了事件系统，触发资源更新事件
+    if (this.eventSystem) {
+      this.eventSystem.emit(GameEvents.RESOURCE_UPDATED, {
+        resource: 'seeds',
+        amount: Math.abs(amount),
+        type: amount > 0 ? 'increase' : 'decrease',
+        total: this._seeds
+      });
+      
+      if (amount > 0) {
+        // 触发种子获取事件
+        this.eventSystem.emit(GameEvents.SEED_OBTAINED, {
+          seeds: amount,
+          total: this._seeds
+        });
+      }
+      
+      // 通知状态变化
+      this.notifyStateChanged();
+    }
   }
 
   updateTile(index: number, updates: Partial<Tile>): void {
