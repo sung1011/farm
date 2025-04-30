@@ -199,6 +199,7 @@ export class FarmSystem {
 
   /**
    * 处理生长中作物点击
+   * 点击作物消耗水量并增加作物生命值，促进生长
    */
   private handleGrowingCropClick(tileIndex: number): void {
     // 检查水量
@@ -210,8 +211,10 @@ export class FarmSystem {
     const tile = this.gameState.getTile(tileIndex);
     if (!tile || !tile.crop) return;
 
-    // 浇水
+    // 消耗水量
     this.gameState.updateWater(-1);
+    
+    // 浇水同时增加生命值
     tile.crop.water();
     this.gameState.updateTile(tileIndex, tile);
 

@@ -14,11 +14,25 @@ export class EffectsRenderer {
     waterEffect.style.animation = 'fadeOut 1s forwards';
     element.appendChild(waterEffect);
     
+    // 添加生命值增加提示
+    const healthEffect = document.createElement('div');
+    healthEffect.className = 'health-effect';
+    healthEffect.textContent = '+10 ❤️';
+    healthEffect.style.position = 'absolute';
+    healthEffect.style.animation = 'floatUp 1.5s forwards';
+    healthEffect.style.color = '#ef4444';
+    healthEffect.style.fontWeight = 'bold';
+    healthEffect.style.zIndex = '10';
+    element.appendChild(healthEffect);
+    
     setTimeout(() => {
       if (element.contains(waterEffect)) {
         element.removeChild(waterEffect);
       }
-    }, 1000);
+      if (element.contains(healthEffect)) {
+        element.removeChild(healthEffect);
+      }
+    }, 1500);
   }
 
   /**

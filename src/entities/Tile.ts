@@ -106,15 +106,14 @@ export class Tile {
 
   /**
    * 为地块上的作物浇水，促进生长
-   * @param waterType 浇水使用的水壶类型，不同水壶有不同的效果
    * @returns 浇水是否成功
    */
-  waterCrop(waterType: '普通水壶' | '优质水壶' | '高级水壶' | '超级水壶' = '普通水壶'): boolean {
+  waterCrop(): boolean {
     if (!this.crop || this.type !== TileType.CROP) {
       return false;
     }
 
-    this.crop.water(waterType);
+    this.crop.water();
     return true;
   }
 

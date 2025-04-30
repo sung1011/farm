@@ -1,17 +1,6 @@
 import { IStats } from '../types/index.d';
 import { v4 as uuidv4 } from 'uuid';
 /**
- * 不同水壶类型的生长加成系数
- * 用于浇水时提升作物生长速度
- */
-const WATER_BOOST = {
-  '普通水壶': 1,    // 基础增长率
-  '优质水壶': 1.5,  // 增长率提升50%
-  '高级水壶': 2,    // 增长率提升100%
-  '超级水壶': 3     // 增长率提升200%
-};
-
-/**
  * 作物类
  * 表示可以种植在地块上的农作物，具有生长、收获等功能
  * 作物需要浇水才能生长，生长到成熟阶段后可以收获
@@ -106,19 +95,19 @@ export class Crop {
   }
   
   /**
-   * 给作物浇水，使其能够生长
-   * 不同类型的水壶会提供不同的生长加成
-   * @param waterType 水壶类型，影响水分增加效果
+   * 给作物浇水，使其能够生长并增加生命值
+   * 点击作物消耗水量来促进生长
    */
-  water(waterType: keyof typeof WATER_BOOST = '普通水壶'): void {
+  water(): void {
     this.isWatered = true;
     
-    // 应用水壶加成
-    const boost = WATER_BOOST[waterType] || WATER_BOOST['普通水壶'];
-    
     // 立即提升一些生长进度
-    const instantGrowth = 5 * boost;
+    const instantGrowth = 5;
     this.growthProgress += instantGrowth;
+    
+    // 增加生命值
+    const healthIncrease = 10; // 每次点击增加10点生命值
+    this.stats.health = Math.min(this.stats.maxHealth, this.stats.health + healthIncrease);
     
     // 更新生长阶段 (0-4)
     const previousStage = this.getGrowthStage();

@@ -10,7 +10,6 @@ export enum PanelType {
   SEASON = 'season',
   BATTLE_STATS = 'battleStats',
   PET = 'pet',
-  WATER_POT = 'waterPot',
   SKILL_SLOTS = 'skillSlots',
   SELL_FRUIT = 'sellFruit',
   DEV = 'dev',

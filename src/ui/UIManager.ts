@@ -227,6 +227,7 @@ export class UIManager {
   
   /**
    * 浇水促进作物生长
+   * 点击作物消耗水量并增加作物生命值
    * @param index 地块索引
    * @param plotElement 地块DOM元素
    */
@@ -249,7 +250,7 @@ export class UIManager {
     const x = index % cols;
     const y = Math.floor(index / cols);
     
-    // 增加作物生长度
+    // 增加作物生长度和生命值
     const currentGrowth = tile.crop.getGrowthProgress();
     const newGrowth = Math.min(currentGrowth + 5, 100);
     this.gameState.setTileGrowth(x, y, newGrowth);
