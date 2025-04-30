@@ -11,6 +11,8 @@ export class TopBarRenderer {
   private gameState: GameState;
   private eventSystem: EventSystem;
   private topBarElement: HTMLElement | null = null;
+  private messageButtonElement: HTMLElement | null = null;
+  private isMessageContainerVisible: boolean = false;
 
   /**
    * 构造函数
@@ -74,7 +76,10 @@ export class TopBarRenderer {
           <span>${this.gameState.coins}</span>
         </div>
       </div>
-      <div class="settings-btn">⚙️</div>
+      <div class="top-right-buttons">
+        <div class="message-btn" id="messageButton">📨</div>
+        <div class="settings-btn">⚙️</div>
+      </div>
     `;
 
     // 将顶部栏插入到文档中，放在主内容区域之前
@@ -128,15 +133,79 @@ export class TopBarRenderer {
         font-size: 18px;
       }
       
-      .settings-btn {
+      .top-right-buttons {
+        display: flex;
+        gap: 10px;
+      }
+      
+      .message-btn, .settings-btn {
         font-size: 20px;
         cursor: pointer;
+        transition: transform 0.2s ease;
+      }
+      
+      .message-btn:hover, .settings-btn:hover {
+        transform: scale(1.1);
+      }
+      
+      .message-btn.has-new {
+        animation: pulse 2s infinite;
+        position: relative;
+      }
+      
+      .message-btn.has-new::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 8px;
+        height: 8px;
+        background-color: #FF5722;
+        border-radius: 50%;
+      }
+      
+      @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.1); }
+        100% { transform: scale(1); }
+      }
+      
+      .messages-container {
+        display: none;
+      }
+      
+      .messages-container.visible {
+        display: flex;
       }
     `;
     document.head.appendChild(style);
 
+    // 获取并设置消息按钮
+    this.messageButtonElement = document.getElementById('messageButton');
+    if (this.messageButtonElement) {
+      this.messageButtonElement.addEventListener('click', this.toggleMessageContainer.bind(this));
+    }
+
     // 初始渲染
     this.update();
+  }
+
+  /**
+   * 切换消息容器的显示状态
+   */
+  private toggleMessageContainer(): void {
+    const messagesContainer = document.getElementById('messagesContainer');
+    if (messagesContainer) {
+      this.isMessageContainerVisible = !this.isMessageContainerVisible;
+      if (this.isMessageContainerVisible) {
+        messagesContainer.classList.add('visible');
+        if (this.messageButtonElement) {
+          this.messageButtonElement.classList.remove('has-new');
+        }
+      } else {
+        messagesContainer.classList.remove('visible');
+      }
+    }
   }
 
   /**
@@ -161,6 +230,20 @@ export class TopBarRenderer {
     // 监听资源更新事件
     this.eventSystem.on(GameEvents.RESOURCE_UPDATED, () => {
       this.update();
+    });
+    
+    // 监听新消息事件，添加新消息提示
+    this.eventSystem.on('message:new', () => {
+      if (this.messageButtonElement && !this.isMessageContainerVisible) {
+        this.messageButtonElement.classList.add('has-new');
+      }
+    });
+    
+    // 监听清除所有消息事件
+    this.eventSystem.on('message:clear', () => {
+      if (this.messageButtonElement) {
+        this.messageButtonElement.classList.remove('has-new');
+      }
     });
   }
 

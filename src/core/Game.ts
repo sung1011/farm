@@ -122,6 +122,7 @@ export class Game {
       farm: this.farmSystem,
       resources: this.resourceManager,
       entities: this.entityManager,
+      messages: this.messageManager,
       render: {
         farm: this.farmRenderer,
         topBar: this.topBarRenderer,
@@ -215,15 +216,24 @@ export class Game {
           switch (type) {
             case 'seed':
               this.effectsRenderer.showEffect(plotElement, `+${amount} 种子`, '#4CAF50', 'item-effect');
-              this.tooltipRenderer.showMessage(`获得了${amount}个种子`);
+              this.eventSystem.emit('message:show', { 
+                type: 'success', 
+                content: `获得了${amount}个种子` 
+              });
               break;
             case 'spring':
               this.effectsRenderer.showEffect(plotElement, `+${amount} 水`, '#2196F3', 'item-effect');
-              this.tooltipRenderer.showMessage(`获得了${amount}点水`);
+              this.eventSystem.emit('message:show', { 
+                type: 'success', 
+                content: `获得了${amount}点水` 
+              });
               break;
             case 'bomb':
               this.effectsRenderer.showEffect(plotElement, '炸弹', '#FF5722', 'item-effect');
-              this.tooltipRenderer.showMessage(`获得了炸弹`);
+              this.eventSystem.emit('message:show', { 
+                type: 'info', 
+                content: `获得了炸弹` 
+              });
               break;
           }
         }
@@ -298,7 +308,10 @@ export class Game {
           }, 1000);
           
           // 显示消息
-          this.tooltipRenderer.showMessage('轰隆隆！炸弹爆炸了！');
+          this.eventSystem.emit('message:show', { 
+            type: 'warning', 
+            content: '轰隆隆！炸弹爆炸了！' 
+          });
         } else {
           console.error('无法找到中心爆炸点地块元素', centerTileIndex, plotElements.length);
         }

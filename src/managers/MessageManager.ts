@@ -57,15 +57,32 @@ export class MessageManager {
         display: flex;
         flex-direction: column-reverse; /* 新消息显示在底部 */
         gap: 8px;
+        background-color: rgba(255, 255, 255, 0.9);
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        padding: 12px;
+        display: none; /* 默认隐藏 */
+      }
+      
+      .messages-container.visible {
+        display: flex;
+      }
+      
+      .messages-container .empty-message {
+        text-align: center;
+        padding: 20px;
+        color: #666;
+        font-style: italic;
       }
       
       .message {
         padding: 10px;
         border-radius: 8px;
-        animation: fadeIn 0.3s, fadeOut 0.5s ${UIConfig.MESSAGE_DURATION / 1000 - 0.5}s forwards;
+        animation: messageEnter 0.3s;
         display: flex;
         align-items: center;
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        margin-bottom: 8px;
       }
       
       .message-icon {
@@ -97,23 +114,95 @@ export class MessageManager {
         color: white;
       }
       
-      @keyframes fadeIn {
+      .message-clear-btn {
+        text-align: center;
+        margin-top: 10px;
+        padding: 8px;
+        background-color: #e0e0e0;
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: bold;
+      }
+      
+      .message-clear-btn:hover {
+        background-color: #d0d0d0;
+      }
+      
+      @keyframes messageEnter {
         from { opacity: 0; transform: translateY(20px); }
         to { opacity: 1; transform: translateY(0); }
       }
-      
-      @keyframes fadeOut {
-        from { opacity: 1; }
-        to { opacity: 0; }
-      }
     `;
     document.head.appendChild(style);
+    
+    // 添加清除按钮
+    const clearButton = document.createElement('div');
+    clearButton.className = 'message-clear-btn';
+    clearButton.textContent = '清除所有消息';
+    clearButton.addEventListener('click', () => this.clearAllMessages());
+    this.messagesContainer.appendChild(clearButton);
+    
+    // 添加空消息提示
+    this.updateEmptyMessageIndicator();
+  }
+  
+  /**
+   * 更新空消息提示
+   */
+  private updateEmptyMessageIndicator(): void {
+    if (!this.messagesContainer) return;
+    
+    // 移除旧的空消息提示
+    const oldEmptyIndicator = this.messagesContainer.querySelector('.empty-message');
+    if (oldEmptyIndicator) {
+      oldEmptyIndicator.remove();
+    }
+    
+    // 如果没有消息，则显示空消息提示
+    if (this.messages.length === 0) {
+      const emptyMessage = document.createElement('div');
+      emptyMessage.className = 'empty-message';
+      emptyMessage.textContent = '暂无消息';
+      
+      // 将空消息提示添加到容器中，但位于清除按钮之前
+      const clearButton = this.messagesContainer.querySelector('.message-clear-btn');
+      if (clearButton) {
+        this.messagesContainer.insertBefore(emptyMessage, clearButton);
+      } else {
+        this.messagesContainer.appendChild(emptyMessage);
+      }
+    }
   }
   
   /**
    * 设置事件监听器
    */
   private setupEventListeners(): void {
+    // 监听显示消息事件
+    this.eventSystem.on('message:show', (data: { type: string, content: string }) => {
+      if (data && data.content) {
+        let messageType: MessageType;
+        
+        switch (data.type) {
+          case 'success':
+            messageType = MessageType.SUCCESS;
+            break;
+          case 'warning':
+            messageType = MessageType.WARNING;
+            break;
+          case 'error':
+            messageType = MessageType.ERROR;
+            break;
+          case 'info':
+          default:
+            messageType = MessageType.INFO;
+            break;
+        }
+        
+        this.showMessage(messageType, data.content);
+      }
+    });
+    
     // 监听资源变化事件
     this.eventSystem.on(GameEvents.RESOURCE_UPDATED, (data: any) => {
       if (data.type === 'increase' && data.amount > 0) {
@@ -193,8 +282,13 @@ export class MessageManager {
     messageElement.appendChild(iconElement);
     messageElement.appendChild(contentElement);
     
-    // 将消息添加到容器
-    this.messagesContainer.appendChild(messageElement);
+    // 将消息添加到容器，位于清除按钮之前
+    const clearButton = this.messagesContainer.querySelector('.message-clear-btn');
+    if (clearButton) {
+      this.messagesContainer.insertBefore(messageElement, clearButton);
+    } else {
+      this.messagesContainer.appendChild(messageElement);
+    }
     
     // 记录消息
     this.messages.push({
@@ -204,8 +298,11 @@ export class MessageManager {
       timestamp: Date.now()
     });
     
+    // 更新空消息提示
+    this.updateEmptyMessageIndicator();
+    
     // 限制消息数量
-    if (this.messages.length > 20) {
+    if (this.messages.length > 50) {
       const oldestMessageId = this.messages[0].id;
       const oldestMessageElement = document.getElementById(`message-${oldestMessageId}`);
       if (oldestMessageElement) {
@@ -214,19 +311,8 @@ export class MessageManager {
       this.messages.shift();
     }
     
-    // 自动移除消息
-    setTimeout(() => {
-      const messageToRemove = document.getElementById(`message-${id}`);
-      if (messageToRemove && messageToRemove.parentNode) {
-        messageToRemove.parentNode.removeChild(messageToRemove);
-        
-        // 从消息列表中移除
-        const index = this.messages.findIndex(msg => msg.id === id);
-        if (index !== -1) {
-          this.messages.splice(index, 1);
-        }
-      }
-    }, UIConfig.MESSAGE_DURATION);
+    // 触发新消息事件
+    this.eventSystem.emit('message:new', { type, content });
   }
   
   /**
@@ -255,12 +341,19 @@ export class MessageManager {
   public clearAllMessages(): void {
     if (!this.messagesContainer) return;
     
-    // 移除所有消息元素
-    while (this.messagesContainer.firstChild) {
-      this.messagesContainer.removeChild(this.messagesContainer.firstChild);
-    }
+    // 移除所有消息元素（保留清除按钮）
+    const messageElements = this.messagesContainer.querySelectorAll('.message');
+    messageElements.forEach(element => {
+      element.remove();
+    });
     
     // 清空消息列表
     this.messages = [];
+    
+    // 更新空消息提示
+    this.updateEmptyMessageIndicator();
+    
+    // 触发消息清除事件
+    this.eventSystem.emit('message:clear', null);
   }
 } 
