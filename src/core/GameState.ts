@@ -67,10 +67,12 @@ export class GameState {
     this.eventSystem.on(GameEvents.TILE_UPDATED, (data: { index: number, type?: TileType, growth?: number }) => {
       const { index, ...tileData } = data;
       if (this._tiles && this._tiles[index]) {
-        this._tiles[index] = { 
-          ...this._tiles[index],
-          ...tileData
-        };
+        // 创建一个新的Tile实例并应用更新
+        const currentTile = this._tiles[index];
+        const updatedTile = new Tile(index);
+        Object.assign(updatedTile, currentTile, tileData);
+        this._tiles[index] = updatedTile;
+        
         // 触发状态更新事件
         this.eventSystem!.emit('state:modified', this);
       }
@@ -180,29 +182,60 @@ export class GameState {
         if (data.id) {
           const beastIndex = this._beasts.findIndex(b => b.id === data.id);
           if (beastIndex !== -1) {
-            // 更新现有野兽
+            // 更新现有野兽，确保创建一个完整的Beast实例
+            const currentBeast = this._beasts[beastIndex];
+            
+            // 使用当前野兽的属性或数据中的属性（如果有的话）
+            const type = data.type || currentBeast.type;
+            const level = data.level || currentBeast.level;
+            const position = data.position || currentBeast.position;
+            
+            // 创建一个新的Beast实例并传递所有必需的参数
+            const updatedBeast = new Beast(type, level, position);
+            // 将当前Beast的属性和data中的新属性合并到新实例中
+            Object.assign(updatedBeast, currentBeast, data);
+            
             const updatedBeasts = [...this._beasts];
-            updatedBeasts[beastIndex] = { ...updatedBeasts[beastIndex], ...data };
+            updatedBeasts[beastIndex] = updatedBeast;
             this._beasts = updatedBeasts;
           } else {
-            // 如果找不到，添加新野兽
-            this._beasts = [...this._beasts, data as Beast];
+            // 如果找不到，添加新野兽，检查是否有所有必要的属性
+            if (data.type && data.level && data.position) {
+              const newBeast = new Beast(data.type, data.level, data.position);
+              Object.assign(newBeast, data);
+              this._beasts = [...this._beasts, newBeast];
+            } else {
+              console.error('无法创建新的Beast：缺少必要属性', data);
+            }
           }
         } else {
-          // 没有id，直接添加新野兽
-          const newBeast = { ...data, id: Date.now().toString() } as Beast;
-          this._beasts = [...this._beasts, newBeast];
+          // 没有id，直接添加新野兽，检查是否有所有必要的属性
+          if (data.type && data.level && data.position) {
+            const beastId = Date.now().toString();
+            const newBeast = new Beast(data.type, data.level, data.position);
+            Object.assign(newBeast, data, { id: beastId });
+            this._beasts = [...this._beasts, newBeast];
+          } else {
+            console.error('无法创建新的Beast：缺少必要属性', data);
+          }
         }
       } else {
         // beasts不是数组，可能是对象或其他类型，使用类型断言处理
         const beastsObj = (this as any).beasts || {};
         const beastId = data.id || Date.now().toString();
         
-        // 更新或添加野兽
-        (this as any).beasts = {
-          ...beastsObj,
-          [beastId]: { ...data, id: beastId }
-        };
+        // 更新或添加野兽，检查是否有所有必要的属性
+        if (data.type && data.level && data.position) {
+          const newBeast = new Beast(data.type, data.level, data.position);
+          Object.assign(newBeast, data, { id: beastId });
+          
+          (this as any).beasts = {
+            ...beastsObj,
+            [beastId]: newBeast
+          };
+        } else {
+          console.error('无法创建新的Beast：缺少必要属性', data);
+        }
       }
       
       // 触发状态更新事件
