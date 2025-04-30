@@ -2,6 +2,7 @@ import { GameState } from './GameState';
 import { GameStore } from './GameStore';
 import { EventSystem } from '../systems/EventSystem';
 import { GameEvents } from '../constants/EventConstants';
+import { FarmEvents } from '../constants/EventConstants';
 import { FarmSystem } from '../systems/FarmSystem';
 import { UIManager } from '../ui/UIManager';
 import { ResourceManager } from '../managers/ResourceManager';
@@ -11,6 +12,7 @@ import { TopBarRenderer } from '../renderers/TopBarRenderer';
 import { SkillBarRenderer } from '../renderers/SkillBarRenderer';
 import { BottomNavRenderer } from '../renderers/BottomNavRenderer';
 import { SidePanelRenderer } from '../renderers/SidePanelRenderer';
+import { TooltipRenderer } from '../renderers/TooltipRenderer';
 
 /**
  * 游戏核心类
@@ -36,6 +38,7 @@ export class Game {
   private skillBarRenderer: SkillBarRenderer;
   private bottomNavRenderer: BottomNavRenderer;
   private sidePanelRenderer: SidePanelRenderer;
+  private tooltipRenderer: TooltipRenderer;
   
   constructor() {
     console.log('初始化游戏核心组件...');
@@ -51,6 +54,7 @@ export class Game {
     this.skillBarRenderer = new SkillBarRenderer(this.gameState, this.eventSystem);
     this.bottomNavRenderer = new BottomNavRenderer(this.gameState, this.eventSystem);
     this.sidePanelRenderer = new SidePanelRenderer(this.gameState, this.eventSystem);
+    this.tooltipRenderer = new TooltipRenderer();
     
     // 初始化游戏系统
     this.farmSystem = new FarmSystem(this.eventSystem, this.gameState);
@@ -165,6 +169,17 @@ export class Game {
     // 处理水量增加事件 - 不再需要更新GameState，FarmSystem直接更新
     this.eventSystem.on(GameEvents.WATER_ADDED, (data: { amount: number, total: number }) => {
       // 水量已在GameState中更新，只需更新UI
+      this.uiManager.updateUI();
+      this.topBarRenderer.update();
+    });
+    
+    // 处理资源更新事件（包括显示消息）
+    this.eventSystem.on(FarmEvents.RESOURCE_UPDATED, (data: any) => {
+      if (data && data.ui && data.ui.type === 'message' && data.ui.message) {
+        // 显示消息
+        this.tooltipRenderer.showMessage(data.ui.message);
+      }
+      // 更新UI
       this.uiManager.updateUI();
       this.topBarRenderer.update();
     });
