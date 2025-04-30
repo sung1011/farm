@@ -296,6 +296,7 @@ export class GameState {
     // 第二行
     this.changeTileTypeByIndex(8, TileType.CROP);
     this._tiles[8].growth = 65;
+    this.changeTileTypeByIndex(9, TileType.WEED);
 
     // 第三行
     this.changeTileTypeByIndex(12, TileType.WEED);

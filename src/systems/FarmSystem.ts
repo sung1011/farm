@@ -236,7 +236,7 @@ export class FarmSystem {
       this.gameState.updateTile(farmer.targetTileIndex, tile);
 
       // 随机掉落种子
-      const seedDropChance = 0.1 + (this.gameState.farmLevel - 1) * 0.01;
+      const seedDropChance = 0.5 + (this.gameState.farmLevel - 1) * 0.01; // 增加到50%基础概率
       if (Math.random() < seedDropChance) {
         this.gameState.updateSeeds(1);
         this.eventSystem.emit<IEventData>(FarmEvents.ITEM_COLLECTED, {
@@ -249,7 +249,7 @@ export class FarmSystem {
       }
 
       // 随机掉落泉水
-      const springDropChance = 0.05 + (this.gameState.farmLevel - 1) * 0.005;
+      const springDropChance = 0.3 + (this.gameState.farmLevel - 1) * 0.01; // 增加到30%基础概率
       if (Math.random() < springDropChance) {
         const waterAmount = 10;
         this.gameState.updateWater(waterAmount);
@@ -263,21 +263,33 @@ export class FarmSystem {
       }
 
       // 随机掉落炸弹
-      const bombDropChance = 0.02;
+      const bombDropChance = 0.2; // 增加到20%概率
       if (Math.random() < bombDropChance) {
         const range = 1;
         // 获取爆炸范围内的地块
         const affectedTiles = this.getCrossRangeTiles(farmer.targetTileIndex, range);
 
+        // 先获取所有会被影响的地块信息
+        const affectedTileInfo = affectedTiles.map(index => {
+          const tile = this.gameState.getTile(index);
+          return {
+            index,
+            wasWeed: tile ? tile.type === TileType.WEED : false
+          };
+        });
+        
         // 清理范围内的杂草
         affectedTiles.forEach(index => {
-          const affectedTile = this.gameState.getTile(index);
-          if (affectedTile && affectedTile.type === TileType.WEED) {
-            affectedTile.type = TileType.EMPTY;
-            this.gameState.updateTile(index, affectedTile);
+          if (index !== farmer.targetTileIndex) { // 跳过中心地块，让爆炸特效处理
+            const affectedTile = this.gameState.getTile(index);
+            if (affectedTile && affectedTile.type === TileType.WEED) {
+              affectedTile.type = TileType.EMPTY;
+              this.gameState.updateTile(index, affectedTile);
+            }
           }
         });
 
+        // 发送炸弹掉落事件
         this.eventSystem.emit<IEventData>(FarmEvents.ITEM_COLLECTED, {
           item: {
             type: 'bomb',
@@ -285,6 +297,19 @@ export class FarmSystem {
             tileIndex: farmer.targetTileIndex
           }
         });
+        
+        // 发送炸弹爆炸事件，包含中心地块和所有受影响地块
+        setTimeout(() => {
+          if (farmer.targetTileIndex !== null) {
+            this.eventSystem.emit<IEventData>(FarmEvents.BOMB_EXPLODED, {
+              bombExplosion: {
+                centerTileIndex: farmer.targetTileIndex,
+                affectedTiles: affectedTileInfo,
+                range: range
+              }
+            });
+          }
+        }, 500); // 延迟500毫秒触发爆炸，给掉落动画一些时间
       }
     }
 

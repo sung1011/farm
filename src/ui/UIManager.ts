@@ -310,7 +310,6 @@ export class UIManager {
     
     // 十字形爆炸范围 (中心加上下左右)
     const impactIndices = [
-      centerIndex,              // 中心
       centerIndex - cols,       // 上方
       centerIndex + cols,       // 下方
       centerIndex - 1,          // 左侧
@@ -331,7 +330,14 @@ export class UIManager {
       return true;
     });
     
-    // 清理爆炸范围内的杂草
+    // 首先处理中心地块 - 显示大爆炸特效
+    const centerTile = this.gameState.tiles[centerIndex];
+    if (centerTile) {
+      this.gameState.changeTileTypeByIndex(centerIndex, TileType.EMPTY);
+      this.effectsRenderer.showBigExplosion(centerElement);
+    }
+    
+    // 对周围地块显示小爆炸特效并清理杂草
     validIndices.forEach(index => {
       const tile = this.gameState.tiles[index];
       const plot = this.elements.plots[index];
@@ -342,8 +348,23 @@ export class UIManager {
         
         // 显示小爆炸特效
         this.effectsRenderer.showSmallExplosion(plot);
+      } else if (tile && plot) {
+        // 对非杂草地块也显示波及效果，但不改变其状态
+        this.effectsRenderer.showSmallExplosion(plot);
       }
     });
+    
+    // 播放爆炸音效
+    this.playSoundEffect('explosion');
+  }
+  
+  /**
+   * 播放音效
+   * @param type 音效类型
+   */
+  private playSoundEffect(type: string): void {
+    // 这里可以实现音效播放逻辑，暂时用console.log模拟
+    console.log(`播放音效: ${type}`);
   }
   
   /**

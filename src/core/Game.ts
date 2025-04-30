@@ -13,6 +13,7 @@ import { SkillBarRenderer } from '../renderers/SkillBarRenderer';
 import { BottomNavRenderer } from '../renderers/BottomNavRenderer';
 import { SidePanelRenderer } from '../renderers/SidePanelRenderer';
 import { TooltipRenderer } from '../renderers/TooltipRenderer';
+import { EffectsRenderer } from '../renderers/EffectsRenderer';
 
 /**
  * 游戏核心类
@@ -39,6 +40,7 @@ export class Game {
   private bottomNavRenderer: BottomNavRenderer;
   private sidePanelRenderer: SidePanelRenderer;
   private tooltipRenderer: TooltipRenderer;
+  private effectsRenderer: EffectsRenderer;
   
   constructor() {
     console.log('初始化游戏核心组件...');
@@ -55,6 +57,7 @@ export class Game {
     this.bottomNavRenderer = new BottomNavRenderer(this.gameState, this.eventSystem);
     this.sidePanelRenderer = new SidePanelRenderer(this.gameState, this.eventSystem);
     this.tooltipRenderer = new TooltipRenderer();
+    this.effectsRenderer = new EffectsRenderer();
     
     // 初始化游戏系统
     this.farmSystem = new FarmSystem(this.eventSystem, this.gameState);
@@ -184,6 +187,39 @@ export class Game {
       this.topBarRenderer.update();
     });
     
+    // 处理物品掉落事件
+    this.eventSystem.on(FarmEvents.ITEM_COLLECTED, (data: any) => {
+      if (data && data.item) {
+        const { type, amount, tileIndex } = data.item;
+        
+        // 找到对应的地块元素
+        const plotElements = document.querySelectorAll('.plot');
+        if (plotElements && plotElements.length > tileIndex) {
+          const plotElement = plotElements[tileIndex] as HTMLElement;
+          
+          // 根据物品类型显示不同效果
+          switch (type) {
+            case 'seed':
+              this.effectsRenderer.showEffect(plotElement, `+${amount} 种子`, '#4CAF50', 'item-effect');
+              this.tooltipRenderer.showMessage(`获得了${amount}个种子`);
+              break;
+            case 'spring':
+              this.effectsRenderer.showEffect(plotElement, `+${amount} 水`, '#2196F3', 'item-effect');
+              this.tooltipRenderer.showMessage(`获得了${amount}点水`);
+              break;
+            case 'bomb':
+              this.effectsRenderer.showEffect(plotElement, '炸弹', '#FF5722', 'item-effect');
+              this.tooltipRenderer.showMessage(`获得了炸弹`);
+              break;
+          }
+        }
+        
+        // 更新UI
+        this.uiManager.updateUI();
+        this.topBarRenderer.update();
+      }
+    });
+    
     // 处理农民分配事件
     this.eventSystem.on(GameEvents.FARMER_ASSIGNED, (data: { farmerId: string, tileIndex: number, duration: number }) => {
       // 农民已在GameState中被分配，只需更新UI
@@ -210,6 +246,54 @@ export class Game {
     this.eventSystem.on(GameEvents.SKILL_USED, (data: { skillIndex: number }) => {
       console.log(`技能使用事件: ${data.skillIndex}`);
       // 魔力消耗已在SkillBarRenderer中处理，这里可以添加其他逻辑
+    });
+    
+    // 处理炸弹爆炸事件
+    this.eventSystem.on(FarmEvents.BOMB_EXPLODED, (data: any) => {
+      console.log('收到炸弹爆炸事件', data);
+      
+      if (data && data.bombExplosion) {
+        const { centerTileIndex, affectedTiles } = data.bombExplosion;
+        
+        // 找到对应的地块元素
+        const plotElements = document.querySelectorAll('.plot');
+        console.log('获取到地块元素', plotElements.length, '个，中心索引为', centerTileIndex);
+        
+        if (plotElements && plotElements.length > centerTileIndex) {
+          // 处理中心爆炸点
+          const centerElement = plotElements[centerTileIndex] as HTMLElement;
+          console.log('处理中心爆炸点', centerElement);
+          this.effectsRenderer.showBigExplosion(centerElement);
+          
+          // 处理受影响的周围地块
+          affectedTiles.forEach((tileInfo: { index: number, wasWeed: boolean }) => {
+            if (tileInfo.index !== centerTileIndex && tileInfo.index < plotElements.length) {
+              console.log('处理波及地块', tileInfo.index);
+              const element = plotElements[tileInfo.index] as HTMLElement;
+              this.effectsRenderer.showSmallExplosion(element);
+            }
+          });
+          
+          // 播放爆炸音效 (如果有音效系统)
+          // this.soundManager.playSound('explosion');
+          
+          // 添加全局震动效果
+          document.body.classList.add('shake');
+          setTimeout(() => {
+            document.body.classList.remove('shake');
+          }, 1000);
+          
+          // 显示消息
+          this.tooltipRenderer.showMessage('轰隆隆！炸弹爆炸了！');
+        } else {
+          console.error('无法找到中心爆炸点地块元素', centerTileIndex, plotElements.length);
+        }
+        
+        // 更新UI
+        this.uiManager.updateUI();
+      } else {
+        console.error('炸弹爆炸事件数据无效', data);
+      }
     });
     
     // 从存储转发状态更改事件到事件系统
