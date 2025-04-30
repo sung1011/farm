@@ -135,23 +135,6 @@ export enum SkillTargetType {
   BEAST = 'beast',
 }
 
-// 游戏配置常量
-export const GameConfig = {
-  GRID_SIZE: 5, // 5x5 网格
-  TILE_SIZE: 80, // 每个地块大小（像素）
-  INITIAL_GOLD: 100,
-  INITIAL_HEALTH: 100,
-  MAX_LEVEL: 100,
-  SEASON_DURATION: 86400, // 赛季持续时间（秒）
-  GROWTH_INTERVAL: 5, // 作物生长间隔（秒）
-  WEED_SPAWN_CHANCE: 0.05, // 杂草生成概率
-  ITEM_SPAWN_CHANCE: 0.03, // 物品生成概率
-  MAGIC_REGEN_RATE: 10, // 魔力恢复速率（每秒）
-  MAX_MAGIC: 100, // 最大魔力值
-  BATTLE_DURATION: 60, // 战斗持续时间（秒）
-  BEAST_SPAWN_INTERVAL: 5, // 野兽生成间隔（秒）
-};
-
 // 奖励常量
 export const Rewards = {
   CLEAR_WEED: 1, // 清除杂草奖励金币

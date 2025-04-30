@@ -87,6 +87,10 @@ export class Game {
     console.log('启动游戏...');
     
     // 设置魔力恢复定时器
+    // 根据配置的每秒恢复速率计算恢复间隔
+    // 公式: 1000毫秒 / (每秒恢复值 / 每次恢复的量)
+    // 这里每次恢复1点，所以直接用1000除以每秒恢复率即可
+    const manaRegenInterval = 1000 / (this.gameConfig.magicRegenRate / 60);
     setInterval(() => {
       if (this.gameState.mana < this.gameState.maxMana) {
         this.gameState.updateMana(1);
@@ -98,7 +102,7 @@ export class Game {
         // 更新魔力相关渲染器
         this.skillBarRenderer.update();
       }
-    }, 1000);
+    }, manaRegenInterval);
     
     // 预加载资源
     this.resourceManager.preloadGameResources(

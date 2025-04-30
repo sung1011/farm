@@ -4,6 +4,8 @@ import { TileType } from '../constants/GameConstants';
 import { FarmEvents } from '../constants/EventConstants';
 import { Crop } from '../entities/Crop';
 import { IEventData } from '../types/index.d';
+import { GameConfig } from '../core/GameConfig';
+import { GameEvents } from '../constants/EventConstants';
 
 /**
  * 农场系统类
@@ -13,11 +15,12 @@ export class FarmSystem {
   private eventSystem: EventSystem;
   private gameState: GameState;
   private lastWeedCheck: number = 0;
-  private readonly WEED_CHECK_INTERVAL = 1000; // 每秒检查一次杂草生成
+  private gameConfig: GameConfig;
 
   constructor(eventSystem: EventSystem, gameState: GameState) {
     this.eventSystem = eventSystem;
     this.gameState = gameState;
+    this.gameConfig = gameState.getGameConfig() || new GameConfig();
   }
 
   /**
@@ -77,8 +80,8 @@ export class FarmSystem {
     const tile = this.gameState.getTile(tileIndex);
     if (!tile) return;
 
-    // 计算清理时间
-    const clearTime = tile.stats.health * 100; // 每点血量1秒 (1000毫秒)
+    // 计算清理时间，使用配置的每点血量清理时间
+    const clearTime = tile.stats.health * this.gameConfig.weedClearTimePerHealth;
 
     // 分配农民
     const farmer = this.gameState.farmers.find(f => f.status === 'idle');
@@ -98,6 +101,9 @@ export class FarmSystem {
           duration: clearTime
         }
       });
+      
+      // 强制更新所有地块显示
+      this.forceUpdateTiles();
     }
   }
 
@@ -135,6 +141,9 @@ export class FarmSystem {
         }
       }
     });
+    
+    // 强制更新所有地块显示
+    this.forceUpdateTiles();
   }
 
   /**
@@ -167,6 +176,9 @@ export class FarmSystem {
         }
       }
     });
+    
+    // 强制更新所有地块显示
+    this.forceUpdateTiles();
   }
 
   /**
@@ -176,9 +188,9 @@ export class FarmSystem {
     const tile = this.gameState.getTile(tileIndex);
     if (!tile || !tile.crop) return;
 
-    // 计算收获结果
+    // 计算收获结果，使用配置的每点品质给予的金币
     const quality = tile.crop.quality;
-    const coins = quality * 5;
+    const coins = quality * this.gameConfig.cropHarvestCoinBase;
 
     // 更新状态
     this.gameState.updateCoins(coins);
@@ -198,6 +210,9 @@ export class FarmSystem {
         }
       }
     });
+    
+    // 强制更新所有地块显示
+    this.forceUpdateTiles();
   }
 
   /**
@@ -235,8 +250,8 @@ export class FarmSystem {
       tile.type = TileType.EMPTY;
       this.gameState.updateTile(farmer.targetTileIndex, tile);
 
-      // 随机掉落种子
-      const seedDropChance = 0.5 + (this.gameState.farmLevel - 1) * 0.01; // 增加到50%基础概率
+      // 随机掉落种子，基础概率加农场等级加成
+      const seedDropChance = this.gameConfig.seedDropBaseChance + (this.gameState.farmLevel - 1) * 0.01;
       if (Math.random() < seedDropChance) {
         this.gameState.updateSeeds(1);
         this.eventSystem.emit<IEventData>(FarmEvents.ITEM_COLLECTED, {
@@ -248,10 +263,10 @@ export class FarmSystem {
         });
       }
 
-      // 随机掉落泉水
-      const springDropChance = 0.3 + (this.gameState.farmLevel - 1) * 0.01; // 增加到30%基础概率
+      // 随机掉落泉水，基础概率加农场等级加成
+      const springDropChance = this.gameConfig.springDropBaseChance + (this.gameState.farmLevel - 1) * 0.01;
       if (Math.random() < springDropChance) {
-        const waterAmount = 10;
+        const waterAmount = this.gameConfig.springWaterAmount;
         this.gameState.updateWater(waterAmount);
         this.eventSystem.emit<IEventData>(FarmEvents.ITEM_COLLECTED, {
           item: {
@@ -262,9 +277,8 @@ export class FarmSystem {
         });
       }
 
-      // 随机掉落炸弹
-      const bombDropChance = 0.2; // 增加到20%概率
-      if (Math.random() < bombDropChance) {
+      // 随机掉落炸弹，使用配置的概率
+      if (Math.random() < this.gameConfig.bombDropChance) {
         const range = 1;
         // 获取爆炸范围内的地块
         const affectedTiles = this.getCrossRangeTiles(farmer.targetTileIndex, range);
@@ -329,6 +343,9 @@ export class FarmSystem {
         action: 'work_completed'
       }
     });
+    
+    // 强制更新所有地块显示
+    this.forceUpdateTiles();
   }
 
   /**
@@ -336,17 +353,11 @@ export class FarmSystem {
    */
   private tryGenerateWeed(): void {
     const currentTime = Date.now();
-    if (currentTime - this.lastWeedCheck < this.WEED_CHECK_INTERVAL) {
+    if (currentTime - this.lastWeedCheck < this.gameConfig.weedCheckInterval) {
       return;
     }
 
     this.lastWeedCheck = currentTime;
-
-    // 杂草生成概率
-    const weedChance = 0.02; // 2%概率
-    if (Math.random() > weedChance) {
-      return;
-    }
 
     // 找出空地块
     const emptyTiles = this.gameState.tiles.filter(tile => 
@@ -361,7 +372,11 @@ export class FarmSystem {
     randomTile.stats.health = 50 + Math.floor(Math.random() * 151); // 50-200血量
     randomTile.stats.maxHealth = randomTile.stats.health;
 
+    // 更新地块状态
     this.gameState.updateTile(randomTile.index, randomTile);
+    
+    // 强制更新所有地块显示
+    this.forceUpdateTiles();
   }
 
   /**
@@ -416,5 +431,16 @@ export class FarmSystem {
         message: message
       }
     });
+  }
+
+  /**
+   * 强制更新所有地块的显示
+   * 每次地块状态变化后调用此方法
+   */
+  private forceUpdateTiles(): void {
+    // 通知状态已变更
+    this.gameState.notifyStateChanged();
+    // 触发全局渲染更新事件
+    this.eventSystem.emit(GameEvents.TILE_INITIALIZED, this.gameState.tiles);
   }
 } 

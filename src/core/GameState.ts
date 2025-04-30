@@ -21,17 +21,17 @@ export interface Farmer {
  */
 export class GameState {
   // 资源状态
-  private _mana: number = 3;
-  private _maxMana: number = 10;
+  private _mana: number = 0;
+  private _maxMana: number = 0;
   private _farmers: Farmer[] = [];
-  private _water: number = 100;
-  private _coins: number = 100;
-  private _seeds: number = 20;
+  private _water: number = 0;
+  private _coins: number = 0;
+  private _seeds: number = 0;
   
   // 农场状态
   private _tiles: Tile[] = [];
   private _beasts: Beast[] = [];
-  private _farmSize = { rows: 9, cols: 6 };
+  private _farmSize = { rows: 0, cols: 0 };
   private _farmLevel: number = 1;
   
   // UI状态
@@ -278,26 +278,25 @@ export class GameState {
     }
   }
 
-  // 初始化状态
+  /**
+   * 初始化游戏状态
+   */
   private initializeState(): void {
-    if (this.gameConfig) {
-      // 使用配置初始化基础值
-      this._mana = this.gameConfig.initialMagic;
-      this._maxMana = this.gameConfig.maxMagic;
-      this._water = this.gameConfig.initialWater;
-      this._coins = this.gameConfig.initialGold;
-      this._seeds = this.gameConfig.initialSeeds;
-      
-      // 设置农场尺寸
-      this._farmSize = { 
-        rows: this.gameConfig.gridRows, 
-        cols: this.gameConfig.gridCols
-      };
+    if (!this.gameConfig) {
+      this.gameConfig = new GameConfig();
     }
     
+    // 使用GameConfig的配置值初始化
+    this._mana = this.gameConfig.initialMagic;
+    this._maxMana = this.gameConfig.maxMagic;
+    this._water = this.gameConfig.initialWater;
+    this._coins = this.gameConfig.initialGold;
+    this._seeds = this.gameConfig.initialSeeds;
+    this._farmSize = { rows: this.gameConfig.gridRows, cols: this.gameConfig.gridCols };
+    
     // 初始化农民
-    const farmerCount = this.gameConfig ? this.gameConfig.initialFarmers : 10;
-    for (let i = 0; i < farmerCount; i++) {
+    this._farmers = [];
+    for (let i = 0; i < this.gameConfig.initialFarmers; i++) {
       this._farmers.push({
         id: uuidv4(),
         status: 'idle',
@@ -306,63 +305,20 @@ export class GameState {
         workDuration: null
       });
     }
-
+    
     // 初始化地块
+    this._tiles = [];
     const totalTiles = this._farmSize.rows * this._farmSize.cols;
     for (let i = 0; i < totalTiles; i++) {
+      const isUnlocked = i < this.gameConfig.initialUnlockedTiles;
       const tile = new Tile(i);
-      // 默认设置为空地
-      tile.type = TileType.EMPTY;
+      tile.isLocked = !isUnlocked;
       this._tiles.push(tile);
     }
-
-    // 根据 index.html 中的布局设置不同类型的地块
-    // 第一行
-    this.changeTileTypeByIndex(1, TileType.WEED);
-    this.changeTileTypeByIndex(4, TileType.WEED);
-
-    // 第二行
-    this.changeTileTypeByIndex(8, TileType.CROP);
-    this._tiles[8].growth = 65;
-    this.changeTileTypeByIndex(9, TileType.WEED);
-
-    // 第三行
-    this.changeTileTypeByIndex(12, TileType.WEED);
-    this.changeTileTypeByIndex(15, TileType.CROP); // 成熟水果
-    this._tiles[15].growth = 100;
-    this.changeTileTypeByIndex(17, TileType.WEED);
-
-    // 第四行
-    this.changeTileTypeByIndex(19, TileType.CROP);
-    this._tiles[19].growth = 40;
-    this.changeTileTypeByIndex(21, TileType.WEED);
-
-    // 第五行
-    this.changeTileTypeByIndex(25, TileType.WEED);
-    this.changeTileTypeByIndex(28, TileType.CROP);
-    this._tiles[28].growth = 80;
-    this.changeTileTypeByIndex(29, TileType.WEED);
-
-    // 第六行
-    this.changeTileTypeByIndex(30, TileType.WEED);
-    this.changeTileTypeByIndex(33, TileType.WEED);
-
-    // 第七行
-    this.changeTileTypeByIndex(40, TileType.WEED);
-
-    // 第八行
-    this.changeTileTypeByIndex(42, TileType.WEED);
-    this.changeTileTypeByIndex(44, TileType.WEED);
-    this.changeTileTypeByIndex(45, TileType.CROP);
-    this._tiles[45].growth = 20;
-    this.changeTileTypeByIndex(47, TileType.WEED);
-
-    // 第九行
-    this.changeTileTypeByIndex(49, TileType.WEED);
-    this.changeTileTypeByIndex(52, TileType.WEED);
     
-    // 初始化 beasts
-    this._beasts = [];
+    // 初始化技能槽位
+    this._skillDeck = Array(this.gameConfig.skillSlots).fill('');
+    this._skillDeck[0] = '生命之雨'; // 默认第一个技能
   }
 
   // Getters
@@ -383,6 +339,14 @@ export class GameState {
   
   // Setters
   set beasts(beasts: Beast[]) { this._beasts = beasts; }
+
+  /**
+   * 获取游戏配置
+   * @returns 当前游戏配置
+   */
+  getGameConfig(): GameConfig | null {
+    return this.gameConfig;
+  }
 
   // 状态更新方法
   updateMana(amount: number): void {
@@ -479,11 +443,11 @@ export class GameState {
       this._coins = this.gameConfig.initialGold;
       this._seeds = this.gameConfig.initialSeeds;
     } else {
-      this._mana = 3;
-      this._maxMana = 10;
-      this._water = 100;
-      this._coins = 100;
-      this._seeds = 20;
+      this._mana = 0;
+      this._maxMana = 0;
+      this._water = 0;
+      this._coins = 0;
+      this._seeds = 0;
     }
     
     this._farmers = [];

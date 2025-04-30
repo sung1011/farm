@@ -70,11 +70,6 @@ export class FarmRenderer {
       this.renderTiles(tiles);
     });
     
-    // 监听地块更新事件
-    this.eventSystem.on(GameEvents.TILE_UPDATED, (data: { index: number, type: TileType }) => {
-      this.updateTile(data.index, data);
-    });
-    
     // 监听农民分配事件
     this.eventSystem.on(GameEvents.FARMER_ASSIGNED, (data: any) => {
       // 强制重新渲染地块，显示工作状态
@@ -212,24 +207,6 @@ export class FarmRenderer {
     });
   }
   
-  /**
-   * 更新单个地块
-   * @param index 地块索引
-   * @param data 地块数据
-   */
-  updateTile(index: number, data: Partial<Tile>): void {
-    const tileElement = this.tileElements[index];
-    if (!tileElement) return;
-    
-    // 获取完整的地块数据
-    const state = this.store.getState();
-    const tile = state.tiles[index];
-    if (!tile) return;
-    
-    // 重新渲染该地块
-    this.renderTiles(state.tiles);
-  }
-
   /**
    * 强制重新渲染
    */
