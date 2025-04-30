@@ -508,7 +508,7 @@ export class GameState {
   }
 
   /**
-   * 设置指定位置地块的生长状态
+   * 设置指定位置地块的作物生长状态
    * @param x 横坐标
    * @param y 纵坐标
    * @param growth 生长进度（0-100）
@@ -517,7 +517,12 @@ export class GameState {
     const index = y * this._farmSize.cols + x;
     if (index >= 0 && index < this._tiles.length) {
       const tile = this._tiles[index];
-      tile.growth = Math.max(0, Math.min(100, growth));
+      if (tile.crop) {
+        // 设置作物生命值作为生长度
+        tile.crop.stats.health = Math.max(0, Math.min(100, growth));
+        // 更新地块
+        this.updateTile(index, tile);
+      }
     }
   }
 }

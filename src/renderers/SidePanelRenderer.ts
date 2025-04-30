@@ -138,14 +138,17 @@ export class SidePanelRenderer {
       const cropElement = document.createElement('div');
       cropElement.className = 'crop-item';
 
+      // 获取健康值百分比作为生长进度
+      const healthPercent = tile.crop ? (tile.crop.stats.health / tile.crop.stats.maxHealth) * 100 : 0;
+
       // 设置作物内容
       cropElement.innerHTML = `
         <div class="crop-location">位置: (${x+1}, ${y+1})</div>
-        <div class="crop-health">健康度: ${tile.stats?.health || 100}</div>
+        <div class="crop-health">生长度: ${tile.crop?.stats.health || 0}</div>
         <div class="crop-progress-bar">
-          <div class="progress-fill" style="width: ${tile.crop?.getGrowthProgress() || 0}%"></div>
+          <div class="progress-fill" style="width: ${healthPercent}%"></div>
         </div>
-        <div class="crop-stage">阶段: ${this.getCropStageName(tile.crop?.getGrowthProgress() || 0)}</div>
+        <div class="crop-stage">阶段: ${this.getCropStageName(healthPercent)}</div>
       `;
 
       // 添加到面板

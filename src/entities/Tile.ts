@@ -33,7 +33,6 @@ export class Tile {
   stats: IStats;           // 地块基础属性（生命值、攻击力等）
   effects: TileEffect[];  // 地块上的效果列表
   isLocked: boolean;      // 地块是否被锁定
-  growth: number;         // 地块生长值
 
   /**
    * 创建一个新的地块实例
@@ -54,7 +53,6 @@ export class Tile {
     };
     this.effects = [];
     this.isLocked = false; // 所有地块都解锁，允许满地杂草
-    this.growth = 0;
   }
 
   /**

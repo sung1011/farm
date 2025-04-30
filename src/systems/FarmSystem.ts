@@ -199,7 +199,7 @@ export class FarmSystem {
 
   /**
    * 处理生长中作物点击
-   * 点击作物消耗水量并增加作物生命值，促进生长
+   * 点击作物消耗水量并增加作物生命值（生长度）
    */
   private handleGrowingCropClick(tileIndex: number): void {
     // 检查水量
@@ -214,7 +214,7 @@ export class FarmSystem {
     // 消耗水量
     this.gameState.updateWater(-1);
     
-    // 浇水同时增加生命值
+    // 浇水同时增加生命值（生长度）
     tile.crop.water();
     this.gameState.updateTile(tileIndex, tile);
 
@@ -225,7 +225,7 @@ export class FarmSystem {
         tileIndex: tileIndex,
         success: true,
         details: {
-          growthProgress: tile.crop.getGrowthProgress(),
+          growthProgress: tile.crop.stats.health, // 使用健康值作为生长度
           remainingWater: this.gameState.water
         }
       }

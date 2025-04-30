@@ -158,7 +158,7 @@ export class FarmRenderer {
                 tileElement.className = 'plot plot-fruit';
                 tileElement.innerHTML = `
                     <div class="health-bar">
-                        <div class="health-bar-fill" style="width: ${tile.crop?.getGrowthProgress() || 20}%;"></div>
+                        <div class="health-bar-fill" style="width: 100%;"></div>
                     </div>
                 `;
             } else {

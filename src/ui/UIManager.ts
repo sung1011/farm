@@ -192,7 +192,7 @@ export class UIManager {
       pet: null,
       effects: [],
       stats: {
-        health: 100,
+        health: 1, // 初始生长度为1
         maxHealth: 100
       }
     });
@@ -209,16 +209,15 @@ export class UIManager {
         return;
       }
       
-      // 增加生长值
-      const newGrowth = Math.min(tile.crop.getGrowthProgress() + 5, 100);
-      // 计算x,y坐标
-      const cols = this.gameState.farmSize.cols;
-      const x = index % cols;
-      const y = Math.floor(index / cols);
-      this.gameState.setTileGrowth(x, y, newGrowth);
+      // 增加生命值（生长度）
+      if (tile.crop) {
+        const oldHealth = tile.crop.stats.health;
+        tile.crop.stats.health = Math.min(oldHealth + 1, 100);
+        this.gameState.updateTile(index, tile);
+      }
       
       // 如果生长完成，更新状态
-      if (newGrowth >= 100) {
+      if (tile.crop && tile.crop.stats.health >= 100) {
         clearInterval(growthInterval);
         this.updateUI();
       }
@@ -227,7 +226,7 @@ export class UIManager {
   
   /**
    * 浇水促进作物生长
-   * 点击作物消耗水量并增加作物生命值
+   * 点击作物消耗水量并增加作物生命值（生长度）
    * @param index 地块索引
    * @param plotElement 地块DOM元素
    */
@@ -245,21 +244,17 @@ export class UIManager {
     // 消耗水
     this.gameState.updateWater(-1);
     
-    // 计算x,y坐标
-    const cols = this.gameState.farmSize.cols;
-    const x = index % cols;
-    const y = Math.floor(index / cols);
+    // 直接调用作物的water方法增加生命值（生长度）
+    tile.crop.water();
     
-    // 增加作物生长度和生命值
-    const currentGrowth = tile.crop.getGrowthProgress();
-    const newGrowth = Math.min(currentGrowth + 5, 100);
-    this.gameState.setTileGrowth(x, y, newGrowth);
+    // 更新地块状态
+    this.gameState.updateTile(index, tile);
     
     // 显示浇水特效
     this.effectsRenderer.showWaterEffect(plotElement);
     
     // 如果生长完成，更新状态
-    if (newGrowth >= 100) {
+    if (tile.crop.getGrowthProgress() >= 100) {
       this.updateUI();
     }
   }
