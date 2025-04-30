@@ -34,6 +34,14 @@ export class GameConfig {
   // 作物生长间隔（秒）
   cropGrowthInterval: number = 5;
   
+  // 作物初始血量
+  cropInitialHealth: number = 1;
+  
+  // 作物血量自动恢复相关
+  cropHealthRegenEnabled: boolean = true; // 是否启用作物血量自动恢复
+  cropHealthRegenRate: number = 0.05;     // 每秒恢复的血量
+  cropHealthRegenInterval: number = 1000; // 恢复检查间隔（毫秒）
+  
   // 最大宠物数量
   maxPets: number = 5;
   

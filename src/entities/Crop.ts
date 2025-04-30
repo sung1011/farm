@@ -23,13 +23,15 @@ export class Crop {
   public growthRate: number;    // 作物生长速率，受品质和地块等级影响
   public isWatered: boolean;    // 作物是否已浇水
   public stats: IStats;          // 作物属性（生命值、防御等）
+  private lastHealthRegenTime: number; // 上次血量恢复的时间戳
   
   /**
    * 创建一个新的作物实例
    * @param quality 作物品质，影响成熟后的价值和收获量，品质越高生长越慢
    * @param slotLevel 地块等级，影响生长速率，等级越高生长越快
+   * @param initialHealth 初始生命值，默认为1
    */
-  constructor(quality: number, slotLevel: number = 1) {
+  constructor(quality: number, slotLevel: number = 1, initialHealth: number = 1) {
     this.id = uuidv4();
     this.quality = quality;
     this.growthProgress = 0;
@@ -41,34 +43,66 @@ export class Crop {
     this.isWatered = false;
     
     // 作物的基本属性，根据品质提升
+    const maxHealth = 50 + quality * 10;
     this.stats = {
-      health: 50 + quality * 10,
-      maxHealth: 50 + quality * 10,
+      health: initialHealth, // 初始血量设置为1或指定值
+      maxHealth: maxHealth,
       defense: quality * 2
     };
+    
+    this.lastHealthRegenTime = Date.now();
   }
   
   /**
-   * 更新作物状态，推进生长进度
-   * 只有当作物已浇水时才会生长
+   * 更新作物状态，推进生长进度和恢复生命值
    * @param deltaTime 时间间隔（秒）
+   * @param healthRegenRate 生命值恢复速率（每秒）
    */
-  update(deltaTime: number): void {
-    if (!this.isWatered) {
-      return; // 未浇水不生长
+  update(deltaTime: number, healthRegenRate: number = 0): void {
+    // 处理生长
+    if (this.isWatered) {
+      // 计算生长进度
+      this.growthProgress += deltaTime * this.growthRate;
+      
+      // 更新生长阶段 (0-4)
+      const previousStage = this.getGrowthStage();
+      const newStage = this.getGrowthStage();
+      
+      // 如果阶段变化，更新属性
+      if (previousStage !== newStage) {
+        this.updateStats();
+      }
     }
-
-    // 计算生长进度
-    this.growthProgress += deltaTime * this.growthRate;
     
-    // 更新生长阶段 (0-4)
-    const previousStage = this.getGrowthStage();
-    const newStage = this.getGrowthStage();
-    
-    // 如果阶段变化，更新属性
-    if (previousStage !== newStage) {
-      this.updateStats();
+    // 处理血量恢复
+    if (healthRegenRate > 0 && this.stats.health < this.stats.maxHealth) {
+      // 计算恢复量
+      const healthIncrease = deltaTime * healthRegenRate;
+      this.stats.health = Math.min(this.stats.maxHealth, this.stats.health + healthIncrease);
     }
+  }
+  
+  /**
+   * 恢复作物生命值
+   * @param healthRegenRate 生命值恢复速率（每秒）
+   * @returns 是否发生了血量变化
+   */
+  regenerateHealth(healthRegenRate: number): boolean {
+    if (healthRegenRate <= 0 || this.stats.health >= this.stats.maxHealth) {
+      return false;
+    }
+    
+    const currentTime = Date.now();
+    const deltaTime = (currentTime - this.lastHealthRegenTime) / 1000; // 转换为秒
+    this.lastHealthRegenTime = currentTime;
+    
+    // 计算恢复量
+    const healthBefore = this.stats.health;
+    const healthIncrease = deltaTime * healthRegenRate;
+    this.stats.health = Math.min(this.stats.maxHealth, this.stats.health + healthIncrease);
+    
+    // 返回是否有变化
+    return Math.abs(this.stats.health - healthBefore) > 0.01;
   }
   
   /**
@@ -144,7 +178,9 @@ export class Crop {
     // 随着生长阶段提升，增加健康值
     const healthIncrease = this.quality * 5 * this.getGrowthStage();
     this.stats.maxHealth = 50 + this.quality * 10 + healthIncrease;
-    this.stats.health = this.stats.maxHealth;
+    
+    // 不再直接设置当前生命值等于最大生命值
+    // 因为我们已经有自动恢复机制，所以让生命值随着时间自然恢复
     
     // 增加防御
     this.stats.defense = this.quality * 2 + this.getGrowthStage();

@@ -16,6 +16,7 @@ export class FarmSystem {
   private gameState: GameState;
   private lastWeedCheck: number = 0;
   private gameConfig: GameConfig;
+  private lastCropRegenTime: number = Date.now();
 
   constructor(eventSystem: EventSystem, gameState: GameState) {
     this.eventSystem = eventSystem;
@@ -30,6 +31,56 @@ export class FarmSystem {
   public update(deltaTime: number): void {
     this.updateFarmers();
     this.tryGenerateWeed();
+    this.updateCropHealth();
+  }
+
+  /**
+   * 更新所有作物的健康值
+   * 根据配置的恢复速率自动恢复作物的健康值
+   */
+  private updateCropHealth(): void {
+    // 检查是否启用了作物健康恢复功能
+    if (!this.gameConfig.cropHealthRegenEnabled) {
+      return;
+    }
+    
+    const currentTime = Date.now();
+    // 检查是否到达恢复间隔时间
+    if (currentTime - this.lastCropRegenTime < this.gameConfig.cropHealthRegenInterval) {
+      return;
+    }
+    
+    // 更新上次恢复时间
+    this.lastCropRegenTime = currentTime;
+    
+    // 计算时间增量（秒）
+    const deltaTime = this.gameConfig.cropHealthRegenInterval / 1000;
+    
+    // 找出所有作物地块
+    const cropTiles = this.gameState.tiles.filter(tile => 
+      tile.type === TileType.CROP && tile.crop
+    );
+    
+    // 标记是否有任何作物的健康值发生变化
+    let anyHealthChanged = false;
+    
+    // 更新每个作物的健康值
+    cropTiles.forEach(tile => {
+      if (tile.crop) {
+        // 使用配置的恢复速率更新作物健康值
+        const healthChanged = tile.crop.regenerateHealth(this.gameConfig.cropHealthRegenRate);
+        if (healthChanged) {
+          anyHealthChanged = true;
+          // 更新地块
+          this.gameState.updateTile(tile.index, tile);
+        }
+      }
+    });
+    
+    // 如果有任何作物的健康值发生变化，强制更新显示
+    if (anyHealthChanged) {
+      this.forceUpdateTiles();
+    }
   }
 
   /**
@@ -120,8 +171,8 @@ export class FarmSystem {
     const tile = this.gameState.getTile(tileIndex);
     if (!tile) return;
 
-    // 创建新作物
-    const crop = new Crop(1, 1);
+    // 创建新作物，使用配置的初始健康值
+    const crop = new Crop(1, 1, this.gameConfig.cropInitialHealth);
     tile.type = TileType.CROP;
     tile.crop = crop;
 
@@ -227,6 +278,24 @@ export class FarmSystem {
           farmer.workDuration !== null &&
           farmer.targetTileIndex !== null) {
         
+        // 获取地块
+        const tile = this.gameState.getTile(farmer.targetTileIndex);
+        if (tile && tile.type === TileType.WEED) {
+          // 计算当前进度
+          const elapsedTime = currentTime - farmer.workStartTime;
+          const progressPercent = Math.min(1, elapsedTime / farmer.workDuration);
+          
+          // 更新杂草血量，随着时间线性减少
+          const newHealth = Math.max(0, tile.stats.maxHealth * (1 - progressPercent));
+          
+          // 更新地块血量
+          if (Math.abs(tile.stats.health - newHealth) > 0.5) {
+            tile.stats.health = newHealth;
+            this.gameState.updateTile(farmer.targetTileIndex, tile);
+            // 不需要触发显式强制更新，因为updateTile已经会触发状态更新了
+          }
+        }
+        
         // 检查是否完成工作
         if (currentTime - farmer.workStartTime >= farmer.workDuration) {
           // 完成工作
@@ -247,84 +316,27 @@ export class FarmSystem {
 
     // 清理杂草
     if (tile.type === TileType.WEED) {
-      tile.type = TileType.EMPTY;
+      // 确保杂草血量为0，使其在转变为空地前血条显示为空
+      tile.stats.health = 0;
+      // 更新地块，但暂不改变类型
       this.gameState.updateTile(farmer.targetTileIndex, tile);
-
-      // 随机掉落种子，基础概率加农场等级加成
-      const seedDropChance = this.gameConfig.seedDropBaseChance + (this.gameState.farmLevel - 1) * 0.01;
-      if (Math.random() < seedDropChance) {
-        this.gameState.updateSeeds(1);
-        this.eventSystem.emit<IEventData>(FarmEvents.ITEM_COLLECTED, {
-          item: {
-            type: 'seed',
-            amount: 1,
-            tileIndex: farmer.targetTileIndex
+      
+      // 延迟一小段时间以显示血量归零效果，然后再改变地块类型
+      setTimeout(() => {
+        if (farmer.targetTileIndex !== null) {
+          const tileAfterDelay = this.gameState.getTile(farmer.targetTileIndex);
+          if (tileAfterDelay && tileAfterDelay.type === TileType.WEED) {
+            // 将地块类型改为空地
+            tileAfterDelay.type = TileType.EMPTY;
+            this.gameState.updateTile(farmer.targetTileIndex, tileAfterDelay);
+            
+            // 触发随机掉落逻辑
+            this.handleWeedClearingDrops(farmer.targetTileIndex);
           }
-        });
-      }
-
-      // 随机掉落泉水，基础概率加农场等级加成
-      const springDropChance = this.gameConfig.springDropBaseChance + (this.gameState.farmLevel - 1) * 0.01;
-      if (Math.random() < springDropChance) {
-        const waterAmount = this.gameConfig.springWaterAmount;
-        this.gameState.updateWater(waterAmount);
-        this.eventSystem.emit<IEventData>(FarmEvents.ITEM_COLLECTED, {
-          item: {
-            type: 'spring',
-            amount: waterAmount,
-            tileIndex: farmer.targetTileIndex
-          }
-        });
-      }
-
-      // 随机掉落炸弹，使用配置的概率
-      if (Math.random() < this.gameConfig.bombDropChance) {
-        const range = 1;
-        // 获取爆炸范围内的地块
-        const affectedTiles = this.getCrossRangeTiles(farmer.targetTileIndex, range);
-
-        // 先获取所有会被影响的地块信息
-        const affectedTileInfo = affectedTiles.map(index => {
-          const tile = this.gameState.getTile(index);
-          return {
-            index,
-            wasWeed: tile ? tile.type === TileType.WEED : false
-          };
-        });
-        
-        // 清理范围内的杂草
-        affectedTiles.forEach(index => {
-          if (index !== farmer.targetTileIndex) { // 跳过中心地块，让爆炸特效处理
-            const affectedTile = this.gameState.getTile(index);
-            if (affectedTile && affectedTile.type === TileType.WEED) {
-              affectedTile.type = TileType.EMPTY;
-              this.gameState.updateTile(index, affectedTile);
-            }
-          }
-        });
-
-        // 发送炸弹掉落事件
-        this.eventSystem.emit<IEventData>(FarmEvents.ITEM_COLLECTED, {
-          item: {
-            type: 'bomb',
-            amount: range,
-            tileIndex: farmer.targetTileIndex
-          }
-        });
-        
-        // 发送炸弹爆炸事件，包含中心地块和所有受影响地块
-        setTimeout(() => {
-          if (farmer.targetTileIndex !== null) {
-            this.eventSystem.emit<IEventData>(FarmEvents.BOMB_EXPLODED, {
-              bombExplosion: {
-                centerTileIndex: farmer.targetTileIndex,
-                affectedTiles: affectedTileInfo,
-                range: range
-              }
-            });
-          }
-        }, 500); // 延迟500毫秒触发爆炸，给掉落动画一些时间
-      }
+        }
+      }, 300); // 300ms延迟，让用户能看到血条为0
+      
+      return;
     }
 
     // 重置农民状态
@@ -343,6 +355,112 @@ export class FarmSystem {
         action: 'work_completed'
       }
     });
+    
+    // 强制更新所有地块显示
+    this.forceUpdateTiles();
+  }
+
+  /**
+   * 处理杂草清理后的掉落物
+   * @param tileIndex 地块索引
+   */
+  private handleWeedClearingDrops(tileIndex: number): void {
+    // 随机掉落种子，基础概率加农场等级加成
+    const seedDropChance = this.gameConfig.seedDropBaseChance + (this.gameState.farmLevel - 1) * 0.01;
+    if (Math.random() < seedDropChance) {
+      this.gameState.updateSeeds(1);
+      this.eventSystem.emit<IEventData>(FarmEvents.ITEM_COLLECTED, {
+        item: {
+          type: 'seed',
+          amount: 1,
+          tileIndex: tileIndex
+        }
+      });
+    }
+
+    // 随机掉落泉水，基础概率加农场等级加成
+    const springDropChance = this.gameConfig.springDropBaseChance + (this.gameState.farmLevel - 1) * 0.01;
+    if (Math.random() < springDropChance) {
+      const waterAmount = this.gameConfig.springWaterAmount;
+      this.gameState.updateWater(waterAmount);
+      this.eventSystem.emit<IEventData>(FarmEvents.ITEM_COLLECTED, {
+        item: {
+          type: 'spring',
+          amount: waterAmount,
+          tileIndex: tileIndex
+        }
+      });
+    }
+
+    // 随机掉落炸弹，使用配置的概率
+    if (Math.random() < this.gameConfig.bombDropChance) {
+      const range = 1;
+      // 获取爆炸范围内的地块
+      const affectedTiles = this.getCrossRangeTiles(tileIndex, range);
+
+      // 先获取所有会被影响的地块信息
+      const affectedTileInfo = affectedTiles.map(index => {
+        const tile = this.gameState.getTile(index);
+        return {
+          index,
+          wasWeed: tile ? tile.type === TileType.WEED : false
+        };
+      });
+      
+      // 清理范围内的杂草
+      affectedTiles.forEach(index => {
+        if (index !== tileIndex) { // 跳过中心地块，让爆炸特效处理
+          const affectedTile = this.gameState.getTile(index);
+          if (affectedTile && affectedTile.type === TileType.WEED) {
+            affectedTile.type = TileType.EMPTY;
+            this.gameState.updateTile(index, affectedTile);
+          }
+        }
+      });
+
+      // 发送炸弹掉落事件
+      this.eventSystem.emit<IEventData>(FarmEvents.ITEM_COLLECTED, {
+        item: {
+          type: 'bomb',
+          amount: range,
+          tileIndex: tileIndex
+        }
+      });
+      
+      // 发送炸弹爆炸事件，包含中心地块和所有受影响地块
+      setTimeout(() => {
+        this.eventSystem.emit<IEventData>(FarmEvents.BOMB_EXPLODED, {
+          bombExplosion: {
+            centerTileIndex: tileIndex,
+            affectedTiles: affectedTileInfo,
+            range: range
+          }
+        });
+      }, 500); // 延迟500毫秒触发爆炸，给掉落动画一些时间
+    }
+    
+    // 完成农民工作
+    const farmer = this.gameState.farmers.find(f => 
+      f.status === 'working' && f.targetTileIndex === tileIndex
+    );
+    
+    if (farmer) {
+      this.gameState.updateFarmer(farmer.id, {
+        status: 'idle',
+        targetTileIndex: null,
+        workStartTime: null,
+        workDuration: null
+      });
+
+      // 发送事件
+      this.eventSystem.emit(FarmEvents.FARMER_FINISHED, {
+        farmer: {
+          farmerId: farmer.id,
+          tileIndex: tileIndex,
+          action: 'work_completed'
+        }
+      });
+    }
     
     // 强制更新所有地块显示
     this.forceUpdateTiles();
