@@ -228,6 +228,21 @@ export class Game {
       this.gameStore.dispatch(GameEvents.TILE_UPDATED, data);
     });
     
+    // 添加农民相关事件转发
+    this.eventSystem.on(GameEvents.FARMER_ASSIGNED, (data) => {
+      console.log('转发 FARMER_ASSIGNED 事件到 GameStore', data);
+      // 同步更新GameStore中的农民状态
+      const state = this.gameState.createSnapshot();
+      this.gameStore.setState(state);
+    });
+    
+    this.eventSystem.on(GameEvents.FARMER_FINISHED, (data) => {
+      console.log('转发 FARMER_FINISHED 事件到 GameStore', data);
+      // 同步更新GameStore中的农民状态
+      const state = this.gameState.createSnapshot();
+      this.gameStore.setState(state);
+    });
+    
     // 从存储转发状态更改事件到事件系统
     this.gameStore.subscribe('state:updated', (data) => {
       this.eventSystem.emit(GameEvents.STATE_UPDATED, data);

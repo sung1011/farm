@@ -120,9 +120,10 @@ export class FarmRenderer {
       
       // 检查该地块是否有农民正在工作
       const state = this.store.getState();
-      const isBeingWorkedOn = state.farmers ? state.farmers.some((farmer: any) => 
+      const workingFarmer = state.farmers ? state.farmers.find((farmer: any) => 
         farmer.status === 'working' && farmer.targetTileIndex === index
-      ) : false;
+      ) : null;
+      const isBeingWorkedOn = workingFarmer !== null && workingFarmer !== undefined;
       
       // 根据地块类型设置内容
       switch (tile.type) {
@@ -134,12 +135,42 @@ export class FarmRenderer {
           
           // 显示杂草血量
           const healthPercent = (tile.stats.health / tile.stats.maxHealth) * 100;
+          
+          // 计算剩余时间
+          let remainingTimeText = '';
+          if (isBeingWorkedOn && workingFarmer && workingFarmer.workStartTime !== null && workingFarmer.workDuration !== null) {
+            const currentTime = Date.now();
+            const elapsedTime = currentTime - workingFarmer.workStartTime;
+            const remainingTime = Math.max(0, workingFarmer.workDuration - elapsedTime);
+            const remainingSeconds = Math.ceil(remainingTime / 1000);
+            remainingTimeText = `${remainingSeconds}秒`;
+          }
+          
           tileElement.innerHTML = `
             <div class="health-bar">
               <div class="health-bar-fill" style="width: ${healthPercent}%;"></div>
             </div>
-            ${isBeingWorkedOn ? '<div class="working-indicator">清理中...</div>' : ''}
+            ${isBeingWorkedOn ? `<div class="working-indicator">清理中...${remainingTimeText}</div>` : ''}
           `;
+          
+          // 如果正在工作，设置定时器每秒更新倒计时
+          if (isBeingWorkedOn && workingFarmer && workingFarmer.workStartTime !== null && workingFarmer.workDuration !== null) {
+            const updateTimer = setInterval(() => {
+              const currentTime = Date.now();
+              const elapsedTime = currentTime - workingFarmer.workStartTime!;
+              const remainingTime = Math.max(0, workingFarmer.workDuration! - elapsedTime);
+              const remainingSeconds = Math.ceil(remainingTime / 1000);
+              
+              const indicator = tileElement.querySelector('.working-indicator');
+              if (indicator) {
+                indicator.textContent = `清理中...${remainingSeconds}秒`;
+              }
+              
+              if (remainingTime <= 0 || !document.body.contains(tileElement)) {
+                clearInterval(updateTimer);
+              }
+            }, 1000);
+          }
           break;
         case TileType.CROP:
             if (tile.crop?.isFruit()) {

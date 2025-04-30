@@ -68,7 +68,7 @@ export class FarmSystem {
     if (!tile) return;
 
     // 计算清理时间
-    const clearTime = tile.stats.health * 20; // 每点血量20毫秒
+    const clearTime = tile.stats.health * 1000; // 每点血量1秒 (1000毫秒)
 
     // 分配农民
     const farmer = this.gameState.farmers.find(f => f.status === 'idle');
