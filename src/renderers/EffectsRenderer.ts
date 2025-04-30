@@ -82,18 +82,6 @@ export class EffectsRenderer {
     // 小爆炸特效
     const smallExplosion = document.createElement('div');
     smallExplosion.className = 'small-explosion';
-    smallExplosion.style.position = 'absolute';
-    smallExplosion.style.left = '0';
-    smallExplosion.style.top = '0';
-    smallExplosion.style.width = '100%';
-    smallExplosion.style.height = '100%';
-    smallExplosion.style.animation = 'fadeOut 1.5s forwards';
-    smallExplosion.style.backgroundColor = 'rgba(255, 117, 26, 0.7)'; // 加深橙色
-    smallExplosion.style.borderRadius = '5px';
-    smallExplosion.style.zIndex = '5';
-    smallExplosion.style.display = 'flex';
-    smallExplosion.style.justifyContent = 'center';
-    smallExplosion.style.alignItems = 'center';
     element.appendChild(smallExplosion);
     
     // 添加爆炸文字
@@ -101,8 +89,10 @@ export class EffectsRenderer {
     text.textContent = '💥';
     text.style.fontSize = '16px';
     text.style.position = 'absolute';
+    text.style.top = '50%';
+    text.style.left = '50%';
+    text.style.transform = 'translate(-50%, -50%)';
     text.style.zIndex = '6';
-    text.style.animation = 'pulse 1s forwards';
     smallExplosion.appendChild(text);
     
     setTimeout(() => {
@@ -120,68 +110,37 @@ export class EffectsRenderer {
     // 调试日志
     console.log('显示大爆炸特效', element);
     
-    // 清空内容并保存样式
-    const originalClassName = element.className;
+    // 保存原始内容
     const originalContent = element.innerHTML;
+    
+    // 清空现有内容以避免冲突
     element.innerHTML = '';
     
-    // 大爆炸特效容器
-    const explosionContainer = document.createElement('div');
-    explosionContainer.style.position = 'absolute';
-    explosionContainer.style.left = '0';
-    explosionContainer.style.top = '0';
-    explosionContainer.style.width = '100%';
-    explosionContainer.style.height = '100%';
-    explosionContainer.style.display = 'flex';
-    explosionContainer.style.justifyContent = 'center';
-    explosionContainer.style.alignItems = 'center';
-    explosionContainer.style.zIndex = '100';
-    element.appendChild(explosionContainer);
-    
-    // 爆炸效果
+    // 大爆炸特效
     const explosion = document.createElement('div');
     explosion.className = 'big-explosion';
-    explosion.style.position = 'absolute';
-    explosion.style.width = '150%';
-    explosion.style.height = '150%';
-    explosion.style.backgroundColor = 'rgba(255, 87, 34, 0.9)'; // 更不透明的橙红色
-    explosion.style.borderRadius = '50%';
-    explosion.style.boxShadow = '0 0 30px 15px rgba(255, 87, 34, 0.8)';
-    explosion.style.animation = 'explosion 2s forwards';
-    explosion.style.zIndex = '200';
-    explosionContainer.appendChild(explosion);
+    element.appendChild(explosion);
     
-    // 爆炸光芒效果
+    // 添加爆炸光线
     const rays = document.createElement('div');
     rays.className = 'explosion-rays';
-    rays.style.position = 'absolute';
-    rays.style.width = '140%';
-    rays.style.height = '140%';
-    rays.style.backgroundImage = 'radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0) 70%)';
-    rays.style.borderRadius = '50%';
-    rays.style.animation = 'pulse 1.5s forwards';
-    rays.style.zIndex = '150';
-    explosionContainer.appendChild(rays);
+    element.appendChild(rays);
     
     // 添加爆炸文字
     const text = document.createElement('div');
     text.textContent = '💥';
     text.style.fontSize = '32px';
     text.style.position = 'absolute';
+    text.style.top = '50%';
+    text.style.left = '50%';
+    text.style.transform = 'translate(-50%, -50%)';
     text.style.zIndex = '250';
-    text.style.animation = 'pulse 1.5s forwards';
-    explosionContainer.appendChild(text);
+    element.appendChild(text);
     
     // 创建额外的爆炸粒子
     for (let i = 0; i < 8; i++) {
       const particle = document.createElement('div');
       particle.className = 'explosion-particle';
-      particle.style.position = 'absolute';
-      particle.style.width = '15px';
-      particle.style.height = '15px';
-      particle.style.backgroundColor = '#FF5722';
-      particle.style.borderRadius = '50%';
-      particle.style.zIndex = '220';
       
       // 随机位置和动画
       const angle = Math.random() * Math.PI * 2;
@@ -190,19 +149,22 @@ export class EffectsRenderer {
       particle.style.top = `calc(50% + ${Math.sin(angle) * distance}px)`;
       
       // 设置动画
-      particle.style.animation = `fadeOut ${1 + Math.random()}s forwards`;
       particle.style.transform = `scale(${0.5 + Math.random()})`;
       
-      explosionContainer.appendChild(particle);
+      element.appendChild(particle);
     }
     
-    // 清理特效
+    // 添加全局震动效果
+    document.body.classList.add('shake');
     setTimeout(() => {
-      if (element.contains(explosionContainer)) {
-        element.removeChild(explosionContainer);
-        // 恢复到"空地"样式
-        element.className = 'plot plot-empty';
-      }
+      document.body.classList.remove('shake');
+    }, 500);
+    
+    // 清理特效并恢复地块状态
+    setTimeout(() => {
+      element.innerHTML = '';
+      // 恢复到"空地"样式
+      element.className = 'plot plot-empty';
     }, 2000);
   }
 

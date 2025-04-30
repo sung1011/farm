@@ -9,6 +9,7 @@ import { TooltipRenderer } from '../renderers/TooltipRenderer';
 import { NavigationRenderer } from '../renderers/NavigationRenderer';
 import { SkillCardsRenderer } from '../renderers/SkillCardsRenderer';
 import { TopBarRenderer } from '../renderers/TopBarRenderer';
+import { FarmEvents } from '../constants/EventConstants';
 
 
 /**
@@ -330,6 +331,13 @@ export class UIManager {
       return true;
     });
     
+    // 受影响的地块信息（发送到事件系统）
+    const affectedTileInfo = validIndices.map(index => {
+      const tile = this.gameState.tiles[index];
+      const wasWeed = tile && tile.type === TileType.WEED;
+      return { index, wasWeed };
+    });
+    
     // 首先处理中心地块 - 显示大爆炸特效
     const centerTile = this.gameState.tiles[centerIndex];
     if (centerTile) {
@@ -351,6 +359,15 @@ export class UIManager {
       } else if (tile && plot) {
         // 对非杂草地块也显示波及效果，但不改变其状态
         this.effectsRenderer.showSmallExplosion(plot);
+      }
+    });
+    
+    // 发送炸弹爆炸事件以通知其他系统
+    this.eventSystem.emit(FarmEvents.BOMB_EXPLODED, {
+      bombExplosion: {
+        centerTileIndex: centerIndex,
+        affectedTiles: affectedTileInfo,
+        range: 1 // 默认爆炸范围
       }
     });
     

@@ -4,6 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { Beast } from '../entities/Beast';
 import { EventSystem } from '../systems/EventSystem';
 import { GameEvents } from '../constants/EventConstants';
+import { GameConfig } from './GameConfig';
 
 // 定义农民接口
 export interface Farmer {
@@ -40,8 +41,19 @@ export class GameState {
 
   // 事件系统
   private eventSystem: EventSystem | null = null;
+  
+  // 游戏配置
+  private gameConfig: GameConfig | null = null;
 
-  constructor(eventSystem?: EventSystem) {
+  constructor(eventSystem?: EventSystem, config?: GameConfig) {
+    // 设置游戏配置
+    if (config) {
+      this.gameConfig = config;
+    } else {
+      this.gameConfig = new GameConfig();
+    }
+    
+    // 初始化状态
     this.initializeState();
     
     // 如果提供了事件系统，则设置事件监听
@@ -268,8 +280,24 @@ export class GameState {
 
   // 初始化状态
   private initializeState(): void {
+    if (this.gameConfig) {
+      // 使用配置初始化基础值
+      this._mana = this.gameConfig.initialMagic;
+      this._maxMana = this.gameConfig.maxMagic;
+      this._water = this.gameConfig.initialWater;
+      this._coins = this.gameConfig.initialGold;
+      this._seeds = this.gameConfig.initialSeeds;
+      
+      // 设置农场尺寸
+      this._farmSize = { 
+        rows: this.gameConfig.gridRows, 
+        cols: this.gameConfig.gridCols
+      };
+    }
+    
     // 初始化农民
-    for (let i = 0; i < 5; i++) {
+    const farmerCount = this.gameConfig ? this.gameConfig.initialFarmers : 10;
+    for (let i = 0; i < farmerCount; i++) {
       this._farmers.push({
         id: uuidv4(),
         status: 'idle',
@@ -444,11 +472,20 @@ export class GameState {
 
   // 重置状态
   reset(): void {
-    this._mana = 3;
-    this._maxMana = 10;
-    this._water = 100;
-    this._coins = 100;
-    this._seeds = 20;
+    if (this.gameConfig) {
+      this._mana = this.gameConfig.initialMagic;
+      this._maxMana = this.gameConfig.maxMagic;
+      this._water = this.gameConfig.initialWater;
+      this._coins = this.gameConfig.initialGold;
+      this._seeds = this.gameConfig.initialSeeds;
+    } else {
+      this._mana = 3;
+      this._maxMana = 10;
+      this._water = 100;
+      this._coins = 100;
+      this._seeds = 20;
+    }
+    
     this._farmers = [];
     this._tiles = [];
     this._beasts = [];

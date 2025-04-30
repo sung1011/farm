@@ -1,12 +1,11 @@
-import { IGameConfig as IGameConfig } from '../types/index.d';
-
 /**
  * 游戏配置类
  * 包含游戏的各种配置参数
  */
-export class GameConfig implements IGameConfig {
+export class GameConfig {
   // 网格尺寸
-  gridSize: number;
+  gridRows: number;
+  gridCols: number;
   
   // 方块尺寸（像素）
   tileSize: number;
@@ -47,14 +46,27 @@ export class GameConfig implements IGameConfig {
   // 魔力恢复速率（每秒）
   magicRegenRate: number;
   
+  // 初始魔力值
+  initialMagic: number;
+  
+  // 初始水量
+  initialWater: number;
+  
+  // 初始种子数量
+  initialSeeds: number;
+  
+  // 初始农民数量
+  initialFarmers: number;
+  
   /**
    * 构造函数
    * @param config 可选配置参数对象
    */
   constructor(config?: Partial<GameConfig>) {
     // 设置默认值
-    this.gridSize = 10;
     this.tileSize = 80;
+    this.gridRows = 9;
+    this.gridCols = 6;
     this.initialGold = 100;
     this.initialHealth = 100;
     this.seasonDuration = 86400; // 默认一天
@@ -67,6 +79,10 @@ export class GameConfig implements IGameConfig {
     this.skillSlots = 4;
     this.maxMagic = 100;
     this.magicRegenRate = 10;
+    this.initialMagic = Math.floor(this.maxMagic / 3);
+    this.initialWater = 100;
+    this.initialSeeds = 20;
+    this.initialFarmers = 10;
     
     // 覆盖默认值
     if (config) {
@@ -88,6 +104,8 @@ export class GameConfig implements IGameConfig {
         adjustedConfig.weedSpawnChance *= 0.8;
         adjustedConfig.initialGold = 150;
         adjustedConfig.magicRegenRate *= 1.2;
+        adjustedConfig.initialWater = 150;
+        adjustedConfig.initialSeeds = 30;
         break;
         
       case 2: // 普通
@@ -99,6 +117,8 @@ export class GameConfig implements IGameConfig {
         adjustedConfig.weedSpawnChance *= 1.2;
         adjustedConfig.initialGold = 80;
         adjustedConfig.magicRegenRate *= 0.9;
+        adjustedConfig.initialWater = 80;
+        adjustedConfig.initialSeeds = 15;
         break;
         
       case 4: // 噩梦
@@ -107,6 +127,8 @@ export class GameConfig implements IGameConfig {
         adjustedConfig.initialGold = 50;
         adjustedConfig.magicRegenRate *= 0.8;
         adjustedConfig.initialUnlockedTiles = 4;
+        adjustedConfig.initialWater = 60;
+        adjustedConfig.initialSeeds = 10;
         break;
     }
     
@@ -118,7 +140,7 @@ export class GameConfig implements IGameConfig {
    * @returns 总地块数
    */
   getTotalTiles(): number {
-    return this.gridSize * this.gridSize;
+    return this.gridRows * this.gridCols;
   }
   
   /**

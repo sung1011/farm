@@ -14,6 +14,7 @@ import { BottomNavRenderer } from '../renderers/BottomNavRenderer';
 import { SidePanelRenderer } from '../renderers/SidePanelRenderer';
 import { TooltipRenderer } from '../renderers/TooltipRenderer';
 import { EffectsRenderer } from '../renderers/EffectsRenderer';
+import { GameConfig } from './GameConfig';
 
 /**
  * 游戏核心类
@@ -24,6 +25,7 @@ export class Game {
   private gameState: GameState;
   private gameStore: GameStore;
   private eventSystem: EventSystem;
+  private gameConfig: GameConfig;
   
   // 游戏系统
   private farmSystem: FarmSystem;
@@ -47,7 +49,12 @@ export class Game {
     
     // 初始化核心系统
     this.eventSystem = new EventSystem();
-    this.gameState = new GameState(this.eventSystem);
+    
+    // 初始化游戏配置
+    this.gameConfig = new GameConfig();
+    
+    // 初始化游戏状态，传入配置
+    this.gameState = new GameState(this.eventSystem, this.gameConfig);
     this.gameStore = new GameStore(this.gameState, this.eventSystem);
     
     // 初始化渲染器

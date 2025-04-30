@@ -1,4 +1,5 @@
 import { Game } from './core/Game';
+import { GameConfig } from './core/GameConfig';
 
 /**
  * 农场游戏入口函数

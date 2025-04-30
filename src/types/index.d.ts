@@ -133,26 +133,6 @@ export interface IEventData {
     };
 }
 
-// ----------------- 配置类型定义 -----------------
-
-// 配置类型
-export interface IGameConfig {
-  gridSize: number;
-  tileSize: number;
-  initialGold: number;
-  initialHealth: number;
-  seasonDuration: number; // 以秒为单位
-  difficultyLevel: number;
-  beastSpawnChance: number;
-  weedSpawnChance: number;
-  cropGrowthInterval: number;
-  maxPets: number;
-  initialUnlockedTiles: number;
-  skillSlots: number;
-  maxMagic: number;
-  magicRegenRate: number;
-}
-
 // ----------------- 缺失类型定义 -----------------
 
 // 特殊能力接口
