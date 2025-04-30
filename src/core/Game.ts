@@ -42,8 +42,8 @@ export class Game {
     
     // 初始化核心系统
     this.eventSystem = new EventSystem();
-    this.gameState = new GameState();
-    this.gameStore = new GameStore();
+    this.gameState = new GameState(this.eventSystem);
+    this.gameStore = new GameStore(this.gameState, this.eventSystem);
     
     // 初始化渲染器
     this.farmRenderer = new FarmRenderer(this.gameStore, this.eventSystem);
@@ -76,6 +76,9 @@ export class Game {
     setInterval(() => {
       if (this.gameState.mana < this.gameState.maxMana) {
         this.gameState.updateMana(1);
+        // 通知状态已更改
+        this.gameState.notifyStateChanged();
+        
         this.uiManager.updateUI();
         
         // 更新魔力相关渲染器
@@ -194,59 +197,12 @@ export class Game {
       // 魔力消耗已在SkillBarRenderer中处理，这里可以添加其他逻辑
     });
     
-    // 设置 GameStore 和 EventSystem 的事件转发
-    this.setupEventForwarding();
-    
-    console.log('事件处理器设置完成');
-  }
-  
-  /**
-   * 设置事件转发
-   * 用于将 EventSystem 的事件转发到 GameStore，以及 GameStore 的状态变化转发回 EventSystem
-   */
-  private setupEventForwarding(): void {
-    // 监听事件系统中的事件，并将其转发到存储
-    this.eventSystem.on(GameEvents.PLAYER_UPDATED, (data) => {
-      this.gameStore.dispatch(GameEvents.PLAYER_UPDATED, data);
-    });
-    
-    this.eventSystem.on(GameEvents.ITEM_ADD, (data) => {
-      this.gameStore.dispatch(GameEvents.ITEM_ADD, data);
-    });
-    
-    this.eventSystem.on(GameEvents.GAME_MODE_CHANGED, (data) => {
-      this.gameStore.dispatch(GameEvents.GAME_MODE_CHANGED, data);
-    });
-    
-    this.eventSystem.on(GameEvents.TILE_INITIALIZED, (data) => {
-      console.log('转发 TILE_INITIALIZED 事件到 GameStore', data);
-      this.gameStore.dispatch(GameEvents.TILE_INITIALIZED, data);
-    });
-    
-    this.eventSystem.on(GameEvents.TILE_UPDATED, (data) => {
-      console.log('转发 TILE_UPDATED 事件到 GameStore', data);
-      this.gameStore.dispatch(GameEvents.TILE_UPDATED, data);
-    });
-    
-    // 添加农民相关事件转发
-    this.eventSystem.on(GameEvents.FARMER_ASSIGNED, (data) => {
-      console.log('转发 FARMER_ASSIGNED 事件到 GameStore', data);
-      // 同步更新GameStore中的农民状态
-      const state = this.gameState.createSnapshot();
-      this.gameStore.setState(state);
-    });
-    
-    this.eventSystem.on(GameEvents.FARMER_FINISHED, (data) => {
-      console.log('转发 FARMER_FINISHED 事件到 GameStore', data);
-      // 同步更新GameStore中的农民状态
-      const state = this.gameState.createSnapshot();
-      this.gameStore.setState(state);
-    });
-    
     // 从存储转发状态更改事件到事件系统
     this.gameStore.subscribe('state:updated', (data) => {
       this.eventSystem.emit(GameEvents.STATE_UPDATED, data);
     });
+    
+    console.log('事件处理器设置完成');
   }
   
   /**

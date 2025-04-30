@@ -2,6 +2,9 @@ import { TileType } from '../constants/GameConstants';
 import { Tile } from '../entities/Tile';
 import { v4 as uuidv4 } from 'uuid';
 import { Beast } from '../entities/Beast';
+import { EventSystem } from '../systems/EventSystem';
+import { GameEvents } from '../constants/EventConstants';
+
 // 定义农民接口
 export interface Farmer {
   id: string;
@@ -13,7 +16,7 @@ export interface Farmer {
 
 /**
  * 游戏状态类
- * 只负责管理游戏状态，不包含业务逻辑
+ * 负责管理游戏状态，并直接处理相关事件
  */
 export class GameState {
   // 资源状态
@@ -35,8 +38,199 @@ export class GameState {
   private _activeSkill: string = '生命涌动';
   private _skillDeck: string[] = ['生命之雨', '', '', ''];
 
-  constructor() {
+  // 事件系统
+  private eventSystem: EventSystem | null = null;
+
+  constructor(eventSystem?: EventSystem) {
     this.initializeState();
+    
+    // 如果提供了事件系统，则设置事件监听
+    if (eventSystem) {
+      this.eventSystem = eventSystem;
+      this.setupEventListeners();
+    }
+  }
+
+  /**
+   * 设置事件监听
+   */
+  private setupEventListeners(): void {
+    if (!this.eventSystem) return;
+
+    // 监听各种事件并处理相应的状态更新
+    this.eventSystem.on(GameEvents.TILE_INITIALIZED, (data: Tile[]) => {
+      this._tiles = data;
+      // 触发状态更新事件
+      this.eventSystem!.emit('state:modified', this);
+    });
+
+    this.eventSystem.on(GameEvents.TILE_UPDATED, (data: { index: number, type?: TileType, growth?: number }) => {
+      const { index, ...tileData } = data;
+      if (this._tiles && this._tiles[index]) {
+        this._tiles[index] = { 
+          ...this._tiles[index],
+          ...tileData
+        };
+        // 触发状态更新事件
+        this.eventSystem!.emit('state:modified', this);
+      }
+    });
+
+    this.eventSystem.on(GameEvents.PLAYER_UPDATED, (data: Record<string, any>) => {
+      if (!(this as any).player) {
+        (this as any).player = {};
+      }
+      (this as any).player = {
+        ...(this as any).player,
+        ...data
+      };
+      // 触发状态更新事件
+      this.eventSystem!.emit('state:modified', this);
+    });
+
+    this.eventSystem.on(GameEvents.GAME_MODE_CHANGED, (data: string) => {
+      this.setActivePage(data);
+      // 触发状态更新事件
+      this.eventSystem!.emit('state:modified', this);
+    });
+
+    this.eventSystem.on(GameEvents.FARMER_ASSIGNED, (data: { farmerId: string, tileIndex: number, duration: number }) => {
+      if (data && data.farmerId && data.tileIndex) {
+        const farmerIndex = this._farmers.findIndex(f => f.id === data.farmerId);
+        if (farmerIndex !== -1) {
+          this._farmers[farmerIndex] = {
+            ...this._farmers[farmerIndex],
+            status: 'working',
+            targetTileIndex: data.tileIndex,
+            workStartTime: Date.now(),
+            workDuration: data.duration
+          };
+          // 触发状态更新事件
+          this.eventSystem!.emit('state:modified', this);
+        }
+      }
+    });
+
+    this.eventSystem.on(GameEvents.FARMER_FINISHED, (data: { farmerId?: string }) => {
+      if (data && data.farmerId) {
+        const farmerIndex = this._farmers.findIndex(f => f.id === data.farmerId);
+        if (farmerIndex !== -1) {
+          this._farmers[farmerIndex] = {
+            ...this._farmers[farmerIndex],
+            status: 'idle',
+            targetTileIndex: null,
+            workStartTime: null,
+            workDuration: null
+          };
+          // 触发状态更新事件
+          this.eventSystem!.emit('state:modified', this);
+        }
+      } else {
+        // 如果没有指定farmerId，尝试查找已完成工作的农民
+        const currentTime = Date.now();
+        let updated = false;
+        
+        this._farmers.forEach((farmer, index) => {
+          if (
+            farmer.status === 'working' && 
+            farmer.workStartTime !== null && 
+            farmer.workDuration !== null && 
+            (currentTime - farmer.workStartTime) >= farmer.workDuration
+          ) {
+            this._farmers[index] = {
+              ...farmer,
+              status: 'idle',
+              targetTileIndex: null,
+              workStartTime: null,
+              workDuration: null
+            };
+            updated = true;
+          }
+        });
+        
+        if (updated) {
+          // 触发状态更新事件
+          this.eventSystem!.emit('state:modified', this);
+        }
+      }
+    });
+
+    this.eventSystem.on(GameEvents.BATTLE_STARTED, (data: { timer: number }) => {
+      if (!(this as any).battle) {
+        (this as any).battle = { inProgress: true, timer: 0, victory: false };
+      }
+      (this as any).battle.timer = data.timer;
+      // 触发状态更新事件
+      this.eventSystem!.emit('state:modified', this);
+    });
+
+    this.eventSystem.on(GameEvents.BATTLE_ENDED, (data: { victory: boolean }) => {
+      if ((this as any).battle) {
+        (this as any).battle.inProgress = false;
+        (this as any).battle.victory = data.victory;
+        // 触发状态更新事件
+        this.eventSystem!.emit('state:modified', this);
+      }
+    });
+
+    this.eventSystem.on(GameEvents.BEAST_ATTACKED, (data: Partial<Beast> & { id?: string }) => {
+      // 由于beasts是数组类型，我们需要特殊处理
+      if (Array.isArray(this._beasts)) {
+        // 如果有id，尝试更新现有野兽
+        if (data.id) {
+          const beastIndex = this._beasts.findIndex(b => b.id === data.id);
+          if (beastIndex !== -1) {
+            // 更新现有野兽
+            const updatedBeasts = [...this._beasts];
+            updatedBeasts[beastIndex] = { ...updatedBeasts[beastIndex], ...data };
+            this._beasts = updatedBeasts;
+          } else {
+            // 如果找不到，添加新野兽
+            this._beasts = [...this._beasts, data as Beast];
+          }
+        } else {
+          // 没有id，直接添加新野兽
+          const newBeast = { ...data, id: Date.now().toString() } as Beast;
+          this._beasts = [...this._beasts, newBeast];
+        }
+      } else {
+        // beasts不是数组，可能是对象或其他类型，使用类型断言处理
+        const beastsObj = (this as any).beasts || {};
+        const beastId = data.id || Date.now().toString();
+        
+        // 更新或添加野兽
+        (this as any).beasts = {
+          ...beastsObj,
+          [beastId]: { ...data, id: beastId }
+        };
+      }
+      
+      // 触发状态更新事件
+      this.eventSystem!.emit('state:modified', this);
+    });
+
+    this.eventSystem.on(GameEvents.ITEM_ADD, (data: { id?: string, [key: string]: any }) => {
+      if (!(this as any).inventory) {
+        (this as any).inventory = { items: {} };
+      }
+      
+      const itemId = data.id || Date.now().toString();
+      (this as any).inventory.items[itemId] = data;
+      
+      // 触发状态更新事件
+      this.eventSystem!.emit('state:modified', this);
+      this.eventSystem!.emit(GameEvents.INVENTORY_UPDATED, (this as any).inventory);
+    });
+  }
+
+  /**
+   * 通知状态已更改
+   * 用于在直接修改状态后触发更新事件
+   */
+  notifyStateChanged(): void {
+    if (this.eventSystem) {
+      this.eventSystem.emit('state:modified', this);
+    }
   }
 
   // 初始化状态
