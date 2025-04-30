@@ -142,6 +142,16 @@ export class UIManager {
    * @param plotElement 地块DOM元素
    */
   private clearWeed(index: number, plotElement: HTMLElement): void {
+    // 检查该地块是否已有农民正在工作
+    const isTileBeingWorkedOn = this.gameState.farmers.some(
+      farmer => farmer.status === 'working' && farmer.targetTileIndex === index
+    );
+    
+    if (isTileBeingWorkedOn) {
+      this.tooltipRenderer.showTooltip(plotElement, '正在清理中');
+      return;
+    }
+    
     // 检查是否有空闲农民
     if (this.gameState.getAvailableFarmers() <= 0) {
       this.tooltipRenderer.showTooltip(plotElement, '没有空闲农民');

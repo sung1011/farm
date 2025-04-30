@@ -58,6 +58,16 @@ export class FarmSystem {
    */
   private handleWeedClick(tileIndex: number): void {
     
+    // 检查该地块是否已有农民正在工作
+    const isTileBeingWorkedOn = this.gameState.farmers.some(
+      farmer => farmer.status === 'working' && farmer.targetTileIndex === tileIndex
+    );
+    
+    if (isTileBeingWorkedOn) {
+      this.emitMessage("正在清理中");
+      return;
+    }
+    
     // 检查是否有空闲农民
     if (this.gameState.getAvailableFarmers() <= 0) {
       this.emitMessage("没有空闲农民");
@@ -68,7 +78,7 @@ export class FarmSystem {
     if (!tile) return;
 
     // 计算清理时间
-    const clearTime = tile.stats.health * 1000; // 每点血量1秒 (1000毫秒)
+    const clearTime = tile.stats.health * 100; // 每点血量1秒 (1000毫秒)
 
     // 分配农民
     const farmer = this.gameState.farmers.find(f => f.status === 'idle');
