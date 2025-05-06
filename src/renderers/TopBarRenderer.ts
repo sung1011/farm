@@ -1,4 +1,4 @@
-import { GameState } from '../core/GameState';
+import { GameStore } from '../core/GameStore';
 import { EventSystem } from '../systems/EventSystem';
 import { GameEvents } from '../constants/EventConstants';
 import { DOMElementId } from '../constants/UIConstants';
@@ -8,19 +8,20 @@ import { DOMElementId } from '../constants/UIConstants';
  * 负责渲染游戏顶部的信息栏，包括玩家信息和资源显示
  */
 export class TopBarRenderer {
-  private gameState: GameState;
+  private store: GameStore;
   private eventSystem: EventSystem;
   private topBarElement: HTMLElement | null = null;
+  private resourcesElement: HTMLElement | null = null;
   private messageButtonElement: HTMLElement | null = null;
   private isMessageContainerVisible: boolean = false;
 
   /**
    * 构造函数
-   * @param gameState 游戏状态
+   * @param store 游戏状态存储
    * @param eventSystem 事件系统
    */
-  constructor(gameState: GameState, eventSystem: EventSystem) {
-    this.gameState = gameState;
+  constructor(store: GameStore, eventSystem: EventSystem) {
+    this.store = store;
     this.eventSystem = eventSystem;
 
     // 在document加载完成后初始化DOM
@@ -40,19 +41,59 @@ export class TopBarRenderer {
    * 初始化DOM元素
    */
   private initializeDOM(): void {
-    // 获取主容器
-    const mainContent = document.querySelector('.main-content');
-    if (!mainContent) {
-      console.error('找不到主内容区域元素');
-      return;
+    console.log('TopBarRenderer: 初始化DOM');
+    
+    // 尝试获取已存在的顶部信息栏，如果不存在则创建新的
+    this.topBarElement = document.querySelector('.top-bar');
+    
+    if (!this.topBarElement) {
+      console.log('TopBarRenderer: 创建新的顶部信息栏');
+      
+      // 获取主容器，用于插入顶部栏
+      const mainContent = document.querySelector('.main-content');
+      if (!mainContent) {
+        console.error('找不到主内容区域元素');
+        return;
+      }
+
+      // 创建顶部信息栏
+      this.topBarElement = document.createElement('div');
+      this.topBarElement.className = 'top-bar ghibli-shadow';
+      this.topBarElement.id = DOMElementId.TOP_BAR;
+
+      // 构建顶部栏内容
+      this.createTopBarContent();
+
+      // 将顶部栏插入到文档中，放在主内容区域之前
+      document.body.insertBefore(this.topBarElement, mainContent);
+      
+      console.log('TopBarRenderer: 顶部信息栏已添加到文档');
+    } else {
+      console.log('TopBarRenderer: 顶部信息栏已存在，更新内容');
+      
+      // 已存在，只需更新资源信息
+      this.resourcesElement = this.topBarElement.querySelector('.resources');
+      this.messageButtonElement = this.topBarElement.querySelector('.settings-btn');
+      
+      // 添加设置按钮点击事件
+      if (this.messageButtonElement) {
+        this.messageButtonElement.addEventListener('click', this.openSettings.bind(this));
+      }
     }
 
-    // 创建顶部信息栏
-    this.topBarElement = document.createElement('div');
-    this.topBarElement.className = 'top-bar';
-    this.topBarElement.id = DOMElementId.TOP_BAR;
+    // 初始渲染
+    this.update();
+  }
 
-    // 构建顶部栏内容
+  /**
+   * 创建顶部栏内容
+   */
+  private createTopBarContent(): void {
+    if (!this.topBarElement) return;
+    
+    const state = this.store.getState();
+    
+    // 构建顶部栏HTML
     this.topBarElement.innerHTML = `
       <div class="player-info">
         <div class="player-avatar">农</div>
@@ -61,158 +102,47 @@ export class TopBarRenderer {
       <div class="resources" id="${DOMElementId.RESOURCES_PANEL}">
         <div class="resource">
           <div class="resource-icon">👨‍🌾</div>
-          <span>${this.gameState.getAvailableFarmers()}/${this.gameState.farmers.length}</span>
+          <span>2/5</span>
         </div>
         <div class="resource">
           <div class="resource-icon">💧</div>
-          <span>${this.gameState.water}</span>
+          <span>${state.water || 0}</span>
         </div>
         <div class="resource">
           <div class="resource-icon">🌱</div>
-          <span>${this.gameState.seeds}</span>
+          <span>${state.seeds || 0}</span>
         </div>
         <div class="resource">
           <div class="resource-icon">💰</div>
-          <span>${this.gameState.coins}</span>
+          <span>${state.coins || 0}</span>
         </div>
       </div>
-      <div class="top-right-buttons">
-        <div class="message-btn" id="messageButton">📨</div>
-        <div class="settings-btn">⚙️</div>
-      </div>
+      <div class="settings-btn">⚙️</div>
     `;
-
-    // 将顶部栏插入到文档中，放在主内容区域之前
-    document.body.insertBefore(this.topBarElement, mainContent);
-
-    // 添加样式
-    const style = document.createElement('style');
-    style.textContent = `
-      .top-bar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 8px 12px;
-        background-color: rgba(255, 255, 255, 0.9);
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-        position: sticky;
-        top: 0;
-        z-index: 100;
-      }
-      
-      .player-info {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-      
-      .player-avatar {
-        width: 32px;
-        height: 32px;
-        background-color: #4a90e2;
-        color: white;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: bold;
-      }
-      
-      .resources {
-        display: flex;
-        gap: 15px;
-      }
-      
-      .resource {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-      }
-      
-      .resource-icon {
-        font-size: 18px;
-      }
-      
-      .top-right-buttons {
-        display: flex;
-        gap: 10px;
-      }
-      
-      .message-btn, .settings-btn {
-        font-size: 20px;
-        cursor: pointer;
-        transition: transform 0.2s ease;
-      }
-      
-      .message-btn:hover, .settings-btn:hover {
-        transform: scale(1.1);
-      }
-      
-      .message-btn.has-new {
-        animation: pulse 2s infinite;
-        position: relative;
-      }
-      
-      .message-btn.has-new::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        right: 0;
-        width: 8px;
-        height: 8px;
-        background-color: #FF5722;
-        border-radius: 50%;
-      }
-      
-      @keyframes pulse {
-        0% { transform: scale(1); }
-        50% { transform: scale(1.1); }
-        100% { transform: scale(1); }
-      }
-      
-      .messages-container {
-        display: none;
-      }
-      
-      .messages-container.visible {
-        display: flex;
-      }
-    `;
-    document.head.appendChild(style);
-
-    // 获取并设置消息按钮
-    this.messageButtonElement = document.getElementById('messageButton');
+    
+    // 保存引用
+    this.resourcesElement = this.topBarElement.querySelector('.resources');
+    this.messageButtonElement = this.topBarElement.querySelector('.settings-btn');
+    
+    // 添加设置按钮点击事件
     if (this.messageButtonElement) {
-      this.messageButtonElement.addEventListener('click', this.toggleMessageContainer.bind(this));
+      this.messageButtonElement.addEventListener('click', this.openSettings.bind(this));
     }
-
-    // 初始渲染
-    this.update();
   }
 
   /**
-   * 切换消息容器的显示状态
+   * 打开设置面板
    */
-  private toggleMessageContainer(): void {
-    const messagesContainer = document.getElementById('messagesContainer');
-    if (messagesContainer) {
-      this.isMessageContainerVisible = !this.isMessageContainerVisible;
-      if (this.isMessageContainerVisible) {
-        messagesContainer.classList.add('visible');
-        if (this.messageButtonElement) {
-          this.messageButtonElement.classList.remove('has-new');
-        }
-      } else {
-        messagesContainer.classList.remove('visible');
-      }
-    }
+  private openSettings(): void {
+    // 触发打开设置面板事件
+    this.eventSystem.emit('ui:open_settings', {});
   }
 
   /**
    * 设置事件监听器
    */
   private setupEventListeners(): void {
-    // 监听资源变化事件
+    // 监听状态变化事件
     this.eventSystem.on(GameEvents.STATE_UPDATED, () => {
       this.update();
     });
@@ -231,51 +161,45 @@ export class TopBarRenderer {
     this.eventSystem.on(GameEvents.RESOURCE_UPDATED, () => {
       this.update();
     });
-    
-    // 监听新消息事件，添加新消息提示
-    this.eventSystem.on('message:new', () => {
-      if (this.messageButtonElement && !this.isMessageContainerVisible) {
-        this.messageButtonElement.classList.add('has-new');
-      }
-    });
-    
-    // 监听清除所有消息事件
-    this.eventSystem.on('message:clear', () => {
-      if (this.messageButtonElement) {
-        this.messageButtonElement.classList.remove('has-new');
-      }
-    });
   }
 
   /**
-   * 更新顶部信息栏显示
+   * 更新顶部栏显示
    */
   public update(): void {
-    if (!this.topBarElement) return;
-
+    if (!this.resourcesElement) return;
+    
+    const state = this.store.getState();
+    if (!state) return;
+    
     // 更新资源显示
-    const resourcesPanel = this.topBarElement.querySelector(`#${DOMElementId.RESOURCES_PANEL}`);
-    if (resourcesPanel) {
-      const resourceElements = resourcesPanel.querySelectorAll('.resource span');
-      if (resourceElements.length >= 4) {
-        // 更新农民数量
-        resourceElements[0].textContent = `${this.gameState.getAvailableFarmers()}/${this.gameState.farmers.length}`;
-        
-        // 更新水量
-        resourceElements[1].textContent = `${this.gameState.water}`;
-        
-        // 更新种子数量
-        resourceElements[2].textContent = `${this.gameState.seeds}`;
-        
-        // 更新金币
-        resourceElements[3].textContent = `${this.gameState.coins}`;
-      }
+    const resourceElements = this.resourcesElement.querySelectorAll('.resource');
+    
+    // 更新农民数量
+    const farmerElement = resourceElements[0]?.querySelector('span');
+    if (farmerElement) {
+      const availableFarmers = state.farmers ? 
+        state.farmers.filter((farmer: any) => farmer.status === 'idle').length : 0;
+      const totalFarmers = state.farmers ? state.farmers.length : 0;
+      farmerElement.textContent = `${availableFarmers}/${totalFarmers}`;
     }
-
-    // 更新玩家信息（如果有变化）
-    const playerNameElement = this.topBarElement.querySelector('.player-info span');
-    if (playerNameElement) {
-      playerNameElement.textContent = '农场主';
+    
+    // 更新水量
+    const waterElement = resourceElements[1]?.querySelector('span');
+    if (waterElement) {
+      waterElement.textContent = `${state.water || 0}`;
+    }
+    
+    // 更新种子数量
+    const seedElement = resourceElements[2]?.querySelector('span');
+    if (seedElement) {
+      seedElement.textContent = `${state.seeds || 0}`;
+    }
+    
+    // 更新金币数量
+    const coinElement = resourceElements[3]?.querySelector('span');
+    if (coinElement) {
+      coinElement.textContent = `${state.coins || 0}`;
     }
   }
 

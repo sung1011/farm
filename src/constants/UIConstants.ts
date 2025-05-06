@@ -22,6 +22,7 @@ export enum DOMElementId {
   MANA_BAR = 'manaBar',
   MANA_FILL = 'manaFill',
   SKILL_BAR = 'skillBar',
+  SKILL_BAR_HORIZONTAL = 'skillBarHorizontal',
   RESOURCES_PANEL = 'resourcesPanel',
   TOP_BAR = 'topBar',
   BOTTOM_NAV = 'bottomNav',

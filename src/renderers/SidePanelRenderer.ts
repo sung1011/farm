@@ -1,4 +1,4 @@
-import { GameState } from '../core/GameState';
+import { GameStore } from '../core/GameStore';
 import { EventSystem } from '../systems/EventSystem';
 import { GameEvents } from '../constants/EventConstants';
 import { DOMElementId } from '../constants/UIConstants';
@@ -10,17 +10,17 @@ import { Tile } from '../entities/Tile';
  * 负责渲染游戏侧滑面板，包括作物生长进度等信息
  */
 export class SidePanelRenderer {
-  private gameState: GameState;
+  private store: GameStore;
   private eventSystem: EventSystem;
   private cropPanelElement: HTMLElement | null = null;
 
   /**
    * 构造函数
-   * @param gameState 游戏状态
+   * @param store 游戏状态存储
    * @param eventSystem 事件系统
    */
-  constructor(gameState: GameState, eventSystem: EventSystem) {
-    this.gameState = gameState;
+  constructor(store: GameStore, eventSystem: EventSystem) {
+    this.store = store;
     this.eventSystem = eventSystem;
 
     // 在document加载完成后初始化DOM
@@ -112,11 +112,15 @@ export class SidePanelRenderer {
     const cropProgressElement = this.cropPanelElement.querySelector('.crop-progress');
     if (!cropProgressElement) return;
 
+    // 获取当前游戏状态
+    const state = this.store.getState();
+    if (!state) return;
+
     // 清空现有内容
     cropProgressElement.innerHTML = '';
 
     // 获取所有正在生长的作物
-    const growingCrops = this.gameState.tiles.filter(
+    const growingCrops = state.tiles.filter(
       tile => tile.type === TileType.CROP && tile.crop
     );
 
@@ -129,8 +133,8 @@ export class SidePanelRenderer {
     // 为每个正在生长的作物创建进度元素
     growingCrops.forEach((tile, index) => {
       // 计算x,y坐标
-      const cols = this.gameState.farmSize.cols;
-      const tileIndex = this.gameState.tiles.indexOf(tile);
+      const cols = state.farmSize.cols;
+      const tileIndex = state.tiles.indexOf(tile);
       const x = tileIndex % cols;
       const y = Math.floor(tileIndex / cols);
 

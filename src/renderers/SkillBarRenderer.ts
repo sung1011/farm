@@ -12,6 +12,7 @@ export class SkillBarRenderer {
   private eventSystem: EventSystem;
   private skillBarElement: HTMLElement | null = null;
   private activeSkill: string | null = null;
+  private skillCards: HTMLElement[] = [];
 
   /**
    * 构造函数
@@ -39,26 +40,73 @@ export class SkillBarRenderer {
    * 初始化DOM元素
    */
   private initializeDOM(): void {
-    // 获取技能栏容器 (现在使用水平技能栏)
+    console.log('SkillBarRenderer: 初始化DOM');
+    
+    // 尝试获取已存在的技能栏，如果不存在则创建新的
     this.skillBarElement = document.querySelector('.skill-bar-horizontal');
     if (!this.skillBarElement) {
-      console.error('找不到技能栏元素');
-      return;
-    }
+      console.log('SkillBarRenderer: 创建新的技能栏');
+      
+      // 获取底部导航栏，用于在其前面插入技能栏
+      const bottomNav = document.querySelector('.bottom-nav');
+      if (!bottomNav) {
+        console.error('找不到底部导航栏');
+        return;
+      }
 
-    // 添加技能卡点击事件
-    const skillCards = this.skillBarElement.querySelectorAll('.skill-card');
-    skillCards.forEach((card) => {
-      card.addEventListener('click', (e) => {
-        const skillType = (e.currentTarget as HTMLElement).getAttribute('data-skill');
-        if (skillType) {
-          this.activateSkill(skillType);
-        }
-      });
-    });
+      // 创建水平技能栏
+      this.skillBarElement = document.createElement('div');
+      this.skillBarElement.className = 'skill-bar-horizontal ghibli-shadow';
+      this.skillBarElement.id = DOMElementId.SKILL_BAR_HORIZONTAL;
+
+      // 在底部导航栏前插入技能栏
+      bottomNav.parentNode?.insertBefore(this.skillBarElement, bottomNav);
+      
+      console.log('SkillBarRenderer: 技能栏已添加到文档');
+
+      // 创建技能卡
+      this.createSkillCards();
+    } else {
+      console.log('SkillBarRenderer: 技能栏已存在，更新内容');
+      
+      // 清空现有技能栏
+      this.skillBarElement.innerHTML = '';
+      // 重新创建技能卡
+      this.createSkillCards();
+    }
 
     // 初始渲染
     this.update();
+  }
+
+  /**
+   * 创建技能卡
+   */
+  private createSkillCards(): void {
+    if (!this.skillBarElement) return;
+
+    const skills = [
+      { type: 'water', icon: '💧' },
+      { type: 'harvest', icon: '🌾' },
+      { type: 'special', icon: '✨' }
+    ];
+
+    this.skillCards = [];
+
+    skills.forEach(skill => {
+      const skillCard = document.createElement('div');
+      skillCard.className = 'skill-card ghibli-shadow';
+      skillCard.setAttribute('data-skill', skill.type);
+      skillCard.textContent = skill.icon;
+      
+      // 添加点击事件
+      skillCard.addEventListener('click', () => {
+        this.activateSkill(skill.type);
+      });
+      
+      this.skillBarElement?.appendChild(skillCard);
+      this.skillCards.push(skillCard);
+    });
   }
 
   /**
@@ -96,17 +144,14 @@ export class SkillBarRenderer {
     this.activeSkill = skillType;
     
     // 更新UI状态
-    if (this.skillBarElement) {
-      const skillCards = this.skillBarElement.querySelectorAll('.skill-card');
-      skillCards.forEach((card) => {
-        const cardSkillType = card.getAttribute('data-skill');
-        if (cardSkillType === skillType) {
-          card.classList.add('active');
-        } else {
-          card.classList.remove('active');
-        }
-      });
-    }
+    this.skillCards.forEach((card) => {
+      const cardSkillType = card.getAttribute('data-skill');
+      if (cardSkillType === skillType) {
+        card.classList.add('active');
+      } else {
+        card.classList.remove('active');
+      }
+    });
     
     // 触发技能激活事件
     this.eventSystem.emit(GameEvents.SKILL_ACTIVATED, { skillType });
@@ -119,12 +164,9 @@ export class SkillBarRenderer {
     this.activeSkill = null;
     
     // 更新UI状态
-    if (this.skillBarElement) {
-      const skillCards = this.skillBarElement.querySelectorAll('.skill-card');
-      skillCards.forEach((card) => {
-        card.classList.remove('active');
-      });
-    }
+    this.skillCards.forEach((card) => {
+      card.classList.remove('active');
+    });
     
     // 触发技能取消事件
     this.eventSystem.emit(GameEvents.SKILL_CANCELED, {});

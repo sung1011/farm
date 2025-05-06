@@ -61,10 +61,10 @@ export class Game {
     
     // 初始化渲染器
     this.farmRenderer = new FarmRenderer(this.gameStore, this.eventSystem);
-    this.topBarRenderer = new TopBarRenderer(this.gameState, this.eventSystem);
+    this.topBarRenderer = new TopBarRenderer(this.gameStore, this.eventSystem);
     this.skillBarRenderer = new SkillBarRenderer(this.gameStore, this.eventSystem);
-    this.bottomNavRenderer = new BottomNavRenderer(this.gameState, this.eventSystem);
-    this.sidePanelRenderer = new SidePanelRenderer(this.gameState, this.eventSystem);
+    this.bottomNavRenderer = new BottomNavRenderer(this.gameStore, this.eventSystem);
+    this.sidePanelRenderer = new SidePanelRenderer(this.gameStore, this.eventSystem);
     this.tooltipRenderer = new TooltipRenderer();
     this.effectsRenderer = new EffectsRenderer();
     
@@ -134,6 +134,14 @@ export class Game {
     
     // 启动游戏主循环
     this.startGameLoop();
+    
+    // 确保所有UI渲染器强制渲染一次
+    console.log('强制渲染所有UI组件...');
+    this.farmRenderer.forceRender();
+    this.topBarRenderer.forceRender();
+    this.skillBarRenderer.forceRender();
+    this.bottomNavRenderer.forceRender();
+    this.sidePanelRenderer.forceRender();
     
     // 发送游戏初始化完成事件
     this.eventSystem.emit(GameEvents.GAME_INITIALIZED, null);
@@ -340,6 +348,7 @@ export class Game {
   
   /**
    * 获取事件系统
+   * @returns EventSystem 事件系统实例
    */
   getEventSystem(): EventSystem {
     return this.eventSystem;

@@ -1,18 +1,36 @@
 import { Game } from './core/Game';
 import './styles/animations.css';
 
-/**
- * 在窗口加载完成后初始化游戏
- */
+console.log('游戏正在初始化...');
+
+// 在DOM加载完成后初始化游戏
 document.addEventListener('DOMContentLoaded', () => {
+  console.log('DOM加载完成');
+  
   // 创建动画样式
   createAnimationStyles();
   
   // 创建并启动游戏
   const game = new Game();
-  game.start();
+  console.log('游戏实例已创建');
   
-  console.log('游戏初始化成功');
+  // 启动游戏
+  game.start();
+  console.log('游戏已启动');
+  
+  // 添加全局调试辅助函数
+  (window as any).checkRenderers = () => {
+    console.log('检查渲染器状态:');
+    console.log('顶部信息栏:', document.querySelector('.top-bar') ? '已渲染' : '未渲染');
+    console.log('技能栏:', document.querySelector('.skill-bar-horizontal') ? '已渲染' : '未渲染');
+    console.log('底部导航栏:', document.querySelector('.bottom-nav') ? '已渲染' : '未渲染');
+    console.log('农场地图:', document.querySelector('.farm-map') ? '已渲染' : '未渲染');
+  };
+  
+  // 延迟检查渲染器状态
+  setTimeout(() => {
+    (window as any).checkRenderers();
+  }, 1000);
 });
 
 /**
