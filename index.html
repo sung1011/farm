@@ -5,13 +5,116 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>农场游戏</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/override.css">
     <link rel="stylesheet" href="src/styles/animations.css">
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@300;400;500;700&display=swap" rel="stylesheet">
 </head>
-<body>
-    <!-- 中央内容区域 - 农场地图 -->
+<body class="cloud-bg">
+    <!-- 顶部信息栏 -->
+    <div class="top-bar ghibli-shadow">
+        <div class="player-info">
+            <div class="player-avatar">农</div>
+            <span>农场主</span>
+        </div>
+        <div class="resources">
+            <div class="resource">
+                <div class="resource-icon">👨‍🌾</div>
+                <span>2/5</span>
+            </div>
+            <div class="resource">
+                <div class="resource-icon">💧</div>
+                <span>25</span>
+            </div>
+            <div class="resource">
+                <div class="resource-icon">🌱</div>
+                <span>12</span>
+            </div>
+            <div class="resource">
+                <div class="resource-icon">💰</div>
+                <span>1024</span>
+            </div>
+        </div>
+        <div class="settings-btn">⚙️</div>
+    </div>
+
+    <!-- 中央内容区域 -->
     <div class="main-content">
+        <!-- 农场地图 -->
         <div class="farm-map" id="farm-grid">
             <!-- 地块将由FarmRenderer动态渲染 -->
+        </div>
+    </div>
+
+    <!-- 技能栏（底部导航栏上方）-->
+    <div class="skill-bar-horizontal">
+        <div class="skill-card ghibli-shadow" data-skill="water">💧</div>
+        <div class="skill-card ghibli-shadow" data-skill="harvest">🌾</div>
+        <div class="skill-card ghibli-shadow" data-skill="special">✨</div>
+    </div>
+
+    <!-- 底部导航栏 -->
+    <div class="bottom-nav">
+        <button class="nav-btn" data-page="seed">
+            <div class="nav-icon">🌱</div>
+            <span>种子</span>
+        </button>
+        <button class="nav-btn" data-page="pet">
+            <div class="nav-icon">🐕</div>
+            <span>宠物</span>
+        </button>
+        <button class="nav-btn nav-btn-farm ghibli-shadow" data-page="farm">
+            <div class="nav-icon">🏡</div>
+            <span>农场</span>
+        </button>
+        <button class="nav-btn" data-page="rescue">
+            <div class="nav-icon">💊</div>
+            <span>急救</span>
+        </button>
+        <button class="nav-btn" data-page="talent">
+            <div class="nav-icon">✨</div>
+            <span>天赋</span>
+        </button>
+    </div>
+
+    <!-- 消息容器 -->
+    <div class="messages-container" id="messagesContainer">
+        <div class="message-item message-info">
+            <div class="message-content">欢迎来到你的农场！点击地块开始种植吧。</div>
+            <div class="timestamp">刚刚</div>
+        </div>
+    </div>
+
+    <!-- 各种面板容器 (初始隐藏) -->
+    <div class="side-panel" id="seedPanel">
+        <h2 class="panel-title">种子</h2>
+        <div class="seed-panel">
+            <!-- 种子将由SeedRenderer动态渲染 -->
+        </div>
+    </div>
+
+    <div class="side-panel" id="petPanel">
+        <h2 class="panel-title">宠物</h2>
+        <div class="pet-panel">
+            <!-- 宠物将由PetRenderer动态渲染 -->
+        </div>
+    </div>
+
+    <div class="side-panel" id="rescuePanel">
+        <h2 class="panel-title">急救技能</h2>
+        <div class="rescue-panel">
+            <div class="skill-list">
+                <!-- 技能将由SkillRenderer动态渲染 -->
+            </div>
+        </div>
+    </div>
+
+    <div class="side-panel" id="talentPanel">
+        <h2 class="panel-title">天赋</h2>
+        <div class="talent-panel">
+            <div class="talent-points">可用天赋点: <span id="availableTalentPoints">3</span></div>
+            <div class="talent-grid">
+                <!-- 天赋网格将由TalentRenderer动态渲染 -->
+            </div>
         </div>
     </div>
     

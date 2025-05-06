@@ -62,7 +62,7 @@ export class Game {
     // 初始化渲染器
     this.farmRenderer = new FarmRenderer(this.gameStore, this.eventSystem);
     this.topBarRenderer = new TopBarRenderer(this.gameState, this.eventSystem);
-    this.skillBarRenderer = new SkillBarRenderer(this.gameState, this.eventSystem);
+    this.skillBarRenderer = new SkillBarRenderer(this.gameStore, this.eventSystem);
     this.bottomNavRenderer = new BottomNavRenderer(this.gameState, this.eventSystem);
     this.sidePanelRenderer = new SidePanelRenderer(this.gameState, this.eventSystem);
     this.tooltipRenderer = new TooltipRenderer();

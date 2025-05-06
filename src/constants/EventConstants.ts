@@ -48,21 +48,34 @@ export enum BattleEvents {
   BEAST_ATTACKED = 'battle:beast_attacked',
 }
 
-// skill
+/**
+ * 技能相关事件
+ */
 export enum SkillEvents {
-    SKILL_USED = "skill:used"
+  // 技能使用事件
+  SKILL_USED = 'skill:used',
+  // 技能激活事件
+  SKILL_ACTIVATED = 'skill:activated',
+  // 技能取消事件
+  SKILL_CANCELED = 'skill:canceled'
 }
 
 // 宠物事件
 export enum PetEvents {
 }
 
-// 游戏事件常量
+// 游戏事件统一导出
 export const GameEvents = {
+  // 核心事件
   ...CoreEvents,
+  // 种子事件
   ...FarmEvents,
+  // 地块事件
   ...PlayerEvents,
+  // 农民事件
   ...BattleEvents,
+  // 技能事件
   ...SkillEvents,
+  // 宠物事件
   ...PetEvents,
 };
