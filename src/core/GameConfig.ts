@@ -4,8 +4,8 @@
  */
 export class GameConfig {
   // 网格尺寸
-  gridRows: number = 7;
-  gridCols: number = 7;
+  gridRows: number = 6;
+  gridCols: number = 6;
   
   // 初始金币数量
   initialGold: number = 100;
