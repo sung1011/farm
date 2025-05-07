@@ -46,6 +46,10 @@ export enum BattleEvents {
   BATTLE_STARTED = 'battle:started',
   BATTLE_ENDED = 'battle:ended',
   BEAST_ATTACKED = 'battle:beast_attacked',
+  BEAST_DEFEATED = 'battle:beast_defeated',
+  BEAST_SPAWNED = 'battle:beast_spawned',
+  BEAST_ENTERED = 'battle:beast_entered',
+  BEAST_EXITED = 'battle:beast_exited',
 }
 
 /**

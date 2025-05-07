@@ -31,6 +31,8 @@ export class GameState {
   // 农场状态
   private _tiles: Tile[] = [];
   private _beasts: Beast[] = [];
+  private _insideBeasts: Beast[] = []; // 场内野兽
+  private _outsideBeasts: Beast[] = []; // 场外野兽
   private _farmSize = { rows: 0, cols: 0 };
   private _farmLevel: number = 1;
   
@@ -336,6 +338,10 @@ export class GameState {
   get activeSkill(): string { return this._activeSkill; }
   get skillDeck(): string[] { return this._skillDeck; }
   get beasts(): Beast[] { return this._beasts; }
+  get insideBeasts(): Beast[] { return this._insideBeasts; }
+  set insideBeasts(beasts: Beast[]) { this._insideBeasts = beasts; this.notifyStateChanged(); }
+  get outsideBeasts(): Beast[] { return this._outsideBeasts; }
+  set outsideBeasts(beasts: Beast[]) { this._outsideBeasts = beasts; this.notifyStateChanged(); }
   
   // Setters
   set beasts(beasts: Beast[]) { this._beasts = beasts; }

@@ -4,6 +4,7 @@ import { EventSystem } from '../systems/EventSystem';
 import { GameEvents } from '../constants/EventConstants';
 import { FarmEvents } from '../constants/EventConstants';
 import { FarmSystem } from '../systems/FarmSystem';
+import { BeastSpawnSystem } from '../systems/BeastSpawnSystem';
 import { UIManager } from '../ui/UIManager';
 import { ResourceManager } from '../managers/ResourceManager';
 import { EntityManager } from '../managers/EntityManager';
@@ -15,7 +16,9 @@ import { BottomNavRenderer } from '../renderers/BottomNavRenderer';
 import { SidePanelRenderer } from '../renderers/SidePanelRenderer';
 import { TooltipRenderer } from '../renderers/TooltipRenderer';
 import { EffectsRenderer } from '../renderers/EffectsRenderer';
+import { BeastBarRenderer } from '../renderers/BeastBarRenderer';
 import { GameConfig } from './GameConfig';
+import { BattleEvents } from '../constants/EventConstants';
 
 /**
  * 游戏核心类
@@ -30,6 +33,7 @@ export class Game {
   
   // 游戏系统
   private farmSystem: FarmSystem;
+  private beastSpawnSystem: BeastSpawnSystem;
   private uiManager: UIManager;
   
   // 管理器
@@ -45,6 +49,7 @@ export class Game {
   private sidePanelRenderer: SidePanelRenderer;
   private tooltipRenderer: TooltipRenderer;
   private effectsRenderer: EffectsRenderer;
+  private beastBarRenderer: BeastBarRenderer;
   
   constructor() {
     console.log('初始化游戏核心组件...');
@@ -67,9 +72,11 @@ export class Game {
     this.sidePanelRenderer = new SidePanelRenderer(this.gameStore, this.eventSystem);
     this.tooltipRenderer = new TooltipRenderer();
     this.effectsRenderer = new EffectsRenderer();
+    this.beastBarRenderer = new BeastBarRenderer(this.gameState, this.eventSystem);
     
     // 初始化游戏系统
     this.farmSystem = new FarmSystem(this.eventSystem, this.gameState);
+    this.beastSpawnSystem = new BeastSpawnSystem(this.gameState, this.eventSystem, 10, 5); // 每10秒生成一个野兽，最多5个场外野兽
     this.uiManager = new UIManager(this.gameState, this.farmRenderer, this.eventSystem, this.topBarRenderer);
     
     // 初始化管理器
@@ -128,7 +135,8 @@ export class Game {
         topBar: this.topBarRenderer,
         skillBar: this.skillBarRenderer,
         bottomNav: this.bottomNavRenderer,
-        sidePanel: this.sidePanelRenderer
+        sidePanel: this.sidePanelRenderer,
+        beastBar: this.beastBarRenderer
       }
     };
     
@@ -142,6 +150,13 @@ export class Game {
     this.skillBarRenderer.forceRender();
     this.bottomNavRenderer.forceRender();
     this.sidePanelRenderer.forceRender();
+    
+    // 确保野兽数据栏被渲染，并且添加了延迟执行，确保在DOM完全加载后渲染
+    console.log('强制渲染野兽数据栏...');
+    setTimeout(() => {
+      console.log('延迟执行野兽数据栏渲染...');
+      this.beastBarRenderer.render();
+    }, 1000);
     
     // 发送游戏初始化完成事件
     this.eventSystem.emit(GameEvents.GAME_INITIALIZED, null);
@@ -163,6 +178,9 @@ export class Game {
       
       // 更新农场系统
       this.farmSystem.update(deltaTime);
+      
+      // 更新野兽生成系统
+      this.beastSpawnSystem.update(deltaTime);
       
       // 继续下一帧
       requestAnimationFrame(gameLoop);
@@ -334,6 +352,20 @@ export class Game {
     // 从存储转发状态更改事件到事件系统
     this.gameStore.subscribe('state:updated', (data) => {
       this.eventSystem.emit(GameEvents.STATE_UPDATED, data);
+    });
+    
+    // 处理野兽生成事件
+    this.eventSystem.on(BattleEvents.BEAST_SPAWNED, (data: { beast: any }) => {
+      console.log('野兽生成事件触发:', data);
+      // 确保渲染野兽数据栏
+      this.beastBarRenderer.render();
+    });
+    
+    // 处理野兽入场事件
+    this.eventSystem.on(BattleEvents.BEAST_ENTERED, (data: { beast: any }) => {
+      console.log('野兽入场事件触发:', data);
+      // 确保渲染野兽数据栏
+      this.beastBarRenderer.render();
     });
     
     console.log('事件处理器设置完成');
