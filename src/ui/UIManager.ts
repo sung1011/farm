@@ -9,7 +9,9 @@ import { TooltipRenderer } from '../renderers/TooltipRenderer';
 import { NavigationRenderer } from '../renderers/NavigationRenderer';
 import { SkillCardsRenderer } from '../renderers/SkillCardsRenderer';
 import { TopBarRenderer } from '../renderers/TopBarRenderer';
-import { FarmEvents } from '../constants/EventConstants';
+import { FarmEvents, BattleEvents } from '../constants/EventConstants';
+import { BeastDetailUI } from './components/BeastDetailUI';
+import { Beast } from '../entities/Beast';
 
 
 /**
@@ -28,10 +30,15 @@ export class UIManager {
   private skillCardsRenderer: SkillCardsRenderer;
   private topBarRenderer: TopBarRenderer;
   
+  // 野兽UI组件
+  private beastDetailUI: BeastDetailUI;
+  
   private elements: {
     plots: NodeListOf<HTMLElement>;
     navButtons: NodeListOf<HTMLElement>;
     skillCards: NodeListOf<HTMLElement>;
+    outsideBeastsList: HTMLElement | null;
+    activeBeastsList: HTMLElement | null;
   };
 
   /**
@@ -57,8 +64,22 @@ export class UIManager {
     this.elements = {
       plots: document.querySelectorAll('.plot'),
       navButtons: document.querySelectorAll('.nav-btn'),
-      skillCards: document.querySelectorAll('.skill-card')
+      skillCards: document.querySelectorAll('.skill-card'),
+      outsideBeastsList: document.querySelector('.outside-beasts-list'),
+      activeBeastsList: document.querySelector('.active-beasts-list')
     };
+
+    // 初始化野兽详情UI
+    const detailContainer = document.querySelector('.beast-detail-wrapper') as HTMLElement;
+    if (detailContainer) {
+      this.beastDetailUI = new BeastDetailUI(detailContainer);
+    } else {
+      // 如果容器不存在，创建一个
+      const newContainer = document.createElement('div');
+      newContainer.className = 'beast-detail-wrapper';
+      document.body.appendChild(newContainer);
+      this.beastDetailUI = new BeastDetailUI(newContainer);
+    }
     
     // 初始化UI事件监听
     this.initEventListeners();
@@ -101,6 +122,26 @@ export class UIManager {
         });
       }
     });
+
+    // 监听野兽相关事件
+    this.eventSystem.on(BattleEvents.BEAST_SPAWNED, (data) => {
+      this.updateBeastsLists();
+    });
+
+    this.eventSystem.on(BattleEvents.BEAST_ENTERED, (data) => {
+      this.updateBeastsLists();
+    });
+
+    this.eventSystem.on(BattleEvents.BEAST_EXITED, (data) => {
+      this.updateBeastsLists();
+    });
+
+    this.eventSystem.on(BattleEvents.BEAST_DEFEATED, (data) => {
+      this.updateBeastsLists();
+    });
+
+    // 添加野兽点击事件处理
+    this.addBeastClickHandlers();
   }
   
   /**
@@ -400,9 +441,6 @@ export class UIManager {
    * @param index 技能索引
    */
   private activateSkill(index: number): void {
-    // 更新技能卡状态
-    this.skillCardsRenderer.updateSkillCards(index);
-    
     // 通过事件系统更新游戏状态中的激活技能
     const skillName = this.elements.skillCards[index].querySelector('text')?.textContent || '';
     this.eventSystem.emit('skillActivated', { skillId: index, skillName });
@@ -411,7 +449,165 @@ export class UIManager {
   }
   
   /**
+   * 添加野兽点击事件处理
+   */
+  private addBeastClickHandlers(): void {
+    // 为场外野兽添加点击事件
+    const outsideBeastItems = document.querySelectorAll('.outside-beast-item');
+    outsideBeastItems.forEach((item, index) => {
+      item.addEventListener('click', () => {
+        if (this.gameState.outsideBeasts[index]) {
+          this.showBeastDetails(this.gameState.outsideBeasts[index], true);
+        }
+      });
+    });
+
+    // 为场内野兽添加点击事件
+    const activeBeastItems = document.querySelectorAll('.active-beast-item');
+    activeBeastItems.forEach((item, index) => {
+      item.addEventListener('click', () => {
+        if (this.gameState.insideBeasts[index]) {
+          this.showBeastDetails(this.gameState.insideBeasts[index], false);
+        }
+      });
+    });
+  }
+
+  /**
+   * 显示野兽详情
+   * @param beast 要显示详情的野兽
+   * @param isOutside 是否为场外野兽
+   */
+  private showBeastDetails(beast: Beast, isOutside: boolean): void {
+    // 显示野兽详情
+    this.beastDetailUI.showBeastDetails(beast);
+    
+    // 如果是场外野兽，尝试将其放入农场随机空白地块
+    if (isOutside) {
+      this.placeBeastOnFarm(beast);
+    }
+  }
+
+  /**
+   * 将野兽放置到农场随机空白地块
+   * @param beast 要放置的野兽
+   */
+  private placeBeastOnFarm(beast: Beast): void {
+    // 找出空地块
+    const emptyTiles = this.gameState.tiles.filter(tile => 
+      tile.type === TileType.EMPTY && !tile.beast
+    );
+
+    if (emptyTiles.length === 0) {
+      // 如果没有空白地块，显示错误提示
+      this.tooltipRenderer.showTooltip(document.body, '没有可用的空白地块来放置野兽');
+      return;
+    }
+
+    // 随机选择一个空地块
+    const randomTile = emptyTiles[Math.floor(Math.random() * emptyTiles.length)];
+    
+    // 从场外移动到场内
+    const outsideBeasts = this.gameState.outsideBeasts || [];
+    const index = outsideBeasts.findIndex(b => b.id === beast.id);
+    
+    if (index !== -1) {
+      const insideBeasts = this.gameState.insideBeasts || [];
+      
+      // 更新野兽位置
+      beast.position = { x: randomTile.index % this.gameState.farmSize.cols, y: Math.floor(randomTile.index / this.gameState.farmSize.cols) };
+      
+      // 将野兽从场外移动到场内
+      outsideBeasts.splice(index, 1);
+      insideBeasts.push(beast);
+      
+      // 更新游戏状态
+      this.gameState.outsideBeasts = outsideBeasts;
+      this.gameState.insideBeasts = insideBeasts;
+      
+      // 更新地块上的野兽引用
+      randomTile.beast = beast;
+      this.gameState.updateTile(randomTile.index, randomTile);
+      
+      // 触发野兽入场事件
+      this.eventSystem.emit(BattleEvents.BEAST_ENTERED, { beast });
+      
+      // 更新UI
+      this.updateUI();
+    }
+  }
+
+  /**
+   * 更新野兽列表
+   */
+  private updateBeastsLists(): void {
+    // 更新场外野兽列表
+    if (this.elements.outsideBeastsList) {
+      this.elements.outsideBeastsList.innerHTML = '';
+      
+      this.gameState.outsideBeasts.forEach((beast: Beast, index: number) => {
+        const beastElement = document.createElement('div');
+        beastElement.className = 'outside-beast-item';
+        beastElement.innerHTML = `
+          <span class="beast-name">${this.getBeastName(beast.type)}</span>
+          <span class="beast-level">Lv.${beast.level}</span>
+        `;
+        this.elements.outsideBeastsList?.appendChild(beastElement);
+      });
+    }
+    
+    // 更新场内野兽列表
+    if (this.elements.activeBeastsList) {
+      this.elements.activeBeastsList.innerHTML = '';
+      
+      this.gameState.insideBeasts.forEach((beast: Beast, index: number) => {
+        const beastElement = document.createElement('div');
+        beastElement.className = 'active-beast-item';
+        beastElement.innerHTML = `
+          <span class="beast-name">${this.getBeastName(beast.type)}</span>
+          <span class="beast-level">Lv.${beast.level}</span>
+          <div class="beast-satiety">饱腹感: ${beast.satiety}%</div>
+          <div class="beast-likability">好感度: ${beast.likability}%</div>
+        `;
+        this.elements.activeBeastsList?.appendChild(beastElement);
+      });
+    }
+    
+    // 重新添加野兽点击事件处理
+    this.addBeastClickHandlers();
+  }
+
+  /**
+   * 获取野兽中文名称
+   * @param type 野兽类型
+   * @returns 野兽中文名称
+   */
+  private getBeastName(type: string): string {
+    const nameMap: {[key: string]: string} = {
+      'rat': '田鼠',
+      'boar': '野猪',
+      'fox': '狐狸',
+      'rabbit': '野兔',
+      'chicken': '山鸡',
+      'wildCat': '草原猫',
+      'waterBird': '水鸟',
+      'scorpion': '蝎子',
+      'goat': '山羊',
+      'spider': '蜘蛛',
+      'bat': '蝙蝠',
+      'bearKing': '森林熊王',
+      'ghostOwl': '幽灵猫头鹰',
+      'squirrelPack': '野松鼠群',
+      'ancientTurtle': '远古乌龟',
+      'peacock': '华丽孔雀'
+    };
+    
+    return nameMap[type] || '未知野兽';
+  }
+  
+  /**
    * 更新UI
+   * 更新所有UI元素的显示状态
    */
   public updateUI(): void {
     // 更新资源显示
@@ -419,5 +615,10 @@ export class UIManager {
     
     // 通过FarmRenderer更新农场渲染
     this.farmRenderer.forceRender();
+    
+    // 更新野兽详情（如果有）
+    if (this.beastDetailUI) {
+      this.beastDetailUI.update();
+    }
   }
 }

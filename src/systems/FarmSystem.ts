@@ -130,6 +130,12 @@ export class FarmSystem {
 
     const tile = this.gameState.getTile(tileIndex);
     if (!tile) return;
+    
+    // 检查地块上是否有野兽
+    if (tile.beast) {
+      this.emitMessage("地块上有野兽，无法清理杂草");
+      return;
+    }
 
     // 计算清理时间，使用配置的每点血量清理时间
     const clearTime = tile.stats.health * this.gameConfig.weedClearTimePerHealth;
@@ -170,6 +176,12 @@ export class FarmSystem {
 
     const tile = this.gameState.getTile(tileIndex);
     if (!tile) return;
+    
+    // 检查地块上是否有野兽
+    if (tile.beast) {
+      this.emitMessage("地块上有野兽，无法种植");
+      return;
+    }
 
     // 创建新作物，使用配置的初始健康值
     const crop = new Crop(1, 1, this.gameConfig.cropInitialHealth);
@@ -210,6 +222,12 @@ export class FarmSystem {
 
     const tile = this.gameState.getTile(tileIndex);
     if (!tile || !tile.crop) return;
+    
+    // 检查地块上是否有野兽
+    if (tile.beast) {
+      this.emitMessage("地块上有野兽，无法浇水");
+      return;
+    }
 
     // 消耗水量
     this.gameState.updateWater(-1);
@@ -241,6 +259,12 @@ export class FarmSystem {
   private handleMatureCropClick(tileIndex: number): void {
     const tile = this.gameState.getTile(tileIndex);
     if (!tile || !tile.crop) return;
+    
+    // 检查地块上是否有野兽
+    if (tile.beast) {
+      this.emitMessage("地块上有野兽，无法收获作物");
+      return;
+    }
 
     // 计算收获结果，使用配置的每点品质给予的金币
     const quality = tile.crop.quality;
@@ -480,9 +504,9 @@ export class FarmSystem {
 
     this.lastWeedCheck = currentTime;
 
-    // 找出空地块
+    // 找出空地块，且该地块上没有野兽
     const emptyTiles = this.gameState.tiles.filter(tile => 
-      tile.type === TileType.EMPTY
+      tile.type === TileType.EMPTY && !tile.beast
     );
 
     if (emptyTiles.length === 0) return;

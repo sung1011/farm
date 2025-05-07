@@ -60,10 +60,6 @@ export class BeastBarRenderer {
    * 渲染野兽数据栏
    */
   public render(): void {
-    console.log('BeastBarRenderer.render() 被调用');
-    console.log('场内野兽数量:', this.gameState.insideBeasts?.length || 0);
-    console.log('场外野兽数量:', this.gameState.outsideBeasts?.length || 0);
-    
     this.renderBeasts();
   }
 

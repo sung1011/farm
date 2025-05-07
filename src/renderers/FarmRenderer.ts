@@ -1,7 +1,7 @@
 import { GameStore } from '../core/GameStore';
 import { EventSystem } from '../systems/EventSystem';
-import { GameEvents } from '../constants/EventConstants';
-import { TileType } from '../constants/GameConstants';
+import { GameEvents, BattleEvents } from '../constants/EventConstants';
+import { TileType, BeastType } from '../constants/GameConstants';
 import { Tile } from '../entities/Tile';
 import { DOMElementId } from '../constants/UIConstants';
 
@@ -14,7 +14,7 @@ export class FarmRenderer {
   private eventSystem: EventSystem;
   private farmGridElement: HTMLElement | null = null;
   private tileElements: HTMLElement[] = [];
-  
+
   /**
    * 构造函数
    * @param store 游戏状态存储
@@ -23,7 +23,7 @@ export class FarmRenderer {
   constructor(store: GameStore, eventSystem: EventSystem) {
     this.store = store;
     this.eventSystem = eventSystem;
-    
+
     // 在document加载完成后再获取元素
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => {
@@ -32,17 +32,17 @@ export class FarmRenderer {
     } else {
       this.initializeDOM();
     }
-    
+
     // 监听状态变化事件
     this.setupEventListeners();
   }
-  
+
   /**
    * 初始化DOM元素
    */
   private initializeDOM(): void {
     this.farmGridElement = document.getElementById(DOMElementId.FARM_GRID);
-    
+
     if (!this.farmGridElement) {
       console.error(`找不到${DOMElementId.FARM_GRID}元素，DOM可能尚未加载`);
     } else {
@@ -50,7 +50,7 @@ export class FarmRenderer {
       this.checkAndRenderCurrentState();
     }
   }
-  
+
   /**
    * 检查当前状态并渲染
    */
@@ -60,7 +60,7 @@ export class FarmRenderer {
       this.renderTiles(state.tiles);
     }
   }
-  
+
   /**
    * 设置事件监听器
    */
@@ -69,30 +69,30 @@ export class FarmRenderer {
     this.eventSystem.on(GameEvents.TILE_INITIALIZED, (tiles: Tile[]) => {
       this.renderTiles(tiles);
     });
-    
+
     // 监听地块更新事件
     this.eventSystem.on(GameEvents.TILE_UPDATED, (data: any) => {
       // 强制重新渲染地块，反映最新状态
       this.forceRender();
     });
-    
+
     // 监听农民分配事件
     this.eventSystem.on(GameEvents.FARMER_ASSIGNED, (data: any) => {
       // 强制重新渲染地块，显示工作状态
       this.forceRender();
     });
-    
+
     // 监听农民完成工作事件
     this.eventSystem.on(GameEvents.FARMER_FINISHED, () => {
       // 强制重新渲染地块，更新工作状态
       this.forceRender();
     });
-    
+
     // 监听游戏状态更新事件
     this.eventSystem.on(GameEvents.STATE_UPDATED, () => {
       this.forceRender();
     });
-    
+
     // 监听游戏初始化完成事件
     this.eventSystem.on(GameEvents.GAME_INITIALIZED, () => {
       const state = this.store.getState();
@@ -100,8 +100,14 @@ export class FarmRenderer {
         this.renderTiles(state.tiles);
       }
     });
+
+    // 监听野兽入场事件
+    this.eventSystem.on(BattleEvents.BEAST_ENTERED, (data: any) => {
+      console.log('FarmRenderer: 野兽入场事件触发，更新农场显示');
+      this.forceRender();
+    });
   }
-  
+
   /**
    * 渲染农场地块
    * @param tiles 地块数组
@@ -111,78 +117,94 @@ export class FarmRenderer {
       this.farmGridElement = document.getElementById(DOMElementId.FARM_GRID);
       if (!this.farmGridElement) return;
     }
-    
+
     // 清空现有地块
     this.farmGridElement.innerHTML = '';
     this.tileElements = [];
-    
+
     // 计算网格大小
     const { rows, cols } = this.store.getState().farmSize;
     this.farmGridElement.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
-    
+
     // 创建并添加地块
     tiles.forEach((tile, index) => {
       const tileElement = document.createElement('div');
-      
+
       // 检查该地块是否有农民正在工作
       const state = this.store.getState();
-      const workingFarmer = state.farmers ? state.farmers.find((farmer: any) => 
+      const workingFarmer = state.farmers ? state.farmers.find((farmer: any) =>
         farmer.status === 'working' && farmer.targetTileIndex === index
       ) : null;
       const isBeingWorkedOn = workingFarmer !== null && workingFarmer !== undefined;
-      
-      // 根据地块类型设置内容
-      switch (tile.type) {
-        case TileType.EMPTY:
-          tileElement.className = 'plot plot-empty';
-          break;
-        case TileType.WEED:
-          tileElement.className = isBeingWorkedOn ? 'plot plot-weed plot-working' : 'plot plot-weed';
-          
-          // 显示杂草血量
-          const healthPercent = (tile.stats.health / tile.stats.maxHealth) * 100;
-          
-          // 构建HTML内容，使用农民图标替代倒计时
-          tileElement.innerHTML = `
-            <div class="health-bar">
-              <div class="health-bar-fill" style="width: ${healthPercent}%;"></div>
-            </div>
-            ${isBeingWorkedOn ? `<div class="working-indicator"><i class="farmer-icon">👨‍🌾</i></div>` : ''}
-          `;
-          
-          // 移除定时器更新逻辑，因为不再显示倒计时
-          // 清理中只需要显示农民图标
-          break;
-        case TileType.CROP:
-            if (tile.crop?.isFruit()) {
-                tileElement.className = 'plot plot-fruit';
-                tileElement.innerHTML = `
-                    <div class="health-bar">
-                        <div class="health-bar-fill" style="width: 100%;"></div>
-                    </div>
-                `;
-            } else {
-                tileElement.className = 'plot plot-crop';
-                if (tile.crop) {
-                    const healthPercent = (tile.crop.stats.health / tile.crop.stats.maxHealth) * 100;
-                    tileElement.innerHTML = `<div class="health-bar"><div class="health-bar-fill" style="width: ${healthPercent}%;"></div></div>`;
-                }
-            }
+
+      // 检查地块上是否有野兽
+      if (tile.beast) {
+        // 如果有野兽，优先显示野兽，无论地块类型
+        tileElement.className = 'plot plot-beast';
+
+        // 获取野兽类型对应的表情符号或图标
+        const beastIcon = this.getBeastIcon(tile.beast.type);
+
+        tileElement.innerHTML = `
+          <div class="beast-container">
+            <div class="beast-icon">${beastIcon}</div>
+            <div class="beast-level">Lv.${tile.beast.level}</div>
+          </div>
+        `;
+      } else {
+        // 如果没有野兽，按照地块类型正常显示
+        switch (tile.type) {
+          case TileType.EMPTY:
+            tileElement.className = 'plot plot-empty';
             break;
-        default:
-          tileElement.className = 'plot';
+          case TileType.WEED:
+            tileElement.className = isBeingWorkedOn ? 'plot plot-weed plot-working' : 'plot plot-weed';
+
+            // 显示杂草血量
+            const healthPercent = (tile.stats.health / tile.stats.maxHealth) * 100;
+
+            // 构建HTML内容，使用农民图标替代倒计时
+            tileElement.innerHTML = `
+              <div class="health-bar">
+                <div class="health-bar-fill" style="width: ${healthPercent}%;"></div>
+              </div>
+              ${isBeingWorkedOn ? `<div class="working-indicator"><i class="farmer-icon">👨‍🌾</i></div>` : ''}
+            `;
+
+            // 移除定时器更新逻辑，因为不再显示倒计时
+            // 清理中只需要显示农民图标
+            break;
+          case TileType.CROP:
+              if (tile.crop?.isFruit()) {
+                  tileElement.className = 'plot plot-fruit';
+                  tileElement.innerHTML = `
+                      <div class="health-bar">
+                          <div class="health-bar-fill" style="width: 100%;"></div>
+                      </div>
+                  `;
+              } else {
+                  tileElement.className = 'plot plot-crop';
+                  if (tile.crop) {
+                      const healthPercent = (tile.crop.stats.health / tile.crop.stats.maxHealth) * 100;
+                      tileElement.innerHTML = `<div class="health-bar"><div class="health-bar-fill" style="width: ${healthPercent}%;"></div></div>`;
+                  }
+              }
+              break;
+          default:
+            tileElement.className = 'plot';
+        }
       }
 
       // 添加点击事件
       tileElement.addEventListener('click', () => {
         this.eventSystem.emit(GameEvents.TILE_CLICKED, { index, tile });
       });
-      
+
       // 添加触摸反馈效果
       tileElement.addEventListener('touchstart', function() {
         this.style.transform = 'scale(0.95)';
       });
-      
+
       tileElement.addEventListener('touchend', function() {
         this.style.transform = 'scale(1)';
       });
@@ -192,7 +214,7 @@ export class FarmRenderer {
       this.tileElements[index] = tileElement;
     });
   }
-  
+
   /**
    * 强制重新渲染
    */
@@ -202,4 +224,65 @@ export class FarmRenderer {
       this.renderTiles(state.tiles);
     }
   }
-} 
+
+  /**
+   * 获取野兽图标
+   * @param beastType 野兽类型
+   * @returns 对应的表情符号或图标
+   */
+  private getBeastIcon(beastType: BeastType): string {
+    // 根据野兽类型返回对应的表情符号
+    switch (beastType) {
+      case BeastType.RAT:
+        return '🐀';
+      case BeastType.BOAR:
+        return '🐗';
+      case BeastType.FOX:
+        return '🦊';
+      case BeastType.RABBIT:
+        return '🐇';
+      case BeastType.CHICKEN:
+        return '🐓';
+      case BeastType.WILD_CAT:
+        return '🐈';
+      case BeastType.WATER_BIRD:
+        return '🦆';
+      case BeastType.SCORPION:
+        return '🦂';
+      case BeastType.GOAT:
+        return '🐐';
+      case BeastType.SPIDER:
+        return '🕷️';
+      case BeastType.BAT:
+        return '🦇';
+      case BeastType.BEAR_KING:
+        return '🐻';
+      case BeastType.GHOST_OWL:
+        return '🦉';
+      case BeastType.SQUIRREL_PACK:
+        return '🐿️';
+      case BeastType.ANCIENT_TURTLE:
+        return '🐢';
+      case BeastType.PEACOCK:
+        return '🦚';
+      case BeastType.WOLF:
+        return '🐺';
+      case BeastType.BEAR:
+        return '🐻';
+      case BeastType.SNAKE:
+        return '🐍';
+      case BeastType.ANCIENT_BULL:
+        return '�';
+      case BeastType.MOON_DEER:
+        return '�';
+      case BeastType.FIRE_BIRD:
+        return '🔥';
+      case BeastType.DRAGON:
+        return '🐉';
+      case BeastType.TREE_SPIRIT:
+        return '🌳';
+      default:
+        return '🐾'; // 默认使用爪印图标
+    }
+  }
+}

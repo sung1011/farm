@@ -31,6 +31,12 @@ export class Beast {
   public isSlowed: boolean;         // 是否被减速
   public abilities: IBeastAbility[]; // 野兽的特殊技能列表
   public behaviorState: IBeastBehavior; // 野兽的行为状态
+
+  // 野兽系统属性
+  public satiety: number;           // 饱腹感 (0-100)
+  public likability: number;        // 好感度 (0-100)
+  public rage: number;              // 怒气值 (0-100)
+  public favoriteCombo: string[];   // 偏爱果实组
   
   /**
    * 创建一个新的野兽实例
@@ -51,6 +57,12 @@ export class Beast {
     this.isFeared = false;
     this.isSlowed = false;
     
+    // 初始化野兽系统属性
+    this.satiety = 0;        // 初始饱腹感为0%
+    this.likability = 0;     // 初始好感度为0%
+    this.rage = 0;           // 初始怒气值为0%
+    this.favoriteCombo = this.initializeFavoriteCombo(); // 初始化偏爱果实组
+    
     // 根据类型和等级初始化属性
     this.stats = this.initializeStats();
     
@@ -64,6 +76,26 @@ export class Beast {
       attackCooldown: 0,
       specialCooldown: 0
     };
+  }
+  
+  /**
+   * 初始化偏爱果实组
+   * @returns 偏爱果实组
+   * @private
+   */
+  private initializeFavoriteCombo(): string[] {
+    // 简化版本：每种野兽有一个随机的偏爱果实组
+    // 完整版本应该为每种野兽类型定义特定的偏爱果实组
+    const fruitTypes = ['apple', 'banana', 'watermelon', 'orange', 'grape', 'pear'];
+    const combo = [];
+    
+    // 随机生成偏爱组合：1苹果2香蕉1西瓜的结构
+    combo.push('apple');
+    combo.push('banana');
+    combo.push('banana');
+    combo.push('watermelon');
+    
+    return combo;
   }
   
   /**
@@ -511,6 +543,10 @@ export class Beast {
       return;
     }
     
+    // 怒气每秒增加5点
+    const ragePerSecond = 5;
+    this.increaseRage(ragePerSecond * deltaTime);
+    
     // 根据当前行为状态执行不同的逻辑
     switch (this.behaviorState.currentMode) {
       case BeastBehaviorMode.IDLE:
@@ -524,6 +560,10 @@ export class Beast {
         break;
       case BeastBehaviorMode.ATTACK:
         // 攻击逻辑在外部实现
+        // 检查是否可以使用特殊技能
+        if (this.rage >= 100) {
+          this.useSpecialAbility();
+        }
         break;
       case BeastBehaviorMode.RETREAT:
         // 撤退逻辑在外部实现
@@ -563,7 +603,7 @@ export class Beast {
    * @param targetIndex 攻击目标的索引
    * @returns 包含伤害值和可能的效果的对象
    */
-  attack(targetIndex: number): { damage: number; effect?: string } {
+  attack(targetIndex: number): { damage: number; effect?: string; tileType?: string } {
     // 如果处于攻击冷却中，返回零伤害
     if (this.behaviorState.attackCooldown > 0) {
       return { damage: 0 };
@@ -582,8 +622,19 @@ export class Beast {
       finalDamage = Math.floor(baseDamage * 1.5);
       effect = 'critical';
     }
+
+    // 记录要返回的目标地块类型
+    let tileType: string | undefined = undefined;
     
-    return { damage: finalDamage, effect };
+    // 不论该地块是否掉血，都会增加野兽的饱腹感
+    const satietyGain = 5; // 每次攻击增加5%饱腹感
+    this.increaseSatiety(satietyGain);
+    
+    // 每次普攻增加怒气值
+    const rageGain = 10; // 每次攻击增加10%怒气值
+    this.increaseRage(rageGain);
+    
+    return { damage: finalDamage, effect, tileType };
   }
   
   /**
@@ -593,6 +644,11 @@ export class Beast {
    * @returns 包含使用结果、技能ID和目标的对象
    */
   useSpecialAbility(): { success: boolean; abilityId?: number; targetIndex?: number } {
+    // 如果怒气值未满（小于100），无法使用特殊技能
+    if (this.rage < 100) {
+      return { success: false };
+    }
+    
     // 如果处于特殊技能冷却中，无法使用
     if (this.behaviorState.specialCooldown > 0) {
       return { success: false };
@@ -613,6 +669,9 @@ export class Beast {
     selectedAbility.currentCooldown = selectedAbility.cooldown;
     this.behaviorState.specialCooldown = 5; // 使用特殊技能后有5秒的全局冷却
     
+    // 使用技能后将怒气值清零
+    this.rage = 0;
+    
     return {
       success: true,
       abilityId: selectedAbility.id,
@@ -622,8 +681,7 @@ export class Beast {
   
   /**
    * 野兽受到伤害
-   * 计算实际伤害（考虑防御值），并更新生命值
-   * 当生命值过低时，有几率转为撤退模式
+   * 与饱腹感相反，伤害会减少饱腹感
    * @param damage 原始伤害值
    * @returns 实际受到的伤害值
    */
@@ -631,11 +689,11 @@ export class Beast {
     // 应用防御减伤
     const reducedDamage = Math.max(1, damage - (this.stats.defense || 0));
     
-    // 扣除生命值
-    this.stats.health = Math.max(0, this.stats.health - reducedDamage);
+    // 伤害转化为饱腹感的减少
+    this.satiety = Math.max(0, this.satiety - reducedDamage);
     
-    // 如果生命值低于最大生命值的30%，有几率切换到撤退模式
-    if (this.stats.health < this.stats.maxHealth * 0.3 && Math.random() < 0.3) {
+    // 如果饱腹感低于30%，有几率切换到撤退模式
+    if (this.satiety < 30 && Math.random() < 0.3) {
       this.behaviorState.currentMode = BeastBehaviorMode.RETREAT;
     }
     
@@ -667,11 +725,11 @@ export class Beast {
   
   /**
    * 检查野兽是否已死亡
-   * 当生命值小于等于0时视为死亡
-   * @returns 是否死亡
+   * 现在基于饱腹感判断：当饱腹感达到100%时视为"死亡"（即可以被收服）
+   * @returns 是否可以被收服
    */
   isDead(): boolean {
-    return this.stats.health <= 0;
+    return this.satiety >= 100;
   }
   
   /**
@@ -710,5 +768,71 @@ export class Beast {
     this.isSlowed = true;
     
     // 减速效果会在外部系统中自动解除
+  }
+
+  /**
+   * 增加野兽饱腹感
+   * @param amount 增加的饱腹感数值
+   * @returns 当前饱腹感
+   */
+  public increaseSatiety(amount: number): number {
+    this.satiety = Math.min(100, this.satiety + amount);
+    return this.satiety;
+  }
+
+  /**
+   * 增加野兽好感度
+   * @param amount 增加的好感度数值
+   * @param isFavoriteCombo 是否为偏爱果实组触发的好感度提升
+   * @returns 当前好感度
+   */
+  public increaseLikability(amount: number, isFavoriteCombo = false): number {
+    // 如果是偏爱果实组，好感度翻倍
+    const actualAmount = isFavoriteCombo ? amount * 2 : amount;
+    this.likability = Math.min(100, this.likability + actualAmount);
+    return this.likability;
+  }
+
+  /**
+   * 增加野兽怒气值
+   * @param amount 增加的怒气值
+   * @returns 当前怒气值
+   */
+  public increaseRage(amount: number): number {
+    this.rage = Math.min(100, this.rage + amount);
+    return this.rage;
+  }
+
+  /**
+   * 检查是否可以被收服
+   * 当饱腹感为100%时，根据好感度的概率决定是否被收服
+   * @returns {boolean} 是否可以被收服
+   */
+  public canBeTamed(): boolean {
+    // 饱腹感必须为100%
+    if (this.satiety < 100) {
+      return false;
+    }
+    
+    // 根据好感度计算收服概率
+    // 好感度为likability%
+    return Math.random() * 100 < this.likability;
+  }
+
+  /**
+   * 检查饥饿程度（生命值）
+   * 生命值 = 满饱腹感 - 当前饱腹感
+   * @returns {number} 剩余生命值百分比
+   */
+  public getHealthPercentage(): number {
+    return 100 - this.satiety;
+  }
+
+  /**
+   * 检查饱腹感是否已满
+   * @returns {boolean} 饱腹感是否已达到100%
+   */
+  public isSatietyFull(): boolean {
+    return this.satiety >= 100;
   }
 } 
