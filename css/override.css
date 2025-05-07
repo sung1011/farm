@@ -70,9 +70,4 @@
         padding: 10px 5px;
         gap: 15px;
     }
-}
-
-/* 隐藏左侧垂直技能栏 */
-.skill-bar {
-    display: none;
 } 

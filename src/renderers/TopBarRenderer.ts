@@ -73,11 +73,11 @@ export class TopBarRenderer {
       
       // 已存在，只需更新资源信息
       this.resourcesElement = this.topBarElement.querySelector('.resources');
-      this.messageButtonElement = this.topBarElement.querySelector('.settings-btn');
+      this.messageButtonElement = this.topBarElement.querySelector('.message-btn');
       
-      // 添加设置按钮点击事件
+      // 添加消息按钮点击事件
       if (this.messageButtonElement) {
-        this.messageButtonElement.addEventListener('click', this.openSettings.bind(this));
+        this.messageButtonElement.addEventListener('click', this.toggleMessageContainer.bind(this));
       }
     }
 
@@ -117,25 +117,33 @@ export class TopBarRenderer {
           <span>${state.coins || 0}</span>
         </div>
       </div>
-      <div class="settings-btn">⚙️</div>
+      <div class="message-btn">📬</div>
     `;
     
     // 保存引用
     this.resourcesElement = this.topBarElement.querySelector('.resources');
-    this.messageButtonElement = this.topBarElement.querySelector('.settings-btn');
+    this.messageButtonElement = this.topBarElement.querySelector('.message-btn');
     
-    // 添加设置按钮点击事件
+    // 添加消息按钮点击事件
     if (this.messageButtonElement) {
-      this.messageButtonElement.addEventListener('click', this.openSettings.bind(this));
+      this.messageButtonElement.addEventListener('click', this.toggleMessageContainer.bind(this));
     }
   }
 
   /**
-   * 打开设置面板
+   * 切换消息容器的显示状态
    */
-  private openSettings(): void {
-    // 触发打开设置面板事件
-    this.eventSystem.emit('ui:open_settings', {});
+  private toggleMessageContainer(): void {
+    const messagesContainer = document.getElementById('messagesContainer');
+    if (!messagesContainer) return;
+
+    this.isMessageContainerVisible = !this.isMessageContainerVisible;
+    messagesContainer.classList.toggle('visible', this.isMessageContainerVisible);
+
+    // 更新按钮状态
+    if (this.messageButtonElement) {
+      this.messageButtonElement.classList.toggle('active', this.isMessageContainerVisible);
+    }
   }
 
   /**
@@ -173,34 +181,12 @@ export class TopBarRenderer {
     if (!state) return;
     
     // 更新资源显示
-    const resourceElements = this.resourcesElement.querySelectorAll('.resource');
-    
-    // 更新农民数量
-    const farmerElement = resourceElements[0]?.querySelector('span');
-    if (farmerElement) {
-      const availableFarmers = state.farmers ? 
-        state.farmers.filter((farmer: any) => farmer.status === 'idle').length : 0;
+    const resources = this.resourcesElement.querySelectorAll('.resource span');
       const totalFarmers = state.farmers ? state.farmers.length : 0;
-      farmerElement.textContent = `${availableFarmers}/${totalFarmers}`;
-    }
-    
-    // 更新水量
-    const waterElement = resourceElements[1]?.querySelector('span');
-    if (waterElement) {
-      waterElement.textContent = `${state.water || 0}`;
-    }
-    
-    // 更新种子数量
-    const seedElement = resourceElements[2]?.querySelector('span');
-    if (seedElement) {
-      seedElement.textContent = `${state.seeds || 0}`;
-    }
-    
-    // 更新金币数量
-    const coinElement = resourceElements[3]?.querySelector('span');
-    if (coinElement) {
-      coinElement.textContent = `${state.coins || 0}`;
-    }
+    resources[0].textContent = `${state.farmers.length || 0}/${ totalFarmers }`;
+    resources[1].textContent = state.water?.toString() || '0';
+    resources[2].textContent = state.seeds?.toString() || '0';
+    resources[3].textContent = state.coins?.toString() || '0';
   }
 
   /**
