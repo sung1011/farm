@@ -11,8 +11,7 @@ import { EventSystem } from '../systems/EventSystem';
 export class BeastBarRenderer {
   private gameState: GameState;
   private eventSystem: EventSystem;
-  private insideBarElement: HTMLElement | null = null;
-  private outsideBarElement: HTMLElement | null = null;
+  private beastBarElement: HTMLElement | null = null;
 
   constructor(gameState: GameState, eventSystem: EventSystem) {
     this.gameState = gameState;
@@ -33,30 +32,10 @@ export class BeastBarRenderer {
    * 初始化视图元素
    */
   private initializeView(): void {
-    // 创建场内野兽数据栏
-    this.insideBarElement = document.createElement('div');
-    this.insideBarElement.className = 'inside-beast-bar';
-    this.insideBarElement.style.cssText = `
-      position: fixed;
-      top: 60px;
-      left: 0;
-      width: 100%;
-      height: 80px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 10px;
-      background-color: rgba(246, 242, 233, 0.95);
-      border-bottom: 1px solid #594A41;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-      z-index: 1000;
-    `;
-    document.body.appendChild(this.insideBarElement);
-
-    // 创建场外野兽数据栏
-    this.outsideBarElement = document.createElement('div');
-    this.outsideBarElement.className = 'outside-beast-bar';
-    this.outsideBarElement.style.cssText = `
+    // 创建野兽数据栏（底部位置）
+    this.beastBarElement = document.createElement('div');
+    this.beastBarElement.className = 'beast-bar';
+    this.beastBarElement.style.cssText = `
       position: fixed;
       bottom: 80px;
       left: 0;
@@ -64,16 +43,17 @@ export class BeastBarRenderer {
       height: 80px;
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-start;
       padding: 10px;
       background-color: rgba(246, 242, 233, 0.95);
       border-top: 1px solid #594A41;
       box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.1);
       z-index: 1000;
+      overflow-x: auto;
     `;
-    document.body.appendChild(this.outsideBarElement);
+    document.body.appendChild(this.beastBarElement);
     
-    console.log('野兽数据栏已初始化:', this.insideBarElement, this.outsideBarElement);
+    console.log('野兽数据栏已初始化:', this.beastBarElement);
   }
 
   /**
@@ -84,82 +64,91 @@ export class BeastBarRenderer {
     console.log('场内野兽数量:', this.gameState.insideBeasts?.length || 0);
     console.log('场外野兽数量:', this.gameState.outsideBeasts?.length || 0);
     
-    this.renderInsideBeasts();
-    this.renderOutsideBeasts();
+    this.renderBeasts();
   }
 
   /**
-   * 渲染场内野兽
+   * 渲染所有野兽
    */
-  private renderInsideBeasts(): void {
-    if (!this.insideBarElement) return;
+  private renderBeasts(): void {
+    if (!this.beastBarElement) return;
     
     // 清空内容
-    this.insideBarElement.innerHTML = '';
+    this.beastBarElement.innerHTML = '';
 
     const insideBeasts = this.gameState.insideBeasts || [];
-    
-    if (insideBeasts.length === 0) {
-      this.insideBarElement.innerHTML = '<div class="empty-message">场内没有野兽</div>';
-      return;
-    }
-
-    // 创建场内野兽列表
-    const beastList = document.createElement('div');
-    beastList.className = 'beast-list';
-    beastList.style.cssText = `
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      width: 100%;
-      overflow-x: auto;
-      padding: 0 10px;
-    `;
-
-    // 渲染每个场内野兽
-    insideBeasts.forEach((beast: Beast) => {
-      const beastElement = this.createBeastElement(beast, true);
-      beastList.appendChild(beastElement);
-    });
-
-    this.insideBarElement.appendChild(beastList);
-  }
-
-  /**
-   * 渲染场外野兽
-   */
-  private renderOutsideBeasts(): void {
-    if (!this.outsideBarElement) return;
-    
-    // 清空内容
-    this.outsideBarElement.innerHTML = '';
-
     const outsideBeasts = this.gameState.outsideBeasts || [];
     
-    if (outsideBeasts.length === 0) {
-      this.outsideBarElement.innerHTML = '<div class="empty-message">场外没有野兽</div>';
+    if (insideBeasts.length === 0 && outsideBeasts.length === 0) {
+      this.beastBarElement.innerHTML = '<div class="empty-message" style="width: 100%; text-align: center;">没有野兽</div>';
       return;
     }
 
-    // 创建场外野兽列表
+    // 创建分隔标签
+    const createDivider = (text: string) => {
+      const divider = document.createElement('div');
+      divider.className = 'beast-divider';
+      divider.style.cssText = `
+        padding: 0 10px;
+        font-size: 12px;
+        font-weight: bold;
+        color: #594A41;
+        display: flex;
+        align-items: center;
+        white-space: nowrap;
+      `;
+      divider.textContent = text;
+      return divider;
+    };
+
+    // 创建野兽列表容器
     const beastList = document.createElement('div');
     beastList.className = 'beast-list';
     beastList.style.cssText = `
       display: flex;
       align-items: center;
-      gap: 20px;
-      width: 100%;
+      gap: 10px;
+      padding: 0 5px;
       overflow-x: auto;
-      padding: 0 10px;
+      width: 100%;
     `;
 
-    // 渲染每个场外野兽
-    outsideBeasts.forEach((beast: Beast) => {
-      const beastElement = this.createBeastElement(beast, false);
-      beastList.appendChild(beastElement);
-    });
+    // 如果有场内野兽，先添加场内野兽
+    if (insideBeasts.length > 0) {
+      // 添加分隔标签
+      beastList.appendChild(createDivider('场内:'));
+      
+      // 渲染场内野兽
+      insideBeasts.forEach((beast: Beast) => {
+        const beastElement = this.createBeastElement(beast, true);
+        beastList.appendChild(beastElement);
+      });
+    }
 
-    this.outsideBarElement.appendChild(beastList);
+    // 如果有场外野兽，添加场外野兽
+    if (outsideBeasts.length > 0) {
+      // 添加分隔标签（如果已经有场内野兽，添加一定的间距）
+      if (insideBeasts.length > 0) {
+        const spacer = document.createElement('div');
+        spacer.style.cssText = `
+          width: 20px;
+          height: 100%;
+          border-left: 1px solid #594A41;
+          margin: 0 5px;
+        `;
+        beastList.appendChild(spacer);
+      }
+      
+      beastList.appendChild(createDivider('场外:'));
+      
+      // 渲染场外野兽
+      outsideBeasts.forEach((beast: Beast) => {
+        const beastElement = this.createBeastElement(beast, false);
+        beastList.appendChild(beastElement);
+      });
+    }
+
+    this.beastBarElement.appendChild(beastList);
   }
 
   /**
@@ -177,11 +166,13 @@ export class BeastBarRenderer {
       align-items: center;
       padding: 5px;
       background-color: #F6F2E9;
-      border: 1px solid #594A41;
+      border: 1px solid ${isInside ? '#6A8D73' : '#594A41'};
       border-radius: 8px;
+      width: 80px;
       min-width: 80px;
       cursor: pointer;
       transition: transform 0.2s;
+      ${isInside ? 'box-shadow: 0 0 5px rgba(106, 141, 115, 0.5);' : ''}
     `;
 
     // 添加点击效果
@@ -211,7 +202,7 @@ export class BeastBarRenderer {
       width: 40px;
       height: 40px;
       border-radius: 50%;
-      background-color: #AEC3B0;
+      background-color: ${isInside ? '#AEC3B0' : '#E8C07D'};
       display: flex;
       align-items: center;
       justify-content: center;
@@ -227,94 +218,52 @@ export class BeastBarRenderer {
     name.style.cssText = `
       font-size: 12px;
       color: #594A41;
-      margin-bottom: 2px;
+      margin-bottom: 4px;
       text-align: center;
+      font-weight: bold;
     `;
     name.textContent = this.getBeastName(beast.type);
 
-    // 如果是场内野兽，显示详细数据
+    beastElement.appendChild(avatar);
+    beastElement.appendChild(name);
+
+    // 简化显示的属性（无论是否在场内）
+    const statusContainer = document.createElement('div');
+    statusContainer.className = 'status-container';
+    statusContainer.style.cssText = `
+      width: 90%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 5px;
+      margin-top: 2px;
+    `;
+
     if (isInside) {
-      // 饱腹感
-      const satiety = document.createElement('div');
-      satiety.className = 'beast-satiety';
-      satiety.style.cssText = `
-        font-size: 10px;
-        color: #594A41;
-        display: flex;
-        align-items: center;
-        gap: 2px;
-      `;
-      const satietyIcon = document.createElement('span');
-      satietyIcon.textContent = '🍽️';
-      satietyIcon.style.fontSize = '10px';
+      // 场内野兽显示生命值图标
+      const healthIcon = document.createElement('span');
+      healthIcon.textContent = '❤️';
+      healthIcon.style.fontSize = '10px';
       
-      const satietyValue = document.createElement('span');
-      satietyValue.textContent = '50%'; // 假设值，需要替换为实际数据
+      const healthValue = document.createElement('span');
+      healthValue.style.fontSize = '10px';
+      healthValue.textContent = `${Math.round((beast.stats.health / beast.stats.maxHealth) * 100)}%`;
       
-      satiety.appendChild(satietyIcon);
-      satiety.appendChild(satietyValue);
-
-      // 好感度
-      const mood = document.createElement('div');
-      mood.className = 'beast-mood';
-      mood.style.cssText = `
-        font-size: 10px;
-        color: #594A41;
-        display: flex;
-        align-items: center;
-        gap: 2px;
-      `;
-      const moodIcon = document.createElement('span');
-      moodIcon.textContent = '❤️';
-      moodIcon.style.fontSize = '10px';
-      
-      const moodValue = document.createElement('span');
-      moodValue.textContent = '30%'; // 假设值，需要替换为实际数据
-      
-      mood.appendChild(moodIcon);
-      mood.appendChild(moodValue);
-
-      // 怒气值
-      const anger = document.createElement('div');
-      anger.className = 'beast-anger';
-      anger.style.cssText = `
-        font-size: 10px;
-        color: #594A41;
-        display: flex;
-        align-items: center;
-        gap: 2px;
-      `;
-      const angerIcon = document.createElement('span');
-      angerIcon.textContent = '😠';
-      angerIcon.style.fontSize = '10px';
-      
-      const angerValue = document.createElement('span');
-      angerValue.textContent = '20%'; // 假设值，需要替换为实际数据
-      
-      anger.appendChild(angerIcon);
-      anger.appendChild(angerValue);
-
-      beastElement.appendChild(avatar);
-      beastElement.appendChild(name);
-      beastElement.appendChild(satiety);
-      beastElement.appendChild(mood);
-      beastElement.appendChild(anger);
+      statusContainer.appendChild(healthIcon);
+      statusContainer.appendChild(healthValue);
     } else {
-      // 场外野兽只显示头像和名称
-      beastElement.appendChild(avatar);
-      beastElement.appendChild(name);
-      
-      // 添加入场提示
+      // 场外野兽显示入场提示
       const enterHint = document.createElement('div');
       enterHint.className = 'enter-hint';
       enterHint.style.cssText = `
         font-size: 10px;
         color: #6A8D73;
-        margin-top: 2px;
       `;
       enterHint.textContent = '点击入场';
-      beastElement.appendChild(enterHint);
+      statusContainer.appendChild(enterHint);
     }
+
+    beastElement.appendChild(statusContainer);
 
     return beastElement;
   }
@@ -448,9 +397,9 @@ export class BeastBarRenderer {
       { name: '生命值', value: `${beast.stats.health}/${beast.stats.maxHealth}` },
       { name: '攻击力', value: beast.stats.attack?.toString() || '0' },
       { name: '防御力', value: beast.stats.defense?.toString() || '0' },
-      { name: '饱腹感', value: '50%' },  // 假设值，需替换为实际数据
-      { name: '好感度', value: '30%' },  // 假设值，需替换为实际数据
-      { name: '怒气值', value: '20%' }   // 假设值，需替换为实际数据
+      { name: '饱腹感', value: `${Math.round((beast.stats.health / beast.stats.maxHealth) * 100)}%` },
+      { name: '好感度', value: `${Math.max(0, Math.round(100 - (beast.level * 10)))}%` },
+      { name: '怒气值', value: `${Math.min(100, Math.round((beast.stats.attack || 0) * 5))}%` }
     ];
 
     stats.forEach(stat => {
