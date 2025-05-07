@@ -199,8 +199,8 @@ export class BeastBarRenderer {
     const avatar = document.createElement('div');
     avatar.className = 'beast-avatar';
     avatar.style.cssText = `
-      width: 40px;
-      height: 40px;
+      width: ${isInside ? '30px' : '40px'};
+      height: ${isInside ? '30px' : '40px'};
       border-radius: 50%;
       background-color: ${isInside ? '#AEC3B0' : '#E8C07D'};
       display: flex;
@@ -209,6 +209,7 @@ export class BeastBarRenderer {
       margin-bottom: 5px;
       font-weight: bold;
       color: #594A41;
+      font-size: ${isInside ? '12px' : '14px'};
     `;
     avatar.textContent = this.getBeastInitial(beast.type);
 
@@ -233,24 +234,141 @@ export class BeastBarRenderer {
     statusContainer.style.cssText = `
       width: 90%;
       display: flex;
+      flex-direction: column;
       justify-content: center;
       align-items: center;
-      gap: 5px;
+      gap: 3px;
       margin-top: 2px;
     `;
 
     if (isInside) {
-      // 场内野兽显示生命值图标
-      const healthIcon = document.createElement('span');
-      healthIcon.textContent = '❤️';
-      healthIcon.style.fontSize = '10px';
+      // 场内野兽显示饱腹感、好感度和怒气值进度条
       
-      const healthValue = document.createElement('span');
-      healthValue.style.fontSize = '10px';
-      healthValue.textContent = `${Math.round((beast.stats.health / beast.stats.maxHealth) * 100)}%`;
+      // 饱腹感进度条容器
+      const satietyContainer = document.createElement('div');
+      satietyContainer.style.cssText = `
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-bottom: 2px;
+      `;
       
-      statusContainer.appendChild(healthIcon);
-      statusContainer.appendChild(healthValue);
+      // 饱腹感图标
+      const satietyIcon = document.createElement('span');
+      satietyIcon.textContent = '🍽️';
+      satietyIcon.style.fontSize = '8px';
+      satietyContainer.appendChild(satietyIcon);
+      
+      // 饱腹感进度条背景
+      const satietyBarBg = document.createElement('div');
+      satietyBarBg.style.cssText = `
+        flex-grow: 1;
+        height: 4px;
+        background-color: #E0E0E0;
+        border-radius: 2px;
+        overflow: hidden;
+      `;
+      
+      // 饱腹感百分比，初始值为0
+      const satietyPercent = 0;
+      
+      // 饱腹感进度条前景
+      const satietyBarFg = document.createElement('div');
+      satietyBarFg.style.cssText = `
+        width: ${satietyPercent}%;
+        height: 100%;
+        background-color: #4CAF50;
+        border-radius: 2px;
+      `;
+      
+      satietyBarBg.appendChild(satietyBarFg);
+      satietyContainer.appendChild(satietyBarBg);
+      statusContainer.appendChild(satietyContainer);
+      
+      // 怒气值进度条容器
+      const angerContainer = document.createElement('div');
+      angerContainer.style.cssText = `
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-bottom: 2px;
+      `;
+      
+      // 怒气值图标
+      const angerIcon = document.createElement('span');
+      angerIcon.textContent = '😠';
+      angerIcon.style.fontSize = '8px';
+      angerContainer.appendChild(angerIcon);
+      
+      // 怒气值进度条背景
+      const angerBarBg = document.createElement('div');
+      angerBarBg.style.cssText = `
+        flex-grow: 1;
+        height: 4px;
+        background-color: #E0E0E0;
+        border-radius: 2px;
+        overflow: hidden;
+      `;
+      
+      // 怒气值百分比，初始值为0
+      const angerPercent = 0;
+      
+      // 怒气值进度条前景
+      const angerBarFg = document.createElement('div');
+      angerBarFg.style.cssText = `
+        width: ${angerPercent}%;
+        height: 100%;
+        background-color: #FF5722;
+        border-radius: 2px;
+      `;
+      
+      angerBarBg.appendChild(angerBarFg);
+      angerContainer.appendChild(angerBarBg);
+      statusContainer.appendChild(angerContainer);
+      
+      // 好感度进度条容器
+      const moodContainer = document.createElement('div');
+      moodContainer.style.cssText = `
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      `;
+      
+      // 好感度图标
+      const moodIcon = document.createElement('span');
+      moodIcon.textContent = '❤️';
+      moodIcon.style.fontSize = '8px';
+      moodContainer.appendChild(moodIcon);
+      
+      // 好感度进度条背景
+      const moodBarBg = document.createElement('div');
+      moodBarBg.style.cssText = `
+        flex-grow: 1;
+        height: 4px;
+        background-color: #E0E0E0;
+        border-radius: 2px;
+        overflow: hidden;
+      `;
+      
+      // 好感度百分比，初始值为0
+      const moodPercent = 0;
+      
+      // 好感度进度条前景
+      const moodBarFg = document.createElement('div');
+      moodBarFg.style.cssText = `
+        width: ${moodPercent}%;
+        height: 100%;
+        background-color: #FF69B4;
+        border-radius: 2px;
+      `;
+      
+      moodBarBg.appendChild(moodBarFg);
+      moodContainer.appendChild(moodBarBg);
+      statusContainer.appendChild(moodContainer);
+      
     } else {
       // 场外野兽显示入场提示
       const enterHint = document.createElement('div');
@@ -394,12 +512,10 @@ export class BeastBarRenderer {
 
     // 添加各项属性
     const stats = [
-      { name: '生命值', value: `${beast.stats.health}/${beast.stats.maxHealth}` },
       { name: '攻击力', value: beast.stats.attack?.toString() || '0' },
-      { name: '防御力', value: beast.stats.defense?.toString() || '0' },
-      { name: '饱腹感', value: `${Math.round((beast.stats.health / beast.stats.maxHealth) * 100)}%` },
-      { name: '好感度', value: `${Math.max(0, Math.round(100 - (beast.level * 10)))}%` },
-      { name: '怒气值', value: `${Math.min(100, Math.round((beast.stats.attack || 0) * 5))}%` }
+      { name: '饱腹感', value: '0%' },
+      { name: '怒气值', value: '0%' },
+      { name: '好感度', value: '0%' }
     ];
 
     stats.forEach(stat => {
