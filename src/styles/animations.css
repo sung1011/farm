@@ -14,6 +14,19 @@
   }
 }
 
+/* 弹跳动画 */
+@keyframes bounce {
+  0% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
 /* 淡出动画 */
 @keyframes fadeOut {
   0% {
@@ -476,4 +489,4 @@ body.shake {
     border-left-color: var(--secondary-color);
     border-right-color: var(--dark-color);
     animation: soft-spin 2s linear infinite reverse;
-} 
+}

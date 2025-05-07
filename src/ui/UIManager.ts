@@ -22,17 +22,17 @@ export class UIManager {
   private gameState: GameState;
   private farmRenderer: FarmRenderer;
   private eventSystem: EventSystem;
-  
+
   // 渲染器
   private effectsRenderer: EffectsRenderer;
   private tooltipRenderer: TooltipRenderer;
   private navigationRenderer: NavigationRenderer;
   private skillCardsRenderer: SkillCardsRenderer;
   private topBarRenderer: TopBarRenderer;
-  
+
   // 野兽UI组件
   private beastDetailUI: BeastDetailUI;
-  
+
   private elements: {
     plots: NodeListOf<HTMLElement>;
     navButtons: NodeListOf<HTMLElement>;
@@ -53,13 +53,13 @@ export class UIManager {
     this.farmRenderer = farmRenderer;
     this.eventSystem = eventSystem;
     this.topBarRenderer = topBarRenderer;
-    
+
     // 创建各类渲染器
     this.effectsRenderer = new EffectsRenderer();
     this.tooltipRenderer = new TooltipRenderer();
     this.navigationRenderer = new NavigationRenderer();
     this.skillCardsRenderer = new SkillCardsRenderer();
-    
+
     // 获取UI元素
     this.elements = {
       plots: document.querySelectorAll('.plot'),
@@ -80,14 +80,14 @@ export class UIManager {
       document.body.appendChild(newContainer);
       this.beastDetailUI = new BeastDetailUI(newContainer);
     }
-    
+
     // 初始化UI事件监听
     this.initEventListeners();
-    
+
     // 首次更新UI
     this.updateUI();
   }
-  
+
   /**
    * 初始化事件监听器
    */
@@ -95,17 +95,17 @@ export class UIManager {
     // 地块点击事件
     this.elements.plots.forEach((plot, index) => {
       plot.addEventListener('click', () => this.handleTileClick(index));
-      
+
       // 触摸反馈效果
       plot.addEventListener('touchstart', function() {
         this.style.transform = 'scale(0.95)';
       });
-      
+
       plot.addEventListener('touchend', function() {
         this.style.transform = 'scale(1)';
       });
     });
-    
+
     // 导航按钮点击事件
     this.elements.navButtons.forEach(btn => {
       btn.addEventListener('click', () => {
@@ -113,7 +113,7 @@ export class UIManager {
         this.changePage(page);
       });
     });
-    
+
     // 添加技能卡点击事件
     this.elements.skillCards.forEach((card, index) => {
       if (!card.classList.contains('deck')) {
@@ -129,7 +129,14 @@ export class UIManager {
     });
 
     this.eventSystem.on(BattleEvents.BEAST_ENTERED, (data) => {
+      console.log('UIManager: 收到野兽入场事件', data);
       this.updateBeastsLists();
+
+      // 强制重新渲染农场，确保野兽显示在地块上
+      if (this.farmRenderer && typeof this.farmRenderer.forceRender === 'function') {
+        console.log('UIManager: 强制重新渲染农场');
+        this.farmRenderer.forceRender();
+      }
     });
 
     this.eventSystem.on(BattleEvents.BEAST_EXITED, (data) => {
@@ -143,7 +150,7 @@ export class UIManager {
     // 添加野兽点击事件处理
     this.addBeastClickHandlers();
   }
-  
+
   /**
    * 处理地块点击
    * @param index 地块索引
@@ -152,12 +159,12 @@ export class UIManager {
     // 获取地块数据
     const tile = this.gameState.tiles[index];
     if (!tile) return;
-    
+
     // 获取地块DOM元素
     const plotElements = document.querySelectorAll('.plot');
     if (!plotElements || plotElements.length <= index) return;
     const plotElement = plotElements[index] as HTMLElement;
-    
+
     // 根据地块类型执行不同操作
     switch (tile.type) {
       case TileType.EMPTY:
@@ -177,7 +184,7 @@ export class UIManager {
         console.log('未处理的地块类型:', tile.type);
     }
   }
-  
+
   /**
    * 清理杂草
    * @param index 地块索引
@@ -188,25 +195,25 @@ export class UIManager {
     const isTileBeingWorkedOn = this.gameState.farmers.some(
       farmer => farmer.status === 'working' && farmer.targetTileIndex === index
     );
-    
+
     if (isTileBeingWorkedOn) {
       this.tooltipRenderer.showTooltip(plotElement, '正在清理中');
       return;
     }
-    
+
     // 检查是否有空闲农民
     if (this.gameState.getAvailableFarmers() <= 0) {
       this.tooltipRenderer.showTooltip(plotElement, '没有空闲农民');
       return;
     }
-    
+
     // 使用全局事件系统通知FarmSystem处理地块点击
     this.eventSystem.emit(GameEvents.TILE_CLICKED, { index });
-    
+
     // 更新UI
     this.updateUI();
   }
-  
+
   /**
    * 种植作物
    * @param index 地块索引
@@ -218,13 +225,13 @@ export class UIManager {
       this.tooltipRenderer.showTooltip(plotElement, '魔力不足');
       return;
     }
-    
+
     // 消耗魔力
     this.gameState.updateMana(-3);
-    
+
     // 创建新作物
     const crop = new Crop(1, 1); // 品质1，地块等级1
-    
+
     // 添加作物信息
     this.gameState.updateTile(index, {
       crop,
@@ -237,10 +244,10 @@ export class UIManager {
         maxHealth: 100
       }
     });
-    
+
     // 更新UI
     this.updateUI();
-    
+
     // 作物生长
     const growthInterval = setInterval(() => {
       // 获取当前地块的最新状态
@@ -249,14 +256,14 @@ export class UIManager {
         clearInterval(growthInterval);
         return;
       }
-      
+
       // 增加生命值（生长度）
       if (tile.crop) {
         const oldHealth = tile.crop.stats.health;
         tile.crop.stats.health = Math.min(oldHealth + 1, 100);
         this.gameState.updateTile(index, tile);
       }
-      
+
       // 如果生长完成，更新状态
       if (tile.crop && tile.crop.stats.health >= 100) {
         clearInterval(growthInterval);
@@ -264,7 +271,7 @@ export class UIManager {
       }
     }, 3000);
   }
-  
+
   /**
    * 浇水促进作物生长
    * 点击作物消耗水量并增加作物生命值（生长度）
@@ -277,29 +284,29 @@ export class UIManager {
       this.tooltipRenderer.showTooltip(plotElement, '没有水了');
       return;
     }
-    
+
     // 检查是否是作物地块
     const tile = this.gameState.tiles[index];
     if (!tile.crop) return;
-    
+
     // 消耗水
     this.gameState.updateWater(-1);
-    
+
     // 直接调用作物的water方法增加生命值（生长度）
     tile.crop.water();
-    
+
     // 更新地块状态
     this.gameState.updateTile(index, tile);
-    
+
     // 显示浇水特效
     this.effectsRenderer.showWaterEffect(plotElement);
-    
+
     // 如果生长完成，更新状态
     if (tile.crop.getGrowthProgress() >= 100) {
       this.updateUI();
     }
   }
-  
+
   /**
    * 收获果实
    * @param index 地块索引
@@ -308,15 +315,15 @@ export class UIManager {
   private harvestFruit(index: number, plotElement: HTMLElement): void {
     // 获得金币
     this.gameState.updateCoins(20);
-    
+
     // 显示收获特效
     this.effectsRenderer.showHarvestEffect(plotElement, '+20');
-    
+
     // 地块变为空地
     this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
     this.updateUI();
   }
-  
+
   /**
    * 炸弹倒计时
    * @param index 地块索引
@@ -327,13 +334,13 @@ export class UIManager {
     this.effectsRenderer.startBombCountdown(bombElement, 3, () => {
       // 爆炸完成后清理周围杂草
       this.clearNearbyWeeds(index, bombElement);
-      
+
       // 更新地块状态
       this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
       this.updateUI();
     });
   }
-  
+
   /**
    * 清理周围杂草
    * @param centerIndex 中心地块索引
@@ -341,11 +348,11 @@ export class UIManager {
    */
   private clearNearbyWeeds(centerIndex: number, centerElement: HTMLElement): void {
     const { rows, cols } = this.gameState.farmSize;
-    
+
     // 计算地块在网格中的位置
     const row = Math.floor(centerIndex / cols);
     const col = centerIndex % cols;
-    
+
     // 十字形爆炸范围 (中心加上下左右)
     const impactIndices = [
       centerIndex - cols,       // 上方
@@ -353,44 +360,44 @@ export class UIManager {
       centerIndex - 1,          // 左侧
       centerIndex + 1           // 右侧
     ];
-    
+
     // 确保索引有效 (不超出边界)
     const validIndices = impactIndices.filter(index => {
       if (index < 0 || index >= rows * cols) return false;
-      
+
       // 检查左右方向是否越过行边界
       const indexRow = Math.floor(index / cols);
-      if ((index === centerIndex - 1 && indexRow !== row) || 
+      if ((index === centerIndex - 1 && indexRow !== row) ||
           (index === centerIndex + 1 && indexRow !== row)) {
         return false;
       }
-      
+
       return true;
     });
-    
+
     // 受影响的地块信息（发送到事件系统）
     const affectedTileInfo = validIndices.map(index => {
       const tile = this.gameState.tiles[index];
       const wasWeed = tile && tile.type === TileType.WEED;
       return { index, wasWeed };
     });
-    
+
     // 首先处理中心地块 - 显示大爆炸特效
     const centerTile = this.gameState.tiles[centerIndex];
     if (centerTile) {
       this.gameState.changeTileTypeByIndex(centerIndex, TileType.EMPTY);
       this.effectsRenderer.showBigExplosion(centerElement);
     }
-    
+
     // 对周围地块显示小爆炸特效并清理杂草
     validIndices.forEach(index => {
       const tile = this.gameState.tiles[index];
       const plot = this.elements.plots[index];
-      
+
       if (tile && tile.type === TileType.WEED && plot) {
         // 更新状态
         this.gameState.changeTileTypeByIndex(index, TileType.EMPTY);
-        
+
         // 显示小爆炸特效
         this.effectsRenderer.showSmallExplosion(plot);
       } else if (tile && plot) {
@@ -398,7 +405,7 @@ export class UIManager {
         this.effectsRenderer.showSmallExplosion(plot);
       }
     });
-    
+
     // 发送炸弹爆炸事件以通知其他系统
     this.eventSystem.emit(FarmEvents.BOMB_EXPLODED, {
       bombExplosion: {
@@ -407,11 +414,11 @@ export class UIManager {
         range: 1 // 默认爆炸范围
       }
     });
-    
+
     // 播放爆炸音效
     this.playSoundEffect('explosion');
   }
-  
+
   /**
    * 播放音效
    * @param type 音效类型
@@ -420,7 +427,7 @@ export class UIManager {
     // 这里可以实现音效播放逻辑，暂时用console.log模拟
     console.log(`播放音效: ${type}`);
   }
-  
+
   /**
    * 切换页面
    * @param page 页面名称
@@ -428,14 +435,14 @@ export class UIManager {
   private changePage(page: string): void {
     // 更新游戏状态
     this.gameState.setActivePage(page);
-    
+
     // 更新UI
     this.navigationRenderer.updateNavButtons(page);
-    
+
     // 实际项目中这里会显示不同的内容面板
     console.log('切换到页面:', page);
   }
-  
+
   /**
    * 激活技能
    * @param index 技能索引
@@ -444,10 +451,10 @@ export class UIManager {
     // 通过事件系统更新游戏状态中的激活技能
     const skillName = this.elements.skillCards[index].querySelector('text')?.textContent || '';
     this.eventSystem.emit('skillActivated', { skillId: index, skillName });
-    
+
     console.log('激活技能:', this.gameState.activeSkill);
   }
-  
+
   /**
    * 添加野兽点击事件处理
    */
@@ -481,7 +488,7 @@ export class UIManager {
   private showBeastDetails(beast: Beast, isOutside: boolean): void {
     // 显示野兽详情
     this.beastDetailUI.showBeastDetails(beast);
-    
+
     // 如果是场外野兽，尝试将其放入农场随机空白地块
     if (isOutside) {
       this.placeBeastOnFarm(beast);
@@ -494,7 +501,7 @@ export class UIManager {
    */
   private placeBeastOnFarm(beast: Beast): void {
     // 找出空地块
-    const emptyTiles = this.gameState.tiles.filter(tile => 
+    const emptyTiles = this.gameState.tiles.filter(tile =>
       tile.type === TileType.EMPTY && !tile.beast
     );
 
@@ -505,35 +512,66 @@ export class UIManager {
     }
 
     // 随机选择一个空地块
-    const randomTile = emptyTiles[Math.floor(Math.random() * emptyTiles.length)];
-    
+    const randomIndex = Math.floor(Math.random() * emptyTiles.length);
+    const randomTile = emptyTiles.splice(randomIndex, 1)[0]; // 从数组中移除并获取随机选择的地块
+
+    console.log(`随机选择地块: 数组索引=${randomIndex}, 总空地块数量=${emptyTiles.length + 1}, 选中地块索引=${randomTile.index}`);
+
     // 从场外移动到场内
     const outsideBeasts = this.gameState.outsideBeasts || [];
     const index = outsideBeasts.findIndex(b => b.id === beast.id);
-    
+
     if (index !== -1) {
       const insideBeasts = this.gameState.insideBeasts || [];
-      
+
       // 更新野兽位置
       beast.position = { x: randomTile.index % this.gameState.farmSize.cols, y: Math.floor(randomTile.index / this.gameState.farmSize.cols) };
-      
+
       // 将野兽从场外移动到场内
       outsideBeasts.splice(index, 1);
       insideBeasts.push(beast);
-      
+
       // 更新游戏状态
       this.gameState.outsideBeasts = outsideBeasts;
       this.gameState.insideBeasts = insideBeasts;
-      
+
       // 更新地块上的野兽引用
       randomTile.beast = beast;
+      console.log(`将野兽(${beast.id})放置到地块(${randomTile.index})上`);
+
+      // 确保地块上的野兽引用正确设置
       this.gameState.updateTile(randomTile.index, randomTile);
-      
+      console.log(`更新后的地块:`, this.gameState.getTile(randomTile.index));
+
       // 触发野兽入场事件
       this.eventSystem.emit(BattleEvents.BEAST_ENTERED, { beast });
-      
+      console.log(`触发野兽入场事件:`, { beast });
+
       // 更新UI
       this.updateUI();
+      console.log(`UI已更新，场内野兽数量:`, this.gameState.insideBeasts.length);
+
+      // 额外检查：确保所有地块都被正确渲染
+      setTimeout(() => {
+        // 检查地块上的野兽是否正确显示
+        const tilesWithBeasts = this.gameState.tiles.filter(tile => tile.beast);
+        console.log(`额外检查: 发现${tilesWithBeasts.length}个带有野兽的地块`);
+
+        // 检查DOM中是否有plot-beast类的元素
+        const beastPlots = document.querySelectorAll('.plot-beast');
+        console.log(`额外检查: DOM中有${beastPlots.length}个.plot-beast元素`);
+
+        if (tilesWithBeasts.length > 0 && beastPlots.length === 0) {
+          console.error('错误: 地块上有野兽但DOM中没有显示!');
+          // 强制重新渲染
+          if (this.farmRenderer && typeof this.farmRenderer.forceRender === 'function') {
+            console.log('强制重新渲染农场');
+            this.farmRenderer.forceRender();
+          } else {
+            console.error('无法访问farmRenderer.forceRender方法');
+          }
+        }
+      }, 500); // 延迟500ms检查，确保DOM已更新
     }
   }
 
@@ -544,7 +582,7 @@ export class UIManager {
     // 更新场外野兽列表
     if (this.elements.outsideBeastsList) {
       this.elements.outsideBeastsList.innerHTML = '';
-      
+
       this.gameState.outsideBeasts.forEach((beast: Beast, index: number) => {
         const beastElement = document.createElement('div');
         beastElement.className = 'outside-beast-item';
@@ -555,11 +593,11 @@ export class UIManager {
         this.elements.outsideBeastsList?.appendChild(beastElement);
       });
     }
-    
+
     // 更新场内野兽列表
     if (this.elements.activeBeastsList) {
       this.elements.activeBeastsList.innerHTML = '';
-      
+
       this.gameState.insideBeasts.forEach((beast: Beast, index: number) => {
         const beastElement = document.createElement('div');
         beastElement.className = 'active-beast-item';
@@ -572,7 +610,7 @@ export class UIManager {
         this.elements.activeBeastsList?.appendChild(beastElement);
       });
     }
-    
+
     // 重新添加野兽点击事件处理
     this.addBeastClickHandlers();
   }
@@ -601,10 +639,10 @@ export class UIManager {
       'ancientTurtle': '远古乌龟',
       'peacock': '华丽孔雀'
     };
-    
+
     return nameMap[type] || '未知野兽';
   }
-  
+
   /**
    * 更新UI
    * 更新所有UI元素的显示状态
@@ -612,10 +650,10 @@ export class UIManager {
   public updateUI(): void {
     // 更新资源显示
     this.topBarRenderer.update();
-    
+
     // 通过FarmRenderer更新农场渲染
     this.farmRenderer.forceRender();
-    
+
     // 更新野兽详情（如果有）
     if (this.beastDetailUI) {
       this.beastDetailUI.update();

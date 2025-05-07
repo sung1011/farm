@@ -103,7 +103,21 @@ export class FarmRenderer {
 
     // 监听野兽入场事件
     this.eventSystem.on(BattleEvents.BEAST_ENTERED, (data: any) => {
-      console.log('FarmRenderer: 野兽入场事件触发，更新农场显示');
+      console.log('FarmRenderer: 野兽入场事件触发，更新农场显示', data);
+
+      // 检查野兽是否已经有地块引用
+      const state = this.store.getState();
+      if (state && state.tiles && data.beast) {
+        const hasTileReference = state.tiles.some((tile: Tile) =>
+          tile.beast && tile.beast.id === data.beast.id
+        );
+
+        if (!hasTileReference) {
+          console.warn(`FarmRenderer: 野兽${data.beast.id}没有地块引用，尝试随机放置`);
+          this.placeRandomBeastOnFarm(data.beast);
+        }
+      }
+
       this.forceRender();
     });
   }
@@ -123,7 +137,7 @@ export class FarmRenderer {
     this.tileElements = [];
 
     // 计算网格大小
-    const { rows, cols } = this.store.getState().farmSize;
+    const { cols } = this.store.getState().farmSize;
     this.farmGridElement.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
 
     // 创建并添加地块
@@ -145,12 +159,26 @@ export class FarmRenderer {
         // 获取野兽类型对应的表情符号或图标
         const beastIcon = this.getBeastIcon(tile.beast.type);
 
+        console.log(`渲染地块(${index})上的野兽:`, tile.beast);
+
+        // 添加数据属性，方便调试
+        tileElement.setAttribute('data-has-beast', 'true');
+        tileElement.setAttribute('data-beast-id', tile.beast.id);
+        tileElement.setAttribute('data-beast-type', tile.beast.type);
+
         tileElement.innerHTML = `
           <div class="beast-container">
             <div class="beast-icon">${beastIcon}</div>
             <div class="beast-level">Lv.${tile.beast.level}</div>
           </div>
         `;
+
+        // 添加特殊的点击处理，显示野兽详情
+        tileElement.addEventListener('click', (e) => {
+          e.stopPropagation(); // 阻止事件冒泡
+          console.log(`点击了地块(${index})上的野兽:`, tile.beast);
+          // 这里可以添加显示野兽详情的逻辑
+        });
       } else {
         // 如果没有野兽，按照地块类型正常显示
         switch (tile.type) {
@@ -219,10 +247,129 @@ export class FarmRenderer {
    * 强制重新渲染
    */
   public forceRender(): void {
+    // 确保获取最新的游戏状态
     const state = this.store.getState();
     if (state && state.tiles) {
+      console.log('FarmRenderer.forceRender: 开始重新渲染农场');
+
+      // 检查是否有带野兽的地块
+      const tilesWithBeasts = state.tiles.filter(tile => tile.beast);
+      if (tilesWithBeasts.length > 0) {
+        console.log('FarmRenderer.forceRender: 发现带野兽的地块:', tilesWithBeasts);
+
+        // 检查野兽是否有效
+        tilesWithBeasts.forEach(tile => {
+          if (!tile.beast || !tile.beast.type) {
+            console.error('FarmRenderer.forceRender: 发现无效的野兽引用:', tile);
+          }
+        });
+      } else {
+        console.log('FarmRenderer.forceRender: 没有发现带野兽的地块');
+
+        // 检查场内野兽数量
+        if (state.insideBeasts && state.insideBeasts.length > 0) {
+          console.warn('FarmRenderer.forceRender: 有场内野兽但没有地块引用它们:', state.insideBeasts);
+
+          // 尝试修复：将场内野兽放置到空地块上
+          this.fixBeastsWithoutTiles(state);
+        }
+      }
+
       this.renderTiles(state.tiles);
+      console.log('FarmRenderer.forceRender: 农场渲染完成');
     }
+  }
+
+  /**
+   * 修复没有地块引用的场内野兽
+   * @param state 游戏状态
+   */
+  private fixBeastsWithoutTiles(state: any): void {
+    if (!state.insideBeasts || state.insideBeasts.length === 0) return;
+
+    // 找出所有空地块
+    const emptyTiles = state.tiles.filter((tile: Tile) =>
+      tile.type === TileType.EMPTY && !tile.beast
+    );
+
+    if (emptyTiles.length === 0) {
+      console.error('FarmRenderer.fixBeastsWithoutTiles: 没有可用的空地块来放置野兽');
+      return;
+    }
+
+    // 遍历所有场内野兽，检查是否有地块引用它们
+    state.insideBeasts.forEach((beast: any) => {
+      // 检查是否已经有地块引用了这个野兽
+      const hasTileReference = state.tiles.some((tile: Tile) => tile.beast && tile.beast.id === beast.id);
+
+      if (!hasTileReference) {
+        console.warn(`FarmRenderer.fixBeastsWithoutTiles: 野兽${beast.id}没有地块引用，尝试修复`);
+
+        // 随机选择一个空地块
+        const randomIndex = Math.floor(Math.random() * emptyTiles.length);
+        const randomTile = emptyTiles.splice(randomIndex, 1)[0]; // 从数组中移除并获取随机选择的地块
+        if (randomTile) {
+          // 更新野兽位置
+          beast.position = {
+            x: randomTile.index % state.farmSize.cols,
+            y: Math.floor(randomTile.index / state.farmSize.cols)
+          };
+
+          // 更新地块上的野兽引用
+          randomTile.beast = beast;
+
+          // 更新游戏状态
+          this.store.dispatch(GameEvents.TILE_UPDATED, {
+            index: randomTile.index,
+            tile: randomTile
+          });
+
+          console.log(`FarmRenderer.fixBeastsWithoutTiles: 已将野兽${beast.id}放置到地块${randomTile.index}上`);
+        }
+      }
+    });
+  }
+
+  /**
+   * 随机将野兽放置到农场空地块上
+   * @param beast 要放置的野兽
+   */
+  private placeRandomBeastOnFarm(beast: any): void {
+    const state = this.store.getState();
+    if (!state || !state.tiles) return;
+
+    // 找出所有空地块
+    const emptyTiles = state.tiles.filter((tile: Tile) =>
+      tile.type === TileType.EMPTY && !tile.beast
+    );
+
+    if (emptyTiles.length === 0) {
+      console.error('FarmRenderer.placeRandomBeastOnFarm: 没有可用的空地块来放置野兽');
+      return;
+    }
+
+    // 随机选择一个空地块
+    const randomIndex = Math.floor(Math.random() * emptyTiles.length);
+    const randomTile = emptyTiles[randomIndex];
+
+    console.log(`FarmRenderer.placeRandomBeastOnFarm: 随机选择地块索引=${randomTile.index}, 总空地块数量=${emptyTiles.length}`);
+
+    // 更新野兽位置
+    beast.position = {
+      x: randomTile.index % state.farmSize.cols,
+      y: Math.floor(randomTile.index / state.farmSize.cols)
+    };
+
+    // 更新地块上的野兽引用
+    randomTile.beast = beast;
+
+    // 更新游戏状态
+    this.store.dispatch(GameEvents.TILE_UPDATED, {
+      index: randomTile.index,
+      tile: randomTile
+    });
+
+    console.log(`FarmRenderer.placeRandomBeastOnFarm: 已将野兽${beast.id}放置到地块${randomTile.index}上`);
   }
 
   /**
@@ -272,9 +419,9 @@ export class FarmRenderer {
       case BeastType.SNAKE:
         return '🐍';
       case BeastType.ANCIENT_BULL:
-        return '�';
+        return '🐂';
       case BeastType.MOON_DEER:
-        return '�';
+        return '🦌';
       case BeastType.FIRE_BIRD:
         return '🔥';
       case BeastType.DRAGON:
