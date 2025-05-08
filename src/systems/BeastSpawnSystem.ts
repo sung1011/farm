@@ -10,7 +10,7 @@ import { BeastSystem } from './BeastSystem';
 export class BeastSpawnSystem {
   private gameState: GameState;
   private eventSystem: EventSystem;
-  private beastSystem: BeastSystem;
+  private beastSystem: BeastSystem | null = null;
   private spawnInterval: number; // 野兽生成间隔，单位：毫秒
   private lastSpawnTime: number;
   private isActive: boolean;
@@ -36,7 +36,7 @@ export class BeastSpawnSystem {
     this.lastSpawnTime = Date.now();
     this.isActive = true;
     this.maxOutsideBeasts = maxOutsideBeasts;
-    this.beastSystem = beastSystem;
+    this.beastSystem = beastSystem || null;
 
     // 游戏初始化时默认生成一只野兽在场外
     if (this.beastSystem) {

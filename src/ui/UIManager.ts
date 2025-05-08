@@ -511,16 +511,9 @@ export class UIManager {
       return;
     }
 
-    // 检查野兽是否已经在场内
-    const isAlreadyInside = this.gameState.insideBeasts.some(b => b.id === beast.id);
-    if (isAlreadyInside) {
-      console.log(`UIManager: 野兽${beast.id}已经在场内，不触发入场事件`);
-      return;
-    }
-
     // 触发野兽入场事件，由BeastSystem处理野兽放置逻辑
-    console.log(`UIManager: 触发野兽${beast.id}入场事件`);
     this.eventSystem.emit(BattleEvents.BEAST_ENTERED, { beast });
+    console.log(`UIManager: 触发野兽入场事件:`, { beast });
 
     // 更新UI
     this.updateUI();
