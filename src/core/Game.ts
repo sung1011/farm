@@ -369,9 +369,15 @@ export class Game {
     this.eventSystem.on(BattleEvents.BEAST_ENTERED, (data: { beast: any }) => {
       console.log('Game: 野兽入场事件触发:', data);
 
-      // 使用野兽系统处理野兽入场
-      if (data.beast && this.beastSystem) {
+      // 检查野兽是否已经在场内
+      const isAlreadyInside = this.gameState.insideBeasts.some(b => b.id === data.beast.id);
+
+      // 只有当野兽不在场内时才放置
+      if (!isAlreadyInside && data.beast && this.beastSystem) {
+        console.log('Game: 野兽不在场内，开始放置');
         this.beastSystem.placeBeastOnFarm(data.beast);
+      } else {
+        console.log('Game: 野兽已经在场内，不重复放置');
       }
 
       // 确保渲染野兽数据栏
