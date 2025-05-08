@@ -14,11 +14,11 @@ export enum FarmEvents {
   TILE_UPDATED = 'farm:tile:updated',
   TILE_CLEARED = 'farm:tile:cleared',
   TILE_INITIALIZED = 'farm:tile:initialized',
-  
+
   // 农民相关
   FARMER_ASSIGNED = 'farm:farmer:assigned',
   FARMER_FINISHED = 'farm:farmer:finished',
-  
+
   // 资源相关
   RESOURCE_UPDATED = 'farm:resource:updated',
   WATER_ADDED = 'farm:water:added',
@@ -26,10 +26,10 @@ export enum FarmEvents {
   CROP_HARVESTED = 'farm:crop:harvested',
   ITEM_ADD = 'farm:item:add',
   ITEM_COLLECTED = 'farm:item:collected',
-  
+
   // 作物相关
   CROP_ACTION = 'farm:crop:action',  // 统一处理种植、浇水、收获等操作
-  
+
   // 爆炸相关
   BOMB_EXPLODED = 'farm:bomb:exploded'
 }
@@ -50,6 +50,7 @@ export enum BattleEvents {
   BEAST_SPAWNED = 'battle:beast_spawned',
   BEAST_ENTERED = 'battle:beast_entered',
   BEAST_EXITED = 'battle:beast_exited',
+  BEAST_PLACEMENT_NEEDED = 'battle:beast_placement_needed',
 }
 
 /**

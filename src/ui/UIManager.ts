@@ -500,79 +500,23 @@ export class UIManager {
    * @param beast 要放置的野兽
    */
   private placeBeastOnFarm(beast: Beast): void {
-    // 找出空地块
-    const emptyTiles = this.gameState.tiles.filter(tile =>
+    // 检查是否有空白地块
+    const hasEmptyTiles = this.gameState.tiles.some(tile =>
       tile.type === TileType.EMPTY && !tile.beast
     );
 
-    if (emptyTiles.length === 0) {
+    if (!hasEmptyTiles) {
       // 如果没有空白地块，显示错误提示
       this.tooltipRenderer.showTooltip(document.body, '没有可用的空白地块来放置野兽');
       return;
     }
 
-    // 随机选择一个空地块
-    const randomIndex = Math.floor(Math.random() * emptyTiles.length);
-    const randomTile = emptyTiles.splice(randomIndex, 1)[0]; // 从数组中移除并获取随机选择的地块
+    // 触发野兽入场事件，由BeastSystem处理野兽放置逻辑
+    this.eventSystem.emit(BattleEvents.BEAST_ENTERED, { beast });
+    console.log(`UIManager: 触发野兽入场事件:`, { beast });
 
-    console.log(`随机选择地块: 数组索引=${randomIndex}, 总空地块数量=${emptyTiles.length + 1}, 选中地块索引=${randomTile.index}`);
-
-    // 从场外移动到场内
-    const outsideBeasts = this.gameState.outsideBeasts || [];
-    const index = outsideBeasts.findIndex(b => b.id === beast.id);
-
-    if (index !== -1) {
-      const insideBeasts = this.gameState.insideBeasts || [];
-
-      // 更新野兽位置
-      beast.position = { x: randomTile.index % this.gameState.farmSize.cols, y: Math.floor(randomTile.index / this.gameState.farmSize.cols) };
-
-      // 将野兽从场外移动到场内
-      outsideBeasts.splice(index, 1);
-      insideBeasts.push(beast);
-
-      // 更新游戏状态
-      this.gameState.outsideBeasts = outsideBeasts;
-      this.gameState.insideBeasts = insideBeasts;
-
-      // 更新地块上的野兽引用
-      randomTile.beast = beast;
-      console.log(`将野兽(${beast.id})放置到地块(${randomTile.index})上`);
-
-      // 确保地块上的野兽引用正确设置
-      this.gameState.updateTile(randomTile.index, randomTile);
-      console.log(`更新后的地块:`, this.gameState.getTile(randomTile.index));
-
-      // 触发野兽入场事件
-      this.eventSystem.emit(BattleEvents.BEAST_ENTERED, { beast });
-      console.log(`触发野兽入场事件:`, { beast });
-
-      // 更新UI
-      this.updateUI();
-      console.log(`UI已更新，场内野兽数量:`, this.gameState.insideBeasts.length);
-
-      // 额外检查：确保所有地块都被正确渲染
-      setTimeout(() => {
-        // 检查地块上的野兽是否正确显示
-        const tilesWithBeasts = this.gameState.tiles.filter(tile => tile.beast);
-        console.log(`额外检查: 发现${tilesWithBeasts.length}个带有野兽的地块`);
-
-        // 检查DOM中是否有plot-beast类的元素
-        const beastPlots = document.querySelectorAll('.plot-beast');
-        console.log(`额外检查: DOM中有${beastPlots.length}个.plot-beast元素`);
-
-        if (tilesWithBeasts.length > 0 && beastPlots.length === 0) {
-          console.error('错误: 地块上有野兽但DOM中没有显示!');
-          // 强制重新渲染
-          if (this.farmRenderer && typeof this.farmRenderer.forceRender === 'function') {
-            console.log('强制重新渲染农场');
-            this.farmRenderer.forceRender();
-          } else {
-            console.error('无法访问farmRenderer.forceRender方法');
-          }
-        }
-      }, 500); // 延迟500ms检查，确保DOM已更新
-    }
+    // 更新UI
+    this.updateUI();
   }
 
   /**

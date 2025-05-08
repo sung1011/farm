@@ -1,9 +1,7 @@
 import { GameState } from '../core/GameState';
-import { Beast } from '../entities/Beast';
 import { BeastType } from '../constants/GameConstants';
 import { EventSystem } from '../systems/EventSystem';
-import { BattleEvents } from '../constants/EventConstants';
-import { IPosition } from '../types';
+import { BeastSystem } from './BeastSystem';
 
 /**
  * 野兽生成系统
@@ -12,6 +10,7 @@ import { IPosition } from '../types';
 export class BeastSpawnSystem {
   private gameState: GameState;
   private eventSystem: EventSystem;
+  private beastSystem: BeastSystem;
   private spawnInterval: number; // 野兽生成间隔，单位：毫秒
   private lastSpawnTime: number;
   private isActive: boolean;
@@ -28,7 +27,8 @@ export class BeastSpawnSystem {
     gameState: GameState,
     eventSystem: EventSystem,
     spawnIntervalSeconds: number = 30,
-    maxOutsideBeasts: number = 5
+    maxOutsideBeasts: number = 5,
+    beastSystem?: BeastSystem
   ) {
     this.gameState = gameState;
     this.eventSystem = eventSystem;
@@ -36,12 +36,25 @@ export class BeastSpawnSystem {
     this.lastSpawnTime = Date.now();
     this.isActive = true;
     this.maxOutsideBeasts = maxOutsideBeasts;
-
-    // 确保状态对象中有存储场内和场外野兽的数组
-    // 注意：现在GameState已经有了这些属性，不需要在此处初始化
+    this.beastSystem = beastSystem;
 
     // 游戏初始化时默认生成一只野兽在场外
-    this.initializeDefaultBeast();
+    if (this.beastSystem) {
+      this.initializeDefaultBeast();
+    }
+  }
+
+  /**
+   * 设置野兽系统
+   * @param beastSystem 野兽系统
+   */
+  public setBeastSystem(beastSystem: BeastSystem): void {
+    this.beastSystem = beastSystem;
+
+    // 如果之前没有初始化默认野兽，现在初始化
+    if (this.gameState.outsideBeasts.length === 0) {
+      this.initializeDefaultBeast();
+    }
   }
 
   /**
@@ -51,31 +64,27 @@ export class BeastSpawnSystem {
   private initializeDefaultBeast(): void {
     console.log('初始化默认野兽...');
     console.log('当前场外野兽数量:', this.gameState.outsideBeasts?.length || 0);
-    
+
     // 检查场外野兽数量是否已达上限
     if (this.gameState.outsideBeasts.length >= this.maxOutsideBeasts) {
       console.log('场外野兽已达上限，不生成新野兽');
       return;
     }
 
+    if (!this.beastSystem) {
+      console.error('BeastSpawnSystem: 野兽系统未初始化，无法生成野兽');
+      return;
+    }
+
     // 生成默认野兽（选择一个基础类型的野兽，如田鼠）
     const beastType = BeastType.RAT;
-    
+
     // 默认等级为1
     const level = 1;
 
-    // 生成野兽初始位置（场外）
-    const position: IPosition = { x: -1, y: -1 }; // 场外位置使用特殊坐标
+    // 使用野兽系统生成野兽
+    this.beastSystem.spawnBeast(beastType, level);
 
-    // 创建野兽实例
-    const beast = new Beast(beastType, level, position);
-    
-    // 添加到场外野兽列表
-    this.gameState.outsideBeasts.push(beast);
-    
-    // 发布野兽生成事件
-    this.eventSystem.emit(BattleEvents.BEAST_SPAWNED, { beast });
-    
     console.log(`初始化生成了一只${this.getBeastName(beastType)}，等级${level}`);
     console.log('生成后场外野兽数量:', this.gameState.outsideBeasts.length);
   }
@@ -88,7 +97,7 @@ export class BeastSpawnSystem {
     if (!this.isActive) return;
 
     const currentTime = Date.now();
-    
+
     // 检查是否达到生成间隔
     if (currentTime - this.lastSpawnTime >= this.spawnInterval) {
       this.spawnBeast();
@@ -105,24 +114,20 @@ export class BeastSpawnSystem {
       return;
     }
 
+    if (!this.beastSystem) {
+      console.error('BeastSpawnSystem: 野兽系统未初始化，无法生成野兽');
+      return;
+    }
+
     // 随机选择野兽类型
     const beastType = this.getRandomBeastType();
-    
+
     // 确定野兽等级（基于游戏进度或难度）
     const level = this.determineLevel();
 
-    // 生成野兽初始位置（场外）
-    const position: IPosition = { x: -1, y: -1 }; // 场外位置使用特殊坐标
+    // 使用野兽系统生成野兽
+    this.beastSystem.spawnBeast(beastType, level);
 
-    // 创建野兽实例
-    const beast = new Beast(beastType, level, position);
-    
-    // 添加到场外野兽列表
-    this.gameState.outsideBeasts.push(beast);
-    
-    // 发布野兽生成事件
-    this.eventSystem.emit(BattleEvents.BEAST_SPAWNED, { beast });
-    
     console.log(`生成了一只${this.getBeastName(beastType)}，等级${level}`);
   }
 
@@ -279,4 +284,4 @@ export class BeastSpawnSystem {
   public setMaxOutsideBeasts(max: number): void {
     this.maxOutsideBeasts = max;
   }
-} 
+}

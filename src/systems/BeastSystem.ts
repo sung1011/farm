@@ -1,0 +1,322 @@
+import { EventSystem } from './EventSystem';
+import { GameState } from '../core/GameState';
+import { GameStore } from '../core/GameStore';
+import { Beast } from '../entities/Beast';
+import { TileType, BeastType } from '../constants/GameConstants';
+import { GameEvents, BattleEvents } from '../constants/EventConstants';
+import { Tile } from '../entities/Tile';
+
+/**
+ * 野兽系统
+ * 负责管理野兽的生成、放置、移动和攻击等逻辑
+ */
+export class BeastSystem {
+  private gameState: GameState;
+  private eventSystem: EventSystem;
+  private store: GameStore;
+
+  /**
+   * 构造函数
+   * @param gameState 游戏状态
+   * @param eventSystem 事件系统
+   * @param store 游戏数据存储
+   */
+  constructor(gameState: GameState, eventSystem: EventSystem, store: GameStore) {
+    this.gameState = gameState;
+    this.eventSystem = eventSystem;
+    this.store = store;
+
+    // 初始化事件监听
+    this.setupEventListeners();
+  }
+
+  /**
+   * 设置事件监听器
+   */
+  private setupEventListeners(): void {
+    // 监听野兽入场事件
+    this.eventSystem.on(BattleEvents.BEAST_ENTERED, (data: any) => {
+      console.log('BeastSystem: 野兽入场事件触发');
+
+      // 检查野兽是否已经有地块引用
+      const state = this.store.getState();
+      if (state && state.tiles && data.beast) {
+        const hasTileReference = state.tiles.some((tile: Tile) =>
+          tile.beast && tile.beast.id === data.beast.id
+        );
+
+        if (!hasTileReference) {
+          console.warn(`BeastSystem: 野兽${data.beast.id}没有地块引用，尝试随机放置`);
+          this.placeRandomBeastOnFarm(data.beast);
+        }
+      }
+    });
+
+    // 监听野兽生成事件
+    this.eventSystem.on(BattleEvents.BEAST_SPAWNED, (data: any) => {
+      console.log('BeastSystem: 野兽生成事件触发');
+      // 将野兽添加到场外野兽列表
+      if (data.beast) {
+        this.addOutsideBeast(data.beast);
+      }
+    });
+
+    // 监听野兽退场事件
+    this.eventSystem.on(BattleEvents.BEAST_EXITED, (data: any) => {
+      console.log('BeastSystem: 野兽退场事件触发');
+      if (data.beast) {
+        this.removeBeastFromFarm(data.beast);
+      }
+    });
+
+    // 监听野兽被击败事件
+    this.eventSystem.on(BattleEvents.BEAST_DEFEATED, (data: any) => {
+      console.log('BeastSystem: 野兽被击败事件触发');
+      if (data.beast) {
+        this.handleBeastDefeated(data.beast);
+      }
+    });
+
+    // 监听野兽放置需求事件
+    this.eventSystem.on(BattleEvents.BEAST_PLACEMENT_NEEDED, (data: any) => {
+      console.log('BeastSystem: 野兽放置需求事件触发');
+      if (data.beasts && Array.isArray(data.beasts)) {
+        this.fixBeastsWithoutTiles();
+      }
+    });
+  }
+
+  /**
+   * 将野兽放置到农场随机空白地块
+   * @param beast 要放置的野兽
+   * @returns 是否成功放置
+   */
+  public placeBeastOnFarm(beast: Beast): boolean {
+    // 找出空地块
+    const emptyTiles = this.gameState.tiles.filter(tile =>
+      tile.type === TileType.EMPTY && !tile.beast
+    );
+
+    if (emptyTiles.length === 0) {
+      console.error('BeastSystem: 没有可用的空白地块来放置野兽');
+      return false;
+    }
+
+    // 随机选择一个空地块
+    const randomIndex = Math.floor(Math.random() * emptyTiles.length);
+    const randomTile = emptyTiles.splice(randomIndex, 1)[0]; // 从数组中移除并获取随机选择的地块
+
+    console.log(`BeastSystem: 随机选择地块索引=${randomTile.index}, 总空地块数量=${emptyTiles.length + 1}`);
+
+    // 从场外移动到场内
+    const outsideBeasts = this.gameState.outsideBeasts || [];
+    const index = outsideBeasts.findIndex(b => b.id === beast.id);
+
+    if (index !== -1) {
+      const insideBeasts = this.gameState.insideBeasts || [];
+
+      // 更新野兽位置
+      beast.position = {
+        x: randomTile.index % this.gameState.farmSize.cols,
+        y: Math.floor(randomTile.index / this.gameState.farmSize.cols)
+      };
+
+      // 将野兽从场外移动到场内
+      outsideBeasts.splice(index, 1);
+      insideBeasts.push(beast);
+
+      // 更新游戏状态
+      this.gameState.outsideBeasts = outsideBeasts;
+      this.gameState.insideBeasts = insideBeasts;
+
+      // 更新地块上的野兽引用
+      randomTile.beast = beast;
+      console.log(`BeastSystem: 将野兽(${beast.id})放置到地块(${randomTile.index})上`);
+
+      // 确保地块上的野兽引用正确设置
+      this.gameState.updateTile(randomTile.index, randomTile);
+      console.log(`BeastSystem: 更新后的地块:`, this.gameState.getTile(randomTile.index));
+
+      // 触发状态更新事件
+      this.eventSystem.emit(GameEvents.STATE_UPDATED, {});
+
+      return true;
+    }
+
+    return false;
+  }
+
+  /**
+   * 随机将野兽放置到农场空地块上
+   * @param beast 要放置的野兽
+   * @returns 是否成功放置
+   */
+  private placeRandomBeastOnFarm(beast: any): boolean {
+    const state = this.store.getState();
+    if (!state || !state.tiles) return false;
+
+    // 找出所有空地块
+    const emptyTiles = state.tiles.filter((tile: Tile) =>
+      tile.type === TileType.EMPTY && !tile.beast
+    );
+
+    if (emptyTiles.length === 0) {
+      console.error('BeastSystem: 没有可用的空地块来放置野兽');
+      return false;
+    }
+
+    // 随机选择一个空地块
+    const randomIndex = Math.floor(Math.random() * emptyTiles.length);
+    const randomTile = emptyTiles[randomIndex];
+
+    console.log(`BeastSystem: 随机选择地块索引=${randomTile.index}, 总空地块数量=${emptyTiles.length}`);
+
+    // 更新野兽位置
+    beast.position = {
+      x: randomTile.index % state.farmSize.cols,
+      y: Math.floor(randomTile.index / state.farmSize.cols)
+    };
+
+    // 更新地块上的野兽引用
+    randomTile.beast = beast;
+
+    // 更新游戏状态
+    this.gameState.updateTile(randomTile.index, randomTile);
+
+    console.log(`BeastSystem: 已将野兽${beast.id}放置到地块${randomTile.index}上`);
+
+    // 触发状态更新事件
+    this.eventSystem.emit(GameEvents.STATE_UPDATED, {});
+
+    return true;
+  }
+
+  /**
+   * 修复没有地块引用的场内野兽
+   */
+  public fixBeastsWithoutTiles(): void {
+    const state = this.store.getState();
+    if (!state || !state.insideBeasts || state.insideBeasts.length === 0) return;
+
+    // 找出所有空地块
+    const emptyTiles = state.tiles.filter((tile: Tile) =>
+      tile.type === TileType.EMPTY && !tile.beast
+    );
+
+    if (emptyTiles.length === 0) {
+      console.error('BeastSystem: 没有可用的空地块来放置野兽');
+      return;
+    }
+
+    // 遍历所有场内野兽，检查是否有地块引用它们
+    state.insideBeasts.forEach((beast: any) => {
+      // 检查是否已经有地块引用了这个野兽
+      const hasTileReference = state.tiles.some((tile: Tile) => tile.beast && tile.beast.id === beast.id);
+
+      if (!hasTileReference) {
+        console.warn(`BeastSystem: 野兽${beast.id}没有地块引用，尝试修复`);
+
+        // 随机选择一个空地块
+        const randomIndex = Math.floor(Math.random() * emptyTiles.length);
+        const randomTile = emptyTiles.splice(randomIndex, 1)[0]; // 从数组中移除并获取随机选择的地块
+
+        if (randomTile) {
+          // 更新野兽位置
+          beast.position = {
+            x: randomTile.index % state.farmSize.cols,
+            y: Math.floor(randomTile.index / state.farmSize.cols)
+          };
+
+          // 更新地块上的野兽引用
+          randomTile.beast = beast;
+
+          // 更新游戏状态
+          this.gameState.updateTile(randomTile.index, randomTile);
+
+          console.log(`BeastSystem: 已将野兽${beast.id}放置到地块${randomTile.index}上`);
+        }
+      }
+    });
+
+    // 触发状态更新事件
+    this.eventSystem.emit(GameEvents.STATE_UPDATED, {});
+  }
+
+  /**
+   * 添加野兽到场外野兽列表
+   * @param beast 要添加的野兽
+   */
+  private addOutsideBeast(beast: Beast): void {
+    const outsideBeasts = this.gameState.outsideBeasts || [];
+    outsideBeasts.push(beast);
+    this.gameState.outsideBeasts = outsideBeasts;
+
+    // 触发状态更新事件
+    this.eventSystem.emit(GameEvents.STATE_UPDATED, {});
+  }
+
+  /**
+   * 从农场移除野兽
+   * @param beast 要移除的野兽
+   */
+  private removeBeastFromFarm(beast: Beast): void {
+    // 从场内野兽列表中移除
+    const insideBeasts = this.gameState.insideBeasts || [];
+    const index = insideBeasts.findIndex(b => b.id === beast.id);
+
+    if (index !== -1) {
+      insideBeasts.splice(index, 1);
+      this.gameState.insideBeasts = insideBeasts;
+
+      // 从地块上移除野兽引用
+      const tile = this.gameState.tiles.find(t => t.beast && t.beast.id === beast.id);
+      if (tile) {
+        tile.beast = null;
+        this.gameState.updateTile(tile.index, tile);
+      }
+
+      // 触发状态更新事件
+      this.eventSystem.emit(GameEvents.STATE_UPDATED, {});
+    }
+  }
+
+  /**
+   * 处理野兽被击败
+   * @param beast 被击败的野兽
+   */
+  private handleBeastDefeated(beast: Beast): void {
+    // 从场内野兽列表中移除
+    this.removeBeastFromFarm(beast);
+
+    // 根据好感度决定是否转化为宠物
+    if (beast.canBeTamed()) {
+      // 转化为宠物的逻辑（待实现）
+      console.log(`BeastSystem: 野兽${beast.id}被收服为宠物`);
+    } else {
+      console.log(`BeastSystem: 野兽${beast.id}逃跑了`);
+    }
+  }
+
+  /**
+   * 生成新的野兽
+   * @param type 野兽类型
+   * @param level 野兽等级
+   * @returns 生成的野兽
+   */
+  public spawnBeast(type: BeastType, level: number): Beast {
+    // 创建新的野兽实例
+    const beast = new Beast(
+      type,
+      level,
+      { x: -1, y: -1 } // 初始位置在场外
+    );
+
+    // 添加到场外野兽列表
+    this.addOutsideBeast(beast);
+
+    // 触发野兽生成事件
+    this.eventSystem.emit(BattleEvents.BEAST_SPAWNED, { beast });
+
+    return beast;
+  }
+}
