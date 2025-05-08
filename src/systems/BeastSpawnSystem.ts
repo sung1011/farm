@@ -111,6 +111,7 @@ export class BeastSpawnSystem {
   private spawnBeast(): void {
     // 检查场外野兽数量是否已达上限
     if (this.gameState.outsideBeasts.length >= this.maxOutsideBeasts) {
+      console.log('场外野兽已达上限，不生成新野兽');
       return;
     }
 
@@ -119,8 +120,21 @@ export class BeastSpawnSystem {
       return;
     }
 
-    // 随机选择野兽类型
+    // 记录当前场内和场外野兽类型
+    const insideBeastTypes = this.gameState.insideBeasts.map(beast => beast.type);
+    const outsideBeastTypes = this.gameState.outsideBeasts.map(beast => beast.type);
+
+    console.log('当前场内野兽类型:', insideBeastTypes.map(type => this.getBeastName(type)).join(', ') || '无');
+    console.log('当前场外野兽类型:', outsideBeastTypes.map(type => this.getBeastName(type)).join(', ') || '无');
+
+    // 随机选择野兽类型（避免生成已有的野兽类型）
     const beastType = this.getRandomBeastType();
+
+    // 如果没有可用的野兽类型，则不生成
+    if (beastType === null) {
+      console.log('没有可用的野兽类型，不生成新野兽');
+      return;
+    }
 
     // 确定野兽等级（基于游戏进度或难度）
     const level = this.determineLevel();
@@ -133,9 +147,9 @@ export class BeastSpawnSystem {
 
   /**
    * 获取随机野兽类型
-   * @returns 随机野兽类型
+   * @returns 随机野兽类型，如果所有类型都已存在则返回null
    */
-  private getRandomBeastType(): BeastType {
+  private getRandomBeastType(): BeastType | null {
     const beastTypes = [
       BeastType.RAT,
       BeastType.BOAR,
@@ -174,23 +188,65 @@ export class BeastSpawnSystem {
       5   // PEACOCK
     ];
 
-    // 计算权重总和
-    const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+    // 获取当前场内和场外已有的野兽类型
+    const existingBeastTypes = new Set<BeastType>();
 
-    // 生成随机数
-    const random = Math.random() * totalWeight;
+    // 添加场内野兽类型
+    this.gameState.insideBeasts.forEach(beast => {
+      existingBeastTypes.add(beast.type);
+    });
 
-    // 根据权重选择野兽类型
-    let weightSum = 0;
-    for (let i = 0; i < weights.length; i++) {
-      weightSum += weights[i];
-      if (random < weightSum) {
-        return beastTypes[i];
+    // 添加场外野兽类型
+    this.gameState.outsideBeasts.forEach(beast => {
+      existingBeastTypes.add(beast.type);
+    });
+
+    // 过滤掉已存在的野兽类型
+    const availableBeastTypes: BeastType[] = [];
+    const availableWeights: number[] = [];
+
+    for (let i = 0; i < beastTypes.length; i++) {
+      if (!existingBeastTypes.has(beastTypes[i])) {
+        availableBeastTypes.push(beastTypes[i]);
+        availableWeights.push(weights[i]);
       }
     }
 
-    // 默认返回最常见的野兽类型
-    return BeastType.RAT;
+    // 记录已存在的野兽类型
+    if (existingBeastTypes.size > 0) {
+      const existingTypes = Array.from(existingBeastTypes).map(type => this.getBeastName(type));
+      console.log('已存在的野兽类型:', existingTypes.join(', '));
+    }
+
+    // 记录可用的野兽类型
+    if (availableBeastTypes.length > 0) {
+      const availableTypes = availableBeastTypes.map(type => this.getBeastName(type));
+      console.log('可用的野兽类型:', availableTypes.join(', '));
+    }
+
+    // 如果没有可用的野兽类型（所有类型都已存在），则返回null表示不生成
+    if (availableBeastTypes.length === 0) {
+      console.log('所有野兽类型都已存在，不生成新野兽');
+      return null;
+    }
+
+    // 计算可用野兽类型的权重总和
+    const totalAvailableWeight = availableWeights.reduce((sum, weight) => sum + weight, 0);
+
+    // 生成随机数
+    const random = Math.random() * totalAvailableWeight;
+
+    // 根据权重选择野兽类型
+    let weightSum = 0;
+    for (let i = 0; i < availableWeights.length; i++) {
+      weightSum += availableWeights[i];
+      if (random < weightSum) {
+        const selectedType = availableBeastTypes[i];
+        console.log(`根据权重选择了新的野兽类型: ${this.getBeastName(selectedType)}`);
+        return selectedType;
+      }
+    }
+    return null;
   }
 
   /**
@@ -208,7 +264,10 @@ export class BeastSpawnSystem {
    * @param type 野兽类型
    * @returns 野兽名称
    */
-  private getBeastName(type: BeastType): string {
+  private getBeastName(type: BeastType | null): string {
+    if (type === null) {
+      return '未知野兽';
+    }
     switch (type) {
       case BeastType.RAT:
         return '田鼠';
