@@ -98,24 +98,19 @@ export class BeastCombatSystem {
         // 空闲状态下，尝试选择攻击目标
         this.selectTarget(beast);
         break;
-      case BeastBehaviorMode.APPROACH:
-        // 接近目标状态下，检查是否可以攻击
-        if (this.canAttackTarget(beast)) {
-          beast.setBehaviorMode(BeastBehaviorMode.ATTACK);
-        }
-        break;
       case BeastBehaviorMode.ATTACK:
         // 攻击状态下，执行攻击
         this.executeAttack(beast);
         break;
       case BeastBehaviorMode.RETREAT:
         // 撤退状态下，不执行攻击
+        // 将撤退模式改为空闲模式，以便重新选择目标
+        beast.setBehaviorMode(BeastBehaviorMode.IDLE);
         break;
+      case BeastBehaviorMode.APPROACH:
       case BeastBehaviorMode.WANDER:
-        // 漫游状态下，随机选择目标
-        if (Math.random() < 0.3) { // 30%几率尝试选择目标
-          this.selectTarget(beast);
-        }
+        // 如果处于接近或漫游状态，直接改为空闲状态
+        beast.setBehaviorMode(BeastBehaviorMode.IDLE);
         break;
     }
   }
@@ -132,8 +127,8 @@ export class BeastCombatSystem {
     );
 
     if (attackableTiles.length === 0) {
-      // 没有可攻击的目标，设置为漫游模式
-      beast.setBehaviorMode(BeastBehaviorMode.WANDER);
+      // 没有可攻击的目标，设置为空闲模式
+      beast.setBehaviorMode(BeastBehaviorMode.IDLE);
       return false;
     }
 
@@ -157,7 +152,10 @@ export class BeastCombatSystem {
 
     // 选择最近的目标
     const target = tilesWithDistance[0].tile;
-    beast.setTarget(target.index);
+    beast.targetIndex = target.index; // 直接设置目标索引，不改变行为模式
+
+    // 直接设置为攻击模式，跳过接近模式
+    beast.setBehaviorMode(BeastBehaviorMode.ATTACK);
 
     console.log(`BeastCombatSystem: 野兽${beast.id}选择了目标${target.index}`);
 
@@ -191,16 +189,8 @@ export class BeastCombatSystem {
       return false;
     }
 
-    // 检查距离，这里简化为相邻即可攻击
-    const targetPos = {
-      x: targetTile.index % this.gameState.farmSize.cols,
-      y: Math.floor(targetTile.index / this.gameState.farmSize.cols)
-    };
-
-    const distance = this.calculateDistance(beast.position, targetPos);
-
-    // 距离小于等于1.5即可攻击（允许对角线攻击）
-    return distance <= 1.5;
+    // 野兽可以攻击任何距离的目标，不检查距离限制
+    return true;
   }
 
   /**
