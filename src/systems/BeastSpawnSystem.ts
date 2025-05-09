@@ -84,9 +84,6 @@ export class BeastSpawnSystem {
 
     // 使用野兽系统生成野兽
     this.beastSystem.spawnBeast(beastType, level);
-
-    console.log(`初始化生成了一只${this.getBeastName(beastType)}，等级${level}`);
-    console.log('生成后场外野兽数量:', this.gameState.outsideBeasts.length);
   }
 
   /**
@@ -141,8 +138,6 @@ export class BeastSpawnSystem {
 
     // 使用野兽系统生成野兽
     this.beastSystem.spawnBeast(beastType, level);
-
-    console.log(`生成了一只${this.getBeastName(beastType)}，等级${level}`);
   }
 
   /**

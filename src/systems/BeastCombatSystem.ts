@@ -1,0 +1,403 @@
+import { EventSystem } from './EventSystem';
+import { GameState } from '../core/GameState';
+import { GameStore } from '../core/GameStore';
+import { Beast, BeastBehaviorMode } from '../entities/Beast';
+import { Tile } from '../entities/Tile';
+import { TileType, BeastType } from '../constants/GameConstants';
+import { GameEvents, BattleEvents } from '../constants/EventConstants';
+import { IPosition } from '../types';
+
+/**
+ * 野兽战斗系统
+ * 负责处理野兽的攻击目标选择、攻击执行和技能释放等逻辑
+ */
+export class BeastCombatSystem {
+  private gameState: GameState;
+  private eventSystem: EventSystem;
+  private store: GameStore;
+  private updateInterval: number = 1000; // 每秒更新一次
+  private lastUpdateTime: number = 0;
+  private skill1UseCount: Map<string, number> = new Map(); // 记录每个野兽使用技能1的次数
+
+  /**
+   * 构造函数
+   * @param gameState 游戏状态
+   * @param eventSystem 事件系统
+   * @param store 游戏数据存储
+   */
+  constructor(gameState: GameState, eventSystem: EventSystem, store: GameStore) {
+    this.gameState = gameState;
+    this.eventSystem = eventSystem;
+    this.store = store;
+
+    // 初始化事件监听
+    this.setupEventListeners();
+  }
+
+  /**
+   * 设置事件监听器
+   */
+  private setupEventListeners(): void {
+    // 监听野兽入场事件
+    this.eventSystem.on(BattleEvents.BEAST_ENTERED, (data: any) => {
+      console.log('BeastCombatSystem: 野兽入场事件触发');
+      // 初始化该野兽的技能1使用次数
+      if (data.beast) {
+        this.skill1UseCount.set(data.beast.id, 0);
+      }
+    });
+
+    // 监听野兽退场事件
+    this.eventSystem.on(BattleEvents.BEAST_EXITED, (data: any) => {
+      console.log('BeastCombatSystem: 野兽退场事件触发');
+      // 清除该野兽的技能1使用次数记录
+      if (data.beast) {
+        this.skill1UseCount.delete(data.beast.id);
+      }
+    });
+  }
+
+  /**
+   * 更新系统状态
+   * @param deltaTime 时间间隔（毫秒）
+   */
+  public update(deltaTime: number): void {
+    const currentTime = Date.now();
+
+    // 每隔一段时间更新一次
+    if (currentTime - this.lastUpdateTime < this.updateInterval) {
+      return;
+    }
+
+    this.lastUpdateTime = currentTime;
+
+    // 更新场内所有野兽的战斗状态
+    const insideBeasts = this.gameState.insideBeasts || [];
+    for (const beast of insideBeasts) {
+      this.updateBeastCombat(beast, deltaTime / 1000); // 转换为秒
+    }
+  }
+
+  /**
+   * 更新单个野兽的战斗状态
+   * @param beast 野兽实例
+   * @param deltaTime 时间间隔（秒）
+   */
+  private updateBeastCombat(beast: Beast, deltaTime: number): void {
+    // 如果野兽被困住，无法行动
+    if (beast.isTrapped) {
+      return;
+    }
+
+    // 更新野兽自身状态
+    beast.update(deltaTime);
+
+    // 根据当前行为模式执行不同的逻辑
+    switch (beast.behaviorState.currentMode) {
+      case BeastBehaviorMode.IDLE:
+        // 空闲状态下，尝试选择攻击目标
+        this.selectTarget(beast);
+        break;
+      case BeastBehaviorMode.APPROACH:
+        // 接近目标状态下，检查是否可以攻击
+        if (this.canAttackTarget(beast)) {
+          beast.setBehaviorMode(BeastBehaviorMode.ATTACK);
+        }
+        break;
+      case BeastBehaviorMode.ATTACK:
+        // 攻击状态下，执行攻击
+        this.executeAttack(beast);
+        break;
+      case BeastBehaviorMode.RETREAT:
+        // 撤退状态下，不执行攻击
+        break;
+      case BeastBehaviorMode.WANDER:
+        // 漫游状态下，随机选择目标
+        if (Math.random() < 0.3) { // 30%几率尝试选择目标
+          this.selectTarget(beast);
+        }
+        break;
+    }
+  }
+
+  /**
+   * 为野兽选择攻击目标
+   * @param beast 野兽实例
+   * @returns 是否成功选择了目标
+   */
+  private selectTarget(beast: Beast): boolean {
+    // 获取所有可攻击的地块（有作物的地块）
+    const attackableTiles = this.gameState.tiles.filter(tile =>
+      tile.crop && tile.crop.stats.health > 0 && !tile.beast
+    );
+
+    if (attackableTiles.length === 0) {
+      // 没有可攻击的目标，设置为漫游模式
+      beast.setBehaviorMode(BeastBehaviorMode.WANDER);
+      return false;
+    }
+
+    // 计算每个地块到野兽的距离
+    const tilesWithDistance = attackableTiles.map(tile => {
+      const tilePos = {
+        x: tile.index % this.gameState.farmSize.cols,
+        y: Math.floor(tile.index / this.gameState.farmSize.cols)
+      };
+
+      const distance = this.calculateDistance(beast.position, tilePos);
+
+      return {
+        tile,
+        distance
+      };
+    });
+
+    // 按距离排序
+    tilesWithDistance.sort((a, b) => a.distance - b.distance);
+
+    // 选择最近的目标
+    const target = tilesWithDistance[0].tile;
+    beast.setTarget(target.index);
+
+    console.log(`BeastCombatSystem: 野兽${beast.id}选择了目标${target.index}`);
+
+    return true;
+  }
+
+  /**
+   * 计算两点之间的距离
+   * @param pos1 位置1
+   * @param pos2 位置2
+   * @returns 距离值
+   */
+  private calculateDistance(pos1: IPosition, pos2: IPosition): number {
+    const dx = pos1.x - pos2.x;
+    const dy = pos1.y - pos2.y;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  /**
+   * 检查野兽是否可以攻击目标
+   * @param beast 野兽实例
+   * @returns 是否可以攻击
+   */
+  private canAttackTarget(beast: Beast): boolean {
+    if (beast.targetIndex === undefined) {
+      return false;
+    }
+
+    const targetTile = this.gameState.getTile(beast.targetIndex);
+    if (!targetTile || !targetTile.crop) {
+      return false;
+    }
+
+    // 检查距离，这里简化为相邻即可攻击
+    const targetPos = {
+      x: targetTile.index % this.gameState.farmSize.cols,
+      y: Math.floor(targetTile.index / this.gameState.farmSize.cols)
+    };
+
+    const distance = this.calculateDistance(beast.position, targetPos);
+
+    // 距离小于等于1.5即可攻击（允许对角线攻击）
+    return distance <= 1.5;
+  }
+
+  /**
+   * 执行野兽攻击
+   * @param beast 野兽实例
+   */
+  private executeAttack(beast: Beast): void {
+    if (beast.targetIndex === undefined) {
+      beast.setBehaviorMode(BeastBehaviorMode.IDLE);
+      return;
+    }
+
+    const targetTile = this.gameState.getTile(beast.targetIndex);
+    if (!targetTile || !targetTile.crop) {
+      beast.setBehaviorMode(BeastBehaviorMode.IDLE);
+      return;
+    }
+
+    // 检查攻击冷却
+    if (beast.behaviorState.attackCooldown > 0) {
+      return;
+    }
+
+    // 检查是否可以使用技能2（需要使用过2次技能1且怒气值满）
+    const skill1Count = this.skill1UseCount.get(beast.id) || 0;
+    if (skill1Count >= 2 && beast.rage >= 100) {
+      this.executeSkill2(beast, targetTile);
+      return;
+    }
+
+    // 检查是否可以使用技能1（怒气值满）
+    if (beast.rage >= 100) {
+      this.executeSkill1(beast, targetTile);
+      return;
+    }
+
+    // 执行普通攻击
+    this.executeNormalAttack(beast, targetTile);
+  }
+
+  /**
+   * 执行普通攻击
+   * @param beast 野兽实例
+   * @param targetTile 目标地块
+   */
+  private executeNormalAttack(beast: Beast, targetTile: Tile): void {
+    // 执行攻击
+    const attackResult = beast.attack(targetTile.index);
+
+    if (attackResult.damage <= 0) {
+      return; // 攻击冷却中
+    }
+
+    // 对作物造成伤害
+    if (targetTile.crop) {
+      targetTile.crop.takeDamage(attackResult.damage);
+
+      // 增加野兽饱腹感
+      beast.increaseSatiety(attackResult.damage);
+
+      // 增加野兽怒气值
+      beast.increaseRage(5); // 每次普攻增加5点怒气
+
+      // 更新地块状态
+      this.gameState.updateTile(targetTile.index, targetTile);
+
+      console.log(`BeastCombatSystem: 野兽${beast.id}对地块${targetTile.index}进行普通攻击，造成${attackResult.damage}点伤害`);
+
+      // 触发攻击事件
+      this.eventSystem.emit('battle:beast_attack_executed', {
+        beast: beast,
+        targetIndex: targetTile.index,
+        damage: attackResult.damage,
+        effect: attackResult.effect,
+        attackType: 'normal'
+      });
+
+      // 检查作物是否死亡
+      if (targetTile.crop.stats.health <= 0) {
+        targetTile.crop = null;
+        targetTile.type = TileType.EMPTY;
+        this.gameState.updateTile(targetTile.index, targetTile);
+
+        // 重新选择目标
+        beast.setBehaviorMode(BeastBehaviorMode.IDLE);
+      }
+    }
+  }
+
+  /**
+   * 执行技能1（2倍普攻）
+   * @param beast 野兽实例
+   * @param targetTile 目标地块
+   */
+  private executeSkill1(beast: Beast, targetTile: Tile): void {
+    // 执行攻击
+    const attackResult = beast.attack(targetTile.index);
+
+    if (attackResult.damage <= 0) {
+      return; // 攻击冷却中
+    }
+
+    // 技能1：2倍普攻伤害
+    const skillDamage = attackResult.damage * 2;
+
+    // 对作物造成伤害
+    if (targetTile.crop) {
+      targetTile.crop.takeDamage(skillDamage);
+
+      // 增加野兽饱腹感
+      beast.increaseSatiety(skillDamage);
+
+      // 清空怒气值
+      beast.rage = 0;
+
+      // 更新技能1使用次数
+      const currentCount = this.skill1UseCount.get(beast.id) || 0;
+      this.skill1UseCount.set(beast.id, currentCount + 1);
+
+      // 更新地块状态
+      this.gameState.updateTile(targetTile.index, targetTile);
+
+      console.log(`BeastCombatSystem: 野兽${beast.id}对地块${targetTile.index}使用技能1，造成${skillDamage}点伤害`);
+
+      // 触发攻击事件
+      this.eventSystem.emit('battle:beast_attack_executed', {
+        beast: beast,
+        targetIndex: targetTile.index,
+        damage: skillDamage,
+        effect: 'skill1',
+        attackType: 'skill1'
+      });
+
+      // 检查作物是否死亡
+      if (targetTile.crop.stats.health <= 0) {
+        targetTile.crop = null;
+        targetTile.type = TileType.EMPTY;
+        this.gameState.updateTile(targetTile.index, targetTile);
+
+        // 重新选择目标
+        beast.setBehaviorMode(BeastBehaviorMode.IDLE);
+      }
+    }
+  }
+
+  /**
+   * 执行技能2（3倍普攻）
+   * @param beast 野兽实例
+   * @param targetTile 目标地块
+   */
+  private executeSkill2(beast: Beast, targetTile: Tile): void {
+    // 执行攻击
+    const attackResult = beast.attack(targetTile.index);
+
+    if (attackResult.damage <= 0) {
+      return; // 攻击冷却中
+    }
+
+    // 技能2：3倍普攻伤害
+    const skillDamage = attackResult.damage * 3;
+
+    // 对作物造成伤害
+    if (targetTile.crop) {
+      targetTile.crop.takeDamage(skillDamage);
+
+      // 增加野兽饱腹感
+      beast.increaseSatiety(skillDamage);
+
+      // 清空怒气值
+      beast.rage = 0;
+
+      // 重置技能1使用次数
+      this.skill1UseCount.set(beast.id, 0);
+
+      // 更新地块状态
+      this.gameState.updateTile(targetTile.index, targetTile);
+
+      console.log(`BeastCombatSystem: 野兽${beast.id}对地块${targetTile.index}使用技能2，造成${skillDamage}点伤害`);
+
+      // 触发攻击事件
+      this.eventSystem.emit('battle:beast_attack_executed', {
+        beast: beast,
+        targetIndex: targetTile.index,
+        damage: skillDamage,
+        effect: 'skill2',
+        attackType: 'skill2'
+      });
+
+      // 检查作物是否死亡
+      if (targetTile.crop.stats.health <= 0) {
+        targetTile.crop = null;
+        targetTile.type = TileType.EMPTY;
+        this.gameState.updateTile(targetTile.index, targetTile);
+
+        // 重新选择目标
+        beast.setBehaviorMode(BeastBehaviorMode.IDLE);
+      }
+    }
+  }
+}

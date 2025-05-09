@@ -6,6 +6,7 @@ import { FarmEvents } from '../constants/EventConstants';
 import { FarmSystem } from '../systems/FarmSystem';
 import { BeastSpawnSystem } from '../systems/BeastSpawnSystem';
 import { BeastSystem } from '../systems/BeastSystem';
+import { BeastCombatSystem } from '../systems/BeastCombatSystem';
 import { UIManager } from '../ui/UIManager';
 import { ResourceManager } from '../managers/ResourceManager';
 import { EntityManager } from '../managers/EntityManager';
@@ -36,6 +37,7 @@ export class Game {
   private farmSystem: FarmSystem;
   private beastSpawnSystem: BeastSpawnSystem;
   private beastSystem: BeastSystem;
+  private beastCombatSystem: BeastCombatSystem;
   private uiManager: UIManager;
 
   // 管理器
@@ -79,6 +81,7 @@ export class Game {
     // 初始化游戏系统
     this.farmSystem = new FarmSystem(this.eventSystem, this.gameState);
     this.beastSystem = new BeastSystem(this.gameState, this.eventSystem, this.gameStore);
+    this.beastCombatSystem = new BeastCombatSystem(this.gameState, this.eventSystem, this.gameStore);
     this.beastSpawnSystem = new BeastSpawnSystem(this.gameState, this.eventSystem, 10, 5, this.beastSystem); // 每10秒生成一个野兽，最多5个场外野兽
     this.uiManager = new UIManager(this.gameState, this.farmRenderer, this.eventSystem, this.topBarRenderer);
 
@@ -131,6 +134,7 @@ export class Game {
       events: this.eventSystem,
       farm: this.farmSystem,
       beast: this.beastSystem,
+      beastCombat: this.beastCombatSystem,
       resources: this.resourceManager,
       entities: this.entityManager,
       messages: this.messageManager,
@@ -185,6 +189,9 @@ export class Game {
 
       // 更新野兽生成系统
       this.beastSpawnSystem.update(deltaTime);
+
+      // 更新野兽战斗系统
+      this.beastCombatSystem.update(deltaTime);
 
       // 继续下一帧
       requestAnimationFrame(gameLoop);
@@ -385,6 +392,33 @@ export class Game {
       // 使用野兽系统修复没有地块引用的野兽
       if (this.beastSystem) {
         this.beastSystem.fixBeastsWithoutTiles();
+      }
+    });
+
+    // 处理野兽攻击事件
+    this.eventSystem.on('battle:beast_attack_executed', (data: { beast: any, targetIndex: number, damage: number, effect?: string, attackType: string }) => {
+      console.log('Game: 野兽攻击事件触发:', data);
+
+      // 找到对应的地块元素
+      const plotElements = document.querySelectorAll('.plot');
+      if (plotElements && plotElements.length > data.targetIndex) {
+        const plotElement = plotElements[data.targetIndex] as HTMLElement;
+
+        // 根据攻击类型显示不同效果
+        switch (data.attackType) {
+          case 'normal':
+            // 普通攻击效果
+            this.effectsRenderer.showEffect(plotElement, `-${data.damage}`, '#ff4444', 'attack-effect');
+            break;
+          case 'skill1':
+            // 技能1效果 (2倍普攻)
+            this.effectsRenderer.showEffect(plotElement, `-${data.damage} 技能1`, '#ff8800', 'skill-effect');
+            break;
+          case 'skill2':
+            // 技能2效果 (3倍普攻)
+            this.effectsRenderer.showEffect(plotElement, `-${data.damage} 技能2`, '#ff0000', 'skill-effect');
+            break;
+        }
       }
     });
 

@@ -146,8 +146,6 @@ export class FarmRenderer {
         // 获取野兽类型对应的表情符号或图标
         const beastIcon = this.getBeastIcon(tile.beast.type);
 
-        console.log(`渲染地块(${index})上的野兽:`, tile.beast);
-
         // 添加数据属性，方便调试
         tileElement.setAttribute('data-has-beast', 'true');
         tileElement.setAttribute('data-beast-id', tile.beast.id);
@@ -237,13 +235,9 @@ export class FarmRenderer {
     // 确保获取最新的游戏状态
     const state = this.store.getState();
     if (state && state.tiles) {
-      console.log('FarmRenderer.forceRender: 开始重新渲染农场');
-
       // 检查是否有带野兽的地块
       const tilesWithBeasts = state.tiles.filter(tile => tile.beast);
       if (tilesWithBeasts.length > 0) {
-        console.log('FarmRenderer.forceRender: 发现带野兽的地块:', tilesWithBeasts);
-
         // 检查野兽是否有效
         tilesWithBeasts.forEach(tile => {
           if (!tile.beast || !tile.beast.type) {
@@ -251,8 +245,6 @@ export class FarmRenderer {
           }
         });
       } else {
-        console.log('FarmRenderer.forceRender: 没有发现带野兽的地块');
-
         // 检查场内野兽数量
         if (state.insideBeasts && state.insideBeasts.length > 0) {
           console.warn('FarmRenderer.forceRender: 有场内野兽但没有地块引用它们:', state.insideBeasts);
@@ -263,7 +255,6 @@ export class FarmRenderer {
       }
 
       this.renderTiles(state.tiles);
-      console.log('FarmRenderer.forceRender: 农场渲染完成');
     }
   }
 
