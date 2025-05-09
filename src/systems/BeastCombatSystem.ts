@@ -69,12 +69,14 @@ export class BeastCombatSystem {
       return;
     }
 
+    // 计算实际经过的时间（秒）
+    const actualDeltaTime = (currentTime - this.lastUpdateTime) / 1000;
     this.lastUpdateTime = currentTime;
 
     // 更新场内所有野兽的战斗状态
     const insideBeasts = this.gameState.insideBeasts || [];
     for (const beast of insideBeasts) {
-      this.updateBeastCombat(beast, deltaTime / 1000); // 转换为秒
+      this.updateBeastCombat(beast, actualDeltaTime); // 使用实际经过的时间（秒）
     }
   }
 
@@ -95,7 +97,6 @@ export class BeastCombatSystem {
     // 根据当前行为模式执行不同的逻辑
     switch (beast.behaviorState.currentMode) {
       case BeastBehaviorMode.IDLE:
-        // 空闲状态下，尝试选择攻击目标
         this.selectTarget(beast);
         break;
       case BeastBehaviorMode.ATTACK:
@@ -129,6 +130,7 @@ export class BeastCombatSystem {
     if (attackableTiles.length === 0) {
       // 没有可攻击的目标，设置为空闲模式
       beast.setBehaviorMode(BeastBehaviorMode.IDLE);
+      console.log(`BeastCombatSystem: 野兽${beast.id}没有找到可攻击的目标`);
       return false;
     }
 
@@ -273,10 +275,12 @@ export class BeastCombatSystem {
         targetTile.crop = null;
         targetTile.type = TileType.EMPTY;
         this.gameState.updateTile(targetTile.index, targetTile);
-
+      }
         // 重新选择目标
         beast.setBehaviorMode(BeastBehaviorMode.IDLE);
-      }
+        // 立即选择新目标
+        this.selectTarget(beast);
+
     }
   }
 
@@ -332,6 +336,8 @@ export class BeastCombatSystem {
 
         // 重新选择目标
         beast.setBehaviorMode(BeastBehaviorMode.IDLE);
+        // 立即选择新目标
+        this.selectTarget(beast);
       }
     }
   }
@@ -387,6 +393,8 @@ export class BeastCombatSystem {
 
         // 重新选择目标
         beast.setBehaviorMode(BeastBehaviorMode.IDLE);
+        // 立即选择新目标
+        this.selectTarget(beast);
       }
     }
   }
