@@ -18,17 +18,20 @@ export class BeastCombatSystem {
   private updateInterval: number = 1000; // 每秒更新一次
   private lastUpdateTime: number = 0;
   private skill1UseCount: Map<string, number> = new Map(); // 记录每个野兽使用技能1的次数
+  private targetCount: number = 1; // 默认选择1个目标
 
   /**
    * 构造函数
    * @param gameState 游戏状态
    * @param eventSystem 事件系统
    * @param store 游戏数据存储
+   * @param targetCount 野兽选择的目标数量，默认为1
    */
-  constructor(gameState: GameState, eventSystem: EventSystem, store: GameStore) {
+  constructor(gameState: GameState, eventSystem: EventSystem, store: GameStore, targetCount: number = 1) {
     this.gameState = gameState;
     this.eventSystem = eventSystem;
     this.store = store;
+    this.targetCount = targetCount;
 
     // 初始化事件监听
     this.setupEventListeners();
@@ -152,16 +155,64 @@ export class BeastCombatSystem {
     // 按距离排序
     tilesWithDistance.sort((a, b) => a.distance - b.distance);
 
-    // 选择最近的目标
-    const target = tilesWithDistance[0].tile;
+    // 获取最小距离
+    const minDistance = tilesWithDistance[0].distance;
+
+    // 筛选出距离相同的目标（与最小距离相同）
+    const closestTiles = tilesWithDistance.filter(item => item.distance === minDistance);
+
+    // 如果相同距离的目标数量大于配置的目标数量，则随机选择
+    let selectedTiles: typeof closestTiles = [];
+    if (closestTiles.length <= this.targetCount) {
+      // 如果相同距离的目标数量小于等于配置的目标数量，则全部选择
+      selectedTiles = closestTiles;
+    } else {
+      // 随机选择指定数量的目标
+      selectedTiles = this.getRandomElements(closestTiles, this.targetCount);
+    }
+
+    // 如果没有选择到目标（理论上不会发生），则返回失败
+    if (selectedTiles.length === 0) {
+      beast.setBehaviorMode(BeastBehaviorMode.IDLE);
+      console.log(`BeastCombatSystem: 野兽${beast.id}没有找到可攻击的目标`);
+      return false;
+    }
+
+    // 选择第一个目标（目前野兽只能攻击一个目标，但我们已经实现了选择n个目标的逻辑）
+    const target = selectedTiles[0].tile;
     beast.targetIndex = target.index; // 直接设置目标索引，不改变行为模式
 
     // 直接设置为攻击模式，跳过接近模式
     beast.setBehaviorMode(BeastBehaviorMode.ATTACK);
 
-    console.log(`BeastCombatSystem: 野兽${beast.id}选择了目标${target.index}`);
+    console.log(`BeastCombatSystem: 野兽${beast.id}选择了目标${target.index}，距离为${selectedTiles[0].distance}`);
 
     return true;
+  }
+
+  /**
+   * 从数组中随机选择指定数量的元素
+   * @param array 源数组
+   * @param count 要选择的元素数量
+   * @returns 随机选择的元素数组
+   */
+  private getRandomElements<T>(array: T[], count: number): T[] {
+    // 复制原数组，避免修改原数组
+    const shuffled = [...array];
+    let currentIndex = shuffled.length;
+
+    // 洗牌算法
+    while (currentIndex > 0) {
+      // 随机选择一个元素
+      const randomIndex = Math.floor(Math.random() * currentIndex);
+      currentIndex--;
+
+      // 交换当前元素和随机选择的元素
+      [shuffled[currentIndex], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[currentIndex]];
+    }
+
+    // 返回前count个元素
+    return shuffled.slice(0, count);
   }
 
   /**
@@ -276,11 +327,9 @@ export class BeastCombatSystem {
         targetTile.type = TileType.EMPTY;
         this.gameState.updateTile(targetTile.index, targetTile);
       }
-        // 重新选择目标
-        beast.setBehaviorMode(BeastBehaviorMode.IDLE);
-        // 立即选择新目标
-        this.selectTarget(beast);
-
+      // 重新选择目标
+      beast.setBehaviorMode(BeastBehaviorMode.IDLE);
+      this.selectTarget(beast);
     }
   }
 
@@ -333,12 +382,10 @@ export class BeastCombatSystem {
         targetTile.crop = null;
         targetTile.type = TileType.EMPTY;
         this.gameState.updateTile(targetTile.index, targetTile);
-
+      }
         // 重新选择目标
         beast.setBehaviorMode(BeastBehaviorMode.IDLE);
-        // 立即选择新目标
         this.selectTarget(beast);
-      }
     }
   }
 
@@ -390,12 +437,10 @@ export class BeastCombatSystem {
         targetTile.crop = null;
         targetTile.type = TileType.EMPTY;
         this.gameState.updateTile(targetTile.index, targetTile);
-
-        // 重新选择目标
-        beast.setBehaviorMode(BeastBehaviorMode.IDLE);
-        // 立即选择新目标
-        this.selectTarget(beast);
       }
+      // 重新选择目标
+      beast.setBehaviorMode(BeastBehaviorMode.IDLE);
+      this.selectTarget(beast);
     }
   }
 }
