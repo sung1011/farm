@@ -5,6 +5,7 @@ import { Beast } from '../entities/Beast';
 import { EventSystem } from '../systems/EventSystem';
 import { GameEvents } from '../constants/EventConstants';
 import { GameConfig } from './GameConfig';
+import { Player } from '../entities/Player';
 
 // 定义农民接口
 export interface Farmer {
@@ -27,7 +28,7 @@ export class GameState {
   private _water: number = 0;
   private _coins: number = 0;
   private _seeds: number = 0;
-  
+
   // 农场状态
   private _tiles: Tile[] = [];
   private _beasts: Beast[] = [];
@@ -35,7 +36,10 @@ export class GameState {
   private _outsideBeasts: Beast[] = []; // 场外野兽
   private _farmSize = { rows: 0, cols: 0 };
   private _farmLevel: number = 1;
-  
+
+  // 玩家状态
+  private _player: Player | null = null;
+
   // UI状态
   private _activePage: string = 'farm';
   private _activeSkill: string = '生命涌动';
@@ -43,7 +47,7 @@ export class GameState {
 
   // 事件系统
   private eventSystem: EventSystem | null = null;
-  
+
   // 游戏配置
   private gameConfig: GameConfig | null = null;
 
@@ -54,10 +58,10 @@ export class GameState {
     } else {
       this.gameConfig = new GameConfig();
     }
-    
+
     // 初始化状态
     this.initializeState();
-    
+
     // 如果提供了事件系统，则设置事件监听
     if (eventSystem) {
       this.eventSystem = eventSystem;
@@ -86,7 +90,7 @@ export class GameState {
         const updatedTile = new Tile(index);
         Object.assign(updatedTile, currentTile, tileData);
         this._tiles[index] = updatedTile;
-        
+
         // 触发状态更新事件
         this.eventSystem!.emit('state:modified', this);
       }
@@ -145,12 +149,12 @@ export class GameState {
         // 如果没有指定farmerId，尝试查找已完成工作的农民
         const currentTime = Date.now();
         let updated = false;
-        
+
         this._farmers.forEach((farmer, index) => {
           if (
-            farmer.status === 'working' && 
-            farmer.workStartTime !== null && 
-            farmer.workDuration !== null && 
+            farmer.status === 'working' &&
+            farmer.workStartTime !== null &&
+            farmer.workDuration !== null &&
             (currentTime - farmer.workStartTime) >= farmer.workDuration
           ) {
             this._farmers[index] = {
@@ -163,7 +167,7 @@ export class GameState {
             updated = true;
           }
         });
-        
+
         if (updated) {
           // 触发状态更新事件
           this.eventSystem!.emit('state:modified', this);
@@ -198,17 +202,17 @@ export class GameState {
           if (beastIndex !== -1) {
             // 更新现有野兽，确保创建一个完整的Beast实例
             const currentBeast = this._beasts[beastIndex];
-            
+
             // 使用当前野兽的属性或数据中的属性（如果有的话）
             const type = data.type || currentBeast.type;
             const level = data.level || currentBeast.level;
             const position = data.position || currentBeast.position;
-            
+
             // 创建一个新的Beast实例并传递所有必需的参数
             const updatedBeast = new Beast(type, level, position);
             // 将当前Beast的属性和data中的新属性合并到新实例中
             Object.assign(updatedBeast, currentBeast, data);
-            
+
             const updatedBeasts = [...this._beasts];
             updatedBeasts[beastIndex] = updatedBeast;
             this._beasts = updatedBeasts;
@@ -237,12 +241,12 @@ export class GameState {
         // beasts不是数组，可能是对象或其他类型，使用类型断言处理
         const beastsObj = (this as any).beasts || {};
         const beastId = data.id || Date.now().toString();
-        
+
         // 更新或添加野兽，检查是否有所有必要的属性
         if (data.type && data.level && data.position) {
           const newBeast = new Beast(data.type, data.level, data.position);
           Object.assign(newBeast, data, { id: beastId });
-          
+
           (this as any).beasts = {
             ...beastsObj,
             [beastId]: newBeast
@@ -251,7 +255,7 @@ export class GameState {
           console.error('无法创建新的Beast：缺少必要属性', data);
         }
       }
-      
+
       // 触发状态更新事件
       this.eventSystem!.emit('state:modified', this);
     });
@@ -260,10 +264,10 @@ export class GameState {
       if (!(this as any).inventory) {
         (this as any).inventory = { items: {} };
       }
-      
+
       const itemId = data.id || Date.now().toString();
       (this as any).inventory.items[itemId] = data;
-      
+
       // 触发状态更新事件
       this.eventSystem!.emit('state:modified', this);
       this.eventSystem!.emit(GameEvents.INVENTORY_UPDATED, (this as any).inventory);
@@ -287,7 +291,7 @@ export class GameState {
     if (!this.gameConfig) {
       this.gameConfig = new GameConfig();
     }
-    
+
     // 使用GameConfig的配置值初始化
     this._mana = this.gameConfig.initialMagic;
     this._maxMana = this.gameConfig.maxMagic;
@@ -295,7 +299,7 @@ export class GameState {
     this._coins = this.gameConfig.initialGold;
     this._seeds = this.gameConfig.initialSeeds;
     this._farmSize = { rows: this.gameConfig.gridRows, cols: this.gameConfig.gridCols };
-    
+
     // 初始化农民
     this._farmers = [];
     for (let i = 0; i < this.gameConfig.initialFarmers; i++) {
@@ -307,7 +311,7 @@ export class GameState {
         workDuration: null
       });
     }
-    
+
     // 初始化地块
     this._tiles = [];
     const totalTiles = this._farmSize.rows * this._farmSize.cols;
@@ -317,10 +321,13 @@ export class GameState {
       tile.isLocked = !isUnlocked;
       this._tiles.push(tile);
     }
-    
+
     // 初始化技能槽位
     this._skillDeck = Array(this.gameConfig.skillSlots).fill('');
     this._skillDeck[0] = '生命之雨'; // 默认第一个技能
+
+    // 初始化玩家
+    this._player = new Player();
   }
 
   // Getters
@@ -342,7 +349,9 @@ export class GameState {
   set insideBeasts(beasts: Beast[]) { this._insideBeasts = beasts; this.notifyStateChanged(); }
   get outsideBeasts(): Beast[] { return this._outsideBeasts; }
   set outsideBeasts(beasts: Beast[]) { this._outsideBeasts = beasts; this.notifyStateChanged(); }
-  
+  get player(): Player | null { return this._player; }
+  set player(player: Player | null) { this._player = player; this.notifyStateChanged(); }
+
   // Setters
   set beasts(beasts: Beast[]) { this._beasts = beasts; }
 
@@ -373,7 +382,7 @@ export class GameState {
    */
   updateSeeds(amount: number): void {
     this._seeds = Math.max(0, this._seeds + amount);
-    
+
     // 如果提供了事件系统，触发资源更新事件
     if (this.eventSystem) {
       this.eventSystem.emit(GameEvents.RESOURCE_UPDATED, {
@@ -382,7 +391,7 @@ export class GameState {
         type: amount > 0 ? 'increase' : 'decrease',
         total: this._seeds
       });
-      
+
       if (amount > 0) {
         // 触发种子获取事件
         this.eventSystem.emit(GameEvents.SEED_OBTAINED, {
@@ -390,7 +399,7 @@ export class GameState {
           total: this._seeds
         });
       }
-      
+
       // 通知状态变化
       this.notifyStateChanged();
     }
@@ -480,7 +489,7 @@ export class GameState {
       this._coins = 0;
       this._seeds = 0;
     }
-    
+
     this._farmers = [];
     this._tiles = [];
     this._beasts = [];

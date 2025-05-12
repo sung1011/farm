@@ -19,8 +19,10 @@ import { SidePanelRenderer } from '../renderers/SidePanelRenderer';
 import { TooltipRenderer } from '../renderers/TooltipRenderer';
 import { EffectsRenderer } from '../renderers/EffectsRenderer';
 import { BeastBarRenderer } from '../renderers/BeastBarRenderer';
+import { PetRenderer } from '../renderers/PetRenderer';
 import { GameConfig } from './GameConfig';
 import { BattleEvents } from '../constants/EventConstants';
+import { PetType } from '../constants/GameConstants';
 
 /**
  * 游戏核心类
@@ -54,6 +56,7 @@ export class Game {
   private tooltipRenderer: TooltipRenderer;
   private effectsRenderer: EffectsRenderer;
   private beastBarRenderer: BeastBarRenderer;
+  private petRenderer: PetRenderer;
 
   constructor() {
     console.log('初始化游戏核心组件...');
@@ -77,6 +80,7 @@ export class Game {
     this.tooltipRenderer = new TooltipRenderer();
     this.effectsRenderer = new EffectsRenderer();
     this.beastBarRenderer = new BeastBarRenderer(this.gameState, this.eventSystem);
+    this.petRenderer = new PetRenderer(this.gameStore, this.eventSystem);
 
     // 初始化游戏系统
     this.farmSystem = new FarmSystem(this.eventSystem, this.gameState);
@@ -144,7 +148,8 @@ export class Game {
         skillBar: this.skillBarRenderer,
         bottomNav: this.bottomNavRenderer,
         sidePanel: this.sidePanelRenderer,
-        beastBar: this.beastBarRenderer
+        beastBar: this.beastBarRenderer,
+        pet: this.petRenderer
       }
     };
 
@@ -158,6 +163,7 @@ export class Game {
     this.skillBarRenderer.forceRender();
     this.bottomNavRenderer.forceRender();
     this.sidePanelRenderer.forceRender();
+    this.petRenderer.forceRender();
 
     // 确保野兽数据栏被渲染，并且添加了延迟执行，确保在DOM完全加载后渲染
     console.log('强制渲染野兽数据栏...');
@@ -422,6 +428,125 @@ export class Game {
       }
     });
 
+    // 处理野兽目标选择事件
+    this.eventSystem.on('battle:target_selected', (data: { targetIndex: number, beastType: string }) => {
+      console.log('Game: 野兽目标选择事件触发:', data);
+
+      // 找到对应的地块元素
+      const plotElements = document.querySelectorAll('.plot');
+      if (plotElements && plotElements.length > data.targetIndex) {
+        const plotElement = plotElements[data.targetIndex] as HTMLElement;
+
+        // 显示目标选择效果
+        this.effectsRenderer.showTargetSelectedEffect(plotElement, data.beastType);
+      }
+    });
+
+    // 处理野兽被收服事件
+    this.eventSystem.on('beast:tamed', (data: { beast: any }) => {
+      console.log('Game: 野兽被收服事件触发:', data);
+
+      // 将野兽转化为宠物
+      this.convertBeastToPet(data.beast);
+
+      // 显示收服成功消息
+      this.eventSystem.emit('message:show', {
+        type: 'success',
+        content: `成功收服了${this.getBeastName(data.beast.type)}！`
+      });
+
+      // 播放收服成功音效（如果有音效系统）
+      // this.soundManager.playSound('tamed');
+
+      // 添加收服成功特效
+      const mainContent = document.querySelector('.main-content');
+      if (mainContent) {
+        // 创建特效容器
+        const effectContainer = document.createElement('div');
+        effectContainer.className = 'tamed-effect';
+        effectContainer.style.cssText = `
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 1000;
+          pointer-events: none;
+        `;
+
+        // 创建特效内容
+        const effectContent = document.createElement('div');
+        effectContent.style.cssText = `
+          font-size: 32px;
+          color: #FF69B4;
+          text-shadow: 0 0 10px #fff, 0 0 20px #fff, 0 0 30px #FF69B4;
+          animation: scale-up 1s ease-out forwards;
+        `;
+        effectContent.textContent = '收服成功！';
+
+        // 添加动画样式
+        const style = document.createElement('style');
+        style.textContent = `
+          @keyframes scale-up {
+            0% { transform: scale(0.5); opacity: 0; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 0; }
+          }
+        `;
+        document.head.appendChild(style);
+
+        // 组装特效
+        effectContainer.appendChild(effectContent);
+        mainContent.appendChild(effectContainer);
+
+        // 2秒后移除特效
+        setTimeout(() => {
+          if (mainContent.contains(effectContainer)) {
+            mainContent.removeChild(effectContainer);
+          }
+        }, 2000);
+      }
+
+      // 更新UI
+      this.beastBarRenderer.render();
+    });
+
+    // 处理饱腹感更新事件
+    this.eventSystem.on('beast:satiety_updated', (data: { beastId: string, satiety: number }) => {
+      // 更新UI
+      this.beastBarRenderer.render();
+    });
+
+    // 处理好感度更新事件
+    this.eventSystem.on('beast:likability_updated', (data: { beastId: string, likability: number }) => {
+      // 更新UI
+      this.beastBarRenderer.render();
+    });
+
+    // 处理宠物获得事件
+    this.eventSystem.on('pet:obtained', (data: { pet: any, source: string, beastType?: string }) => {
+      console.log('Game: 宠物获得事件触发:', data);
+
+      // 显示宠物获得消息
+      let message = '';
+      if (data.source === 'tamed' && data.beastType) {
+        message = `成功将${this.getBeastName(data.beastType)}转化为宠物：${data.pet.name}！`;
+      } else {
+        message = `获得了新宠物：${data.pet.name}！`;
+      }
+
+      this.eventSystem.emit('message:show', {
+        type: 'success',
+        content: message
+      });
+
+      // 更新宠物UI
+      this.petRenderer.render();
+    });
+
     console.log('事件处理器设置完成');
   }
 
@@ -438,5 +563,209 @@ export class Game {
    */
   getEventSystem(): EventSystem {
     return this.eventSystem;
+  }
+
+  /**
+   * 获取野兽中文名称
+   * @param type 野兽类型
+   * @returns 野兽名称
+   */
+  private getBeastName(type: string): string {
+    switch (type) {
+      case 'rat':
+        return '田鼠';
+      case 'boar':
+        return '野猪';
+      case 'fox':
+        return '狐狸';
+      case 'rabbit':
+        return '野兔';
+      case 'chicken':
+        return '山鸡';
+      case 'wildcat':
+      case 'wild_cat':
+        return '草原猫';
+      case 'waterbird':
+      case 'water_bird':
+        return '水鸟';
+      case 'scorpion':
+        return '蝎子';
+      case 'goat':
+        return '山羊';
+      case 'spider':
+        return '蜘蛛';
+      case 'bat':
+        return '蝙蝠';
+      case 'bearking':
+      case 'bear_king':
+        return '熊王';
+      case 'ghostowl':
+      case 'ghost_owl':
+        return '幽灵猫头鹰';
+      case 'squirrelpack':
+      case 'squirrel_pack':
+        return '松鼠群';
+      case 'ancientturtle':
+      case 'ancient_turtle':
+        return '远古乌龟';
+      case 'peacock':
+        return '孔雀';
+      case 'wolf':
+        return '狼';
+      case 'bear':
+        return '熊';
+      case 'snake':
+        return '蛇';
+      case 'ancientbull':
+      case 'ancient_bull':
+        return '远古公牛';
+      case 'moondeer':
+      case 'moon_deer':
+        return '月光鹿';
+      case 'firebird':
+      case 'fire_bird':
+        return '火鸟王';
+      case 'dragon':
+        return '古龙';
+      case 'treespirit':
+      case 'tree_spirit':
+        return '魔树精';
+      default:
+        return '未知野兽';
+    }
+  }
+
+  /**
+   * 将野兽转化为宠物
+   * 根据野兽类型创建对应的宠物
+   * @param beast 被收服的野兽
+   */
+  private convertBeastToPet(beast: any): void {
+    console.log(`Game: 开始将野兽 ${beast.id} (${beast.type}) 转化为宠物...`);
+
+    // 根据野兽类型确定宠物类型
+    const petType = this.getBeastToPetType(beast.type);
+
+    if (!petType) {
+      console.error(`Game: 无法将野兽类型 ${beast.type} 转化为宠物类型`);
+      return;
+    }
+
+    console.log(`Game: 野兽类型 ${beast.type} 对应的宠物类型为 ${petType}`);
+
+    // 添加宠物到玩家的宠物列表
+    if (this.gameState.player) {
+      try {
+        // 检查玩家的宠物列表
+        console.log(`Game: 玩家当前拥有 ${this.gameState.player.pets.length} 只宠物`);
+
+        // 添加宠物
+        const pet = this.gameState.player.addPet(petType as any);
+        console.log(`Game: 野兽 ${beast.id} (${beast.type}) 被成功转化为宠物 ${pet.id} (${pet.type})`);
+        console.log(`Game: 宠物详情: ${pet.getDescription()}`);
+        console.log(`Game: 玩家现在拥有 ${this.gameState.player.pets.length} 只宠物`);
+
+        // 触发宠物获得事件
+        this.eventSystem.emit('pet:obtained', {
+          pet: pet,
+          source: 'tamed',
+          beastType: beast.type
+        });
+
+        // 确保玩家状态更新
+        this.gameState.notifyStateChanged();
+      } catch (error) {
+        console.error(`Game: 添加宠物时发生错误:`, error);
+      }
+    } else {
+      console.error('Game: 无法添加宠物，玩家对象不存在');
+    }
+  }
+
+  /**
+   * 获取野兽类型对应的宠物类型
+   * @param beastType 野兽类型
+   * @returns 对应的宠物类型
+   */
+  private getBeastToPetType(beastType: string): string | null {
+    // 野兽类型到宠物类型的映射
+    const beastToPetMap: Record<string, string> = {
+      // 基础野兽
+      'rat': 'diligentDog',           // 田鼠 -> 勤劳小狗
+      'rabbit': 'gardenerRabbit',     // 野兔 -> 园丁兔子
+      'waterbird': 'weatherDuck',     // 水鸟 -> 天气鸭
+      'water_bird': 'weatherDuck',
+      'wildcat': 'fertilizerCat',     // 草原猫 -> 肥料猫
+      'wild_cat': 'fertilizerCat',
+      'bat': 'waterMouse',            // 蝙蝠 -> 水桶鼠
+      'squirrelpack': 'seedSquirrel', // 松鼠群 -> 种子松鼠
+      'squirrel_pack': 'seedSquirrel',
+      'chicken': 'guardianBird',      // 山鸡 -> 看护鸟
+      'bear': 'basketBear',           // 熊 -> 果篮熊
+      'spider': 'soilWorm',           // 蜘蛛 -> 土壤蚯蚓
+      'scorpion': 'compassBee',       // 蝎子 -> 指南针蜜蜂
+      'fox': 'archerFox',             // 狐狸 -> 弓箭狐狸
+      'goat': 'shieldHedgehog',       // 山羊 -> 护盾刺猬
+      'boar': 'battleRooster',        // 野猪 -> 战斗公鸡
+      'wolf': 'alarmDog',             // 狼 -> 警报犬
+      'snake': 'healingPigeon',       // 蛇 -> 治疗鸽子
+
+      // 精英野兽
+      'bearking': 'shieldHedgehog',   // 熊王 -> 护盾刺猬
+      'bear_king': 'shieldHedgehog',
+      'ghostowl': 'tacticalOwl',      // 幽灵猫头鹰 -> 战术猫头鹰
+      'ghost_owl': 'tacticalOwl',
+      'peacock': 'decorPeacock',      // 孔雀 -> 装饰孔雀
+      'ancientturtle': 'shieldHedgehog', // 远古乌龟 -> 护盾刺猬
+      'ancient_turtle': 'shieldHedgehog',
+
+      // 传说野兽
+      'ancientbull': 'farmGodCow',    // 远古公牛 -> 农神牛
+      'ancient_bull': 'farmGodCow',
+      'moondeer': 'harvestDeer',      // 月光鹿 -> 丰收鹿
+      'moon_deer': 'harvestDeer',
+      'firebird': 'waterGodWhale',    // 火鸟王 -> 水神鲸
+      'fire_bird': 'waterGodWhale',
+      'dragon': 'warGodTiger',        // 古龙 -> 战神虎
+      'treespirit': 'earthGodPig',    // 魔树精 -> 大地神猪
+      'tree_spirit': 'earthGodPig',
+
+      // 确保所有BeastType枚举值都有映射
+      'RAT': 'diligentDog',
+      'BOAR': 'battleRooster',
+      'FOX': 'archerFox',
+      'RABBIT': 'gardenerRabbit',
+      'CHICKEN': 'guardianBird',
+      'WILD_CAT': 'fertilizerCat',
+      'WATER_BIRD': 'weatherDuck',
+      'SCORPION': 'compassBee',
+      'GOAT': 'shieldHedgehog',
+      'BAT': 'waterMouse',
+      'BEAR_KING': 'shieldHedgehog',
+      'GHOST_OWL': 'tacticalOwl',
+      'SQUIRREL_PACK': 'seedSquirrel',
+      'ANCIENT_TURTLE': 'shieldHedgehog',
+      'PEACOCK': 'decorPeacock',
+      'ANCIENT_BULL': 'farmGodCow',
+      'MOON_DEER': 'harvestDeer',
+      'FIRE_BIRD': 'waterGodWhale',
+      'DRAGON': 'warGodTiger',
+      'TREE_SPIRIT': 'earthGodPig',
+
+      // 兼容BeastType枚举中的基础类型
+      'WOLF': 'alarmDog',
+      'BEAR': 'basketBear',
+      'SPIDER': 'soilWorm',
+      'SNAKE': 'healingPigeon'
+    };
+
+    // 如果找不到映射，使用默认宠物类型
+    const result = beastToPetMap[beastType];
+    if (!result) {
+      console.warn(`未找到野兽类型 ${beastType} 的宠物映射，使用默认宠物类型 diligentDog`);
+      return 'diligentDog'; // 默认使用勤劳小狗
+    }
+
+    return result;
   }
 }

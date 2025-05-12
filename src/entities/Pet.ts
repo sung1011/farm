@@ -25,12 +25,12 @@ export class Pet {
     this.id = uuidv4();
     this.type = type;
     this.level = level;
-    this.isActive = false;
+    this.isActive = true; // 所有宠物默认为激活状态
     this.name = this.generateName();
-    
+
     // 初始化属性
     this.stats = this.initializeStats();
-    
+
     // 初始化技能
     this.ability = this.initializeAbility();
   }
@@ -47,7 +47,7 @@ export class Pet {
     let baseHealth = 0;
     let baseAttack = 0;
     let baseDefense = 0;
-    
+
     // 根据类型设置基础属性
     switch (this.type) {
       // 农场助手类宠物
@@ -101,7 +101,7 @@ export class Pet {
         baseAttack = 7;
         baseDefense = 6;
         break;
-        
+
       // 守卫战斗类宠物
       case PetType.SHIELD_HEDGEHOG:
         baseHealth = 110;
@@ -133,7 +133,7 @@ export class Pet {
         baseAttack = 15;
         baseDefense = 12;
         break;
-        
+
       // 特殊能力类宠物
       case PetType.EXPLORER_SQUIRREL:
         baseHealth = 75;
@@ -155,7 +155,7 @@ export class Pet {
         baseAttack = 12;
         baseDefense = 10;
         break;
-        
+
       // 传说级宠物
       case PetType.FARM_GOD_COW:
         baseHealth = 200;
@@ -188,10 +188,10 @@ export class Pet {
         baseDefense = 10;
         break;
     }
-    
+
     // 根据等级缩放属性
     const levelScale = 1 + (this.level - 1) * 0.2; // 每级提升20%
-    
+
     return {
       health: Math.floor(baseHealth * levelScale),
       maxHealth: Math.floor(baseHealth * levelScale),
@@ -310,7 +310,7 @@ export class Pet {
           effect: 'revealHidden',
           magnitude: 1 + (this.level - 1) * 0.3 // 每级增加0.3格视野
         };
-        
+
       // 守卫战斗类宠物
       case PetType.SHIELD_HEDGEHOG:
         return {
@@ -372,7 +372,7 @@ export class Pet {
           effect: 'cooldownReduction',
           magnitude: 2 + (this.level - 1) * 0.5 // 每级增加0.5%
         };
-      
+
       // 特殊能力类宠物
       case PetType.EXPLORER_SQUIRREL:
         return {
@@ -414,7 +414,7 @@ export class Pet {
           effect: 'harvestSpeed',
           magnitude: 2 + (this.level - 1) * 0.6 // 每级增加0.6%
         };
-        
+
       // 传说级宠物
       case PetType.FARM_GOD_COW:
         return {
@@ -488,7 +488,7 @@ export class Pet {
     this.stats = this.initializeStats();
     this.ability = this.initializeAbility();
   }
-  
+
   /**
    * 激活宠物，使其特殊能力生效
    * 一次只能有一只宠物处于激活状态
@@ -496,14 +496,14 @@ export class Pet {
   activate(): void {
     this.isActive = true;
   }
-  
+
   /**
    * 停用宠物，取消其特殊能力效果
    */
   deactivate(): void {
     this.isActive = false;
   }
-  
+
   /**
    * 使用宠物的特殊能力
    * 只有当技能不在冷却中时才能使用
@@ -513,12 +513,12 @@ export class Pet {
     if (this.ability.currentCooldown > 0) {
       return false; // 技能冷却中
     }
-    
+
     // 使用技能，设置冷却时间
     this.ability.currentCooldown = this.ability.cooldown;
     return true;
   }
-  
+
   /**
    * 更新宠物状态，主要是技能冷却时间
    * @param deltaTime 时间增量（秒）
@@ -537,7 +537,7 @@ export class Pet {
    */
   getDescription(): string {
     let typeDesc = '';
-    
+
     switch (this.type) {
       // 农场助手类宠物
       case PetType.DILIGENT_DOG:
@@ -564,7 +564,7 @@ export class Pet {
       case PetType.BASKET_BEAR:
         typeDesc = '丰收使者，能增加果实收获量';
         break;
-        
+
       // 守卫战斗类宠物
       case PetType.SHIELD_HEDGEHOG:
         typeDesc = '坚固的防御者，能减少受到的伤害';
@@ -584,7 +584,7 @@ export class Pet {
       case PetType.TACTICAL_OWL:
         typeDesc = '战术规划师，能加速技能冷却';
         break;
-        
+
       // 特殊能力类宠物
       case PetType.EXPLORER_SQUIRREL:
         typeDesc = '探险家松鼠，能发现隐藏宝箱';
@@ -598,7 +598,7 @@ export class Pet {
       case PetType.HARVEST_DEER:
         typeDesc = '收割能手，能缩短收获时间';
         break;
-        
+
       // 传说级宠物
       case PetType.FARM_GOD_COW:
         typeDesc = '农业之神，能全面提升农场效率';
@@ -618,7 +618,7 @@ export class Pet {
       default:
         typeDesc = '神秘的生物，能力尚未确定';
     }
-    
+
     return `${this.name} - ${typeDesc}。等级：${this.level}，技能：${this.ability.name}（${this.ability.description}）`;
   }
 
@@ -641,7 +641,7 @@ export class Pet {
       [PetType.BASKET_BEAR]: ['棕熊', '蜂蜜', '大力', '篮子', '果实', '浆果', '收获'],
       [PetType.SOIL_WORM]: ['蠕蠕', '泥土', '钻地', '掘洞', '土灵', '松土', '蚯蚯'],
       [PetType.COMPASS_BEE]: ['指南', '探路', '雷达', '寻路', '嗡嗡', '蜜蜂', '勘探'],
-      
+
       // 守卫战斗类宠物
       [PetType.SHIELD_HEDGEHOG]: ['刺刺', '针针', '护卫', '盾牌', '防御', '尖刺', '守护'],
       [PetType.BATTLE_ROOSTER]: ['鸣鸣', '斗士', '勇者', '早鸣', '红冠', '战鸡', '号角'],
@@ -649,13 +649,13 @@ export class Pet {
       [PetType.ALARM_DOG]: ['警卫', '守望', '侦察', '哨兵', '警报', '嗅探', '追踪'],
       [PetType.HEALING_PIGEON]: ['和平', '治愈', '白翼', '医疗', '安抚', '绿羽', '圣光'],
       [PetType.TACTICAL_OWL]: ['智慧', '谋士', '夜视', '洞察', '战略', '计谋', '远见'],
-      
+
       // 特殊能力类宠物
       [PetType.EXPLORER_SQUIRREL]: ['探险', '寻宝', '地图', '发现', '冒险', '旅行', '探路'],
       [PetType.DECOR_PEACOCK]: ['华丽', '花纹', '彩虹', '艺术', '色彩', '绚烂', '魅力'],
       [PetType.FARMING_COW]: ['耕耘', '犁田', '丰收', '农田', '耕地', '谷物', '大地'],
       [PetType.HARVEST_DEER]: ['丰收', '猎人', '迅捷', '春鹿', '收获', '轻盈', '跃动'],
-      
+
       // 传说级宠物
       [PetType.FARM_GOD_COW]: ['农神', '创世', '丰登', '谷主', '丰饶', '农耕', '丰穗'],
       [PetType.WATER_GOD_WHALE]: ['水神', '海王', '潮汐', '雨主', '海洋', '波涛', '深蓝'],
@@ -663,10 +663,10 @@ export class Pet {
       [PetType.WAR_GOD_TIGER]: ['战神', '猛虎', '斗志', '征服', '威严', '勇猛', '王者'],
       [PetType.WISDOM_GOD_MONKEY]: ['智神', '悟空', '灵智', '明悟', '聪慧', '智慧', '天机']
     };
-    
+
     const typeNames = names[this.type] || ['无名'];
     const randomIndex = Math.floor(Math.random() * typeNames.length);
-    
+
     return typeNames[randomIndex];
   }
-} 
+}

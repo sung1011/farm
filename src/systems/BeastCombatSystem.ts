@@ -19,6 +19,8 @@ export class BeastCombatSystem {
   private lastUpdateTime: number = 0;
   private skill1UseCount: Map<string, number> = new Map(); // 记录每个野兽使用技能1的次数
   private targetCount: number = 1; // 默认选择1个目标
+  private satietyDecreaseInterval: number = 5000; // 饱腹感每5秒减少1
+  private lastSatietyDecreaseTime: Map<string, number> = new Map(); // 记录每个野兽上次饱腹感减少的时间
 
   /**
    * 构造函数
@@ -97,6 +99,12 @@ export class BeastCombatSystem {
     // 更新野兽自身状态
     beast.update(deltaTime);
 
+    // 更新饱腹感
+    this.updateSatiety(beast);
+
+    // 检查是否可以被收服
+    this.checkTaming(beast);
+
     // 根据当前行为模式执行不同的逻辑
     switch (beast.behaviorState.currentMode) {
       case BeastBehaviorMode.IDLE:
@@ -116,6 +124,71 @@ export class BeastCombatSystem {
         // 如果处于接近或漫游状态，直接改为空闲状态
         beast.setBehaviorMode(BeastBehaviorMode.IDLE);
         break;
+    }
+  }
+
+  /**
+   * 更新野兽的饱腹感
+   * 饱腹感每5秒减少1
+   * @param beast 野兽实例
+   */
+  private updateSatiety(beast: Beast): void {
+    const currentTime = Date.now();
+
+    // 获取上次饱腹感减少的时间，如果没有记录则使用当前时间
+    const lastDecreaseTime = this.lastSatietyDecreaseTime.get(beast.id) || currentTime;
+
+    // 如果距离上次减少已经过了5秒
+    if (currentTime - lastDecreaseTime >= this.satietyDecreaseInterval) {
+      // 减少饱腹感
+      if (beast.satiety > 0) {
+        beast.satiety = Math.max(0, beast.satiety - 1);
+
+        // 触发饱腹感更新事件
+        this.eventSystem.emit('beast:satiety_updated', {
+          beastId: beast.id,
+          satiety: beast.satiety
+        });
+
+        console.log(`BeastCombatSystem: 野兽${beast.id}饱腹感减少到${beast.satiety}`);
+      }
+
+      // 更新上次减少时间
+      this.lastSatietyDecreaseTime.set(beast.id, currentTime);
+    }
+  }
+
+  /**
+   * 检查野兽是否可以被收服
+   * 当饱腹感为100%时，根据好感度的概率决定是否被收服
+   * 不论是否被收服，饱腹感满的野兽都会从农场消失
+   * @param beast 野兽实例
+   */
+  private checkTaming(beast: Beast): void {
+    // 如果饱腹感已满
+    if (beast.isSatietyFull()) {
+      // 根据好感度判断是否可以被收服
+      if (beast.canBeTamed()) {
+        // 触发野兽被收服事件
+        this.eventSystem.emit('beast:tamed', {
+          beast: beast
+        });
+
+        console.log(`BeastCombatSystem: 野兽${beast.id}被收服`);
+      } else {
+        // 野兽未被收服，触发野兽逃跑事件
+        this.eventSystem.emit(BattleEvents.BEAST_EXITED, {
+          beast: beast
+        });
+
+        console.log(`BeastCombatSystem: 野兽${beast.id}饱腹感已满但未被收服，逃跑了`);
+      }
+
+      // 不论是否被收服，都从场内野兽列表中移除
+      const index = this.gameState.insideBeasts.findIndex(b => b.id === beast.id);
+      if (index !== -1) {
+        this.gameState.insideBeasts.splice(index, 1);
+      }
     }
   }
 
@@ -187,7 +260,23 @@ export class BeastCombatSystem {
 
     console.log(`BeastCombatSystem: 野兽${beast.id}选择了目标${target.index}，距离为${selectedTiles[0].distance}`);
 
+    // 在目标地块上显示视觉效果
+    this.showTargetEffect(target.index, beast.type);
+
     return true;
+  }
+
+  /**
+   * 在目标地块上显示野兽选择目标的视觉效果
+   * @param targetIndex 目标地块索引
+   * @param beastType 野兽类型
+   */
+  private showTargetEffect(targetIndex: number, beastType: BeastType): void {
+    // 触发事件，通知Game显示目标选择效果
+    this.eventSystem.emit('battle:target_selected', {
+      targetIndex: targetIndex,
+      beastType: beastType
+    });
   }
 
   /**
@@ -304,6 +393,15 @@ export class BeastCombatSystem {
       // 增加野兽饱腹感
       beast.increaseSatiety(attackResult.damage);
 
+      // 增加野兽好感度（每次增加饱腹感，同时增加1%好感度）
+      beast.increaseLikability(10);
+
+      // 触发好感度更新事件
+      this.eventSystem.emit('beast:likability_updated', {
+        beastId: beast.id,
+        likability: beast.likability
+      });
+
       // 增加野兽怒气值
       beast.increaseRage(5); // 每次普攻增加5点怒气
 
@@ -355,6 +453,15 @@ export class BeastCombatSystem {
 
       // 增加野兽饱腹感
       beast.increaseSatiety(skillDamage);
+
+      // 增加野兽好感度（每次增加饱腹感时，增加0.1%好感度）
+      beast.increaseLikability(0.1);
+
+      // 触发好感度更新事件
+      this.eventSystem.emit('beast:likability_updated', {
+        beastId: beast.id,
+        likability: beast.likability
+      });
 
       // 清空怒气值
       beast.rage = 0;
@@ -411,6 +518,15 @@ export class BeastCombatSystem {
 
       // 增加野兽饱腹感
       beast.increaseSatiety(skillDamage);
+
+      // 增加野兽好感度（每次增加饱腹感时，增加0.1%好感度）
+      beast.increaseLikability(0.1);
+
+      // 触发好感度更新事件
+      this.eventSystem.emit('beast:likability_updated', {
+        beastId: beast.id,
+        likability: beast.likability
+      });
 
       // 清空怒气值
       beast.rage = 0;

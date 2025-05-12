@@ -609,6 +609,40 @@ body {
     padding: 10px;
 }
 
+/* 宠物页签样式 */
+.pet-tabs {
+    display: flex;
+    justify-content: space-around;
+    background-color: var(--light-color);
+    border-radius: var(--border-radius);
+    margin-bottom: 15px;
+    border: 2px solid var(--dark-color);
+    overflow: hidden;
+}
+
+.pet-tab {
+    flex: 1;
+    text-align: center;
+    padding: 10px;
+    cursor: pointer;
+    transition: all var(--transition-speed) var(--animation-timing);
+    font-weight: 500;
+}
+
+.pet-tab.active {
+    background-color: var(--accent-color);
+    font-weight: bold;
+}
+
+.pet-tab:not(:last-child) {
+    border-right: 1px solid var(--dark-color);
+}
+
+.pet-content {
+    flex: 1;
+    overflow-y: auto;
+}
+
 .pet-card {
     display: flex;
     padding: 12px;
@@ -617,10 +651,196 @@ body {
     border-radius: var(--border-radius);
     box-shadow: 2px 2px 0 var(--shadow-color);
     transition: all var(--transition-speed) var(--animation-timing);
+    margin-bottom: 10px;
 }
 
 .pet-card.active {
     background-color: var(--accent-color);
+}
+
+/* 招募页签样式 */
+.recruit-container {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.recruit-info {
+    background-color: var(--light-color);
+    border-radius: var(--border-radius);
+    padding: 10px;
+    border: 2px solid var(--dark-color);
+    margin-bottom: 10px;
+}
+
+.recruit-options {
+    background-color: var(--light-color);
+    border-radius: var(--border-radius);
+    padding: 15px;
+    border: 2px solid var(--dark-color);
+    margin-bottom: 10px;
+}
+
+.recruit-refresh {
+    margin-bottom: 15px;
+    text-align: center;
+}
+
+.refresh-btn {
+    background-color: var(--primary-color);
+    color: var(--light-color);
+    border: none;
+    border-radius: var(--border-radius);
+    padding: 8px 15px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: all var(--transition-speed) var(--animation-timing);
+}
+
+.recruit-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: space-around;
+}
+
+.recruit-item {
+    background-color: var(--secondary-color);
+    border-radius: var(--border-radius);
+    padding: 10px;
+    width: 30%;
+    min-width: 100px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid var(--dark-color);
+}
+
+.item-icon {
+    font-size: 24px;
+    margin-bottom: 5px;
+}
+
+.item-name {
+    font-size: 12px;
+    text-align: center;
+    margin-bottom: 5px;
+}
+
+.item-price {
+    font-size: 12px;
+    color: var(--dark-color);
+    margin-bottom: 5px;
+}
+
+.buy-btn {
+    background-color: var(--accent-color);
+    border: none;
+    border-radius: 15px;
+    padding: 5px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all var(--transition-speed) var(--animation-timing);
+}
+
+.recruit-advanced, .recruit-guarantee {
+    background-color: var(--light-color);
+    border-radius: var(--border-radius);
+    padding: 15px;
+    border: 2px solid var(--dark-color);
+    margin-bottom: 10px;
+}
+
+.advanced-recruit-btn {
+    background-color: var(--accent-color);
+    border: none;
+    border-radius: var(--border-radius);
+    padding: 8px 15px;
+    margin-top: 10px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: all var(--transition-speed) var(--animation-timing);
+}
+
+.advanced-recruit-btn:disabled {
+    background-color: #ccc;
+    cursor: not-allowed;
+}
+
+.guarantee-progress {
+    margin-top: 10px;
+    font-weight: bold;
+    color: var(--primary-color);
+}
+
+/* 羁绊页签样式 */
+.bond-container {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.bond-info {
+    background-color: var(--light-color);
+    border-radius: var(--border-radius);
+    padding: 10px;
+    border: 2px solid var(--dark-color);
+    margin-bottom: 10px;
+}
+
+.bond-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.bond-group {
+    background-color: var(--light-color);
+    border-radius: var(--border-radius);
+    padding: 15px;
+    border: 2px solid var(--dark-color);
+}
+
+.bond-title {
+    font-weight: bold;
+    margin-bottom: 10px;
+    color: var(--primary-color);
+}
+
+.bond-pets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.bond-pet {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: var(--secondary-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+}
+
+.bond-pet.empty {
+    opacity: 0.5;
+    background-color: #ddd;
+}
+
+.bond-status {
+    font-size: 14px;
+    margin-bottom: 5px;
+    color: #888;
+}
+
+.bond-reward {
+    font-size: 14px;
+    color: var(--primary-color);
+    font-weight: bold;
 }
 
 .pet-avatar {

@@ -2,7 +2,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { IStats, IPlayerSkill } from '../types';
 import { PetType } from '../constants/GameConstants';
 import { Pet } from './Pet';
- 
+
 /**
  * 玩家类
  * 代表游戏中的玩家角色，管理玩家的属性、技能、宠物和进度
@@ -17,7 +17,6 @@ export class Player {
   experience: number;          // 当前经验值
   experienceToNextLevel: number; // 升级所需经验值
   stats: IStats;                // 玩家基础属性
-  activePet: Pet | null;       // 当前激活的宠物
   pets: Pet[];                 // 拥有的所有宠物
   skills: IPlayerSkill[];       // 所有可用技能
   selectedSkills: IPlayerSkill[]; // 当前选择的技能
@@ -37,7 +36,7 @@ export class Player {
     this.level = 1;
     this.experience = 0;
     this.experienceToNextLevel = 100;
-    
+
     // 初始化玩家属性
     this.stats = {
       health: 100,
@@ -46,11 +45,10 @@ export class Player {
       defense: 5,
       level: 1
     };
-    
+
     // 宠物相关
-    this.activePet = null;
     this.pets = [];
-    
+
     // 技能相关
     this.skills = this.initializeSkills();
     this.selectedSkills = this.selectDefaultSkills();
@@ -112,7 +110,7 @@ export class Player {
         category: 'single',
         isSelected: false
       },
-      
+
       // 群体技能
       {
         id: 5,
@@ -147,7 +145,7 @@ export class Player {
         category: 'area',
         isSelected: false
       },
-      
+
       // 控制技能
       {
         id: 8,
@@ -193,7 +191,7 @@ export class Player {
         category: 'control',
         isSelected: false
       },
-      
+
       // 辅助技能
       {
         id: 12,
@@ -241,10 +239,10 @@ export class Player {
     // 默认选择4个技能(每个类别一个)
     const defaultSkillIds = [4, 6, 11, 12];
     const selectedSkills = this.skills.filter(skill => defaultSkillIds.includes(skill.id));
-    
+
     // 标记为已选择
     selectedSkills.forEach(skill => skill.isSelected = true);
-    
+
     return selectedSkills;
   }
 
@@ -256,13 +254,13 @@ export class Player {
   update(deltaTime: number): void {
     // 更新魔力值恢复
     this.regenerateMagic(deltaTime);
-    
+
     // 更新技能冷却
     this.updateSkillCooldowns(deltaTime);
-    
-    // 更新宠物状态
-    if (this.activePet) {
-      this.activePet.update(deltaTime);
+
+    // 更新所有宠物状态
+    for (const pet of this.pets) {
+      pet.update(deltaTime);
     }
   }
 
@@ -298,25 +296,25 @@ export class Player {
    */
   useSkill(skillId: number): { success: boolean; message?: string; skillData?: IPlayerSkill } {
     const skill = this.skills.find(s => s.id === skillId);
-    
+
     if (!skill) {
       return { success: false, message: `技能ID ${skillId} 不存在` };
     }
-    
+
     if (skill.currentCooldown > 0) {
       return { success: false, message: `技能 ${skill.name} 正在冷却中` };
     }
-    
+
     if (this.currentMagic < skill.manaCost) {
       return { success: false, message: `魔力值不足，需要 ${skill.manaCost} 点魔力值` };
     }
-    
+
     // 消耗魔力值
     this.currentMagic -= skill.manaCost;
-    
+
     // 设置冷却
     skill.currentCooldown = skill.cooldown;
-    
+
     return { success: true, skillData: skill };
   }
 
@@ -329,7 +327,7 @@ export class Player {
   addPet(type: PetType): Pet {
     // 检查是否已有相同类型的宠物
     const existingPet = this.pets.find(p => p.type === type);
-    
+
     if (existingPet) {
       // 升级已有宠物
       existingPet.levelUp();
@@ -338,40 +336,22 @@ export class Player {
       // 添加新宠物
       const newPet = new Pet(type);
       this.pets.push(newPet);
-      
-      // 如果没有激活宠物，自动激活这个
-      if (!this.activePet) {
-        this.activePet = newPet;
-        newPet.activate();
-      }
-      
       return newPet;
     }
   }
 
   /**
-   * 激活指定类型的宠物
-   * 将当前激活的宠物切换为指定类型的宠物
-   * @param type 要激活的宠物类型
-   * @returns 激活是否成功
+   * 激活宠物
+   * 由于所有宠物默认都是激活状态，此方法仅返回true
+   * @param petType 宠物类型
+   * @returns 是否成功激活
    */
-  activatePet(type: PetType): boolean {
-    // 先停用当前宠物
-    if (this.activePet) {
-      this.activePet.deactivate();
-    }
-    
-    // 查找并激活指定宠物
-    const pet = this.pets.find(p => p.type === type);
-    
-    if (pet) {
-      this.activePet = pet;
-      pet.activate();
-      return true;
-    }
-    
-    return false;
+  activatePet(petType: PetType): boolean {
+    // 所有宠物都是激活状态，不需要特别处理
+    return true;
   }
+
+
 
   /**
    * 替换已选择的技能
@@ -382,34 +362,37 @@ export class Player {
    */
   replaceSkill(oldSkillId: number, newSkillId: number): boolean {
     if (oldSkillId === newSkillId) return false;
-    
+
     // 找到要替换的技能
     const oldSkillIndex = this.selectedSkills.findIndex(s => s.id === oldSkillId);
     if (oldSkillIndex === -1) return false;
-    
+
     // 找到新技能
     const newSkill = this.skills.find(s => s.id === newSkillId);
     if (!newSkill) return false;
-    
+
     // 如果新技能已被选择，返回失败
     if (newSkill.isSelected) return false;
-    
+
     // 更新选择状态
     this.selectedSkills[oldSkillIndex].isSelected = false;
     newSkill.isSelected = true;
-    
+
     // 替换技能
     this.selectedSkills[oldSkillIndex] = newSkill;
-    
+
     return true;
   }
 
   /**
-   * 获取当前激活宠物的等级
-   * @returns 宠物等级，如果没有激活宠物则返回0
+   * 获取宠物的平均等级
+   * @returns 宠物平均等级，如果没有宠物则返回0
    */
-  getActivePetLevel(): number {
-    return this.activePet ? this.activePet.level : 0;
+  getPetAverageLevel(): number {
+    if (this.pets.length === 0) return 0;
+
+    const totalLevel = this.pets.reduce((sum, pet) => sum + pet.level, 0);
+    return Math.floor(totalLevel / this.pets.length);
   }
 
   /**
@@ -419,13 +402,13 @@ export class Player {
    */
   addExperience(exp: number): boolean {
     this.experience += exp;
-    
+
     // 检查是否可以升级
     if (this.experience >= this.experienceToNextLevel) {
       this.levelUp();
       return true;
     }
-    
+
     return false;
   }
 
@@ -437,18 +420,18 @@ export class Player {
     this.level += 1;
     this.experience -= this.experienceToNextLevel;
     this.experienceToNextLevel = this.calculateExpToNextLevel();
-    
+
     // 提升属性
     this.stats.maxHealth += 10;
     this.stats.health = this.stats.maxHealth;
     this.stats.attack = (this.stats.attack || 0) + 2;
     this.stats.defense = (this.stats.defense || 0) + 1;
     this.stats.level = this.level;
-    
+
     // 增加魔力值上限
     this.maxMagic += 10;
     this.currentMagic = this.maxMagic; // 升级时恢复满魔力值
-    
+
     // 增加技能点
     // todo: 实现技能点系统
   }
@@ -480,7 +463,7 @@ export class Player {
     if (this.gold < amount) {
       return false;
     }
-    
+
     this.gold -= amount;
     return true;
   }
@@ -492,4 +475,4 @@ export class Player {
   addScore(points: number): void {
     this.score += points;
   }
-} 
+}
