@@ -653,6 +653,22 @@ export class Game {
 
     console.log(`Game: 野兽类型 ${beast.type} 对应的宠物类型为 ${petType}`);
 
+    // 确保从地块中移除野兽引用
+    if (this.beastSystem) {
+      this.beastSystem.removeBeastFromTile(beast);
+      console.log(`Game: 已从农场地块中移除野兽 ${beast.id}`);
+    } else {
+      console.warn(`Game: 无法从农场地块中移除野兽，beastSystem不存在`);
+
+      // 如果beastSystem不存在，尝试手动从地块中移除野兽引用
+      const tile = this.gameState.tiles.find(t => t.beast && t.beast.id === beast.id);
+      if (tile) {
+        tile.beast = null;
+        this.gameState.updateTile(tile.index, tile);
+        console.log(`Game: 已手动从地块 ${tile.index} 中移除野兽 ${beast.id}`);
+      }
+    }
+
     // 添加宠物到玩家的宠物列表
     if (this.gameState.player) {
       try {

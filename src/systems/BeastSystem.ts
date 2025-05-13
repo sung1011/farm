@@ -256,7 +256,7 @@ export class BeastSystem {
   }
 
   /**
-   * 从农场移除野兽
+   * 从农场移除野兽（内部方法）
    * @param beast 要移除的野兽
    */
   private removeBeastFromFarm(beast: Beast): void {
@@ -278,6 +278,14 @@ export class BeastSystem {
       // 触发状态更新事件
       this.eventSystem.emit(GameEvents.STATE_UPDATED, {});
     }
+  }
+
+  /**
+   * 从农场移除野兽（公共方法）
+   * @param beast 要移除的野兽
+   */
+  public removeBeastFromTile(beast: Beast): void {
+    this.removeBeastFromFarm(beast);
   }
 
   /**

@@ -2,6 +2,8 @@ import { GameStore } from '../core/GameStore';
 import { EventSystem } from '../systems/EventSystem';
 import { GameEvents } from '../constants/EventConstants';
 import { DOMElementId } from '../constants/UIConstants';
+import { FarmLevelUI } from '../ui/components/FarmLevelUI';
+import { UITester } from '../utils/UITester';
 
 /**
  * 顶部信息栏渲染器
@@ -13,7 +15,9 @@ export class TopBarRenderer {
   private topBarElement: HTMLElement | null = null;
   private resourcesElement: HTMLElement | null = null;
   private messageButtonElement: HTMLElement | null = null;
+  private playerInfoElement: HTMLElement | null = null;
   private isMessageContainerVisible: boolean = false;
+  private farmLevelUI: FarmLevelUI | null = null;
 
   /**
    * 构造函数
@@ -42,13 +46,13 @@ export class TopBarRenderer {
    */
   private initializeDOM(): void {
     console.log('TopBarRenderer: 初始化DOM');
-    
+
     // 尝试获取已存在的顶部信息栏，如果不存在则创建新的
     this.topBarElement = document.querySelector('.top-bar');
-    
+
     if (!this.topBarElement) {
       console.log('TopBarRenderer: 创建新的顶部信息栏');
-      
+
       // 获取主容器，用于插入顶部栏
       const mainContent = document.querySelector('.main-content');
       if (!mainContent) {
@@ -66,23 +70,63 @@ export class TopBarRenderer {
 
       // 将顶部栏插入到文档中，放在主内容区域之前
       document.body.insertBefore(this.topBarElement, mainContent);
-      
+
       console.log('TopBarRenderer: 顶部信息栏已添加到文档');
     } else {
       console.log('TopBarRenderer: 顶部信息栏已存在，更新内容');
-      
+
       // 已存在，只需更新资源信息
       this.resourcesElement = this.topBarElement.querySelector('.resources');
       this.messageButtonElement = this.topBarElement.querySelector('.message-btn');
-      
+      this.playerInfoElement = this.topBarElement.querySelector('.player-info');
+
       // 添加消息按钮点击事件
       if (this.messageButtonElement) {
         this.messageButtonElement.addEventListener('click', this.toggleMessageContainer.bind(this));
       }
+
+      // 添加农场主信息点击事件
+      if (this.playerInfoElement) {
+        console.log('TopBarRenderer: 为农场主信息添加点击事件');
+        this.playerInfoElement.addEventListener('click', this.showFarmLevelInfo.bind(this));
+      } else {
+        console.error('TopBarRenderer: 找不到农场主信息元素');
+      }
     }
+
+    // 初始化农场等级UI
+    this.initializeFarmLevelUI();
 
     // 初始渲染
     this.update();
+  }
+
+  /**
+   * 初始化农场等级UI
+   */
+  private initializeFarmLevelUI(): void {
+    console.log('TopBarRenderer: 初始化农场等级UI');
+
+    // 检查是否已存在容器
+    let farmLevelContainer = document.querySelector('.farm-level-container') as HTMLElement;
+
+    if (!farmLevelContainer) {
+      // 创建农场等级UI容器
+      farmLevelContainer = document.createElement('div');
+      farmLevelContainer.className = 'farm-level-container';
+      document.body.appendChild(farmLevelContainer);
+      console.log('TopBarRenderer: 创建了新的农场等级UI容器');
+    } else {
+      console.log('TopBarRenderer: 使用已存在的农场等级UI容器');
+    }
+
+    // 创建农场等级UI组件
+    try {
+      this.farmLevelUI = new FarmLevelUI(farmLevelContainer, this.store.getState());
+      console.log('TopBarRenderer: 农场等级UI组件创建成功');
+    } catch (error) {
+      console.error('TopBarRenderer: 创建农场等级UI组件时出错:', error);
+    }
   }
 
   /**
@@ -90,9 +134,9 @@ export class TopBarRenderer {
    */
   private createTopBarContent(): void {
     if (!this.topBarElement) return;
-    
+
     const state = this.store.getState();
-    
+
     // 构建顶部栏HTML
     this.topBarElement.innerHTML = `
       <div class="player-info">
@@ -119,15 +163,34 @@ export class TopBarRenderer {
       </div>
       <div class="message-btn">📬</div>
     `;
-    
+
     // 保存引用
     this.resourcesElement = this.topBarElement.querySelector('.resources');
     this.messageButtonElement = this.topBarElement.querySelector('.message-btn');
-    
+    this.playerInfoElement = this.topBarElement.querySelector('.player-info');
+
     // 添加消息按钮点击事件
     if (this.messageButtonElement) {
       this.messageButtonElement.addEventListener('click', this.toggleMessageContainer.bind(this));
     }
+
+    // 添加农场主信息点击事件
+    if (this.playerInfoElement) {
+      console.log('TopBarRenderer: 为农场主信息添加点击事件');
+      this.playerInfoElement.addEventListener('click', this.showFarmLevelInfo.bind(this));
+    } else {
+      console.error('TopBarRenderer: 找不到农场主信息元素');
+    }
+  }
+
+  /**
+   * 显示农场等级信息
+   */
+  private showFarmLevelInfo(): void {
+    console.log('TopBarRenderer: 点击了农场主头像');
+
+    // 直接使用简单的农场等级UI
+    UITester.createSimpleFarmLevelUI();
   }
 
   /**
@@ -159,12 +222,12 @@ export class TopBarRenderer {
     this.eventSystem.on(GameEvents.PLAYER_UPDATED, () => {
       this.update();
     });
-    
+
     // 监听种子资源更新事件
     this.eventSystem.on(GameEvents.SEED_OBTAINED, () => {
       this.update();
     });
-    
+
     // 监听资源更新事件
     this.eventSystem.on(GameEvents.RESOURCE_UPDATED, () => {
       this.update();
@@ -176,10 +239,10 @@ export class TopBarRenderer {
    */
   public update(): void {
     if (!this.resourcesElement) return;
-    
+
     const state = this.store.getState();
     if (!state) return;
-    
+
     // 更新资源显示
     const resources = this.resourcesElement.querySelectorAll('.resource span');
       const totalFarmers = state.farmers ? state.farmers.length : 0;
@@ -195,4 +258,4 @@ export class TopBarRenderer {
   public forceRender(): void {
     this.update();
   }
-} 
+}

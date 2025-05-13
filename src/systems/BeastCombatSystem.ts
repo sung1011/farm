@@ -188,6 +188,14 @@ export class BeastCombatSystem {
       const index = this.gameState.insideBeasts.findIndex(b => b.id === beast.id);
       if (index !== -1) {
         this.gameState.insideBeasts.splice(index, 1);
+
+        // 从地块上移除野兽引用
+        const tile = this.gameState.tiles.find(t => t.beast && t.beast.id === beast.id);
+        if (tile) {
+          tile.beast = null;
+          this.gameState.updateTile(tile.index, tile);
+          console.log(`BeastCombatSystem: 已从地块 ${tile.index} 中移除野兽 ${beast.id}`);
+        }
       }
     }
   }
