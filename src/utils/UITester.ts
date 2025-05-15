@@ -203,10 +203,10 @@ export class UITester {
     content.style.padding = '15px';
     content.style.backgroundColor = '#FFEBC1'; // 米黄色背景
 
-    // 添加资源信息栏
+    // 添加资源信息栏 - 只显示金币
     const resourceBar = document.createElement('div');
     resourceBar.style.display = 'flex';
-    resourceBar.style.justifyContent = 'space-between';
+    resourceBar.style.justifyContent = 'center';
     resourceBar.style.padding = '8px 10px';
     resourceBar.style.backgroundColor = '#FFDFA0';
     resourceBar.style.borderRadius = '5px';
@@ -219,66 +219,24 @@ export class UITester {
     goldContainer.style.alignItems = 'center';
     goldContainer.style.backgroundColor = '#FFB300';
     goldContainer.style.borderRadius = '15px';
-    goldContainer.style.padding = '3px 10px';
+    goldContainer.style.padding = '3px 15px';
     goldContainer.style.boxShadow = '0 2px 4px rgba(0,0,0,0.2)';
 
     const goldIcon = document.createElement('span');
     goldIcon.textContent = '🪙';
-    goldIcon.style.marginRight = '5px';
+    goldIcon.style.marginRight = '8px';
+    goldIcon.style.fontSize = '18px';
 
     const goldAmount = document.createElement('span');
     goldAmount.textContent = '1000';
     goldAmount.style.fontWeight = 'bold';
     goldAmount.style.color = '#5D4037';
+    goldAmount.style.fontSize = '16px';
 
     goldContainer.appendChild(goldIcon);
     goldContainer.appendChild(goldAmount);
 
-    // 种子
-    const seedContainer = document.createElement('div');
-    seedContainer.style.display = 'flex';
-    seedContainer.style.alignItems = 'center';
-    seedContainer.style.backgroundColor = '#66BB6A';
-    seedContainer.style.borderRadius = '15px';
-    seedContainer.style.padding = '3px 10px';
-    seedContainer.style.boxShadow = '0 2px 4px rgba(0,0,0,0.2)';
-
-    const seedIcon = document.createElement('span');
-    seedIcon.textContent = '🌱';
-    seedIcon.style.marginRight = '5px';
-
-    const seedAmount = document.createElement('span');
-    seedAmount.textContent = '50';
-    seedAmount.style.fontWeight = 'bold';
-    seedAmount.style.color = '#33691E';
-
-    seedContainer.appendChild(seedIcon);
-    seedContainer.appendChild(seedAmount);
-
-    // 水
-    const waterContainer = document.createElement('div');
-    waterContainer.style.display = 'flex';
-    waterContainer.style.alignItems = 'center';
-    waterContainer.style.backgroundColor = '#42A5F5';
-    waterContainer.style.borderRadius = '15px';
-    waterContainer.style.padding = '3px 10px';
-    waterContainer.style.boxShadow = '0 2px 4px rgba(0,0,0,0.2)';
-
-    const waterIcon = document.createElement('span');
-    waterIcon.textContent = '💧';
-    waterIcon.style.marginRight = '5px';
-
-    const waterAmount = document.createElement('span');
-    waterAmount.textContent = '200';
-    waterAmount.style.fontWeight = 'bold';
-    waterAmount.style.color = '#0D47A1';
-
-    waterContainer.appendChild(waterIcon);
-    waterContainer.appendChild(waterAmount);
-
     resourceBar.appendChild(goldContainer);
-    resourceBar.appendChild(seedContainer);
-    resourceBar.appendChild(waterContainer);
 
     // 等级信息
     const levelBar = document.createElement('div');
@@ -466,21 +424,213 @@ export class UITester {
     upgradeMaterials.appendChild(buyButton);
 
     // 升级按钮
-    const upgradeButton = document.createElement('div');
+    const upgradeButton = document.createElement('button');
     upgradeButton.style.backgroundColor = '#8B4513';
     upgradeButton.style.color = '#FFD700';
-    upgradeButton.style.padding = '12px 0';
+    upgradeButton.style.padding = '12px 20px';
     upgradeButton.style.borderRadius = '5px';
     upgradeButton.style.fontWeight = 'bold';
     upgradeButton.style.fontSize = '20px';
-    upgradeButton.style.textAlign = 'center';
     upgradeButton.style.cursor = 'pointer';
     upgradeButton.style.boxShadow = '0 4px 8px rgba(0,0,0,0.3)';
     upgradeButton.style.border = '2px solid #FFD700';
-    upgradeButton.style.width = '50%';
     upgradeButton.style.margin = '0 auto';
     upgradeButton.style.textShadow = '1px 1px 2px #000';
-    upgradeButton.textContent = '升级';
+    upgradeButton.style.display = 'flex';
+    upgradeButton.style.alignItems = 'center';
+    upgradeButton.style.justifyContent = 'center';
+    upgradeButton.style.minWidth = '200px';
+
+    // 创建金币图标
+    const coinIcon = document.createElement('span');
+    coinIcon.textContent = '🪙';
+    coinIcon.style.marginRight = '8px';
+    coinIcon.style.fontSize = '24px';
+
+    // 创建文本
+    const buttonText = document.createElement('span');
+    buttonText.textContent = `${currentLevelDetails.coins}`;
+
+    // 添加到按钮
+    upgradeButton.appendChild(coinIcon);
+    upgradeButton.appendChild(buttonText);
+
+    // 添加升级按钮点击事件
+    upgradeButton.addEventListener('click', () => {
+      // 创建一个临时的GameState来模拟升级逻辑
+      const tempGameState = new GameState();
+      tempGameState.setFarmLevel(currentLevelNum);
+
+      // 设置足够的金币
+      const coins = tempGameState.coins;
+      tempGameState.updateCoins(currentLevelDetails.coins - coins + 100);
+
+      // 尝试添加升级订单
+      const success = tempGameState.addUpgradeOrder();
+
+      if (success) {
+        // 更新进度条
+        const progressContainer = document.querySelector('.upgrade-progress-container') as HTMLElement;
+        if (progressContainer) {
+          progressContainer.style.display = 'block';
+
+          // 计算订单完成进度
+          const orderProgress = (tempGameState.farmUpgradeOrders / currentLevelDetails.orders) * 100;
+
+          // 更新进度条
+          const progressFill = progressContainer.querySelector('.upgrade-progress-fill') as HTMLElement;
+          if (progressFill) {
+            progressFill.style.width = `${orderProgress}%`;
+          }
+
+          // 更新进度文本
+          const progressText = progressContainer.querySelector('.upgrade-progress-text') as HTMLElement;
+          if (progressText) {
+            progressText.textContent = `订单进度: ${tempGameState.farmUpgradeOrders}/${currentLevelDetails.orders}`;
+          }
+        }
+
+        // 播放金币扣除动画
+        const flyingCoin = document.createElement('div');
+        flyingCoin.textContent = `-${currentLevelDetails.coins} 🪙`;
+        flyingCoin.style.position = 'absolute';
+        flyingCoin.style.left = '50%';
+        flyingCoin.style.top = '50%';
+        flyingCoin.style.transform = 'translate(-50%, -50%)';
+        flyingCoin.style.color = '#FFD700';
+        flyingCoin.style.fontSize = '24px';
+        flyingCoin.style.fontWeight = 'bold';
+        flyingCoin.style.textShadow = '0 0 5px rgba(0,0,0,0.5)';
+        flyingCoin.style.zIndex = '9999';
+        flyingCoin.style.pointerEvents = 'none';
+        flyingCoin.style.transition = 'all 1s ease-out';
+
+        panel.appendChild(flyingCoin);
+
+        // 延迟一帧，确保元素已经渲染
+        requestAnimationFrame(() => {
+          // 设置动画终点
+          flyingCoin.style.top = '0';
+          flyingCoin.style.opacity = '0';
+
+          // 动画结束后移除元素
+          setTimeout(() => {
+            if (flyingCoin.parentElement) {
+              flyingCoin.parentElement.removeChild(flyingCoin);
+            }
+          }, 1000);
+        });
+
+        // 如果开始升级，显示进度条
+        if (tempGameState.isUpgrading) {
+          const progressContainer = document.querySelector('.upgrade-progress-container') as HTMLElement;
+          if (progressContainer) {
+            progressContainer.style.display = 'block';
+          }
+        }
+
+        // 立即更新按钮状态
+        if (tempGameState.farmUpgradeOrders >= currentLevelDetails.orders && !tempGameState.isUpgrading) {
+          // 如果订单已满但未开始升级，显示"升级"按钮
+          upgradeButton.innerHTML = '';
+          const upgradeText = document.createElement('span');
+          upgradeText.textContent = '升级';
+          upgradeButton.appendChild(upgradeText);
+
+          upgradeButton.disabled = false;
+          upgradeButton.style.backgroundColor = '#4CAF50'; // 绿色按钮
+          upgradeButton.style.cursor = 'pointer';
+        } else {
+          // 否则，更新按钮显示新的金币数量
+          setTimeout(() => {
+            // 更新按钮内容
+            upgradeButton.innerHTML = '';
+
+            // 创建金币图标
+            const newCoinIcon = document.createElement('span');
+            newCoinIcon.textContent = '🪙';
+            newCoinIcon.style.marginRight = '8px';
+            newCoinIcon.style.fontSize = '24px';
+
+            // 创建文本
+            const newButtonText = document.createElement('span');
+            newButtonText.textContent = `${currentLevelDetails.coins}`;
+
+            // 添加到按钮
+            upgradeButton.appendChild(newCoinIcon);
+            upgradeButton.appendChild(newButtonText);
+
+            // 恢复按钮样式
+            upgradeButton.disabled = false;
+            upgradeButton.style.backgroundColor = '#8B4513';
+            upgradeButton.style.cursor = 'pointer';
+          }, 1000); // 等待1秒，让用户看到金币扣除动画
+        }
+      } else {
+        // 更新按钮文本
+        upgradeButton.innerHTML = '';
+        const failText = document.createElement('span');
+        failText.textContent = '购买失败';
+        upgradeButton.appendChild(failText);
+
+        // 2秒后恢复原样
+        setTimeout(() => {
+          upgradeButton.innerHTML = '';
+          upgradeButton.appendChild(coinIcon.cloneNode(true));
+
+          const newButtonText = document.createElement('span');
+          newButtonText.textContent = `${currentLevelDetails.coins}`;
+          upgradeButton.appendChild(newButtonText);
+        }, 2000);
+      }
+    });
+
+    // 创建进度条容器
+    const progressContainer = document.createElement('div');
+    progressContainer.className = 'upgrade-progress-container';
+    progressContainer.style.margin = '15px 0';
+    progressContainer.style.padding = '10px';
+    progressContainer.style.backgroundColor = '#f0e6d2';
+    progressContainer.style.borderRadius = '5px';
+    progressContainer.style.border = '1px solid #d0c0a0';
+    progressContainer.style.display = 'none'; // 默认隐藏
+
+    // 创建进度条标签
+    const progressLabel = document.createElement('div');
+    progressLabel.className = 'upgrade-progress-label';
+    progressLabel.textContent = '升级进度:';
+    progressLabel.style.marginBottom = '5px';
+
+    // 创建进度条
+    const progressBarContainer = document.createElement('div');
+    progressBarContainer.className = 'upgrade-progress-bar';
+    progressBarContainer.style.height = '20px';
+    progressBarContainer.style.backgroundColor = '#e0e0e0';
+    progressBarContainer.style.borderRadius = '10px';
+    progressBarContainer.style.overflow = 'hidden';
+    progressBarContainer.style.margin = '5px 0';
+    progressBarContainer.style.border = '1px solid #ccc';
+
+    // 创建进度条填充
+    const progressFill = document.createElement('div');
+    progressFill.className = 'upgrade-progress-fill';
+    progressFill.style.height = '100%';
+    progressFill.style.width = '0%';
+    progressFill.style.backgroundColor = '#4CAF50';
+    progressFill.style.transition = 'width 0.3s';
+
+    // 创建进度文本
+    const progressText = document.createElement('div');
+    progressText.className = 'upgrade-progress-text';
+    progressText.textContent = '0%';
+    progressText.style.textAlign = 'center';
+    progressText.style.fontWeight = 'bold';
+
+    // 组装进度条
+    progressBarContainer.appendChild(progressFill);
+    progressContainer.appendChild(progressLabel);
+    progressContainer.appendChild(progressBarContainer);
+    progressContainer.appendChild(progressText);
 
     // 添加所有元素到内容区域
     content.appendChild(resourceBar);
@@ -488,6 +638,7 @@ export class UITester {
     content.appendChild(distributionTable);
     content.appendChild(upgradeInfo);
     content.appendChild(upgradeMaterials);
+    content.appendChild(progressContainer);
     content.appendChild(upgradeButton);
 
     // 组装面板

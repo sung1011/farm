@@ -157,7 +157,7 @@ export class TopBarRenderer {
           <span>${state.seeds || 0}</span>
         </div>
         <div class="resource">
-          <div class="resource-icon">💰</div>
+          <div class="resource-icon">🪙</div>
           <span>${state.coins || 0}</span>
         </div>
       </div>

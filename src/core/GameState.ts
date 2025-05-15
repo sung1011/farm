@@ -37,6 +37,12 @@ export class GameState {
   private _farmSize = { rows: 0, cols: 0 };
   private _farmLevel: number = 1;
 
+  // 农场升级状态
+  private _farmUpgradeOrders: number = 0; // 已完成的升级订单数
+  private _farmUpgradeStartTime: number | null = null; // 升级开始时间
+  private _farmUpgradeEndTime: number | null = null; // 升级结束时间
+  private _isUpgrading: boolean = false; // 是否正在升级中
+
   // 玩家状态
   private _player: Player | null = null;
 
@@ -345,6 +351,35 @@ export class GameState {
   get activeSkill(): string { return this._activeSkill; }
   get skillDeck(): string[] { return this._skillDeck; }
   get beasts(): Beast[] { return this._beasts; }
+
+  // 农场升级相关的getter
+  get farmUpgradeOrders(): number { return this._farmUpgradeOrders; }
+  get farmUpgradeStartTime(): number | null { return this._farmUpgradeStartTime; }
+  get farmUpgradeEndTime(): number | null { return this._farmUpgradeEndTime; }
+  get isUpgrading(): boolean { return this._isUpgrading; }
+
+  // 获取升级进度百分比
+  get upgradeProgress(): number {
+    if (!this._isUpgrading || !this._farmUpgradeStartTime || !this._farmUpgradeEndTime) {
+      return 0;
+    }
+
+    const now = Date.now();
+    const totalTime = this._farmUpgradeEndTime - this._farmUpgradeStartTime;
+    const elapsedTime = now - this._farmUpgradeStartTime;
+
+    return Math.min(100, Math.max(0, (elapsedTime / totalTime) * 100));
+  }
+
+  // 获取剩余升级时间（毫秒）
+  get upgradeTimeRemaining(): number {
+    if (!this._isUpgrading || !this._farmUpgradeEndTime) {
+      return 0;
+    }
+
+    const now = Date.now();
+    return Math.max(0, this._farmUpgradeEndTime - now);
+  }
   get insideBeasts(): Beast[] { return this._insideBeasts; }
   set insideBeasts(beasts: Beast[]) { this._insideBeasts = beasts; this.notifyStateChanged(); }
   get outsideBeasts(): Beast[] { return this._outsideBeasts; }
@@ -374,6 +409,19 @@ export class GameState {
 
   updateCoins(amount: number): void {
     this._coins = Math.max(0, this._coins + amount);
+
+    // 如果提供了事件系统，触发资源更新事件
+    if (this.eventSystem) {
+      this.eventSystem.emit(GameEvents.RESOURCE_UPDATED, {
+        resource: 'coins',
+        amount: Math.abs(amount),
+        type: amount > 0 ? 'increase' : 'decrease',
+        total: this._coins
+      });
+
+      // 通知状态变化
+      this.notifyStateChanged();
+    }
   }
 
   /**
@@ -426,6 +474,157 @@ export class GameState {
 
   setFarmLevel(level: number): void {
     this._farmLevel = level;
+    // 触发状态更新事件
+    this.notifyStateChanged();
+  }
+
+  /**
+   * 添加升级订单
+   * @returns 是否成功添加订单
+   */
+  addUpgradeOrder(): boolean {
+    // 检查是否正在升级中
+    if (this._isUpgrading) {
+      return false;
+    }
+
+    // 获取当前等级的详情
+    const levelDetails = this.gameConfig?.farmLevelDetails[this._farmLevel - 1];
+    if (!levelDetails) {
+      return false;
+    }
+
+    // 检查是否已经是最高等级
+    if (!this.gameConfig || this._farmLevel >= this.gameConfig.farmLevelDetails.length) {
+      return false;
+    }
+
+    // 检查金币是否足够
+    if (this._coins < levelDetails.coins) {
+      return false;
+    }
+
+    // 扣除金币
+    this._coins -= levelDetails.coins;
+
+    // 如果提供了事件系统，触发资源更新事件
+    if (this.eventSystem) {
+      this.eventSystem.emit(GameEvents.RESOURCE_UPDATED, {
+        resource: 'coins',
+        amount: levelDetails.coins,
+        type: 'decrease',
+        total: this._coins
+      });
+    }
+
+    // 增加已完成订单数
+    this._farmUpgradeOrders++;
+
+    // 检查是否达到升级所需订单数
+    if (this._farmUpgradeOrders >= levelDetails.orders) {
+      // 开始升级
+      this.startUpgrade();
+    }
+
+    // 触发状态更新事件
+    this.notifyStateChanged();
+
+    return true;
+  }
+
+  /**
+   * 开始升级
+   */
+  startUpgrade(): void {
+    // 获取当前等级的详情
+    const levelDetails = this.gameConfig?.farmLevelDetails[this._farmLevel - 1];
+    if (!levelDetails) {
+      return;
+    }
+
+    // 解析升级时间
+    const timeStr = levelDetails.time;
+    let durationMs = 0;
+
+    if (timeStr.includes('min')) {
+      const minutes = parseInt(timeStr.replace('min', ''));
+      durationMs = minutes * 60 * 1000;
+    } else if (timeStr.includes('小时')) {
+      const hours = parseInt(timeStr.replace('小时', ''));
+      durationMs = hours * 60 * 60 * 1000;
+    } else if (timeStr.includes('天')) {
+      const days = parseInt(timeStr.replace('天', ''));
+      durationMs = days * 24 * 60 * 60 * 1000;
+    } else if (timeStr.includes('周')) {
+      const weeks = parseInt(timeStr.replace('周', ''));
+      durationMs = weeks * 7 * 24 * 60 * 60 * 1000;
+    }
+
+    // 设置升级状态
+    this._isUpgrading = true;
+    this._farmUpgradeStartTime = Date.now();
+    this._farmUpgradeEndTime = this._farmUpgradeStartTime + durationMs;
+
+    // 触发状态更新事件
+    this.notifyStateChanged();
+
+    // 设置定时器，在升级完成后自动升级
+    setTimeout(() => {
+      this.completeUpgrade();
+    }, durationMs);
+  }
+
+  /**
+   * 完成升级
+   */
+  completeUpgrade(): void {
+    // 检查是否正在升级中
+    if (!this._isUpgrading) {
+      return;
+    }
+
+    // 检查是否达到升级结束时间
+    const now = Date.now();
+    if (this._farmUpgradeEndTime && now < this._farmUpgradeEndTime) {
+      // 还未到达升级结束时间
+      return;
+    }
+
+    // 升级农场等级
+    this._farmLevel++;
+
+    // 重置升级状态
+    this._farmUpgradeOrders = 0;
+    this._farmUpgradeStartTime = null;
+    this._farmUpgradeEndTime = null;
+    this._isUpgrading = false;
+
+    // 触发状态更新事件
+    this.notifyStateChanged();
+  }
+
+  /**
+   * 加速升级（使用道具或特殊能力）
+   * @param speedUpPercent 加速百分比（0-100）
+   */
+  speedUpUpgrade(speedUpPercent: number): void {
+    // 检查是否正在升级中
+    if (!this._isUpgrading || !this._farmUpgradeEndTime) {
+      return;
+    }
+
+    // 计算剩余时间
+    const now = Date.now();
+    const remainingTime = this._farmUpgradeEndTime - now;
+
+    // 计算减少的时间
+    const reduceTime = remainingTime * (speedUpPercent / 100);
+
+    // 更新升级结束时间
+    this._farmUpgradeEndTime -= reduceTime;
+
+    // 触发状态更新事件
+    this.notifyStateChanged();
   }
 
   // 状态查询方法
