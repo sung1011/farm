@@ -118,10 +118,6 @@ export class FarmLevelUI extends UIComponent {
             </div>
           </div>
 
-          <div class="farm-level-description">
-            <p>农场等级影响种植作物的品质。升级需要完成升级订单，消耗金币完成升级订单。农场等级越高，越容易随机出高品质的作物。</p>
-          </div>
-
           <!-- 升级信息和按钮（放在最下方） -->
           <div class="farm-level-upgrade">
             <h3>升级信息</h3>
@@ -421,6 +417,20 @@ export class FarmLevelUI extends UIComponent {
         this.hideHelpPopup();
       });
     }
+
+    // 监听农场等级变更事件
+    document.addEventListener('farm:level_changed', ((event: Event) => {
+      const customEvent = event as CustomEvent;
+      if (customEvent.detail) {
+        console.log('FarmLevelUI: 农场等级变更事件触发', customEvent.detail);
+
+        // 更新UI
+        this.updateLevelInfo(customEvent.detail.level);
+
+        // 显示升级完成消息
+        this.showUpgradeCompletedMessage(customEvent.detail.level);
+      }
+    }) as EventListener);
 
     // 初始隐藏
     this.hide();
@@ -797,8 +807,8 @@ export class FarmLevelUI extends UIComponent {
     const currentLevel = this.gameState.farmLevel;
     const levelDetails = gameConfig.farmLevelDetails[currentLevel - 1];
 
-    // 检查是否已完成所有订单，如果是，则开始升级
-    if (this.gameState.farmUpgradeOrders >= levelDetails.orders) {
+    // 检查是否已完成所有订单，如果是且未开始升级，则开始升级
+    if (this.gameState.farmUpgradeOrders >= levelDetails.orders && !this.gameState.isUpgrading) {
       console.log('FarmLevelUI: 已完成所有订单，开始升级');
 
       // 开始升级
@@ -809,6 +819,9 @@ export class FarmLevelUI extends UIComponent {
 
       // 立即更新进度条
       this.updateUpgradeProgress();
+      return;
+    } else if (this.gameState.isUpgrading) {
+      console.log('FarmLevelUI: 正在升级中，无法再次开始升级');
       return;
     }
 
@@ -850,6 +863,52 @@ export class FarmLevelUI extends UIComponent {
     if (this.helpPopup) {
       this.helpPopup.style.display = 'none';
     }
+  }
+
+  /**
+   * 显示升级完成消息
+   * @param level 新的农场等级
+   */
+  private showUpgradeCompletedMessage(level: number): void {
+    // 创建一个升级完成消息元素
+    const messageElement = document.createElement('div');
+    messageElement.className = 'upgrade-completed-message';
+    messageElement.textContent = `恭喜！农场升级到 ${level} 级`;
+    messageElement.style.position = 'absolute';
+    messageElement.style.top = '50%';
+    messageElement.style.left = '50%';
+    messageElement.style.transform = 'translate(-50%, -50%)';
+    messageElement.style.backgroundColor = '#4CAF50';
+    messageElement.style.color = 'white';
+    messageElement.style.padding = '20px';
+    messageElement.style.borderRadius = '10px';
+    messageElement.style.boxShadow = '0 4px 8px rgba(0,0,0,0.3)';
+    messageElement.style.zIndex = '1000';
+    messageElement.style.fontSize = '24px';
+    messageElement.style.fontWeight = 'bold';
+    messageElement.style.textAlign = 'center';
+    messageElement.style.opacity = '0';
+    messageElement.style.transition = 'opacity 0.5s ease-in-out';
+
+    // 添加到面板
+    this.element.appendChild(messageElement);
+
+    // 显示消息
+    setTimeout(() => {
+      messageElement.style.opacity = '1';
+
+      // 3秒后隐藏消息
+      setTimeout(() => {
+        messageElement.style.opacity = '0';
+
+        // 动画结束后移除元素
+        setTimeout(() => {
+          if (messageElement.parentElement) {
+            messageElement.parentElement.removeChild(messageElement);
+          }
+        }, 500);
+      }, 3000);
+    }, 10);
   }
 
   /**

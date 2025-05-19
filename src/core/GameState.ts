@@ -520,12 +520,6 @@ export class GameState {
     // 增加已完成订单数
     this._farmUpgradeOrders++;
 
-    // 检查是否达到升级所需订单数
-    if (this._farmUpgradeOrders >= levelDetails.orders) {
-      // 开始升级
-      this.startUpgrade();
-    }
-
     // 触发状态更新事件
     this.notifyStateChanged();
 
@@ -549,6 +543,9 @@ export class GameState {
     if (timeStr.includes('min')) {
       const minutes = parseInt(timeStr.replace('min', ''));
       durationMs = minutes * 60 * 1000;
+    } else if (timeStr.includes('分钟')) {
+      const minutes = parseInt(timeStr.replace('分钟', ''));
+      durationMs = minutes * 60 * 1000;
     } else if (timeStr.includes('小时')) {
       const hours = parseInt(timeStr.replace('小时', ''));
       durationMs = hours * 60 * 60 * 1000;
@@ -559,6 +556,9 @@ export class GameState {
       const weeks = parseInt(timeStr.replace('周', ''));
       durationMs = weeks * 7 * 24 * 60 * 60 * 1000;
     }
+
+    // 确保durationMs至少为1000毫秒（1秒）
+    durationMs = Math.max(1000, durationMs);
 
     // 设置升级状态
     this._isUpgrading = true;
@@ -598,6 +598,24 @@ export class GameState {
     this._farmUpgradeStartTime = null;
     this._farmUpgradeEndTime = null;
     this._isUpgrading = false;
+
+    // 触发农场等级变更事件
+    if (this.eventSystem) {
+      // 使用正确的事件名称
+      this.eventSystem.emit('farm:levelup', {
+        level: this._farmLevel,
+        orders: this._farmUpgradeOrders
+      });
+
+      // 同时触发自定义事件，用于UI组件监听
+      const customEvent = new CustomEvent('farm:level_changed', {
+        detail: {
+          level: this._farmLevel,
+          orders: this._farmUpgradeOrders
+        }
+      });
+      document.dispatchEvent(customEvent);
+    }
 
     // 触发状态更新事件
     this.notifyStateChanged();

@@ -23,7 +23,7 @@ export class GameConfig {
   gridCols: number = 6;
 
   // 初始金币数量
-  initialGold: number = 1000;
+  initialGold: number = 10000;
 
   // 初始生命值
   initialHealth: number = 100;
