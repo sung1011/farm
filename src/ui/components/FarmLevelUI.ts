@@ -14,12 +14,7 @@ interface FarmLevelData {
 export class FarmLevelUI extends UIComponent {
   private levelElement: HTMLElement;
   private nextLevelElement: HTMLElement;
-  private descriptionElement: HTMLElement;
-  private cropQualityElement: HTMLElement;
-  private cropColorElement: HTMLElement;
   private fruitTypeElement: HTMLElement;
-  private nextCropQualityElement: HTMLElement;
-  private nextCropColorElement: HTMLElement;
   private nextFruitTypeElement: HTMLElement;
   private upgradeOrdersElement: HTMLElement;
   private upgradeCoinsElement: HTMLElement;
@@ -77,16 +72,8 @@ export class FarmLevelUI extends UIComponent {
             <div class="current-level-details">
               <h3>当前等级详情</h3>
               <div class="detail-row">
-                <div class="detail-label">作物品质:</div>
-                <div class="detail-value crop-quality">低级果实</div>
-              </div>
-              <div class="detail-row">
-                <div class="detail-label">品质颜色:</div>
-                <div class="detail-value crop-color">灰色</div>
-              </div>
-              <div class="detail-row">
                 <div class="detail-label">果实类型:</div>
-                <div class="detail-value fruit-type">萝卜</div>
+                <div class="detail-value fruit-type">🥕 萝卜</div>
               </div>
 
               <!-- 当前等级权重分布 -->
@@ -98,16 +85,8 @@ export class FarmLevelUI extends UIComponent {
             <div class="next-level-details">
               <h3>下一等级详情</h3>
               <div class="detail-row">
-                <div class="detail-label">作物品质:</div>
-                <div class="detail-value next-crop-quality">优质果实</div>
-              </div>
-              <div class="detail-row">
-                <div class="detail-label">品质颜色:</div>
-                <div class="detail-value next-crop-color">绿色</div>
-              </div>
-              <div class="detail-row">
                 <div class="detail-label">果实类型:</div>
-                <div class="detail-value next-fruit-type">西瓜</div>
+                <div class="detail-value next-fruit-type">🍉 西瓜</div>
               </div>
 
               <!-- 下一等级权重分布 -->
@@ -169,18 +148,13 @@ export class FarmLevelUI extends UIComponent {
     // 获取UI元素引用
     this.levelElement = this.element.querySelector('.level-value') as HTMLElement;
     this.nextLevelElement = this.element.querySelector('.next-level-value') as HTMLElement;
-    this.cropQualityElement = this.element.querySelector('.crop-quality') as HTMLElement;
-    this.cropColorElement = this.element.querySelector('.crop-color') as HTMLElement;
     this.fruitTypeElement = this.element.querySelector('.fruit-type') as HTMLElement;
-    this.nextCropQualityElement = this.element.querySelector('.next-crop-quality') as HTMLElement;
-    this.nextCropColorElement = this.element.querySelector('.next-crop-color') as HTMLElement;
     this.nextFruitTypeElement = this.element.querySelector('.next-fruit-type') as HTMLElement;
     this.upgradeOrdersElement = this.element.querySelector('.upgrade-orders') as HTMLElement;
     this.upgradeCoinsElement = this.element.querySelector('.upgrade-coins') as HTMLElement;
     this.upgradeTimeElement = this.element.querySelector('.upgrade-time') as HTMLElement;
     this.currentWeightDistributionContainer = this.element.querySelector('.current-weight-distribution') as HTMLElement;
     this.nextWeightDistributionContainer = this.element.querySelector('.next-weight-distribution') as HTMLElement;
-    this.descriptionElement = this.element.querySelector('.farm-level-description p') as HTMLElement;
     this.closeButton = this.element.querySelector('.close-button') as HTMLElement;
     this.helpButton = this.element.querySelector('.help-button') as HTMLElement;
     this.helpPopup = this.element.querySelector('.help-popup') as HTMLElement;
@@ -509,24 +483,37 @@ export class FarmLevelUI extends UIComponent {
 
     // 更新当前等级信息
     this.levelElement.textContent = level.toString();
-    this.cropQualityElement.textContent = currentLevelDetails.quality;
-    this.cropColorElement.textContent = currentLevelDetails.color;
-    this.fruitTypeElement.textContent = currentLevelDetails.fruit;
+
+    // 为果实类型添加icon并应用颜色
+    const fruitIcons: {[key: string]: string} = {
+      '萝卜': '🥕',
+      '西瓜': '🍉',
+      '蓝莓': '🫐',
+      '葡萄': '🍇',
+      '橙子': '🍊',
+      '柠檬': '🍋',
+      '苹果': '🍎',
+      '桃子': '🍑',
+      '奇异果': '🥝',
+      '菠萝': '🍍'
+    };
+
+    // 更新当前等级果实类型
+    const currentFruitIcon = fruitIcons[currentLevelDetails.fruit] || '';
+    this.fruitTypeElement.textContent = `${currentFruitIcon} ${currentLevelDetails.fruit}`;
+    this.fruitTypeElement.style.color = currentLevelDetails.colorHex;
+
     this.upgradeOrdersElement.textContent = currentLevelDetails.orders.toString();
     this.upgradeCoinsElement.textContent = currentLevelDetails.coins.toString();
     this.upgradeTimeElement.textContent = currentLevelDetails.time;
 
-    // 设置当前等级品质颜色样式
-    this.cropColorElement.style.color = currentLevelDetails.colorHex;
-
     // 更新下一等级信息
     this.nextLevelElement.textContent = nextLevelNum.toString();
-    this.nextCropQualityElement.textContent = nextLevelDetails.quality;
-    this.nextCropColorElement.textContent = nextLevelDetails.color;
-    this.nextFruitTypeElement.textContent = nextLevelDetails.fruit;
 
-    // 设置下一等级品质颜色样式
-    this.nextCropColorElement.style.color = nextLevelDetails.colorHex;
+    // 更新下一等级果实类型
+    const nextFruitIcon = fruitIcons[nextLevelDetails.fruit] || '';
+    this.nextFruitTypeElement.textContent = `${nextFruitIcon} ${nextLevelDetails.fruit}`;
+    this.nextFruitTypeElement.style.color = nextLevelDetails.colorHex;
 
     // 不再需要更新金币显示
 
@@ -589,7 +576,8 @@ export class FarmLevelUI extends UIComponent {
       weightBar.style.height = '100%';
       weightBar.style.display = 'flex';
       weightBar.style.alignItems = 'center';
-      weightBar.style.justifyContent = 'center';
+      weightBar.style.justifyContent = 'flex-end'; // 右对齐
+      weightBar.style.paddingRight = '5px'; // 添加右侧内边距
       weightBar.style.color = '#5D4037';
       weightBar.style.fontWeight = 'bold';
       weightBar.style.fontSize = '12px';
@@ -615,7 +603,8 @@ export class FarmLevelUI extends UIComponent {
       weightBar.style.height = '100%';
       weightBar.style.display = 'flex';
       weightBar.style.alignItems = 'center';
-      weightBar.style.justifyContent = 'center';
+      weightBar.style.justifyContent = 'flex-end'; // 右对齐
+      weightBar.style.paddingRight = '5px'; // 添加右侧内边距
       weightBar.style.color = '#5D4037';
       weightBar.style.fontWeight = 'bold';
       weightBar.style.fontSize = '12px';
