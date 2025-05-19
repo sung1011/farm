@@ -3,7 +3,6 @@ import { EventSystem } from '../systems/EventSystem';
 import { GameEvents } from '../constants/EventConstants';
 import { DOMElementId } from '../constants/UIConstants';
 import { FarmLevelUI } from '../ui/components/FarmLevelUI';
-import { UITester } from '../utils/UITester';
 
 /**
  * 顶部信息栏渲染器
@@ -186,11 +185,18 @@ export class TopBarRenderer {
   /**
    * 显示农场等级信息
    */
-  private showFarmLevelInfo(): void {
+  private showFarmLevelInfo(event: MouseEvent): void {
     console.log('TopBarRenderer: 点击了农场主头像');
 
-    // 直接使用简单的农场等级UI
-    UITester.createSimpleFarmLevelUI();
+    // 阻止事件冒泡，防止触发document的点击事件
+    event.stopPropagation();
+
+    // 使用正式的农场等级UI组件
+    if (this.farmLevelUI) {
+      this.farmLevelUI.showFarmLevelDetails();
+    } else {
+      console.error('TopBarRenderer: 农场等级UI组件未初始化');
+    }
   }
 
   /**
