@@ -234,10 +234,16 @@ export class BeastBarRenderer {
           beastElement.removeChild(buttonsContainer);
           avatarContainer.style.transform = 'translateY(0)';
           beastElement.style.marginBottom = '0';
+
+          // 清除攻击范围预览
+          this.eventSystem.emit('beast:clear_attack_range', {});
         } else {
           // 显示按钮
           avatarContainer.style.transform = 'translateY(-10px)';
           beastElement.style.marginBottom = '50px';
+
+          // 显示攻击范围预览
+          this.eventSystem.emit('beast:preview_attack_range', { beastType: beast.type });
 
           // 创建按钮容器
           const actionButtons = document.createElement('div');
@@ -312,6 +318,10 @@ export class BeastBarRenderer {
                 beastElement.removeChild(buttonsContainer);
                 avatarContainer.style.transform = 'translateY(0)';
                 beastElement.style.marginBottom = '0';
+
+                // 清除攻击范围预览
+                this.eventSystem.emit('beast:clear_attack_range', {});
+
                 document.removeEventListener('click', closeButtons);
               }
             }
@@ -702,6 +712,9 @@ export class BeastBarRenderer {
       this.gameState.outsideBeasts = outsideBeasts;
       this.gameState.insideBeasts = insideBeasts;
 
+      // 清除攻击范围预览
+      this.eventSystem.emit('beast:clear_attack_range', {});
+
       // 触发野兽入场事件
       this.eventSystem.emit(BattleEvents.BEAST_ENTERED, { beast });
 
@@ -725,6 +738,9 @@ export class BeastBarRenderer {
 
       // 更新游戏状态
       this.gameState.outsideBeasts = outsideBeasts;
+
+      // 清除攻击范围预览
+      this.eventSystem.emit('beast:clear_attack_range', {});
 
       // 触发野兽退场事件
       this.eventSystem.emit(BattleEvents.BEAST_EXITED, { beast });

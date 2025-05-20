@@ -20,6 +20,7 @@ import { TooltipRenderer } from '../renderers/TooltipRenderer';
 import { EffectsRenderer } from '../renderers/EffectsRenderer';
 import { BeastBarRenderer } from '../renderers/BeastBarRenderer';
 import { PetRenderer } from '../renderers/PetRenderer';
+import { AttackRangeRenderer } from '../renderers/AttackRangeRenderer';
 import { GameConfig } from './GameConfig';
 import { BattleEvents } from '../constants/EventConstants';
 import { PetType } from '../constants/GameConstants';
@@ -57,6 +58,7 @@ export class Game {
   private effectsRenderer: EffectsRenderer;
   private beastBarRenderer: BeastBarRenderer;
   private petRenderer: PetRenderer;
+  private attackRangeRenderer: AttackRangeRenderer;
 
   constructor() {
     console.log('初始化游戏核心组件...');
@@ -81,6 +83,7 @@ export class Game {
     this.effectsRenderer = new EffectsRenderer();
     this.beastBarRenderer = new BeastBarRenderer(this.gameState, this.eventSystem);
     this.petRenderer = new PetRenderer(this.gameStore, this.eventSystem);
+    this.attackRangeRenderer = new AttackRangeRenderer(this.gameState, this.eventSystem);
 
     // 初始化游戏系统
     this.farmSystem = new FarmSystem(this.eventSystem, this.gameState);
@@ -149,7 +152,8 @@ export class Game {
         bottomNav: this.bottomNavRenderer,
         sidePanel: this.sidePanelRenderer,
         beastBar: this.beastBarRenderer,
-        pet: this.petRenderer
+        pet: this.petRenderer,
+        attackRange: this.attackRangeRenderer
       }
     };
 
