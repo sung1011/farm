@@ -169,29 +169,31 @@ export class BeastBarRenderer {
       width: 80px;
       min-width: 80px;
       cursor: pointer;
-      transition: transform 0.2s;
+      transition: transform 0.2s, margin-bottom 0.3s;
       ${isInside ? 'box-shadow: 0 0 5px rgba(106, 141, 115, 0.5);' : ''}
+      position: relative;
     `;
 
     // 添加点击效果
     beastElement.addEventListener('mousedown', () => {
-      beastElement.style.transform = 'scale(0.95)';
+      if (isInside) {
+        beastElement.style.transform = 'scale(0.95)';
+      }
     });
 
     beastElement.addEventListener('mouseup', () => {
-      beastElement.style.transform = 'scale(1)';
-    });
-
-    // 添加点击事件
-    beastElement.addEventListener('click', () => {
       if (isInside) {
-        // 显示野兽详细信息
-        this.showBeastDetails(beast);
-      } else {
-        // 野兽入场
-        this.beastEnter(beast);
+        beastElement.style.transform = 'scale(1)';
       }
     });
+
+    // 野兽头像容器
+    const avatarContainer = document.createElement('div');
+    avatarContainer.className = 'beast-avatar-container';
+    avatarContainer.style.cssText = `
+      position: relative;
+      transition: transform 0.3s;
+    `;
 
     // 野兽头像
     const avatar = document.createElement('div');
@@ -208,8 +210,120 @@ export class BeastBarRenderer {
       font-weight: bold;
       color: #594A41;
       font-size: ${isInside ? '12px' : '14px'};
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
     `;
     avatar.textContent = this.getBeastInitial(beast.type);
+
+    avatarContainer.appendChild(avatar);
+
+    // 添加点击事件
+    if (isInside) {
+      // 场内野兽点击显示详情
+      beastElement.addEventListener('click', () => {
+        this.showBeastDetails(beast);
+      });
+    } else {
+      // 场外野兽点击显示按钮
+      avatarContainer.addEventListener('click', (e) => {
+        e.stopPropagation(); // 阻止事件冒泡
+
+        // 检查是否已经显示了按钮
+        const buttonsContainer = beastElement.querySelector('.beast-action-buttons');
+        if (buttonsContainer) {
+          // 已经显示了按钮，隐藏它们
+          beastElement.removeChild(buttonsContainer);
+          avatarContainer.style.transform = 'translateY(0)';
+          beastElement.style.marginBottom = '0';
+        } else {
+          // 显示按钮
+          avatarContainer.style.transform = 'translateY(-10px)';
+          beastElement.style.marginBottom = '50px';
+
+          // 创建按钮容器
+          const actionButtons = document.createElement('div');
+          actionButtons.className = 'beast-action-buttons';
+          actionButtons.style.cssText = `
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            width: 100%;
+            padding-top: 5px;
+          `;
+
+          // 进场按钮
+          const enterButton = document.createElement('button');
+          enterButton.className = 'beast-enter-button ghibli-button';
+          enterButton.style.cssText = `
+            background-color: #6A8D73;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            padding: 4px 8px;
+            font-size: 12px;
+            cursor: pointer;
+            width: 90%;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s;
+          `;
+          enterButton.textContent = '进场';
+          enterButton.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.beastEnter(beast);
+          });
+
+          // 驱逐按钮
+          const dismissButton = document.createElement('button');
+          dismissButton.className = 'beast-dismiss-button ghibli-button';
+          dismissButton.style.cssText = `
+            background-color: #594A41;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            padding: 4px 8px;
+            font-size: 12px;
+            cursor: pointer;
+            width: 90%;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s;
+          `;
+          dismissButton.textContent = '驱逐';
+          dismissButton.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.beastDismiss(beast);
+          });
+
+          // 添加按钮到容器
+          actionButtons.appendChild(enterButton);
+          actionButtons.appendChild(dismissButton);
+
+          // 添加按钮容器到野兽元素
+          beastElement.appendChild(actionButtons);
+
+          // 点击其他地方关闭按钮
+          const closeButtons = (e: MouseEvent) => {
+            if (!beastElement.contains(e.target as Node)) {
+              const buttonsContainer = beastElement.querySelector('.beast-action-buttons');
+              if (buttonsContainer) {
+                beastElement.removeChild(buttonsContainer);
+                avatarContainer.style.transform = 'translateY(0)';
+                beastElement.style.marginBottom = '0';
+                document.removeEventListener('click', closeButtons);
+              }
+            }
+          };
+
+          // 延迟添加事件监听器，避免立即触发
+          setTimeout(() => {
+            document.addEventListener('click', closeButtons);
+          }, 0);
+        }
+      });
+    }
 
     // 野兽名称
     const name = document.createElement('div');
@@ -223,7 +337,7 @@ export class BeastBarRenderer {
     `;
     name.textContent = this.getBeastName(beast.type);
 
-    beastElement.appendChild(avatar);
+    beastElement.appendChild(avatarContainer);
     beastElement.appendChild(name);
 
     // 简化显示的属性（无论是否在场内）
@@ -375,7 +489,6 @@ export class BeastBarRenderer {
         font-size: 10px;
         color: #6A8D73;
       `;
-      enterHint.textContent = '点击入场';
       statusContainer.appendChild(enterHint);
     }
 
@@ -591,6 +704,36 @@ export class BeastBarRenderer {
 
       // 触发野兽入场事件
       this.eventSystem.emit(BattleEvents.BEAST_ENTERED, { beast });
+
+      // 重新渲染
+      this.render();
+    }
+  }
+
+  /**
+   * 驱逐野兽逻辑
+   * @param beast 要驱逐的野兽对象
+   */
+  private beastDismiss(beast: Beast): void {
+    // 从场外野兽列表中移除
+    const outsideBeasts = this.gameState.outsideBeasts || [];
+    const index = outsideBeasts.findIndex(b => b.id === beast.id);
+
+    if (index !== -1) {
+      // 移除野兽
+      outsideBeasts.splice(index, 1);
+
+      // 更新游戏状态
+      this.gameState.outsideBeasts = outsideBeasts;
+
+      // 触发野兽退场事件
+      this.eventSystem.emit(BattleEvents.BEAST_EXITED, { beast });
+
+      // 显示提示消息
+      this.eventSystem.emit('message:show', {
+        type: 'info',
+        content: `已驱逐${this.getBeastName(beast.type)}`
+      });
 
       // 重新渲染
       this.render();
