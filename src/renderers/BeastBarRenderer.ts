@@ -12,6 +12,7 @@ export class BeastBarRenderer {
   private gameState: GameState;
   private eventSystem: EventSystem;
   private beastBarElement: HTMLElement | null = null;
+  private selectedBeastElement: HTMLElement | null = null; // 当前处于待选状态的野兽元素
 
   constructor(gameState: GameState, eventSystem: EventSystem) {
     this.gameState = gameState;
@@ -229,7 +230,9 @@ export class BeastBarRenderer {
 
         // 检查是否已经显示了按钮
         const buttonsContainer = beastElement.querySelector('.beast-action-buttons');
-        if (buttonsContainer) {
+
+        // 如果当前野兽已经是选中状态，则取消选中
+        if (buttonsContainer && this.selectedBeastElement === beastElement) {
           // 已经显示了按钮，隐藏它们
           beastElement.removeChild(buttonsContainer);
           avatarContainer.style.transform = 'translateY(0)';
@@ -237,13 +240,22 @@ export class BeastBarRenderer {
 
           // 清除攻击范围预览
           this.eventSystem.emit('beast:clear_attack_range', {});
+
+          // 清除选中状态
+          this.selectedBeastElement = null;
         } else {
+          // 先清除之前选中的野兽（如果有）
+          this.clearSelectedBeast();
+
           // 显示按钮
           avatarContainer.style.transform = 'translateY(-10px)';
           beastElement.style.marginBottom = '50px';
 
           // 显示攻击范围预览
           this.eventSystem.emit('beast:preview_attack_range', { beastType: beast.type });
+
+          // 设置当前选中的野兽
+          this.selectedBeastElement = beastElement;
 
           // 创建按钮容器
           const actionButtons = document.createElement('div');
@@ -313,17 +325,8 @@ export class BeastBarRenderer {
           // 点击其他地方关闭按钮
           const closeButtons = (e: MouseEvent) => {
             if (!beastElement.contains(e.target as Node)) {
-              const buttonsContainer = beastElement.querySelector('.beast-action-buttons');
-              if (buttonsContainer) {
-                beastElement.removeChild(buttonsContainer);
-                avatarContainer.style.transform = 'translateY(0)';
-                beastElement.style.marginBottom = '0';
-
-                // 清除攻击范围预览
-                this.eventSystem.emit('beast:clear_attack_range', {});
-
-                document.removeEventListener('click', closeButtons);
-              }
+              this.clearSelectedBeast();
+              document.removeEventListener('click', closeButtons);
             }
           };
 
@@ -715,6 +718,9 @@ export class BeastBarRenderer {
       // 清除攻击范围预览
       this.eventSystem.emit('beast:clear_attack_range', {});
 
+      // 清除选中状态
+      this.selectedBeastElement = null;
+
       // 触发野兽入场事件
       this.eventSystem.emit(BattleEvents.BEAST_ENTERED, { beast });
 
@@ -742,6 +748,9 @@ export class BeastBarRenderer {
       // 清除攻击范围预览
       this.eventSystem.emit('beast:clear_attack_range', {});
 
+      // 清除选中状态
+      this.selectedBeastElement = null;
+
       // 触发野兽退场事件
       this.eventSystem.emit(BattleEvents.BEAST_EXITED, { beast });
 
@@ -753,6 +762,37 @@ export class BeastBarRenderer {
 
       // 重新渲染
       this.render();
+    }
+  }
+
+  /**
+   * 清除当前选中的野兽
+   * 取消所有野兽的待选状态
+   */
+  private clearSelectedBeast(): void {
+    if (this.selectedBeastElement) {
+      // 获取头像容器和按钮容器
+      const avatarContainer = this.selectedBeastElement.querySelector('.beast-avatar-container') as HTMLElement;
+      const buttonsContainer = this.selectedBeastElement.querySelector('.beast-action-buttons');
+
+      if (buttonsContainer) {
+        // 移除按钮容器
+        this.selectedBeastElement.removeChild(buttonsContainer);
+      }
+
+      if (avatarContainer) {
+        // 重置头像位置
+        avatarContainer.style.transform = 'translateY(0)';
+      }
+
+      // 重置底部边距
+      this.selectedBeastElement.style.marginBottom = '0';
+
+      // 清除攻击范围预览
+      this.eventSystem.emit('beast:clear_attack_range', {});
+
+      // 清除选中状态
+      this.selectedBeastElement = null;
     }
   }
 }
