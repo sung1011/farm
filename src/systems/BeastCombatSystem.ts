@@ -6,6 +6,7 @@ import { Tile } from '../entities/Tile';
 import { TileType, BeastType } from '../constants/GameConstants';
 import { GameEvents, BattleEvents } from '../constants/EventConstants';
 import { IPosition } from '../types';
+import { BeastAttackRangeHelper } from '../utils/BeastAttackRangeHelper';
 
 /**
  * 野兽战斗系统
@@ -206,23 +207,44 @@ export class BeastCombatSystem {
    * @returns 是否成功选择了目标
    */
   private selectTarget(beast: Beast): boolean {
-    // 获取所有可攻击的地块（有作物的地块）
+    // 获取野兽所在地块
+    const beastTile = this.gameState.tiles.find(tile => tile.beast && tile.beast.id === beast.id);
+    if (!beastTile) {
+      console.error(`BeastCombatSystem: 找不到野兽${beast.id}所在的地块`);
+      return false;
+    }
+
+    // 获取野兽的攻击范围
+    const { rows, cols } = this.gameState.farmSize;
+    const attackRange = BeastAttackRangeHelper.getAttackRange(
+      beast.type,
+      beastTile.index,
+      cols,
+      rows
+    );
+
+    console.log(`BeastCombatSystem: 野兽${beast.id}的攻击范围包含${attackRange.length}个地块`);
+
+    // 获取攻击范围内的可攻击地块（有作物的地块）
     const attackableTiles = this.gameState.tiles.filter(tile =>
-      tile.crop && tile.crop.stats.health > 0 && !tile.beast
+      tile.crop &&
+      tile.crop.stats.health > 0 &&
+      !tile.beast &&
+      attackRange.includes(tile.index) // 确保地块在攻击范围内
     );
 
     if (attackableTiles.length === 0) {
       // 没有可攻击的目标，设置为空闲模式
       beast.setBehaviorMode(BeastBehaviorMode.IDLE);
-      console.log(`BeastCombatSystem: 野兽${beast.id}没有找到可攻击的目标`);
+      console.log(`BeastCombatSystem: 野兽${beast.id}在攻击范围内没有找到可攻击的目标`);
       return false;
     }
 
     // 计算每个地块到野兽的距离
     const tilesWithDistance = attackableTiles.map(tile => {
       const tilePos = {
-        x: tile.index % this.gameState.farmSize.cols,
-        y: Math.floor(tile.index / this.gameState.farmSize.cols)
+        x: tile.index % cols,
+        y: Math.floor(tile.index / cols)
       };
 
       const distance = this.calculateDistance(beast.position, tilePos);
@@ -339,8 +361,23 @@ export class BeastCombatSystem {
       return false;
     }
 
-    // 野兽可以攻击任何距离的目标，不检查距离限制
-    return true;
+    // 获取野兽所在地块
+    const beastTile = this.gameState.tiles.find(tile => tile.beast && tile.beast.id === beast.id);
+    if (!beastTile) {
+      return false;
+    }
+
+    // 获取野兽的攻击范围
+    const { rows, cols } = this.gameState.farmSize;
+    const attackRange = BeastAttackRangeHelper.getAttackRange(
+      beast.type,
+      beastTile.index,
+      cols,
+      rows
+    );
+
+    // 检查目标是否在攻击范围内
+    return attackRange.includes(beast.targetIndex);
   }
 
   /**
@@ -356,6 +393,14 @@ export class BeastCombatSystem {
     const targetTile = this.gameState.getTile(beast.targetIndex);
     if (!targetTile || !targetTile.crop) {
       beast.setBehaviorMode(BeastBehaviorMode.IDLE);
+      return;
+    }
+
+    // 检查目标是否在攻击范围内
+    if (!this.canAttackTarget(beast)) {
+      console.log(`BeastCombatSystem: 野兽${beast.id}的目标${beast.targetIndex}不在攻击范围内，重新选择目标`);
+      beast.setBehaviorMode(BeastBehaviorMode.IDLE);
+      this.selectTarget(beast);
       return;
     }
 
@@ -395,8 +440,33 @@ export class BeastCombatSystem {
       return; // 攻击冷却中
     }
 
+    // 获取野兽所在地块
+    const beastTile = this.gameState.tiles.find(tile => tile.beast && tile.beast.id === beast.id);
+    if (!beastTile) {
+      console.error(`BeastCombatSystem: 找不到野兽${beast.id}所在的地块`);
+      return;
+    }
+
+    // 获取野兽的攻击范围
+    const { rows, cols } = this.gameState.farmSize;
+    const attackRange = BeastAttackRangeHelper.getAttackRange(
+      beast.type,
+      beastTile.index,
+      cols,
+      rows
+    );
+
     // 对作物造成伤害
     if (targetTile.crop) {
+      // 检查目标是否在攻击范围内
+      if (!attackRange.includes(targetTile.index)) {
+        console.log(`BeastCombatSystem: 野兽${beast.id}的目标${targetTile.index}不在攻击范围内，取消普通攻击`);
+        // 重新选择目标
+        beast.setBehaviorMode(BeastBehaviorMode.IDLE);
+        this.selectTarget(beast);
+        return;
+      }
+
       targetTile.crop.takeDamage(attackResult.damage);
 
       // 增加野兽饱腹感
@@ -453,11 +523,35 @@ export class BeastCombatSystem {
       return; // 攻击冷却中
     }
 
+    // 获取野兽所在地块
+    const beastTile = this.gameState.tiles.find(tile => tile.beast && tile.beast.id === beast.id);
+    if (!beastTile) {
+      console.error(`BeastCombatSystem: 找不到野兽${beast.id}所在的地块`);
+      return;
+    }
+
+    // 获取野兽的攻击范围
+    const { rows, cols } = this.gameState.farmSize;
+    const attackRange = BeastAttackRangeHelper.getAttackRange(
+      beast.type,
+      beastTile.index,
+      cols,
+      rows
+    );
+
+    console.log(`BeastCombatSystem: 野兽${beast.id}的攻击范围包含${attackRange.length}个地块`);
+
     // 技能1：2倍普攻伤害（根据文档要求，简化为2倍普攻）
     const skillDamage = attackResult.damage * 2;
 
     // 对作物造成伤害
     if (targetTile.crop) {
+      // 检查目标是否在攻击范围内
+      if (!attackRange.includes(targetTile.index)) {
+        console.log(`BeastCombatSystem: 野兽${beast.id}的目标${targetTile.index}不在攻击范围内，取消技能1`);
+        return;
+      }
+
       targetTile.crop.takeDamage(skillDamage);
 
       // 增加野兽饱腹感
@@ -519,11 +613,35 @@ export class BeastCombatSystem {
       return; // 攻击冷却中
     }
 
+    // 获取野兽所在地块
+    const beastTile = this.gameState.tiles.find(tile => tile.beast && tile.beast.id === beast.id);
+    if (!beastTile) {
+      console.error(`BeastCombatSystem: 找不到野兽${beast.id}所在的地块`);
+      return;
+    }
+
+    // 获取野兽的攻击范围
+    const { rows, cols } = this.gameState.farmSize;
+    const attackRange = BeastAttackRangeHelper.getAttackRange(
+      beast.type,
+      beastTile.index,
+      cols,
+      rows
+    );
+
+    console.log(`BeastCombatSystem: 野兽${beast.id}的攻击范围包含${attackRange.length}个地块`);
+
     // 技能2：3倍普攻伤害（根据文档要求，简化为3倍普攻）
     const skillDamage = attackResult.damage * 3;
 
     // 对作物造成伤害
     if (targetTile.crop) {
+      // 检查目标是否在攻击范围内
+      if (!attackRange.includes(targetTile.index)) {
+        console.log(`BeastCombatSystem: 野兽${beast.id}的目标${targetTile.index}不在攻击范围内，取消技能2`);
+        return;
+      }
+
       targetTile.crop.takeDamage(skillDamage);
 
       // 增加野兽饱腹感

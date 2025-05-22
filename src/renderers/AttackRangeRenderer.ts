@@ -59,6 +59,12 @@ export class AttackRangeRenderer {
       this.clearAttackRangePreview(true);
     });
 
+    // 监听拖拽过程中更新预览位置的事件
+    this.eventSystem.on('beast:update_preview_position', (data: { x: number, y: number }) => {
+      console.log('AttackRangeRenderer: 更新预览位置', data);
+      this.updatePreviewPosition(data.x, data.y);
+    });
+
     // 不再监听游戏状态更新事件，避免循环触发
     // 预览效果应该保持不变，直到用户主动取消或确认
   }
@@ -431,6 +437,83 @@ export class AttackRangeRenderer {
       this.showAttackRangePreview(this.currentBeastType);
     }
   };
+
+  /**
+   * 根据鼠标位置更新预览位置
+   * @param x 鼠标相对于农场的X坐标
+   * @param y 鼠标相对于农场的Y坐标
+   */
+  private updatePreviewPosition(x: number, y: number): void {
+    if (!this.farmGridElement || !this.currentBeastType) return;
+
+    // 获取所有地块元素
+    const plotElements = this.farmGridElement.querySelectorAll('.plot');
+    if (!plotElements.length) return;
+
+    // 找到最接近鼠标位置的地块
+    let closestPlot: HTMLElement | null = null;
+    let minDistance = Number.MAX_VALUE;
+
+    plotElements.forEach((plot) => {
+      const plotRect = plot.getBoundingClientRect();
+      const farmRect = this.farmGridElement!.getBoundingClientRect();
+
+      // 计算地块中心点相对于农场的坐标
+      const plotCenterX = (plotRect.left - farmRect.left) + plotRect.width / 2;
+      const plotCenterY = (plotRect.top - farmRect.top) + plotRect.height / 2;
+
+      // 计算距离
+      const distance = Math.sqrt(
+        Math.pow(x - plotCenterX, 2) +
+        Math.pow(y - plotCenterY, 2)
+      );
+
+      if (distance < minDistance) {
+        minDistance = distance;
+        closestPlot = plot as HTMLElement;
+      }
+    });
+
+    if (!closestPlot) return;
+
+    // 获取最近地块的索引
+    const newPositionIndex = Array.from(plotElements).indexOf(closestPlot);
+
+    // 如果位置没有变化，不需要更新
+    if (newPositionIndex === this.beastSpawnPositionIndex) return;
+
+    // 检查新位置是否有效（攻击范围不越界）
+    const { rows, cols } = this.gameState.farmSize;
+    const attackRange = BeastAttackRangeHelper.getAttackRange(
+      this.currentBeastType,
+      newPositionIndex,
+      cols,
+      rows
+    );
+
+    const isRangeValid = attackRange.every((index: number) =>
+      index >= 0 && index < rows * cols
+    );
+
+    if (isRangeValid) {
+      // 更新野兽出场位置
+      this.beastSpawnPositionIndex = newPositionIndex;
+
+      // 保存当前野兽类型
+      const currentBeastType = this.currentBeastType;
+
+      // 发送野兽出场位置信息事件
+      this.eventSystem.emit('beast:spawn_position_selected', {
+        beastType: currentBeastType,
+        positionIndex: newPositionIndex
+      });
+
+      console.log(`AttackRangeRenderer: 拖拽更新野兽出场位置为 ${newPositionIndex}`);
+
+      // 重新显示攻击范围预览
+      this.showAttackRangePreview(currentBeastType);
+    }
+  }
 
   /**
    * 清除攻击范围预览

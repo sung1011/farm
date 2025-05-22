@@ -13,6 +13,9 @@ export class BeastBarRenderer {
   private eventSystem: EventSystem;
   private beastBarElement: HTMLElement | null = null;
   private selectedBeastElement: HTMLElement | null = null; // 当前处于待选状态的野兽元素
+  private draggedBeast: Beast | null = null; // 当前正在拖拽的野兽
+  private draggedElement: HTMLElement | null = null; // 当前正在拖拽的元素
+  private dragPreviewElement: HTMLElement | null = null; // 拖拽预览元素
 
   constructor(gameState: GameState, eventSystem: EventSystem) {
     this.gameState = gameState;
@@ -236,129 +239,49 @@ export class BeastBarRenderer {
 
     avatarContainer.appendChild(avatar);
 
-    // 添加点击事件
+    // 添加点击/拖拽事件
     if (isInside) {
       // 场内野兽点击显示详情
       beastElement.addEventListener('click', () => {
         this.showBeastDetails(beast);
       });
     } else {
-      // 场外野兽点击显示按钮
-      avatarContainer.addEventListener('click', (e) => {
-        e.stopPropagation(); // 阻止事件冒泡
+      // 场外野兽添加拖拽功能
+      this.setupDragEvents(beastElement, avatarContainer, beast);
 
-        // 检查是否已经显示了按钮
-        const buttonsContainer = beastElement.querySelector('.beast-action-buttons');
-
-        // 如果当前野兽已经是选中状态，则取消选中
-        if (buttonsContainer && this.selectedBeastElement === beastElement) {
-          // 已经显示了按钮，隐藏它们
-          beastElement.removeChild(buttonsContainer);
-          avatarContainer.style.transform = 'translateY(0)';
-          beastElement.style.marginBottom = '0';
-
-          // 清除攻击范围预览
-          this.eventSystem.emit('beast:clear_attack_range', {});
-
-          // 清除选中状态
-          this.selectedBeastElement = null;
-        } else {
-          // 先清除之前选中的野兽（如果有）
-          this.clearSelectedBeast();
-
-          // 显示按钮
-          avatarContainer.style.transform = 'translateY(-10px)';
-          beastElement.style.marginBottom = '50px';
-
-          // 显示攻击范围预览
-          this.eventSystem.emit('beast:preview_attack_range', { beastType: beast.type });
-
-          // 设置当前选中的野兽
-          this.selectedBeastElement = beastElement;
-
-          // 创建按钮容器
-          const actionButtons = document.createElement('div');
-          actionButtons.className = 'beast-action-buttons';
-          actionButtons.style.cssText = `
-            position: absolute;
-            top: 100%;
-            left: 50%;
-            transform: translateX(-50%);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 5px;
-            width: 100%;
-            padding-top: 5px;
-          `;
-
-          // 进场按钮
-          const enterButton = document.createElement('button');
-          enterButton.className = 'beast-enter-button ghibli-button';
-          enterButton.style.cssText = `
-            background-color: #6A8D73;
-            color: white;
-            border: none;
-            border-radius: 15px;
-            padding: 4px 8px;
-            font-size: 12px;
-            cursor: pointer;
-            width: 90%;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-            transition: all 0.2s;
-          `;
-          enterButton.textContent = '进场';
-          enterButton.addEventListener('click', (e) => {
-            e.stopPropagation();
-            this.beastEnter(beast);
-          });
-
-          // 驱逐按钮
-          const dismissButton = document.createElement('button');
-          dismissButton.className = 'beast-dismiss-button ghibli-button';
-          dismissButton.style.cssText = `
-            background-color: #594A41;
-            color: white;
-            border: none;
-            border-radius: 15px;
-            padding: 4px 8px;
-            font-size: 12px;
-            cursor: pointer;
-            width: 90%;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-            transition: all 0.2s;
-          `;
-          dismissButton.textContent = '驱逐';
-          dismissButton.addEventListener('click', (e) => {
-            e.stopPropagation();
-            this.beastDismiss(beast);
-          });
-
-          // 添加按钮到容器
-          actionButtons.appendChild(enterButton);
-          actionButtons.appendChild(dismissButton);
-
-          // 添加按钮容器到野兽元素
-          beastElement.appendChild(actionButtons);
-
-          // 点击其他地方关闭按钮
-          const closeButtons = (e: MouseEvent) => {
-            // 检查点击的元素是否是攻击范围预览相关的元素
-            const isAttackRangeElement = (e.target as HTMLElement)?.closest('.attack-range-container') !== null;
-
-            // 如果点击的不是野兽元素，也不是攻击范围预览元素，才清除选中状态
-            if (!beastElement.contains(e.target as Node) && !isAttackRangeElement) {
-              this.clearSelectedBeast();
-              document.removeEventListener('click', closeButtons);
-            }
-          };
-
-          // 延迟添加事件监听器，避免立即触发
-          setTimeout(() => {
-            document.addEventListener('click', closeButtons);
-          }, 0);
-        }
+      // 添加点击事件显示详情
+      beastElement.addEventListener('click', () => {
+        this.showBeastDetails(beast);
       });
+
+      // 添加驱逐按钮
+      const dismissButton = document.createElement('button');
+      dismissButton.className = 'beast-dismiss-button';
+      dismissButton.style.cssText = `
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background-color: #594A41;
+        color: white;
+        font-size: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        border: none;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        z-index: 10;
+      `;
+      dismissButton.textContent = '×';
+      dismissButton.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.beastDismiss(beast);
+      });
+
+      beastElement.appendChild(dismissButton);
     }
 
     // 野兽名称
@@ -835,5 +758,189 @@ export class BeastBarRenderer {
     }
 
     return null;
+  }
+
+  /**
+   * 设置野兽拖拽事件
+   * @param beastElement 野兽元素
+   * @param avatarContainer 头像容器
+   * @param beast 野兽对象
+   */
+  private setupDragEvents(beastElement: HTMLElement, avatarContainer: HTMLElement, beast: Beast): void {
+    // 设置元素为可拖拽
+    avatarContainer.setAttribute('draggable', 'true');
+
+    // 添加拖拽开始事件
+    avatarContainer.addEventListener('dragstart', (e) => {
+      // 保存当前拖拽的野兽和元素
+      this.draggedBeast = beast;
+      this.draggedElement = beastElement;
+
+      // 设置拖拽效果
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', beast.id);
+
+        // 创建拖拽预览图像
+        this.createDragPreview(beast, e);
+      }
+
+      // 添加拖拽样式
+      beastElement.style.opacity = '0.5';
+
+      // 显示攻击范围预览
+      this.eventSystem.emit('beast:preview_attack_range', { beastType: beast.type });
+
+      console.log(`BeastBarRenderer: 开始拖拽野兽，类型=${beast.type}，ID=${beast.id}`);
+    });
+
+    // 添加拖拽结束事件
+    avatarContainer.addEventListener('dragend', (e) => {
+      // 恢复样式
+      beastElement.style.opacity = '1';
+
+      // 如果没有成功放置，清除攻击范围预览
+      if (this.draggedBeast) {
+        console.log(`BeastBarRenderer: 拖拽结束但未成功放置，清除预览`);
+        this.eventSystem.emit('beast:clear_attack_range', { clearSpawnPosition: true });
+      }
+
+      // 清除拖拽状态
+      this.draggedBeast = null;
+      this.draggedElement = null;
+
+      // 移除拖拽预览元素
+      if (this.dragPreviewElement && this.dragPreviewElement.parentNode) {
+        this.dragPreviewElement.parentNode.removeChild(this.dragPreviewElement);
+      }
+      this.dragPreviewElement = null;
+    });
+
+    // 添加拖拽悬停事件，用于在拖拽过程中更新攻击范围预览
+    document.addEventListener('dragover', (e) => {
+      if (!this.draggedBeast) return;
+
+      // 阻止默认行为以允许放置
+      e.preventDefault();
+
+      // 设置放置效果
+      if (e.dataTransfer) {
+        e.dataTransfer.dropEffect = 'move';
+      }
+
+      // 获取鼠标位置
+      const mouseX = e.clientX;
+      const mouseY = e.clientY;
+
+      // 检查是否在农场区域内
+      const farmGrid = document.getElementById('farm-grid');
+      if (farmGrid) {
+        const farmRect = farmGrid.getBoundingClientRect();
+
+        // 如果在农场区域内，触发更新攻击范围预览的事件
+        if (
+          mouseX >= farmRect.left &&
+          mouseX <= farmRect.right &&
+          mouseY >= farmRect.top &&
+          mouseY <= farmRect.bottom
+        ) {
+          // 计算相对于农场的位置
+          const relativeX = mouseX - farmRect.left;
+          const relativeY = mouseY - farmRect.top;
+
+          // 触发更新攻击范围预览的事件
+          this.eventSystem.emit('beast:update_preview_position', {
+            x: relativeX,
+            y: relativeY
+          });
+        }
+      }
+    });
+
+    // 添加放置事件
+    document.addEventListener('drop', (e) => {
+      if (!this.draggedBeast) return;
+
+      // 阻止默认行为
+      e.preventDefault();
+
+      // 获取鼠标位置
+      const mouseX = e.clientX;
+      const mouseY = e.clientY;
+
+      // 检查是否在农场区域内
+      const farmGrid = document.getElementById('farm-grid');
+      if (farmGrid) {
+        const farmRect = farmGrid.getBoundingClientRect();
+
+        // 如果在农场区域内，触发野兽入场事件
+        if (
+          mouseX >= farmRect.left &&
+          mouseX <= farmRect.right &&
+          mouseY >= farmRect.top &&
+          mouseY <= farmRect.bottom
+        ) {
+          console.log(`BeastBarRenderer: 野兽放置在农场内，触发入场事件`);
+          this.beastEnter(this.draggedBeast);
+        } else {
+          // 如果不在农场区域内，清除攻击范围预览
+          console.log(`BeastBarRenderer: 野兽放置在农场外，清除预览`);
+          this.eventSystem.emit('beast:clear_attack_range', { clearSpawnPosition: true });
+        }
+      } else {
+        // 如果找不到农场元素，清除攻击范围预览
+        this.eventSystem.emit('beast:clear_attack_range', { clearSpawnPosition: true });
+      }
+
+      // 清除拖拽状态
+      this.draggedBeast = null;
+      this.draggedElement = null;
+    });
+  }
+
+  /**
+   * 创建拖拽预览元素
+   * @param beast 野兽对象
+   * @param e 拖拽事件
+   */
+  private createDragPreview(beast: Beast, e: DragEvent): void {
+    // 创建预览元素
+    const preview = document.createElement('div');
+    preview.className = 'beast-drag-preview';
+    preview.style.cssText = `
+      position: fixed;
+      top: -1000px;
+      left: -1000px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background-color: #E8C07D;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      color: #594A41;
+      font-size: 14px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      pointer-events: none;
+      z-index: 9999;
+    `;
+    preview.textContent = this.getBeastInitial(beast.type);
+
+    // 添加到文档
+    document.body.appendChild(preview);
+
+    // 保存预览元素引用
+    this.dragPreviewElement = preview;
+
+    // 设置拖拽图像
+    if (e.dataTransfer) {
+      try {
+        // 尝试使用预览元素作为拖拽图像
+        e.dataTransfer.setDragImage(preview, 20, 20);
+      } catch (error) {
+        console.error('设置拖拽图像失败:', error);
+      }
+    }
   }
 }
