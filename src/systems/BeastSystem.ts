@@ -47,8 +47,17 @@ export class BeastSystem {
         );
 
         if (!hasTileReference) {
-          console.log(`BeastSystem: 野兽${data.beast.id}没有地块引用，尝试放置到预选位置`);
-          this.placeBeastOnFarm(data.beast);
+          // 检查野兽是否已经在场内列表中
+          const isInside = this.gameState.insideBeasts.some(b => b.id === data.beast.id);
+
+          if (!isInside) {
+            console.log(`BeastSystem: 野兽${data.beast.id}没有地块引用，尝试放置到预选位置`);
+            this.placeBeastOnFarm(data.beast);
+          } else {
+            console.log(`BeastSystem: 野兽${data.beast.id}已经在场内列表中，但没有地块引用，可能是重复触发事件`);
+          }
+        } else {
+          console.log(`BeastSystem: 野兽${data.beast.id}已经有地块引用，无需重复放置`);
         }
       }
     });

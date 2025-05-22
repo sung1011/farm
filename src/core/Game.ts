@@ -386,10 +386,8 @@ export class Game {
     this.eventSystem.on(BattleEvents.BEAST_ENTERED, (data: { beast: any }) => {
       console.log('Game: 野兽入场事件触发:', data);
 
-      // 使用野兽系统处理野兽入场
-      if (data.beast && this.beastSystem) {
-        this.beastSystem.placeBeastOnFarm(data.beast);
-      }
+      // 注意：不再在这里调用placeBeastOnFarm方法，避免重复放置野兽
+      // 由BeastSystem负责处理野兽放置逻辑
 
       // 确保渲染野兽数据栏
       this.beastBarRenderer.render();
