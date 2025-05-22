@@ -29,6 +29,25 @@ export class BeastBarRenderer {
     this.eventSystem.on(BattleEvents.BEAST_SPAWNED, () => this.render());
     this.eventSystem.on('beast:satiety_updated', () => this.render());
     this.eventSystem.on('beast:tamed', () => this.render());
+
+    // 监听游戏状态更新事件，但不清除当前选中的野兽状态
+    this.eventSystem.on(GameEvents.STATE_UPDATED, () => {
+      // 保存当前选中的野兽元素
+      const selectedBeastElement = this.selectedBeastElement;
+
+      // 重新渲染
+      this.render();
+
+      // 如果之前有选中的野兽，重新触发攻击范围预览
+      if (selectedBeastElement) {
+        // 查找对应的野兽类型
+        const beastType = this.findBeastTypeFromElement(selectedBeastElement);
+        if (beastType) {
+          console.log('BeastBarRenderer: 状态更新后重新显示攻击范围预览', beastType);
+          this.eventSystem.emit('beast:preview_attack_range', { beastType });
+        }
+      }
+    });
   }
 
   /**
@@ -324,7 +343,11 @@ export class BeastBarRenderer {
 
           // 点击其他地方关闭按钮
           const closeButtons = (e: MouseEvent) => {
-            if (!beastElement.contains(e.target as Node)) {
+            // 检查点击的元素是否是攻击范围预览相关的元素
+            const isAttackRangeElement = (e.target as HTMLElement)?.closest('.attack-range-container') !== null;
+
+            // 如果点击的不是野兽元素，也不是攻击范围预览元素，才清除选中状态
+            if (!beastElement.contains(e.target as Node) && !isAttackRangeElement) {
               this.clearSelectedBeast();
               document.removeEventListener('click', closeButtons);
             }
@@ -785,5 +808,32 @@ export class BeastBarRenderer {
       // 清除选中状态
       this.selectedBeastElement = null;
     }
+  }
+
+  /**
+   * 从野兽元素中查找野兽类型
+   * @param element 野兽元素
+   * @returns 野兽类型，如果找不到则返回null
+   */
+  private findBeastTypeFromElement(element: HTMLElement): BeastType | null {
+    // 获取野兽名称元素
+    const nameElement = element.querySelector('.beast-name');
+    if (!nameElement) return null;
+
+    // 获取野兽名称
+    const beastName = nameElement.textContent;
+    if (!beastName) return null;
+
+    // 根据名称查找对应的野兽类型
+    const beastTypes = Object.values(BeastType).filter(value => typeof value === 'number');
+
+    for (const type of beastTypes) {
+      const typeName = this.getBeastName(type as BeastType);
+      if (typeName === beastName) {
+        return type as BeastType;
+      }
+    }
+
+    return null;
   }
 }

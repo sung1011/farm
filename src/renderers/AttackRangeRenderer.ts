@@ -15,6 +15,10 @@ export class AttackRangeRenderer {
   private rangeOverlayElements: HTMLElement[] = [];
   private currentBeastType: BeastType | null = null;
   private beastSpawnPositionIndex: number | null = null;
+  private isDragging: boolean = false;
+  private dragStartX: number = 0;
+  private dragStartY: number = 0;
+  private dragContainer: HTMLElement | null = null;
 
   /**
    * 构造函数
@@ -54,6 +58,9 @@ export class AttackRangeRenderer {
     this.eventSystem.on(BattleEvents.BEAST_EXITED, () => {
       this.clearAttackRangePreview(true);
     });
+
+    // 不再监听游戏状态更新事件，避免循环触发
+    // 预览效果应该保持不变，直到用户主动取消或确认
   }
 
   /**
@@ -132,11 +139,10 @@ export class AttackRangeRenderer {
     // 确定野兽出场位置
     this.beastSpawnPositionIndex = spawnPositionIndex;
 
-    // 发送野兽出场位置信息事件
-    this.eventSystem.emit('beast:spawn_position_selected', {
-      beastType: beastType,
-      positionIndex: spawnPositionIndex
-    });
+    // 不再发送野兽出场位置信息事件，避免循环触发
+    // 只在拖动结束时发送该事件
+    // 直接在本地保存出场位置信息
+    console.log(`AttackRangeRenderer: 本地保存野兽出场位置，类型=${beastType}，位置=${spawnPositionIndex}`);
 
     // 创建攻击范围覆盖层
     this.createRangeOverlays(rangeIndices);
@@ -154,6 +160,22 @@ export class AttackRangeRenderer {
       return;
     }
 
+    // 创建一个容器来包含所有攻击范围覆盖层，方便整体拖动
+    this.dragContainer = document.createElement('div');
+    this.dragContainer.className = 'attack-range-container';
+    this.dragContainer.style.cssText = `
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 100;
+    `;
+
+    // 将容器添加到农场网格元素
+    this.farmGridElement?.appendChild(this.dragContainer);
+
     // 为每个在攻击范围内的地块创建覆盖层
     rangeIndices.forEach(index => {
       if (index >= 0 && index < plotElements.length) {
@@ -165,6 +187,15 @@ export class AttackRangeRenderer {
 
         // 根据是否是出场位置设置不同的样式
         overlay.className = isSpawnPosition ? 'attack-range-overlay spawn-position' : 'attack-range-overlay';
+        overlay.dataset.tileIndex = index.toString();
+
+        // 获取地块的位置信息
+        const rect = plotElement.getBoundingClientRect();
+        const farmGridRect = this.farmGridElement!.getBoundingClientRect();
+
+        // 计算相对于农场网格的位置
+        const left = rect.left - farmGridRect.left;
+        const top = rect.top - farmGridRect.top;
 
         // 设置基本样式
         let bgColor = isSpawnPosition ? 'rgba(0, 128, 255, 0.4)' : 'rgba(255, 0, 0, 0.3)';
@@ -172,14 +203,14 @@ export class AttackRangeRenderer {
 
         overlay.style.cssText = `
           position: absolute;
-          top: 0;
-          left: 0;
-          width: 100%;
-          height: 100%;
+          top: ${top}px;
+          left: ${left}px;
+          width: ${rect.width}px;
+          height: ${rect.height}px;
           background-color: ${bgColor};
           border: 2px solid ${borderColor};
           border-radius: 8px;
-          pointer-events: none;
+          pointer-events: auto;
           z-index: 10;
         `;
 
@@ -244,35 +275,194 @@ export class AttackRangeRenderer {
           overlay.appendChild(beastIndicator);
         }
 
-        // 设置相对定位，以便覆盖层能够正确定位
-        if (plotElement.style.position !== 'relative') {
-          plotElement.style.position = 'relative';
+        // 添加到拖动容器
+        if (this.dragContainer) {
+          this.dragContainer.appendChild(overlay);
+          this.rangeOverlayElements.push(overlay);
         }
-
-        // 添加到地块元素
-        plotElement.appendChild(overlay);
-        this.rangeOverlayElements.push(overlay);
       }
+    });
+
+    // 设置拖动事件
+    this.setupDragEvents();
+  }
+
+  /**
+   * 设置拖动事件
+   */
+  private setupDragEvents(): void {
+    if (!this.dragContainer) return;
+
+    // 设置拖动容器的鼠标样式
+    this.dragContainer.style.cursor = 'move';
+
+    // 鼠标按下事件
+    this.dragContainer.addEventListener('mousedown', (e: MouseEvent) => {
+      this.isDragging = true;
+      this.dragStartX = e.clientX;
+      this.dragStartY = e.clientY;
+
+      // 防止事件冒泡和默认行为
+      e.stopPropagation();
+      e.preventDefault();
+
+      // 添加鼠标移动和松开事件
+      document.addEventListener('mousemove', this.handleMouseMove);
+      document.addEventListener('mouseup', this.handleMouseUp);
     });
   }
 
   /**
+   * 处理鼠标移动事件
+   */
+  private handleMouseMove = (e: MouseEvent): void => {
+    if (!this.isDragging || !this.dragContainer) return;
+
+    // 计算移动距离
+    const deltaX = e.clientX - this.dragStartX;
+    const deltaY = e.clientY - this.dragStartY;
+
+    // 更新拖动起点
+    this.dragStartX = e.clientX;
+    this.dragStartY = e.clientY;
+
+    // 移动所有覆盖层
+    this.rangeOverlayElements.forEach(overlay => {
+      const currentLeft = parseInt(overlay.style.left) || 0;
+      const currentTop = parseInt(overlay.style.top) || 0;
+
+      overlay.style.left = `${currentLeft + deltaX}px`;
+      overlay.style.top = `${currentTop + deltaY}px`;
+    });
+  };
+
+  /**
+   * 处理鼠标松开事件
+   */
+  private handleMouseUp = (_e: MouseEvent): void => {
+    if (!this.isDragging || !this.dragContainer || !this.farmGridElement || !this.currentBeastType) return;
+
+    this.isDragging = false;
+
+    // 移除鼠标移动和松开事件
+    document.removeEventListener('mousemove', this.handleMouseMove);
+    document.removeEventListener('mouseup', this.handleMouseUp);
+
+    // 获取所有地块元素
+    const plotElements = this.farmGridElement.querySelectorAll('.plot');
+    if (!plotElements.length) return;
+
+    // 找到当前野兽出场位置的覆盖层
+    const spawnOverlay = this.rangeOverlayElements.find(overlay =>
+      overlay.classList.contains('spawn-position')
+    );
+
+    if (!spawnOverlay) return;
+
+    // 获取覆盖层的中心点
+    const overlayRect = spawnOverlay.getBoundingClientRect();
+    const centerX = overlayRect.left + overlayRect.width / 2;
+    const centerY = overlayRect.top + overlayRect.height / 2;
+
+    // 找到最近的地块
+    let closestPlot: HTMLElement | null = null;
+    let minDistance = Number.MAX_VALUE;
+
+    plotElements.forEach((plot) => {
+      const plotRect = plot.getBoundingClientRect();
+      const plotCenterX = plotRect.left + plotRect.width / 2;
+      const plotCenterY = plotRect.top + plotRect.height / 2;
+
+      const distance = Math.sqrt(
+        Math.pow(centerX - plotCenterX, 2) +
+        Math.pow(centerY - plotCenterY, 2)
+      );
+
+      if (distance < minDistance) {
+        minDistance = distance;
+        closestPlot = plot as HTMLElement;
+      }
+    });
+
+    if (!closestPlot) return;
+
+    // 获取最近地块的索引
+    const newPositionIndex = Array.from(plotElements).indexOf(closestPlot);
+
+    // 检查新位置是否有效（攻击范围不越界）
+    const { rows, cols } = this.gameState.farmSize;
+    const attackRange = BeastAttackRangeHelper.getAttackRange(
+      this.currentBeastType,
+      newPositionIndex,
+      cols,
+      rows
+    );
+
+    const isRangeValid = attackRange.every((index: number) =>
+      index >= 0 && index < rows * cols
+    );
+
+    if (isRangeValid) {
+      // 更新野兽出场位置
+      this.beastSpawnPositionIndex = newPositionIndex;
+
+      // 保存当前野兽类型
+      const currentBeastType = this.currentBeastType;
+
+      // 发送野兽出场位置信息事件
+      this.eventSystem.emit('beast:spawn_position_selected', {
+        beastType: currentBeastType,
+        positionIndex: newPositionIndex
+      });
+
+      console.log(`AttackRangeRenderer: 更新野兽出场位置为 ${newPositionIndex}`);
+
+      // 延迟一帧再重新显示攻击范围预览，避免与事件处理冲突
+      setTimeout(() => {
+        if (this.currentBeastType === null && currentBeastType) {
+          // 如果当前野兽类型已被清除，但我们仍然需要显示预览
+          this.showAttackRangePreview(currentBeastType);
+        }
+      }, 0);
+    } else {
+      console.log(`AttackRangeRenderer: 新位置 ${newPositionIndex} 的攻击范围会越界，恢复原位置`);
+
+      // 恢复原位置
+      this.showAttackRangePreview(this.currentBeastType);
+    }
+  };
+
+  /**
    * 清除攻击范围预览
    * @param clearSpawnPosition 是否清除出场位置信息，默认为false
+   * @param keepBeastType 是否保留当前野兽类型，默认为false
    */
-  public clearAttackRangePreview(clearSpawnPosition: boolean = false): void {
+  public clearAttackRangePreview(clearSpawnPosition: boolean = false, keepBeastType: boolean = false): void {
     // 移除所有覆盖层
     this.rangeOverlayElements.forEach(overlay => {
       overlay.parentElement?.removeChild(overlay);
     });
     this.rangeOverlayElements = [];
 
+    // 移除拖动容器
+    if (this.dragContainer) {
+      this.dragContainer.parentElement?.removeChild(this.dragContainer);
+      this.dragContainer = null;
+    }
+
+    // 移除鼠标事件监听器
+    document.removeEventListener('mousemove', this.handleMouseMove);
+    document.removeEventListener('mouseup', this.handleMouseUp);
+    this.isDragging = false;
+
     // 保存当前野兽类型和出场位置
     const savedBeastType = this.currentBeastType;
     const savedSpawnPosition = this.beastSpawnPositionIndex;
 
-    // 清除当前野兽类型
-    this.currentBeastType = null;
+    // 根据参数决定是否清除当前野兽类型
+    if (!keepBeastType) {
+      this.currentBeastType = null;
+    }
 
     // 根据参数决定是否清除出场位置信息
     if (clearSpawnPosition) {

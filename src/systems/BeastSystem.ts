@@ -228,8 +228,8 @@ export class BeastSystem {
       // 触发状态更新事件
       this.eventSystem.emit(GameEvents.STATE_UPDATED, {});
 
-      // 清除该类型野兽的预选位置，避免重复使用
-      this.selectedSpawnPositions.delete(beast.type);
+      // 不再清除该类型野兽的预选位置，避免影响预览效果
+      // this.selectedSpawnPositions.delete(beast.type);
 
       return true;
     } else {
