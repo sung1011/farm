@@ -19,7 +19,7 @@ export enum BeastBehaviorMode {
  * 表示游戏中的敌对生物，会攻击玩家的农场和作物
  * 不同类型的野兽有不同的属性和特殊能力
  */
-export class Beast { 
+export class Beast {
   public id: string;                // 野兽唯一标识符
   public type: BeastType;           // 野兽类型（如狼、熊、鼠等）
   public level: number;             // 野兽等级，影响属性强度
@@ -37,7 +37,7 @@ export class Beast {
   public likability: number;        // 好感度 (0-100)
   public rage: number;              // 怒气值 (0-100)
   public favoriteCombo: string[];   // 偏爱果实组
-  
+
   /**
    * 创建一个新的野兽实例
    * @param type 野兽类型，决定基础属性和特殊能力
@@ -56,19 +56,19 @@ export class Beast {
     this.isTrapped = false;
     this.isFeared = false;
     this.isSlowed = false;
-    
+
     // 初始化野兽系统属性
     this.satiety = 0;        // 初始饱腹感为0%
     this.likability = 0;     // 初始好感度为0%
     this.rage = 0;           // 初始怒气值为0%
     this.favoriteCombo = this.initializeFavoriteCombo(); // 初始化偏爱果实组
-    
+
     // 根据类型和等级初始化属性
     this.stats = this.initializeStats();
-    
+
     // 初始化技能
     this.abilities = this.initializeAbilities();
-    
+
     // 初始化行为状态
     this.behaviorState = {
       currentMode: BeastBehaviorMode.IDLE,
@@ -77,7 +77,7 @@ export class Beast {
       specialCooldown: 0
     };
   }
-  
+
   /**
    * 初始化偏爱果实组
    * @returns 偏爱果实组
@@ -88,16 +88,16 @@ export class Beast {
     // 完整版本应该为每种野兽类型定义特定的偏爱果实组
     const fruitTypes = ['apple', 'banana', 'watermelon', 'orange', 'grape', 'pear'];
     const combo = [];
-    
+
     // 随机生成偏爱组合：1苹果2香蕉1西瓜的结构
     combo.push('apple');
     combo.push('banana');
     combo.push('banana');
     combo.push('watermelon');
-    
+
     return combo;
   }
-  
+
   /**
    * 根据野兽类型和等级初始化基础属性
    * 不同类型的野兽有不同的基础属性值
@@ -110,7 +110,7 @@ export class Beast {
     let attack = 0;
     let defense = 0;
     let speed = 0;
-    
+
     // 根据类型设置基础属性
     switch (this.type) {
       // 基础野兽
@@ -150,7 +150,7 @@ export class Beast {
         defense = 5;
         speed = 5;
         break;
-        
+
       // 中级野兽
       case BeastType.WATER_BIRD:
         health = 100;
@@ -182,7 +182,7 @@ export class Beast {
         defense = 4;
         speed = 5.5;
         break;
-        
+
       // 精英野兽
       case BeastType.BEAR_KING:
         health = 300;
@@ -214,7 +214,7 @@ export class Beast {
         defense = 15;
         speed = 3;
         break;
-        
+
       // 传说野兽
       case BeastType.ANCIENT_BULL:
         health = 600;
@@ -253,10 +253,10 @@ export class Beast {
         defense = 5;
         speed = 3;
     }
-    
+
     // 根据等级缩放属性
     const levelScale = 1 + (this.level - 1) * 0.2; // 每级提升20%
-    
+
     return {
       health: Math.floor(health * levelScale),
       maxHealth: Math.floor(health * levelScale),
@@ -265,14 +265,14 @@ export class Beast {
       level: this.level
     };
   }
-  
+
   /**
    * 初始化技能
    * @returns 初始化后的技能列表
    */
   private initializeAbilities(): IBeastAbility[] {
     const abilities: IBeastAbility[] = [];
-    
+
     // 所有野兽都有基础攻击
     abilities.push({
       id: 1,
@@ -282,7 +282,7 @@ export class Beast {
       damage: this.stats.attack || 0,
       range: 1
     });
-    
+
     // 根据野兽类型添加特殊技能
     switch (this.type) {
       // 基础野兽
@@ -352,7 +352,7 @@ export class Beast {
           effect: 'multiHit'
         });
         break;
-        
+
       // 中级野兽
       case BeastType.WATER_BIRD:
         abilities.push({
@@ -409,7 +409,7 @@ export class Beast {
           effect: 'reveal'
         });
         break;
-        
+
       // 精英野兽
       case BeastType.BEAR_KING:
         abilities.push({
@@ -466,7 +466,7 @@ export class Beast {
           effect: 'dazzle'
         });
         break;
-        
+
       // 传说野兽
       case BeastType.ANCIENT_BULL:
         abilities.push({
@@ -524,10 +524,10 @@ export class Beast {
         });
         break;
     }
-    
+
     return abilities;
   }
-  
+
   /**
    * 更新野兽状态
    * 处理野兽的冷却时间、行为状态等
@@ -537,16 +537,16 @@ export class Beast {
   update(deltaTime: number): void {
     // 更新冷却时间
     this.updateCooldowns(deltaTime);
-    
+
     // 如果被困住，无法行动
     if (this.isTrapped) {
       return;
     }
-    
+
     // 怒气每秒增加5点
     const ragePerSecond = 5;
     this.increaseRage(ragePerSecond * deltaTime);
-    
+
     // 根据当前行为状态执行不同的逻辑
     switch (this.behaviorState.currentMode) {
       case BeastBehaviorMode.IDLE:
@@ -570,7 +570,7 @@ export class Beast {
         break;
     }
   }
-  
+
   /**
    * 更新技能和攻击的冷却时间
    * 随着时间推移减少所有冷却计时器的值
@@ -582,12 +582,12 @@ export class Beast {
     if (this.behaviorState.attackCooldown > 0) {
       this.behaviorState.attackCooldown = Math.max(0, this.behaviorState.attackCooldown - deltaTime);
     }
-    
+
     // 更新特殊技能冷却
     if (this.behaviorState.specialCooldown > 0) {
       this.behaviorState.specialCooldown = Math.max(0, this.behaviorState.specialCooldown - deltaTime);
     }
-    
+
     // 更新所有技能的冷却时间
     for (const ability of this.abilities) {
       if (ability.currentCooldown > 0) {
@@ -595,7 +595,7 @@ export class Beast {
       }
     }
   }
-  
+
   /**
    * 野兽对目标进行普通攻击
    * 计算伤害值，并有几率触发暴击
@@ -608,15 +608,15 @@ export class Beast {
     if (this.behaviorState.attackCooldown > 0) {
       return { damage: 0 };
     }
-    
+
     // 设置攻击冷却
     this.behaviorState.attackCooldown = 2; // 2秒基础攻击冷却
-    
+
     // 计算伤害
     const baseDamage = this.stats.attack || 0;
     let finalDamage = baseDamage;
     let effect = undefined;
-    
+
     // 有20%几率触发暴击，造成1.5倍伤害
     if (Math.random() < 0.2) {
       finalDamage = Math.floor(baseDamage * 1.5);
@@ -625,21 +625,21 @@ export class Beast {
 
     // 记录要返回的目标地块类型
     let tileType: string | undefined = undefined;
-    
+
     // 不论该地块是否掉血，都会增加野兽的饱腹感
     const satietyGain = 5; // 每次攻击增加5%饱腹感
     this.increaseSatiety(satietyGain);
-    
+
     // 每次普攻增加怒气值
     const rageGain = 10; // 每次攻击增加10%怒气值
     this.increaseRage(rageGain);
-    
+
     return { damage: finalDamage, effect, tileType };
   }
-  
+
   /**
    * 使用野兽的特殊技能
-   * 随机选择一个可用的特殊技能（ID > 100）
+   * 根据文档要求，简化为2倍普攻和3倍普攻
    * 使用后会触发技能冷却和全局特殊技能冷却
    * @returns 包含使用结果、技能ID和目标的对象
    */
@@ -648,37 +648,26 @@ export class Beast {
     if (this.rage < 100) {
       return { success: false };
     }
-    
+
     // 如果处于特殊技能冷却中，无法使用
     if (this.behaviorState.specialCooldown > 0) {
       return { success: false };
     }
-    
-    // 找出可用的特殊技能（ID > 100的为特殊技能）
-    const specialAbilities = this.abilities.filter(a => a.id > 100 && a.currentCooldown <= 0);
-    
-    if (specialAbilities.length === 0) {
-      return { success: false };
-    }
-    
-    // 随机选择一个可用的特殊技能
-    const randomIndex = Math.floor(Math.random() * specialAbilities.length);
-    const selectedAbility = specialAbilities[randomIndex];
-    
-    // 设置技能冷却
-    selectedAbility.currentCooldown = selectedAbility.cooldown;
+
+    // 简化技能逻辑，不再使用特定的技能
+    // 设置全局技能冷却
     this.behaviorState.specialCooldown = 5; // 使用特殊技能后有5秒的全局冷却
-    
+
     // 使用技能后将怒气值清零
     this.rage = 0;
-    
+
     return {
       success: true,
-      abilityId: selectedAbility.id,
+      abilityId: 1, // 使用基础攻击ID
       targetIndex: this.targetIndex
     };
   }
-  
+
   /**
    * 野兽受到伤害
    * 与饱腹感相反，伤害会减少饱腹感
@@ -688,18 +677,18 @@ export class Beast {
   takeDamage(damage: number): number {
     // 应用防御减伤
     const reducedDamage = Math.max(1, damage - (this.stats.defense || 0));
-    
+
     // 伤害转化为饱腹感的减少
     this.satiety = Math.max(0, this.satiety - reducedDamage);
-    
+
     // 如果饱腹感低于30%，有几率切换到撤退模式
     if (this.satiety < 30 && Math.random() < 0.3) {
       this.behaviorState.currentMode = BeastBehaviorMode.RETREAT;
     }
-    
+
     return reducedDamage;
   }
-  
+
   /**
    * 设置野兽的行为模式
    * 同时更新目标变更时间戳
@@ -709,7 +698,7 @@ export class Beast {
     this.behaviorState.currentMode = mode;
     this.behaviorState.lastTargetChange = Date.now();
   }
-  
+
   /**
    * 设置野兽的攻击目标
    * 更新目标索引并切换到接近模式
@@ -718,11 +707,11 @@ export class Beast {
   setTarget(targetIndex: number): void {
     this.targetIndex = targetIndex;
     this.behaviorState.lastTargetChange = Date.now();
-    
+
     // 设置为接近模式
     this.behaviorState.currentMode = BeastBehaviorMode.APPROACH;
   }
-  
+
   /**
    * 检查野兽是否已死亡
    * 现在基于饱腹感判断：当饱腹感达到100%时视为"死亡"（即可以被收服）
@@ -731,7 +720,7 @@ export class Beast {
   isDead(): boolean {
     return this.satiety >= 100;
   }
-  
+
   /**
    * 对野兽应用陷阱效果
    * 被困住的野兽无法移动和行动
@@ -740,10 +729,10 @@ export class Beast {
    */
   applyTrap(duration: number): void {
     this.isTrapped = true;
-    
+
     // 陷阱效果会在外部系统中自动解除
   }
-  
+
   /**
    * 对野兽应用恐惧效果
    * 恐惧状态下野兽会切换到撤退模式
@@ -753,10 +742,10 @@ export class Beast {
   applyFear(duration: number): void {
     this.isFeared = true;
     this.behaviorState.currentMode = BeastBehaviorMode.RETREAT;
-    
+
     // 恐惧效果会在外部系统中自动解除
   }
-  
+
   /**
    * 对野兽应用减速效果
    * 减速会降低野兽的移动速度
@@ -766,7 +755,7 @@ export class Beast {
    */
   applySlow(slowFactor: number, duration: number): void {
     this.isSlowed = true;
-    
+
     // 减速效果会在外部系统中自动解除
   }
 
@@ -813,7 +802,7 @@ export class Beast {
     if (this.satiety < 100) {
       return false;
     }
-    
+
     // 根据好感度计算收服概率
     // 好感度为likability%
     return Math.random() * 100 < this.likability;
@@ -835,4 +824,4 @@ export class Beast {
   public isSatietyFull(): boolean {
     return this.satiety >= 100;
   }
-} 
+}

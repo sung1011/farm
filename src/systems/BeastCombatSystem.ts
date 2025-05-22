@@ -364,6 +364,7 @@ export class BeastCombatSystem {
       return;
     }
 
+    // 根据文档要求，简化野兽攻击行为
     // 检查是否可以使用技能2（需要使用过2次技能1且怒气值满）
     const skill1Count = this.skill1UseCount.get(beast.id) || 0;
     if (skill1Count >= 2 && beast.rage >= 100) {
@@ -452,7 +453,7 @@ export class BeastCombatSystem {
       return; // 攻击冷却中
     }
 
-    // 技能1：2倍普攻伤害
+    // 技能1：2倍普攻伤害（根据文档要求，简化为2倍普攻）
     const skillDamage = attackResult.damage * 2;
 
     // 对作物造成伤害
@@ -481,7 +482,7 @@ export class BeastCombatSystem {
       // 更新地块状态
       this.gameState.updateTile(targetTile.index, targetTile);
 
-      console.log(`BeastCombatSystem: 野兽${beast.id}对地块${targetTile.index}使用技能1，造成${skillDamage}点伤害`);
+      console.log(`BeastCombatSystem: 野兽${beast.id}对地块${targetTile.index}使用技能1(2倍普攻)，造成${skillDamage}点伤害`);
 
       // 触发攻击事件
       this.eventSystem.emit('battle:beast_attack_executed', {
@@ -498,9 +499,10 @@ export class BeastCombatSystem {
         targetTile.type = TileType.EMPTY;
         this.gameState.updateTile(targetTile.index, targetTile);
       }
-        // 重新选择目标
-        beast.setBehaviorMode(BeastBehaviorMode.IDLE);
-        this.selectTarget(beast);
+
+      // 重新选择目标
+      beast.setBehaviorMode(BeastBehaviorMode.IDLE);
+      this.selectTarget(beast);
     }
   }
 
@@ -517,7 +519,7 @@ export class BeastCombatSystem {
       return; // 攻击冷却中
     }
 
-    // 技能2：3倍普攻伤害
+    // 技能2：3倍普攻伤害（根据文档要求，简化为3倍普攻）
     const skillDamage = attackResult.damage * 3;
 
     // 对作物造成伤害
@@ -545,7 +547,7 @@ export class BeastCombatSystem {
       // 更新地块状态
       this.gameState.updateTile(targetTile.index, targetTile);
 
-      console.log(`BeastCombatSystem: 野兽${beast.id}对地块${targetTile.index}使用技能2，造成${skillDamage}点伤害`);
+      console.log(`BeastCombatSystem: 野兽${beast.id}对地块${targetTile.index}使用技能2(3倍普攻)，造成${skillDamage}点伤害`);
 
       // 触发攻击事件
       this.eventSystem.emit('battle:beast_attack_executed', {
@@ -562,6 +564,7 @@ export class BeastCombatSystem {
         targetTile.type = TileType.EMPTY;
         this.gameState.updateTile(targetTile.index, targetTile);
       }
+
       // 重新选择目标
       beast.setBehaviorMode(BeastBehaviorMode.IDLE);
       this.selectTarget(beast);

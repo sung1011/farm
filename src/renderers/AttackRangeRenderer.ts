@@ -1,4 +1,4 @@
-import { EventSystem } from '../core/EventSystem';
+import { EventSystem } from '../systems/EventSystem';
 import { GameState } from '../core/GameState';
 import { BeastType } from '../constants/GameConstants';
 import { BeastAttackRangeHelper } from '../utils/BeastAttackRangeHelper';
@@ -14,6 +14,7 @@ export class AttackRangeRenderer {
   private farmGridElement: HTMLElement | null = null;
   private rangeOverlayElements: HTMLElement[] = [];
   private currentBeastType: BeastType | null = null;
+  private beastSpawnPositionIndex: number | null = null;
 
   /**
    * 构造函数
@@ -39,19 +40,19 @@ export class AttackRangeRenderer {
     });
 
     // 监听清除攻击范围预览事件
-    this.eventSystem.on('beast:clear_attack_range', (data: any) => {
-      console.log('AttackRangeRenderer: 清除野兽攻击范围预览');
-      this.clearAttackRangePreview();
+    this.eventSystem.on('beast:clear_attack_range', (data: { clearSpawnPosition?: boolean } = {}) => {
+      console.log('AttackRangeRenderer: 清除野兽攻击范围预览', data);
+      this.clearAttackRangePreview(data.clearSpawnPosition);
     });
 
-    // 监听野兽入场事件，清除攻击范围预览
-    this.eventSystem.on(BattleEvents.BEAST_ENTERED, (data: any) => {
-      this.clearAttackRangePreview();
+    // 监听野兽入场事件，清除攻击范围预览（包括出场位置信息）
+    this.eventSystem.on(BattleEvents.BEAST_ENTERED, () => {
+      this.clearAttackRangePreview(true);
     });
 
-    // 监听野兽退场事件，清除攻击范围预览
-    this.eventSystem.on(BattleEvents.BEAST_EXITED, (data: any) => {
-      this.clearAttackRangePreview();
+    // 监听野兽退场事件，清除攻击范围预览（包括出场位置信息）
+    this.eventSystem.on(BattleEvents.BEAST_EXITED, () => {
+      this.clearAttackRangePreview(true);
     });
   }
 
@@ -89,6 +90,15 @@ export class AttackRangeRenderer {
       rows
     );
 
+    // 确定野兽出场位置（中心位置）
+    this.beastSpawnPositionIndex = centerIndex;
+
+    // 发送野兽出场位置信息事件
+    this.eventSystem.emit('beast:spawn_position_selected', {
+      beastType: beastType,
+      positionIndex: centerIndex
+    });
+
     // 创建攻击范围覆盖层
     this.createRangeOverlays(rangeIndices);
   }
@@ -110,15 +120,25 @@ export class AttackRangeRenderer {
       if (index >= 0 && index < plotElements.length) {
         const plotElement = plotElements[index] as HTMLElement;
         const overlay = document.createElement('div');
-        overlay.className = 'attack-range-overlay';
+
+        // 判断是否是野兽出场位置
+        const isSpawnPosition = index === this.beastSpawnPositionIndex;
+
+        // 根据是否是出场位置设置不同的样式
+        overlay.className = isSpawnPosition ? 'attack-range-overlay spawn-position' : 'attack-range-overlay';
+
+        // 设置基本样式
+        let bgColor = isSpawnPosition ? 'rgba(0, 128, 255, 0.4)' : 'rgba(255, 0, 0, 0.3)';
+        let borderColor = isSpawnPosition ? 'rgba(0, 128, 255, 0.8)' : 'rgba(255, 0, 0, 0.6)';
+
         overlay.style.cssText = `
           position: absolute;
           top: 0;
           left: 0;
           width: 100%;
           height: 100%;
-          background-color: rgba(255, 0, 0, 0.3);
-          border: 2px solid rgba(255, 0, 0, 0.6);
+          background-color: ${bgColor};
+          border: 2px solid ${borderColor};
           border-radius: 8px;
           pointer-events: none;
           z-index: 10;
@@ -128,24 +148,60 @@ export class AttackRangeRenderer {
         if (this.currentBeastType) {
           const beastIndicator = document.createElement('div');
           beastIndicator.className = 'beast-indicator';
+
+          // 为出场位置的指示器设置不同样式
+          const indicatorBgColor = isSpawnPosition ? '#4A90E2' : '#E8C07D';
+          const indicatorSize = isSpawnPosition ? '30px' : '20px';
+          const indicatorFontSize = isSpawnPosition ? '16px' : '12px';
+
           beastIndicator.style.cssText = `
             position: absolute;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            width: 20px;
-            height: 20px;
-            background-color: #E8C07D;
+            width: ${indicatorSize};
+            height: ${indicatorSize};
+            background-color: ${indicatorBgColor};
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
             font-weight: bold;
-            color: #594A41;
-            font-size: 12px;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            color: #FFFFFF;
+            font-size: ${indicatorFontSize};
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            z-index: 11;
           `;
-          beastIndicator.textContent = this.getBeastInitial(this.currentBeastType);
+
+          // 为出场位置添加特殊标记
+          if (isSpawnPosition) {
+            beastIndicator.textContent = '出';
+
+            // 添加野兽图标
+            const beastIcon = document.createElement('div');
+            beastIcon.className = 'beast-icon';
+            beastIcon.style.cssText = `
+              position: absolute;
+              top: -15px;
+              left: 50%;
+              transform: translateX(-50%);
+              background-color: #FFFFFF;
+              border-radius: 50%;
+              width: 24px;
+              height: 24px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 14px;
+              box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+              z-index: 12;
+            `;
+            beastIcon.textContent = this.getBeastInitial(this.currentBeastType);
+            overlay.appendChild(beastIcon);
+          } else {
+            beastIndicator.textContent = this.getBeastInitial(this.currentBeastType);
+          }
+
           overlay.appendChild(beastIndicator);
         }
 
@@ -163,14 +219,29 @@ export class AttackRangeRenderer {
 
   /**
    * 清除攻击范围预览
+   * @param clearSpawnPosition 是否清除出场位置信息，默认为false
    */
-  public clearAttackRangePreview(): void {
+  public clearAttackRangePreview(clearSpawnPosition: boolean = false): void {
     // 移除所有覆盖层
     this.rangeOverlayElements.forEach(overlay => {
       overlay.parentElement?.removeChild(overlay);
     });
     this.rangeOverlayElements = [];
+
+    // 保存当前野兽类型和出场位置
+    const savedBeastType = this.currentBeastType;
+    const savedSpawnPosition = this.beastSpawnPositionIndex;
+
+    // 清除当前野兽类型
     this.currentBeastType = null;
+
+    // 根据参数决定是否清除出场位置信息
+    if (clearSpawnPosition) {
+      this.beastSpawnPositionIndex = null;
+      console.log('AttackRangeRenderer: 清除攻击范围预览和出场位置信息');
+    } else {
+      console.log(`AttackRangeRenderer: 清除攻击范围预览，保留出场位置信息: 类型=${savedBeastType}, 位置=${savedSpawnPosition}`);
+    }
   }
 
   /**

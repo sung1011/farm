@@ -700,29 +700,20 @@ export class BeastBarRenderer {
    * @param beast 野兽对象
    */
   private beastEnter(beast: Beast): void {
-    // 从场外移动到场内
+    // 检查野兽是否在场外
     const outsideBeasts = this.gameState.outsideBeasts || [];
     const index = outsideBeasts.findIndex(b => b.id === beast.id);
 
     if (index !== -1) {
-      const insideBeasts = this.gameState.insideBeasts || [];
-
-      // 将野兽从场外移动到场内
-      outsideBeasts.splice(index, 1);
-      insideBeasts.push(beast);
-
-      // 更新游戏状态
-      this.gameState.outsideBeasts = outsideBeasts;
-      this.gameState.insideBeasts = insideBeasts;
-
       // 清除攻击范围预览
       this.eventSystem.emit('beast:clear_attack_range', {});
 
       // 清除选中状态
       this.selectedBeastElement = null;
 
-      // 触发野兽入场事件
-      this.eventSystem.emit(BattleEvents.BEAST_ENTERED, { beast });
+      // 触发请求野兽入场事件，由UIManager处理
+      console.log(`BeastBarRenderer: 触发请求野兽入场事件，野兽类型=${beast.type}`);
+      this.eventSystem.emit('beast:request_enter', { beast });
 
       // 重新渲染
       this.render();
