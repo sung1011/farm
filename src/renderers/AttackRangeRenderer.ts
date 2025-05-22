@@ -1,6 +1,6 @@
 import { EventSystem } from '../systems/EventSystem';
 import { GameState } from '../core/GameState';
-import { BeastType } from '../constants/GameConstants';
+import { BeastType, TileType } from '../constants/GameConstants';
 import { BeastAttackRangeHelper } from '../utils/BeastAttackRangeHelper';
 import { BattleEvents } from '../constants/EventConstants';
 
@@ -76,27 +76,66 @@ export class AttackRangeRenderer {
       }
     }
 
-    // 获取农场中心位置
+    // 获取农场尺寸
     const { rows, cols } = this.gameState.farmSize;
-    const centerRow = Math.floor(rows / 2);
-    const centerCol = Math.floor(cols / 2);
-    const centerIndex = centerRow * cols + centerCol;
+
+    // 找出所有空地块
+    const emptyTiles = this.gameState.tiles.filter(tile =>
+      tile.type === TileType.EMPTY && !tile.beast
+    );
+
+    // 找出所有有效的出场位置（攻击范围不越界）
+    const validPositions: number[] = [];
+
+    for (const tile of emptyTiles) {
+      const tileIndex = tile.index;
+
+      // 获取该位置的攻击范围
+      const attackRange = BeastAttackRangeHelper.getAttackRange(
+        beastType,
+        tileIndex,
+        cols,
+        rows
+      );
+
+      // 检查攻击范围是否完全在农场内
+      const isRangeValid = attackRange.every((index: number) => index >= 0 && index < rows * cols);
+
+      if (isRangeValid) {
+        validPositions.push(tileIndex);
+      }
+    }
+
+    // 随机选择一个有效位置
+    let spawnPositionIndex: number;
+
+    if (validPositions.length > 0) {
+      const randomIndex = Math.floor(Math.random() * validPositions.length);
+      spawnPositionIndex = validPositions[randomIndex];
+      console.log(`AttackRangeRenderer: 随机选择位置 ${spawnPositionIndex} 作为野兽出场位置`);
+    } else {
+      // 如果没有有效位置，使用中心位置
+      const centerRow = Math.floor(rows / 2);
+      const centerCol = Math.floor(cols / 2);
+      spawnPositionIndex = centerRow * cols + centerCol;
+      console.log(`AttackRangeRenderer: 没有有效的随机位置，使用中心位置 ${spawnPositionIndex}`);
+    }
 
     // 获取攻击范围
     const rangeIndices = BeastAttackRangeHelper.getAttackRange(
       beastType,
-      centerIndex,
+      spawnPositionIndex,
       cols,
       rows
     );
 
-    // 确定野兽出场位置（中心位置）
-    this.beastSpawnPositionIndex = centerIndex;
+    // 确定野兽出场位置
+    this.beastSpawnPositionIndex = spawnPositionIndex;
 
     // 发送野兽出场位置信息事件
     this.eventSystem.emit('beast:spawn_position_selected', {
       beastType: beastType,
-      positionIndex: centerIndex
+      positionIndex: spawnPositionIndex
     });
 
     // 创建攻击范围覆盖层

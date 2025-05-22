@@ -5,6 +5,7 @@ import { Beast } from '../entities/Beast';
 import { TileType, BeastType } from '../constants/GameConstants';
 import { GameEvents, BattleEvents } from '../constants/EventConstants';
 import { Tile } from '../entities/Tile';
+import { BeastAttackRangeHelper } from '../utils/BeastAttackRangeHelper';
 
 /**
  * 野兽系统
@@ -103,7 +104,7 @@ export class BeastSystem {
   }
 
   /**
-   * 将野兽放置到农场中，优先使用预选位置，如果没有预选位置则使用中心位置
+   * 将野兽放置到农场中，优先使用预选位置，如果没有预选位置则使用随机位置
    * @param beast 要放置的野兽
    * @returns 是否成功放置
    */
@@ -151,11 +152,29 @@ export class BeastSystem {
       targetTileIndex = this.selectedSpawnPositions.get(beast.type)!;
       console.log(`BeastSystem: 使用预选位置 ${targetTileIndex} 放置野兽 ${beast.type}`);
     } else {
-      // 如果没有预选位置，使用中心位置
-      const centerRow = Math.floor(rows / 2);
-      const centerCol = Math.floor(cols / 2);
-      targetTileIndex = centerRow * cols + centerCol;
-      console.log(`BeastSystem: 没有预选位置，使用中心位置 ${targetTileIndex} 放置野兽 ${beast.type}`);
+      // 如果没有预选位置，使用随机位置，但确保攻击范围不会越界
+      const validPositions = this.findValidPositionsForBeast(beast.type, emptyTiles);
+
+      if (validPositions.length > 0) {
+        // 随机选择一个有效位置
+        const randomIndex = Math.floor(Math.random() * validPositions.length);
+        targetTileIndex = validPositions[randomIndex];
+        console.log(`BeastSystem: 没有预选位置，随机选择位置 ${targetTileIndex} 放置野兽 ${beast.type}`);
+      } else {
+        // 如果没有有效位置，使用中心位置
+        const centerRow = Math.floor(rows / 2);
+        const centerCol = Math.floor(cols / 2);
+        targetTileIndex = centerRow * cols + centerCol;
+        console.log(`BeastSystem: 没有有效的随机位置，使用中心位置 ${targetTileIndex} 放置野兽 ${beast.type}`);
+      }
+    }
+
+    // 确保targetTileIndex不为null
+    if (targetTileIndex === null) {
+      // 如果没有有效位置，随机选择一个空地块
+      const randomIndex = Math.floor(Math.random() * emptyTiles.length);
+      targetTileIndex = emptyTiles[randomIndex].index;
+      console.log(`BeastSystem: 没有有效的目标位置，随机选择地块 ${targetTileIndex}`);
     }
 
     // 检查目标位置是否可用
@@ -245,6 +264,40 @@ export class BeastSystem {
 
     // 返回最近的空地块
     return tilesWithDistance[0].tile;
+  }
+
+  /**
+   * 寻找适合野兽放置的有效位置
+   * 确保野兽的攻击范围不会越界
+   * @param beastType 野兽类型
+   * @param emptyTiles 所有空地块
+   * @returns 有效的地块索引数组
+   */
+  private findValidPositionsForBeast(beastType: BeastType, emptyTiles: Tile[]): number[] {
+    const { rows, cols } = this.gameState.farmSize;
+    const validPositions: number[] = [];
+
+    // 检查每个空地块是否适合放置野兽
+    for (const tile of emptyTiles) {
+      const tileIndex = tile.index;
+
+      // 获取该位置的攻击范围
+      const attackRange = BeastAttackRangeHelper.getAttackRange(
+        beastType,
+        tileIndex,
+        cols,
+        rows
+      );
+
+      // 检查攻击范围是否完全在农场内
+      const isRangeValid = attackRange.every((index: number) => index >= 0 && index < rows * cols);
+
+      if (isRangeValid) {
+        validPositions.push(tileIndex);
+      }
+    }
+
+    return validPositions;
   }
 
   /**
