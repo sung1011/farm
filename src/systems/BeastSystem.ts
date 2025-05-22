@@ -90,9 +90,6 @@ export class BeastSystem {
     // 监听野兽放置需求事件
     this.eventSystem.on(BattleEvents.BEAST_PLACEMENT_NEEDED, (data: any) => {
       console.log('BeastSystem: 野兽放置需求事件触发');
-      if (data.beasts && Array.isArray(data.beasts)) {
-        this.fixBeastsWithoutTiles();
-      }
     });
 
     // 监听野兽出场位置选择事件
@@ -113,6 +110,25 @@ export class BeastSystem {
   public placeBeastOnFarm(beast: Beast): boolean {
     console.log(`BeastSystem: 开始放置野兽，类型=${beast.type}，ID=${beast.id}`);
     console.log(`BeastSystem: 当前保存的所有出场位置:`, Array.from(this.selectedSpawnPositions.entries()));
+
+    // 检查野兽是否已经在场内
+    const insideBeasts = this.gameState.insideBeasts || [];
+    const isAlreadyInside = insideBeasts.some(b => b.id === beast.id);
+
+    if (isAlreadyInside) {
+      console.warn(`BeastSystem: 野兽${beast.id}已经在场内，不能重复放置`);
+      return false;
+    }
+
+    // 检查是否有地块已经引用了这个野兽
+    const hasTileReference = this.gameState.tiles.some(tile =>
+      tile.beast && tile.beast.id === beast.id
+    );
+
+    if (hasTileReference) {
+      console.warn(`BeastSystem: 已有地块引用了野兽${beast.id}，不能重复放置`);
+      return false;
+    }
 
     // 找出空地块
     const emptyTiles = this.gameState.tiles.filter(tile =>
@@ -168,8 +184,6 @@ export class BeastSystem {
     const index = outsideBeasts.findIndex(b => b.id === beast.id);
 
     if (index !== -1) {
-      const insideBeasts = this.gameState.insideBeasts || [];
-
       // 更新野兽位置
       beast.position = {
         x: selectedTile.index % cols,
@@ -199,9 +213,10 @@ export class BeastSystem {
       this.selectedSpawnPositions.delete(beast.type);
 
       return true;
+    } else {
+      console.warn(`BeastSystem: 野兽${beast.id}不在场外列表中，无法放置`);
+      return false;
     }
-
-    return false;
   }
 
   /**
@@ -230,102 +245,6 @@ export class BeastSystem {
 
     // 返回最近的空地块
     return tilesWithDistance[0].tile;
-  }
-
-  /**
-   * 随机将野兽放置到农场空地块上
-   * @param beast 要放置的野兽
-   * @returns 是否成功放置
-   */
-  private placeRandomBeastOnFarm(beast: any): boolean {
-    const state = this.store.getState();
-    if (!state || !state.tiles) return false;
-
-    // 找出所有空地块
-    const emptyTiles = state.tiles.filter((tile: Tile) =>
-      tile.type === TileType.EMPTY && !tile.beast
-    );
-
-    if (emptyTiles.length === 0) {
-      console.error('BeastSystem: 没有可用的空地块来放置野兽');
-      return false;
-    }
-
-    // 随机选择一个空地块
-    const randomIndex = Math.floor(Math.random() * emptyTiles.length);
-    const randomTile = emptyTiles[randomIndex];
-
-    console.log(`BeastSystem: 随机选择地块索引=${randomTile.index}, 总空地块数量=${emptyTiles.length}`);
-
-    // 更新野兽位置
-    beast.position = {
-      x: randomTile.index % state.farmSize.cols,
-      y: Math.floor(randomTile.index / state.farmSize.cols)
-    };
-
-    // 更新地块上的野兽引用
-    randomTile.beast = beast;
-
-    // 更新游戏状态
-    this.gameState.updateTile(randomTile.index, randomTile);
-
-    console.log(`BeastSystem: 已将野兽${beast.id}放置到地块${randomTile.index}上`);
-
-    // 触发状态更新事件
-    this.eventSystem.emit(GameEvents.STATE_UPDATED, {});
-
-    return true;
-  }
-
-  /**
-   * 修复没有地块引用的场内野兽
-   */
-  public fixBeastsWithoutTiles(): void {
-    const state = this.store.getState();
-    if (!state || !state.insideBeasts || state.insideBeasts.length === 0) return;
-
-    // 找出所有空地块
-    const emptyTiles = state.tiles.filter((tile: Tile) =>
-      tile.type === TileType.EMPTY && !tile.beast
-    );
-
-    if (emptyTiles.length === 0) {
-      console.error('BeastSystem: 没有可用的空地块来放置野兽');
-      return;
-    }
-
-    // 遍历所有场内野兽，检查是否有地块引用它们
-    state.insideBeasts.forEach((beast: any) => {
-      // 检查是否已经有地块引用了这个野兽
-      const hasTileReference = state.tiles.some((tile: Tile) => tile.beast && tile.beast.id === beast.id);
-
-      if (!hasTileReference) {
-        console.warn(`BeastSystem: 野兽${beast.id}没有地块引用，尝试修复`);
-
-        // 随机选择一个空地块
-        const randomIndex = Math.floor(Math.random() * emptyTiles.length);
-        const randomTile = emptyTiles.splice(randomIndex, 1)[0]; // 从数组中移除并获取随机选择的地块
-
-        if (randomTile) {
-          // 更新野兽位置
-          beast.position = {
-            x: randomTile.index % state.farmSize.cols,
-            y: Math.floor(randomTile.index / state.farmSize.cols)
-          };
-
-          // 更新地块上的野兽引用
-          randomTile.beast = beast;
-
-          // 更新游戏状态
-          this.gameState.updateTile(randomTile.index, randomTile);
-
-          console.log(`BeastSystem: 已将野兽${beast.id}放置到地块${randomTile.index}上`);
-        }
-      }
-    });
-
-    // 触发状态更新事件
-    this.eventSystem.emit(GameEvents.STATE_UPDATED, {});
   }
 
   /**

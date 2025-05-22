@@ -396,11 +396,6 @@ export class Game {
     // 处理野兽放置需求事件
     this.eventSystem.on(BattleEvents.BEAST_PLACEMENT_NEEDED, (data: { beasts: any[] }) => {
       console.log('Game: 野兽放置需求事件触发:', data);
-
-      // 使用野兽系统修复没有地块引用的野兽
-      if (this.beastSystem) {
-        this.beastSystem.fixBeastsWithoutTiles();
-      }
     });
 
     // 处理野兽攻击事件
