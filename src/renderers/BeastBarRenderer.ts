@@ -249,9 +249,10 @@ export class BeastBarRenderer {
       // 场外野兽添加拖拽功能
       this.setupDragEvents(beastElement, avatarContainer, beast);
 
-      // 添加点击事件显示详情
+      // 添加点击事件直接上场
       beastElement.addEventListener('click', () => {
-        this.showBeastDetails(beast);
+        // 直接触发野兽入场事件
+        this.beastEnter(beast);
       });
 
       // 添加驱逐按钮

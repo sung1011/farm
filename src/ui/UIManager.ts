@@ -467,28 +467,8 @@ export class UIManager {
    * 添加野兽点击事件处理
    */
   private addBeastClickHandlers(): void {
-    // 为场外野兽添加点击事件
-    const outsideBeastItems = document.querySelectorAll('.outside-beast-item');
-    outsideBeastItems.forEach((item, index) => {
-      item.addEventListener('click', () => {
-        if (this.gameState.outsideBeasts[index]) {
-          const beast = this.gameState.outsideBeasts[index];
-
-          // 先清除之前的攻击范围预览（包括出场位置信息）
-          this.eventSystem.emit('beast:clear_attack_range', { clearSpawnPosition: true });
-
-          // 显示野兽详情
-          this.beastDetailUI.showBeastDetails(beast);
-
-          // 显示攻击范围预览
-          console.log(`UIManager: 显示野兽攻击范围预览，类型=${beast.type}，ID=${beast.id}`);
-          this.eventSystem.emit('beast:preview_attack_range', { beastType: beast.type });
-
-          // 创建确认按钮
-          this.createBeastPlacementConfirmation(beast);
-        }
-      });
-    });
+    // 为场外野兽添加点击事件 - 不再需要在这里添加点击事件，因为BeastBarRenderer已经处理了
+    // 场外野兽点击事件现在直接在BeastBarRenderer中处理，点击后直接上场
 
     // 为场内野兽添加点击事件
     const activeBeastItems = document.querySelectorAll('.active-beast-item');
@@ -511,89 +491,7 @@ export class UIManager {
     this.beastDetailUI.showBeastDetails(beast);
   }
 
-  /**
-   * 创建野兽放置确认界面
-   * @param beast 要放置的野兽
-   */
-  private createBeastPlacementConfirmation(beast: Beast): void {
-    // 检查是否有空白地块
-    const hasEmptyTiles = this.gameState.tiles.some(tile =>
-      tile.type === TileType.EMPTY && !tile.beast
-    );
-
-    if (!hasEmptyTiles) {
-      // 如果没有空白地块，显示错误提示
-      this.tooltipRenderer.showTooltip(document.body, '没有可用的空白地块来放置野兽');
-      return;
-    }
-
-    // 创建确认容器
-    const confirmationContainer = document.createElement('div');
-    confirmationContainer.className = 'beast-placement-confirmation';
-    confirmationContainer.style.cssText = `
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      gap: 10px;
-      z-index: 1000;
-    `;
-
-    // 创建确认按钮
-    const confirmButton = document.createElement('button');
-    confirmButton.textContent = '确认放置';
-    confirmButton.style.cssText = `
-      padding: 10px 20px;
-      background-color: #4CAF50;
-      color: white;
-      border: none;
-      border-radius: 5px;
-      cursor: pointer;
-      font-size: 16px;
-    `;
-
-    // 创建取消按钮
-    const cancelButton = document.createElement('button');
-    cancelButton.textContent = '取消';
-    cancelButton.style.cssText = `
-      padding: 10px 20px;
-      background-color: #f44336;
-      color: white;
-      border: none;
-      border-radius: 5px;
-      cursor: pointer;
-      font-size: 16px;
-    `;
-
-    // 添加确认按钮点击事件
-    confirmButton.addEventListener('click', () => {
-      // 先不要清除攻击范围预览，保留预选位置信息
-      console.log(`UIManager: 确认放置野兽，类型=${beast.type}，ID=${beast.id}`);
-
-      // 确认放置野兽
-      this.placeBeastOnFarm(beast);
-
-      // 移除确认按钮
-      confirmationContainer?.remove();
-    });
-
-    // 添加取消按钮点击事件
-    cancelButton.addEventListener('click', () => {
-      // 清除攻击范围预览（包括出场位置信息）
-      this.eventSystem.emit('beast:clear_attack_range', { clearSpawnPosition: true });
-
-      // 移除确认按钮
-      confirmationContainer?.remove();
-    });
-
-    // 添加按钮到容器
-    confirmationContainer.appendChild(confirmButton);
-    confirmationContainer.appendChild(cancelButton);
-
-    // 添加到页面
-    document.body.appendChild(confirmationContainer);
-  }
+  // 不再需要确认按钮，点击野兽直接上场
 
   /**
    * 将野兽放置到农场
