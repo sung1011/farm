@@ -1089,7 +1089,7 @@ body {
     font-size: 14px;
 }
 
-/* 急救面板 */
+/* 治疗面板 */
 .rescue-panel {
     display: flex;
     flex-direction: column;
