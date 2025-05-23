@@ -191,6 +191,66 @@ export class PetRenderer {
     // 创建宠物列表容器
     const petsContainer = document.createElement('div');
     petsContainer.className = 'pets-container';
+    // 设置flex布局，允许一行显示多只宠物
+    petsContainer.style.display = 'flex';
+    petsContainer.style.flexWrap = 'wrap';
+    petsContainer.style.gap = '10px';
+    petsContainer.style.justifyContent = 'flex-start';
+
+    // 添加响应式样式
+    const style = document.createElement('style');
+    style.textContent = `
+      .pets-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: flex-start;
+      }
+      .pet-card.active {
+        width: calc(50% - 5px);
+        box-sizing: border-box;
+        margin: 0 0 10px 0;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+      .pet-card.active .pet-avatar {
+        margin-right: 0;
+        margin-bottom: 8px;
+      }
+      .pet-card.active .pet-info {
+        width: 100%;
+      }
+      .pet-card.active .pet-name {
+        font-size: 14px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .pet-card.active .pet-level,
+      .pet-card.active .pet-type {
+        font-size: 12px;
+      }
+      .pet-card.active .pet-ability {
+        font-size: 11px;
+        max-height: 2.8em;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+      }
+      @media (min-width: 480px) {
+        .pet-card.active {
+          width: calc(33.33% - 7px);
+        }
+      }
+      @media (min-width: 768px) {
+        .pet-card.active {
+          width: calc(25% - 8px);
+        }
+      }
+    `;
+    document.head.appendChild(style);
 
     // 渲染每个宠物
     pets.forEach((pet: Pet) => {
@@ -216,7 +276,7 @@ export class PetRenderer {
     petElement.setAttribute('data-pet-id', pet.id);
     petElement.setAttribute('data-pet-type', pet.type);
 
-    // 宠物头像和基本信息
+    // 宠物头像和基本信息 - 调整为垂直布局
     petElement.innerHTML = `
       <div class="pet-avatar">${this.getPetEmoji(pet.type)}</div>
       <div class="pet-info">
