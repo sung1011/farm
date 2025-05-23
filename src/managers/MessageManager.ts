@@ -200,9 +200,6 @@ export class MessageManager {
         }
 
         this.showMessage(messageType, data.content);
-
-        // 添加漂字效果
-        this.showFloatingMessage(messageType, data.content);
       }
     });
 
@@ -210,48 +207,34 @@ export class MessageManager {
     this.eventSystem.on(GameEvents.RESOURCE_UPDATED, (data: any) => {
       if (data.type === 'increase' && data.amount > 0) {
         this.showMessage(MessageType.SUCCESS, `获得 ${data.amount} ${this.getResourceName(data.resource)}`);
-        // 添加漂字效果
-        this.showFloatingMessage(MessageType.SUCCESS, `+${data.amount} ${this.getResourceName(data.resource)}`);
       } else if (data.type === 'decrease' && data.amount > 0) {
         this.showMessage(MessageType.INFO, `消耗 ${data.amount} ${this.getResourceName(data.resource)}`);
-        // 添加漂字效果
-        this.showFloatingMessage(MessageType.INFO, `-${data.amount} ${this.getResourceName(data.resource)}`);
       }
     });
 
     // 监听收获事件
     this.eventSystem.on(GameEvents.CROP_HARVESTED, (data: any) => {
       this.showMessage(MessageType.SUCCESS, `收获了${data.cropName || '作物'}`);
-      // 添加漂字效果
-      this.showFloatingMessage(MessageType.SUCCESS, `收获 ${data.cropName || '作物'}`);
     });
 
     // 监听操作失败事件
     this.eventSystem.on('action:failed', (data: any) => {
       this.showMessage(MessageType.ERROR, data.message || '操作失败');
-      // 添加漂字效果
-      this.showFloatingMessage(MessageType.ERROR, data.message || '操作失败');
     });
 
     // 监听农场升级事件
     this.eventSystem.on('farm:levelup', (data: any) => {
       this.showMessage(MessageType.SUCCESS, `农场等级提升到 ${data.level}`);
-      // 添加漂字效果
-      this.showFloatingMessage(MessageType.SUCCESS, `农场等级 ${data.level}`);
     });
 
     // 监听宠物事件
     this.eventSystem.on('pet:action', (data: any) => {
       this.showMessage(MessageType.INFO, `${data.petName}: ${data.message}`);
-      // 添加漂字效果
-      this.showFloatingMessage(MessageType.INFO, `${data.petName}: ${data.message}`);
     });
 
     // 监听种子获取事件
     this.eventSystem.on(GameEvents.SEED_OBTAINED, (data: any) => {
       this.showMessage(MessageType.SUCCESS, `获得种子: ${data.seedName || '新种子'}`);
-      // 添加漂字效果
-      this.showFloatingMessage(MessageType.SUCCESS, `获得种子: ${data.seedName || '新种子'}`);
     });
   }
 
@@ -374,76 +357,5 @@ export class MessageManager {
     this.eventSystem.emit('message:clear', null);
   }
 
-  /**
-   * 显示漂浮消息
-   * 在屏幕中央显示一个向上漂浮的消息
-   * @param type 消息类型
-   * @param content 消息内容
-   */
-  public showFloatingMessage(type: MessageType, content: string): void {
-    // 创建漂浮消息容器
-    const floatingContainer = document.createElement('div');
-    floatingContainer.className = 'floating-message-container';
-    floatingContainer.style.cssText = `
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      z-index: ${UIConfig.Z_INDEX.MESSAGES + 10};
-      pointer-events: none;
-      width: 100%;
-      height: 100%;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    `;
 
-    // 创建漂浮消息元素
-    const floatingMessage = document.createElement('div');
-    floatingMessage.className = `floating-message floating-message-${type}`;
-    floatingMessage.style.cssText = `
-      font-size: 24px;
-      font-weight: bold;
-      padding: 10px 20px;
-      border-radius: 8px;
-      animation: floatUp 2s forwards;
-      text-shadow: 0 0 3px rgba(0, 0, 0, 0.5);
-      opacity: 0.9;
-    `;
-
-    // 根据消息类型设置样式
-    switch (type) {
-      case MessageType.SUCCESS:
-        floatingMessage.style.color = 'white';
-        floatingMessage.style.backgroundColor = UIConfig.COLORS.SUCCESS;
-        break;
-      case MessageType.WARNING:
-        floatingMessage.style.color = '#333';
-        floatingMessage.style.backgroundColor = UIConfig.COLORS.WARNING;
-        break;
-      case MessageType.ERROR:
-        floatingMessage.style.color = 'white';
-        floatingMessage.style.backgroundColor = UIConfig.COLORS.DANGER;
-        break;
-      case MessageType.INFO:
-      default:
-        floatingMessage.style.color = 'white';
-        floatingMessage.style.backgroundColor = UIConfig.COLORS.INFO;
-        break;
-    }
-
-    // 设置消息内容
-    floatingMessage.textContent = content;
-
-    // 添加到容器
-    floatingContainer.appendChild(floatingMessage);
-    document.body.appendChild(floatingContainer);
-
-    // 2秒后移除
-    setTimeout(() => {
-      if (document.body.contains(floatingContainer)) {
-        document.body.removeChild(floatingContainer);
-      }
-    }, 2000);
-  }
 }

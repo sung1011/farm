@@ -13,9 +13,7 @@ export class TopBarRenderer {
   private eventSystem: EventSystem;
   private topBarElement: HTMLElement | null = null;
   private resourcesElement: HTMLElement | null = null;
-  private messageButtonElement: HTMLElement | null = null;
   private playerInfoElement: HTMLElement | null = null;
-  private isMessageContainerVisible: boolean = false;
   private farmLevelUI: FarmLevelUI | null = null;
 
   /**
@@ -76,13 +74,7 @@ export class TopBarRenderer {
 
       // 已存在，只需更新资源信息
       this.resourcesElement = this.topBarElement.querySelector('.resources');
-      this.messageButtonElement = this.topBarElement.querySelector('.message-btn');
       this.playerInfoElement = this.topBarElement.querySelector('.player-info');
-
-      // 添加消息按钮点击事件
-      if (this.messageButtonElement) {
-        this.messageButtonElement.addEventListener('click', this.toggleMessageContainer.bind(this));
-      }
 
       // 添加农场主信息点击事件
       if (this.playerInfoElement) {
@@ -160,18 +152,11 @@ export class TopBarRenderer {
           <span>${state.coins || 0}</span>
         </div>
       </div>
-      <div class="message-btn">📬</div>
     `;
 
     // 保存引用
     this.resourcesElement = this.topBarElement.querySelector('.resources');
-    this.messageButtonElement = this.topBarElement.querySelector('.message-btn');
     this.playerInfoElement = this.topBarElement.querySelector('.player-info');
-
-    // 添加消息按钮点击事件
-    if (this.messageButtonElement) {
-      this.messageButtonElement.addEventListener('click', this.toggleMessageContainer.bind(this));
-    }
 
     // 添加农场主信息点击事件
     if (this.playerInfoElement) {
@@ -199,21 +184,7 @@ export class TopBarRenderer {
     }
   }
 
-  /**
-   * 切换消息容器的显示状态
-   */
-  private toggleMessageContainer(): void {
-    const messagesContainer = document.getElementById('messagesContainer');
-    if (!messagesContainer) return;
 
-    this.isMessageContainerVisible = !this.isMessageContainerVisible;
-    messagesContainer.classList.toggle('visible', this.isMessageContainerVisible);
-
-    // 更新按钮状态
-    if (this.messageButtonElement) {
-      this.messageButtonElement.classList.toggle('active', this.isMessageContainerVisible);
-    }
-  }
 
   /**
    * 设置事件监听器
