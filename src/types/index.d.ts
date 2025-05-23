@@ -71,6 +71,20 @@ export interface IPetAbility {
   magnitude: number;
 }
 
+// 宠物羁绊接口
+export interface IPetBond {
+  id: string;
+  name: string;
+  description: string;
+  requiredPets: PetType[];
+  effect: {
+    type: string;
+    magnitude: number;
+  };
+  isActivated: boolean;
+  displayOrder: number; // 显示顺序，用于羁绊轮换
+}
+
 // ----------------- 事件类型定义 -----------------
 
 // 事件数据接口
@@ -121,7 +135,7 @@ export interface IEventData {
         duration?: number;
         position?: { x: number; y: number };
     };
-    
+
     // 炸弹爆炸事件数据
     bombExplosion?: {
         centerTileIndex: number;

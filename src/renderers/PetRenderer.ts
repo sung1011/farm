@@ -3,7 +3,9 @@ import { EventSystem } from '../systems/EventSystem';
 import { GameState } from '../core/GameState';
 import { Pet } from '../entities/Pet';
 import { PetType } from '../constants/GameConstants';
+import { IPetBond } from '../types';
 import { GameEvents } from '../constants/EventConstants';
+import { ToastUtil } from '../utils/ToastUtil';
 
 /**
  * 宠物渲染器
@@ -51,7 +53,33 @@ export class PetRenderer {
     // 监听游戏初始化完成事件
     this.eventSystem.on(GameEvents.GAME_INITIALIZED, () => {
       console.log('PetRenderer: 游戏初始化完成，渲染宠物面板');
+
+      // 先渲染宠物面板
       this.render();
+
+      // 确保在游戏初始化完成后渲染羁绊
+      // 使用更长的延迟确保DOM元素已完全加载
+      setTimeout(() => {
+        console.log('PetRenderer: 延迟渲染宠物羁绊');
+
+        // 获取内容容器
+        const contentContainer = document.querySelector('.pet-content');
+        if (contentContainer) {
+          // 先切换到羁绊页签
+          this.switchTab('bond');
+
+          // 然后渲染羁绊内容
+          setTimeout(() => {
+            this.renderAvailableBonds();
+            this.renderActivatedBonds();
+
+            // 切换回宠物页签
+            this.switchTab('pets');
+          }, 200);
+        } else {
+          console.error('PetRenderer: 找不到宠物内容容器，无法渲染羁绊');
+        }
+      }, 800);
     });
   }
 
@@ -267,11 +295,7 @@ export class PetRenderer {
         </div>
       </div>
 
-      <div class="recruit-advanced">
-        <h3>高级招募</h3>
-        <p>消耗高级招募券获得稀有宠物</p>
-        <button class="advanced-recruit-btn" disabled>高级招募 (需要招募券)</button>
-      </div>
+
 
       <div class="recruit-guarantee">
         <h3>保底机制</h3>
@@ -295,25 +319,158 @@ export class PetRenderer {
     const refreshBtn = container.querySelector('.refresh-btn');
     if (refreshBtn) {
       refreshBtn.addEventListener('click', () => {
-        alert('招募刷新功能尚未实现');
+        ToastUtil.info('招募刷新功能尚未实现');
       });
     }
 
     // 购买按钮
     const buyBtns = container.querySelectorAll('.buy-btn');
     buyBtns.forEach(btn => {
+      // 获取按钮所在的父元素
+      const parentItem = btn.closest('.recruit-item');
+
       btn.addEventListener('click', () => {
-        alert('购买功能尚未实现');
+        // 如果是随机宠物按钮（对应div为<div class="recruit-item pet">）
+        if (parentItem && parentItem.classList.contains('pet')) {
+          const player = this.gameState.player;
+          if (!player) {
+            ToastUtil.error('无法获取玩家数据');
+            return;
+          }
+
+          // 尝试招募随机宠物（消耗2000金币）
+          const recruitResult = player.recruitRandomPet(this.gameState, 2000);
+
+          if (recruitResult.success) {
+            // 招募成功，显示成功消息
+            ToastUtil.success(recruitResult.message);
+
+            // 更新宠物列表
+            const petContent = document.querySelector('.pet-content');
+            if (petContent instanceof HTMLElement) {
+              this.renderPetsTab(petContent);
+            }
+
+            // 播放获得宠物的动画效果
+            if (recruitResult.pet) {
+              this.playPetRecruitAnimation(recruitResult.pet);
+            }
+          } else {
+            // 招募失败，显示错误消息
+            ToastUtil.error(recruitResult.message);
+          }
+        } else {
+          // 其他购买按钮（宠物碎片相关）
+          ToastUtil.info('宠物碎片功能暂未实现');
+        }
       });
     });
+  }
 
-    // 高级招募按钮
-    const advancedBtn = container.querySelector('.advanced-recruit-btn');
-    if (advancedBtn) {
-      advancedBtn.addEventListener('click', () => {
-        alert('高级招募功能尚未实现');
-      });
-    }
+  /**
+   * 播放宠物招募动画
+   * @param pet 招募到的宠物
+   */
+  private playPetRecruitAnimation(pet: Pet): void {
+    if (!pet) return;
+
+    // 创建动画容器
+    const animationContainer = document.createElement('div');
+    animationContainer.className = 'pet-recruit-animation';
+    document.body.appendChild(animationContainer);
+
+    // 获取宠物表情符号
+    const petEmoji = this.getPetEmoji(pet.type);
+
+    // 创建动画内容
+    animationContainer.innerHTML = `
+      <div class="pet-recruit-content">
+        <div class="pet-recruit-emoji">${petEmoji}</div>
+        <div class="pet-recruit-name">${pet.name}</div>
+        <div class="pet-recruit-type">${this.getPetTypeName(pet.type)}</div>
+        <div class="pet-recruit-ability">${pet.ability.name}: ${pet.ability.description}</div>
+      </div>
+    `;
+
+    // 添加动画样式
+    const style = document.createElement('style');
+    style.textContent = `
+      .pet-recruit-animation {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.7);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+        animation: fadeIn 0.5s ease-in-out;
+      }
+
+      .pet-recruit-content {
+        background-color: white;
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+        max-width: 80%;
+        animation: scaleIn 0.5s ease-in-out;
+      }
+
+      .pet-recruit-emoji {
+        font-size: 64px;
+        margin-bottom: 10px;
+        animation: bounce 1s infinite alternate;
+      }
+
+      .pet-recruit-name {
+        font-size: 24px;
+        font-weight: bold;
+        margin-bottom: 5px;
+        color: #333;
+      }
+
+      .pet-recruit-type {
+        font-size: 18px;
+        margin-bottom: 10px;
+        color: #666;
+      }
+
+      .pet-recruit-ability {
+        font-size: 16px;
+        color: #444;
+        margin-bottom: 15px;
+      }
+
+      @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+
+      @keyframes scaleIn {
+        from { transform: scale(0.8); opacity: 0; }
+        to { transform: scale(1); opacity: 1; }
+      }
+
+      @keyframes bounce {
+        from { transform: translateY(0); }
+        to { transform: translateY(-10px); }
+      }
+    `;
+    document.head.appendChild(style);
+
+    // 点击任意位置关闭动画
+    animationContainer.addEventListener('click', () => {
+      animationContainer.remove();
+      style.remove();
+    });
+
+    // 3秒后自动关闭
+    setTimeout(() => {
+      animationContainer.remove();
+      style.remove();
+    }, 3000);
   }
 
   /**
@@ -321,58 +478,384 @@ export class PetRenderer {
    * @param container 内容容器
    */
   private renderBondTab(container: HTMLElement): void {
+    const player = this.gameState.player;
+    if (!player) {
+      console.error('PetRenderer: 找不到玩家对象');
+      return;
+    }
+
     // 创建羁绊系统UI
     const bondContainer = document.createElement('div');
     bondContainer.className = 'bond-container';
 
     // 添加羁绊系统说明
     bondContainer.innerHTML = `
-      <div class="bond-info">
-        <h3>宠物羁绊</h3>
-        <p>收集特定组合的宠物激活羁绊，获得额外奖励</p>
+      <div class="bond-tabs">
+        <div class="bond-tab active" data-tab="available">未激活羁绊</div>
+        <div class="bond-tab" data-tab="activated">已激活羁绊</div>
       </div>
 
-      <div class="bond-groups">
-        <div class="bond-group">
-          <div class="bond-title">农场助手</div>
-          <div class="bond-pets">
-            <div class="bond-pet empty">🐕</div>
-            <div class="bond-pet empty">🐇</div>
-            <div class="bond-pet empty">🦆</div>
-            <div class="bond-pet empty">🐱</div>
-          </div>
-          <div class="bond-status">未激活 (0/4)</div>
-          <div class="bond-reward">奖励: 农场生产效率+10%</div>
-        </div>
-
-        <div class="bond-group">
-          <div class="bond-title">守卫战士</div>
-          <div class="bond-pets">
-            <div class="bond-pet empty">🦔</div>
-            <div class="bond-pet empty">🐓</div>
-            <div class="bond-pet empty">🦊</div>
-            <div class="bond-pet empty">🐢</div>
-          </div>
-          <div class="bond-status">未激活 (0/4)</div>
-          <div class="bond-reward">奖励: 战斗力+15%</div>
-        </div>
-
-        <div class="bond-group">
-          <div class="bond-title">自然之友</div>
-          <div class="bond-pets">
-            <div class="bond-pet empty">🦉</div>
-            <div class="bond-pet empty">🦋</div>
-            <div class="bond-pet empty">🐸</div>
-            <div class="bond-pet empty">🐿️</div>
-            <div class="bond-pet empty">🐝</div>
-          </div>
-          <div class="bond-status">未激活 (0/5)</div>
-          <div class="bond-reward">奖励: 作物生长速度+20%</div>
-        </div>
+      <div class="bond-content">
+        <div class="bond-groups available-bonds active"></div>
+        <div class="bond-groups activated-bonds"></div>
       </div>
     `;
 
     container.appendChild(bondContainer);
+
+    // 渲染未激活羁绊和已激活羁绊
+    this.renderAvailableBonds();
+    this.renderActivatedBonds();
+
+    // 添加羁绊页签切换事件
+    this.addBondTabSwitchHandlers();
+  }
+
+  /**
+   * 渲染未激活羁绊
+   */
+  private renderAvailableBonds(): void {
+    const player = this.gameState.player;
+    if (!player) {
+      console.error('PetRenderer: 找不到玩家对象');
+      return;
+    }
+
+    // 检查是否已经渲染了羁绊页签
+    let availableBondsContainer = document.querySelector('.available-bonds');
+    if (!availableBondsContainer) {
+      console.log('PetRenderer: 未找到未激活羁绊容器，尝试先渲染羁绊页签');
+
+      // 获取内容容器
+      const contentContainer = document.querySelector('.pet-content');
+      if (!contentContainer) {
+        console.error('PetRenderer: 找不到宠物内容容器');
+        return;
+      }
+
+      // 先渲染羁绊页签
+      this.renderBondTab(contentContainer as HTMLElement);
+
+      // 再次尝试获取未激活羁绊容器
+      availableBondsContainer = document.querySelector('.available-bonds');
+      if (!availableBondsContainer) {
+        console.error('PetRenderer: 渲染羁绊页签后仍找不到未激活羁绊容器');
+        return;
+      }
+    }
+
+    // 清空容器
+    availableBondsContainer.innerHTML = '';
+
+    // 调试信息
+    console.log('PetRenderer: 玩家宠物列表', player.pets);
+    console.log('PetRenderer: 玩家羁绊列表', player.petBonds);
+    console.log('PetRenderer: 可见羁绊ID列表', player.visibleBonds);
+    console.log('PetRenderer: 已激活羁绊ID列表', player.activatedBonds);
+
+    // 获取可见且未激活的羁绊（最多3个）
+    const visibleBonds = player.getActivatableBonds();
+    console.log('PetRenderer: 可见且未激活的羁绊', visibleBonds);
+
+    // 调试信息：检查visibleBonds是否为空
+    if (visibleBonds.length === 0) {
+      console.warn('PetRenderer: visibleBonds为空，检查player.visibleBonds:', player.visibleBonds);
+
+      // 检查player.visibleBonds中的ID是否存在于player.petBonds中
+      const missingBonds = player.visibleBonds.filter(id => !player.petBonds.some(bond => bond.id === id));
+      if (missingBonds.length > 0) {
+        console.error('PetRenderer: player.visibleBonds中存在不在player.petBonds中的ID:', missingBonds);
+      }
+
+      // 检查player.petBonds中是否有与player.visibleBonds匹配的羁绊
+      const matchingBonds = player.petBonds.filter(bond => player.visibleBonds.includes(bond.id));
+      console.log('PetRenderer: player.petBonds中与player.visibleBonds匹配的羁绊:', matchingBonds);
+    }
+
+    // 获取所有可激活但未显示的羁绊
+    const allActivatableBonds = player.getAllActivatableBonds();
+    console.log('PetRenderer: 所有可激活但未显示的羁绊', allActivatableBonds);
+
+    // 获取所有未激活的羁绊
+    const allUnactivatedBonds = player.petBonds.filter(bond => !player.activatedBonds.includes(bond.id));
+    console.log('PetRenderer: 所有未激活的羁绊', allUnactivatedBonds);
+
+    // 如果没有可激活的羁绊，显示提示信息
+    if (allUnactivatedBonds.length === 0) {
+      console.log('PetRenderer: 所有羁绊都已激活');
+      availableBondsContainer.innerHTML = '<div class="no-bonds">你已激活所有羁绊！</div>';
+      return;
+    } else if (allActivatableBonds.length === 0) {
+      console.log('PetRenderer: 没有可激活的羁绊');
+      availableBondsContainer.innerHTML = '<div class="no-bonds">暂无可激活的羁绊，继续收集宠物吧！</div>';
+      return;
+    } else if (visibleBonds.length === 0) {
+      console.log('PetRenderer: 没有可见的未激活羁绊');
+
+      // 尝试强制更新未激活羁绊列表
+      console.log('PetRenderer: 尝试强制更新未激活羁绊列表');
+      player.updateVisibleBonds(false, this.gameState);
+
+      // 再次获取可见且未激活的羁绊
+      const updatedVisibleBonds = player.getActivatableBonds();
+      console.log('PetRenderer: 更新后的可见未激活羁绊', updatedVisibleBonds);
+
+      if (updatedVisibleBonds.length === 0) {
+        // 如果仍然没有可见的未激活羁绊，显示错误信息
+        availableBondsContainer.innerHTML = '<div class="no-bonds">当前没有可见的未激活羁绊，请收集更多宠物！</div>';
+        return;
+      } else {
+        // 如果更新成功，使用更新后的羁绊列表
+        visibleBonds.push(...updatedVisibleBonds);
+      }
+    }
+
+    // 添加羁绊总数信息和刷新按钮
+    const bondCountInfo = document.createElement('div');
+    bondCountInfo.className = 'bond-count-info';
+    bondCountInfo.innerHTML = `
+      <span>总羁绊: ${player.activatedBonds.length}/${player.petBonds.length}</span>
+      <button class="refresh-bonds-btn">刷新羁绊 <span class="coin-icon">🪙</span>100</button>
+    `;
+    availableBondsContainer.appendChild(bondCountInfo);
+
+    // 添加刷新按钮点击事件
+    const refreshButton = availableBondsContainer.querySelector('.refresh-bonds-btn');
+    if (refreshButton) {
+      refreshButton.addEventListener('click', () => {
+        console.log('PetRenderer: 手动刷新未激活羁绊列表（消耗100金币）');
+
+        // 尝试刷新羁绊列表（消耗100金币），传递gameState参数
+        if (player.updateVisibleBonds(true, this.gameState)) {
+          // 刷新成功，重新渲染羁绊列表
+          this.renderAvailableBonds();
+
+          // 显示成功消息
+          ToastUtil.success('成功刷新未激活羁绊列表！');
+        } else {
+          // 金币不足，显示错误消息
+          ToastUtil.error('金币不足，无法刷新未激活羁绊列表！需要100金币。');
+        }
+      });
+    }
+
+    // 渲染每个可见且未激活的羁绊（最多3个）
+    if (visibleBonds.length > 0) {
+      console.log('PetRenderer: 开始渲染未激活羁绊');
+      visibleBonds.forEach(bond => {
+        console.log('PetRenderer: 渲染未激活羁绊', bond.name);
+        const bondElement = this.createBondElement(bond, true);
+        availableBondsContainer.appendChild(bondElement);
+      });
+    } else {
+      console.warn('PetRenderer: 没有可见的未激活羁绊可以渲染');
+
+      // 如果visibleBonds为空，但player.visibleBonds不为空，尝试直接从player.petBonds中获取羁绊
+      if (player.visibleBonds.length > 0) {
+        console.log('PetRenderer: 尝试直接从player.petBonds中获取羁绊');
+        const directBonds = player.petBonds.filter(bond =>
+          player.visibleBonds.includes(bond.id) &&
+          !player.activatedBonds.includes(bond.id)
+        );
+
+        console.log('PetRenderer: 直接获取的未激活羁绊', directBonds);
+
+        if (directBonds.length > 0) {
+          directBonds.forEach(bond => {
+            console.log('PetRenderer: 直接渲染未激活羁绊', bond.name);
+            const bondElement = this.createBondElement(bond, true);
+            availableBondsContainer.appendChild(bondElement);
+          });
+        }
+      }
+    }
+
+    // 添加激活按钮点击事件
+    this.addActivateBondHandlers();
+  }
+
+  /**
+   * 渲染已激活羁绊
+   */
+  private renderActivatedBonds(): void {
+    const player = this.gameState.player;
+    if (!player) {
+      console.error('PetRenderer: 找不到玩家对象');
+      return;
+    }
+
+    // 检查是否已经渲染了羁绊页签
+    let activatedBondsContainer = document.querySelector('.activated-bonds');
+    if (!activatedBondsContainer) {
+      console.log('PetRenderer: 未找到已激活羁绊容器，尝试先渲染羁绊页签');
+
+      // 获取内容容器
+      const contentContainer = document.querySelector('.pet-content');
+      if (!contentContainer) {
+        console.error('PetRenderer: 找不到宠物内容容器');
+        return;
+      }
+
+      // 先渲染羁绊页签
+      this.renderBondTab(contentContainer as HTMLElement);
+
+      // 再次尝试获取已激活羁绊容器
+      activatedBondsContainer = document.querySelector('.activated-bonds');
+      if (!activatedBondsContainer) {
+        console.error('PetRenderer: 渲染羁绊页签后仍找不到已激活羁绊容器');
+        return;
+      }
+    }
+
+    // 清空容器
+    activatedBondsContainer.innerHTML = '';
+
+    // 获取已激活的羁绊
+    const activatedBonds = player.getActivatedBonds();
+
+    // 如果没有已激活的羁绊，显示提示信息
+    if (activatedBonds.length === 0) {
+      activatedBondsContainer.innerHTML = '<div class="no-bonds">你还没有激活任何羁绊</div>';
+      return;
+    }
+
+    // 渲染每个已激活的羁绊
+    activatedBonds.forEach(bond => {
+      const bondElement = this.createBondElement(bond, false);
+      activatedBondsContainer.appendChild(bondElement);
+    });
+  }
+
+  /**
+   * 创建羁绊元素
+   * @param bond 羁绊数据
+   * @param canActivate 是否可以激活
+   * @returns 羁绊元素
+   */
+  private createBondElement(bond: IPetBond, canActivate: boolean): HTMLElement {
+    const player = this.gameState.player;
+    if (!player) return document.createElement('div');
+
+    // 计算已拥有的宠物数量
+    const ownedPets = bond.requiredPets.filter(petType =>
+      player.pets.some(pet => pet.type === petType)
+    );
+
+    const bondElement = document.createElement('div');
+    bondElement.className = 'bond-group';
+    bondElement.setAttribute('data-bond-id', bond.id);
+
+    // 创建羁绊内容
+    bondElement.innerHTML = `
+      <div class="bond-title">${bond.name}</div>
+      <div class="bond-description">${bond.description}</div>
+      <div class="bond-pets">
+        ${this.renderBondPets(bond, player)}
+      </div>
+      <div class="bond-status">${bond.isActivated ? '已激活' : `进度 (${ownedPets.length}/${bond.requiredPets.length})`}</div>
+      <div class="bond-reward">奖励: ${this.getBondEffectDescription(bond)}</div>
+      ${canActivate ? '<button class="activate-bond-btn">激活羁绊</button>' : ''}
+    `;
+
+    return bondElement;
+  }
+
+  /**
+   * 渲染羁绊所需的宠物
+   * @param bond 羁绊数据
+   * @param player 玩家对象
+   * @returns 宠物HTML字符串
+   */
+  private renderBondPets(bond: IPetBond, player: any): string {
+    return bond.requiredPets.map(petType => {
+      const owned = player.pets.some((pet: { type: PetType }) => pet.type === petType);
+      const emoji = this.getPetEmoji(petType);
+      const petName = this.getPetTypeName(petType);
+
+      return `<div class="bond-pet ${owned ? 'owned' : 'empty'}" title="${petName}">${emoji}</div>`;
+    }).join('');
+  }
+
+  /**
+   * 获取羁绊效果描述
+   * @param bond 羁绊对象
+   * @returns 效果描述文本
+   */
+  private getBondEffectDescription(bond: IPetBond): string {
+    switch (bond.effect.type) {
+      case 'farmEfficiency':
+        return `农场生产效率+${bond.effect.magnitude}%`;
+      case 'combatPower':
+        return `战斗力+${bond.effect.magnitude}%`;
+      case 'growthSpeed':
+        return `作物生长速度+${bond.effect.magnitude}%`;
+      case 'waterEfficiency':
+        return `浇水效率+${bond.effect.magnitude}%`;
+      case 'harvestBonus':
+        return `收获量+${bond.effect.magnitude}%`;
+      default:
+        return `效果提升+${bond.effect.magnitude}%`;
+    }
+  }
+
+  /**
+   * 添加羁绊页签切换事件处理
+   */
+  private addBondTabSwitchHandlers(): void {
+    const tabs = document.querySelectorAll('.bond-tab');
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        // 更新页签样式
+        tabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+
+        // 获取页签ID
+        const tabId = tab.getAttribute('data-tab');
+
+        // 更新内容显示
+        const availableBonds = document.querySelector('.available-bonds');
+        const activatedBonds = document.querySelector('.activated-bonds');
+
+        if (availableBonds && activatedBonds) {
+          if (tabId === 'available') {
+            availableBonds.classList.add('active');
+            activatedBonds.classList.remove('active');
+          } else {
+            availableBonds.classList.remove('active');
+            activatedBonds.classList.add('active');
+          }
+        }
+      });
+    });
+  }
+
+  /**
+   * 添加激活羁绊按钮点击事件处理
+   */
+  private addActivateBondHandlers(): void {
+    const activateButtons = document.querySelectorAll('.activate-bond-btn');
+    activateButtons.forEach(button => {
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+
+        const bondGroup = (button as HTMLElement).closest('.bond-group');
+        if (!bondGroup) return;
+
+        const bondId = bondGroup.getAttribute('data-bond-id');
+        if (!bondId) return;
+
+        // 激活羁绊
+        const player = this.gameState.player;
+        if (player && player.activateBond(bondId)) {
+          // 重新渲染羁绊页签
+          this.renderAvailableBonds();
+          this.renderActivatedBonds();
+
+          // 显示激活成功消息
+          ToastUtil.success(`成功激活羁绊：${player.petBonds.find(b => b.id === bondId)?.name}`);
+        }
+      });
+    });
   }
 
   /**
@@ -391,7 +874,7 @@ export class PetRenderer {
     console.log(`PetRenderer: 显示宠物详情`, pet);
 
     // 这里可以添加显示宠物详情的逻辑
-    alert(`宠物详情:\n名称: ${pet.name}\n类型: ${this.getPetTypeName(pet.type)}\n等级: ${pet.level}\n技能: ${pet.ability.name} - ${pet.ability.description}`);
+    ToastUtil.info(`宠物详情: ${pet.name} (${this.getPetTypeName(pet.type)}) - 等级: ${pet.level} - 技能: ${pet.ability.name}`);
   }
 
   /**
@@ -472,7 +955,31 @@ export class PetRenderer {
       'moonFirefly': '🪰',
       'timeTurtle': '🐢',
       'rainFrog': '🐸',
-      'transportDonkey': '🐴'
+      'transportDonkey': '🐴',
+      'shieldHedgehog': '🦔',
+      'battleRooster': '🐓',
+      'archerFox': '🦊',
+      'alarmDog': '🐕',
+      'healingPigeon': '🕊️',
+      'tacticalOwl': '🦉',
+      'protectionTurtle': '🐢',
+      'poisonScorpion': '🦂',
+      'lightningGoat': '🐐',
+      'fireLizard': '🦎',
+      'icebergPenguin': '🐧',
+      'reboundPangolin': '🦡',
+      'tauntBadger': '🦡',
+      'healingHummingbird': '🐦',
+      'rageLion': '🦁',
+      'comboMonkey': '🐒',
+      'criticalLynx': '🐆',
+      'energyParrot': '🦜',
+      'scoutFalcon': '🦅',
+      'moraleFox': '🦊',
+      'explorerSquirrel': '🐿️',
+      'decorPeacock': '🦚',
+      'farmingCow': '🐄',
+      'harvestDeer': '🦌'
     };
 
     return emojiMap[type] || '🐾';

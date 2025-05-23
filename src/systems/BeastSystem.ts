@@ -130,13 +130,13 @@ export class BeastSystem {
       return false;
     }
 
-    // 找出空地块
-    const emptyTiles = this.gameState.tiles.filter(tile =>
-      tile.type === TileType.EMPTY && !tile.beast
+    // 找出所有没有野兽的地块（不再限制只能是空白地块）
+    const availableTiles = this.gameState.tiles.filter(tile =>
+      !tile.beast
     );
 
-    if (emptyTiles.length === 0) {
-      console.error('BeastSystem: 没有可用的空白地块来放置野兽');
+    if (availableTiles.length === 0) {
+      console.error('BeastSystem: 没有可用的地块来放置野兽');
       return false;
     }
 
@@ -144,7 +144,7 @@ export class BeastSystem {
     const { rows, cols } = this.gameState.farmSize;
 
     // 查找所有有效的出场位置（攻击范围不越界）
-    const validPositions = this.findValidPositionsForBeast(beast.type, emptyTiles);
+    const validPositions = this.findValidPositionsForBeast(beast.type, availableTiles);
 
     // 选择目标位置
     let selectedTile;
@@ -156,9 +156,9 @@ export class BeastSystem {
       selectedTile = this.gameState.tiles[targetTileIndex];
       console.log(`BeastSystem: 随机选择位置 ${targetTileIndex} 放置野兽 ${beast.type}`);
     } else {
-      // 如果没有有效位置，随机选择一个空地块
-      const randomIndex = Math.floor(Math.random() * emptyTiles.length);
-      selectedTile = emptyTiles[randomIndex];
+      // 如果没有有效位置，随机选择一个可用地块
+      const randomIndex = Math.floor(Math.random() * availableTiles.length);
+      selectedTile = availableTiles[randomIndex];
       console.log(`BeastSystem: 没有有效位置，随机选择地块 ${selectedTile.index}`);
     }
 
@@ -180,6 +180,17 @@ export class BeastSystem {
       // 更新游戏状态
       this.gameState.outsideBeasts = outsideBeasts;
       this.gameState.insideBeasts = insideBeasts;
+
+      // 清除地块上原有的内容（作物或杂草）
+      if (selectedTile.type === TileType.CROP && selectedTile.crop) {
+        console.log(`BeastSystem: 清除地块${selectedTile.index}上的作物`);
+        selectedTile.crop = null;
+      } else if (selectedTile.type === TileType.WEED) {
+        console.log(`BeastSystem: 清除地块${selectedTile.index}上的杂草`);
+      }
+
+      // 将地块类型设置为空地
+      selectedTile.type = TileType.EMPTY;
 
       // 更新地块上的野兽引用
       selectedTile.beast = beast;
@@ -231,15 +242,15 @@ export class BeastSystem {
    * 寻找适合野兽放置的有效位置
    * 确保野兽的攻击范围不会越界
    * @param beastType 野兽类型
-   * @param emptyTiles 所有空地块
+   * @param availableTiles 所有可用地块（不限于空地块）
    * @returns 有效的地块索引数组
    */
-  private findValidPositionsForBeast(beastType: BeastType, emptyTiles: Tile[]): number[] {
+  private findValidPositionsForBeast(beastType: BeastType, availableTiles: Tile[]): number[] {
     const { rows, cols } = this.gameState.farmSize;
     const validPositions: number[] = [];
 
-    // 检查每个空地块是否适合放置野兽
-    for (const tile of emptyTiles) {
+    // 检查每个可用地块是否适合放置野兽
+    for (const tile of availableTiles) {
       const tileIndex = tile.index;
 
       // 获取该位置的攻击范围

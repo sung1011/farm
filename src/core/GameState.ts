@@ -1,4 +1,4 @@
-import { TileType } from '../constants/GameConstants';
+import { TileType, PetType } from '../constants/GameConstants';
 import { Tile } from '../entities/Tile';
 import { v4 as uuidv4 } from 'uuid';
 import { Beast } from '../entities/Beast';
@@ -334,6 +334,83 @@ export class GameState {
 
     // 初始化玩家
     this._player = new Player();
+
+    // 添加测试宠物（仅用于测试羁绊功能）
+    this._player.addPet(PetType.DILIGENT_DOG);
+    this._player.addPet(PetType.GARDENER_RABBIT);
+    this._player.addPet(PetType.WEATHER_DUCK);
+    this._player.addPet(PetType.FERTILIZER_CAT);
+    this._player.addPet(PetType.SHIELD_HEDGEHOG);
+    this._player.addPet(PetType.BATTLE_ROOSTER);
+    this._player.addPet(PetType.ARCHER_FOX);
+    this._player.addPet(PetType.ALARM_DOG);
+
+    // 确保更新未激活羁绊列表（初始化，不消耗金币）
+    console.log('GameState: 初始化未激活羁绊列表');
+
+    // 检查宠物羁绊数据是否正确加载
+    console.log('GameState: 检查宠物羁绊数据', this._player.petBonds);
+
+    // 确保羁绊数据已正确加载
+    if (this._player.petBonds.length === 0) {
+      console.error('GameState: 宠物羁绊数据未正确加载');
+      // 重新初始化羁绊数据
+      this._player.petBonds = JSON.parse(JSON.stringify(require('../data/petBonds').PetBonds));
+      console.log('GameState: 重新加载宠物羁绊数据', this._player.petBonds);
+    }
+
+    // 强制更新未激活羁绊列表，传递this作为gameState参数
+    const updateResult = this._player.updateVisibleBonds(false, this);
+    console.log('GameState: 更新未激活羁绊列表结果', updateResult);
+
+    // 检查是否成功初始化了未激活羁绊
+    if (this._player.visibleBonds.length === 0) {
+      console.warn('GameState: 未激活羁绊列表为空，尝试再次初始化');
+      this._player.updateVisibleBonds(false, this);
+    }
+
+    console.log('GameState: 初始化后的未激活羁绊列表', this._player.visibleBonds);
+
+    // 如果仍然为空，尝试手动添加一些羁绊ID
+    if (this._player.visibleBonds.length === 0 && this._player.petBonds.length > 0) {
+      console.warn('GameState: 未激活羁绊列表仍然为空，尝试手动添加羁绊');
+
+      // 获取所有未激活的羁绊
+      const unactivatedBonds = this._player.petBonds
+        .filter(bond => this._player && !this._player.activatedBonds.includes(bond.id))
+        .slice(0, 3);
+
+      // 手动添加到可见列表
+      unactivatedBonds.forEach(bond => {
+        this._player && this._player.visibleBonds.push(bond.id);
+        console.log('GameState: 手动添加未激活羁绊', bond.name);
+      });
+
+      console.log('GameState: 手动添加后的未激活羁绊列表', this._player.visibleBonds);
+    }
+
+    // 确保至少有3个可见羁绊
+    if (this._player.visibleBonds.length < 3 && this._player.petBonds.length >= 3) {
+      console.warn('GameState: 可见羁绊数量不足3个，尝试添加更多羁绊');
+
+      // 获取所有未激活且未显示的羁绊
+      const availableBonds = this._player.petBonds
+        .filter(bond =>
+          this._player &&
+          !this._player.activatedBonds.includes(bond.id) &&
+          !this._player.visibleBonds.includes(bond.id)
+        );
+
+      // 随机选择一些羁绊添加到可见列表，直到达到3个
+      while (this._player.visibleBonds.length < 3 && availableBonds.length > 0) {
+        const randomIndex = Math.floor(Math.random() * availableBonds.length);
+        const bond = availableBonds.splice(randomIndex, 1)[0];
+        this._player.visibleBonds.push(bond.id);
+        console.log('GameState: 额外添加未激活羁绊', bond.name);
+      }
+
+      console.log('GameState: 补充后的未激活羁绊列表', this._player.visibleBonds);
+    }
   }
 
   // Getters

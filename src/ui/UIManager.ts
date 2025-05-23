@@ -498,14 +498,14 @@ export class UIManager {
    * @param beast 要放置的野兽
    */
   private placeBeastOnFarm(beast: Beast): void {
-    // 检查是否有空白地块
-    const hasEmptyTiles = this.gameState.tiles.some(tile =>
-      tile.type === TileType.EMPTY && !tile.beast
+    // 检查是否有可用地块（不限于空白地块）
+    const hasAvailableTiles = this.gameState.tiles.some(tile =>
+      !tile.beast
     );
 
-    if (!hasEmptyTiles) {
-      // 如果没有空白地块，显示错误提示
-      this.tooltipRenderer.showTooltip(document.body, '没有可用的空白地块来放置野兽');
+    if (!hasAvailableTiles) {
+      // 如果没有可用地块，显示错误提示
+      this.tooltipRenderer.showTooltip(document.body, '没有可用的地块来放置野兽');
       return;
     }
 
