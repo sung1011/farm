@@ -276,21 +276,21 @@ export class PetRenderer {
             <div class="item-icon">🧩</div>
             <div class="item-name">随机宠物碎片</div>
             <div class="item-price">500金币</div>
-            <button class="buy-btn">购买</button>
+            <button class="buy-btn">抽取</button>
           </div>
 
           <div class="recruit-item fragment">
             <div class="item-icon">🧩</div>
             <div class="item-name">随机宠物碎片</div>
             <div class="item-price">500金币</div>
-            <button class="buy-btn">购买</button>
+            <button class="buy-btn">抽取</button>
           </div>
 
           <div class="recruit-item pet">
             <div class="item-icon">🐾</div>
             <div class="item-name">随机宠物</div>
             <div class="item-price">2000金币</div>
-            <button class="buy-btn">购买</button>
+            <button class="buy-btn">抽取</button>
           </div>
         </div>
       </div>
@@ -344,12 +344,6 @@ export class PetRenderer {
           if (recruitResult.success) {
             // 招募成功，显示成功消息
             ToastUtil.success(recruitResult.message);
-
-            // 更新宠物列表
-            const petContent = document.querySelector('.pet-content');
-            if (petContent instanceof HTMLElement) {
-              this.renderPetsTab(petContent);
-            }
 
             // 播放获得宠物的动画效果
             if (recruitResult.pet) {
