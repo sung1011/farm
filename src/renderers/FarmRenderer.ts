@@ -14,6 +14,7 @@ export class FarmRenderer {
   private eventSystem: EventSystem;
   private farmGridElement: HTMLElement | null = null;
   private tileElements: HTMLElement[] = [];
+  private isInTargetSelectionMode: boolean = false;
 
   /**
    * 构造函数
@@ -106,6 +107,18 @@ export class FarmRenderer {
       console.log('FarmRenderer: 野兽入场事件触发，更新农场显示', data);
       // 只负责渲染，不处理业务逻辑
       this.forceRender();
+    });
+
+    // 监听目标选择模式事件
+    this.eventSystem.on(GameEvents.TARGET_SELECTION_MODE, (data: { slotIndex: number, targetType: string }) => {
+      console.log(`FarmRenderer: 进入目标选择模式，槽位${data.slotIndex}，目标类型${data.targetType}`);
+      this.enterTargetSelectionMode(data.targetType);
+    });
+
+    // 监听退出目标选择模式事件
+    this.eventSystem.on('healing:exit_target_selection', () => {
+      console.log('FarmRenderer: 退出目标选择模式');
+      this.exitTargetSelectionMode();
     });
   }
 
@@ -210,7 +223,14 @@ export class FarmRenderer {
 
       // 添加点击事件
       tileElement.addEventListener('click', () => {
-        this.eventSystem.emit(GameEvents.TILE_CLICKED, { index, tile });
+        if (this.isInTargetSelectionMode) {
+          // 在目标选择模式下，触发目标选择事件
+          console.log(`FarmRenderer: 目标选择模式下点击地块${index}`);
+          this.eventSystem.emit(GameEvents.TARGET_SELECTED, { tileIndex: index });
+        } else {
+          // 正常模式下，触发地块点击事件
+          this.eventSystem.emit(GameEvents.TILE_CLICKED, { index, tile });
+        }
       });
 
       // 添加触摸反馈效果
@@ -255,6 +275,86 @@ export class FarmRenderer {
       }
 
       this.renderTiles(state.tiles);
+    }
+  }
+
+  /**
+   * 进入目标选择模式
+   * @param targetType 目标类型
+   */
+  private enterTargetSelectionMode(targetType: string): void {
+    if (!this.tileElements || this.tileElements.length === 0) {
+      console.warn('FarmRenderer: 地块元素未初始化，无法进入目标选择模式');
+      return;
+    }
+
+    const state = this.store.getState();
+    if (!state || !state.tiles) return;
+
+    // 设置目标选择模式标志
+    this.isInTargetSelectionMode = true;
+
+    // 遍历所有地块元素，设置可选择状态
+    this.tileElements.forEach((tileElement, index) => {
+      if (!tileElement) return;
+
+      const tile = state.tiles[index];
+      const isValidTarget = this.isValidTargetForType(tile, targetType);
+
+      // 移除之前的目标选择样式
+      tileElement.classList.remove('target-selection-enabled', 'target-selection-disabled');
+
+      if (isValidTarget) {
+        // 可选择的地块：高亮显示
+        tileElement.classList.add('target-selection-enabled');
+      } else {
+        // 不可选择的地块：置灰显示
+        tileElement.classList.add('target-selection-disabled');
+      }
+    });
+
+    console.log(`FarmRenderer: 已进入目标选择模式，目标类型: ${targetType}`);
+  }
+
+  /**
+   * 退出目标选择模式
+   */
+  private exitTargetSelectionMode(): void {
+    if (!this.tileElements || this.tileElements.length === 0) {
+      return;
+    }
+
+    // 清除目标选择模式标志
+    this.isInTargetSelectionMode = false;
+
+    // 移除所有目标选择相关的样式
+    this.tileElements.forEach(tileElement => {
+      if (tileElement) {
+        tileElement.classList.remove('target-selection-enabled', 'target-selection-disabled');
+      }
+    });
+
+    console.log('FarmRenderer: 已退出目标选择模式');
+  }
+
+  /**
+   * 检查地块是否为指定目标类型的有效目标
+   * @param tile 地块
+   * @param targetType 目标类型
+   * @returns 是否为有效目标
+   */
+  private isValidTargetForType(tile: Tile, targetType: string): boolean {
+    switch (targetType) {
+      case 'specified_crop':
+        return tile.type === TileType.CROP;
+      case 'specified_empty':
+        return tile.type === TileType.EMPTY;
+      case 'specified_weed':
+        return tile.type === TileType.WEED;
+      case 'specified_beast':
+        return tile.beast !== null;
+      default:
+        return false;
     }
   }
 

@@ -183,28 +183,26 @@ export class HealingSystem {
     // 检查魔法值和冷却时间
     if (!this.canUseSkill(slot.skill)) return;
 
-    // 槽1技能直接使用，其他槽位进入目标选择模式
-    if (slotIndex === 1) {
-      // 槽1技能在点击作物时直接使用，这里只是激活状态
-      this.setActiveSlot(slotIndex);
-    } else {
-      // 进入目标选择模式
-      this.enterTargetSelectionMode(slotIndex);
+    // 如果当前已经在目标选择模式，且点击的是同一个槽位，则退出目标选择模式
+    if (this.healingState.targetSelectionMode && this.healingState.activeSlot === slotIndex) {
+      this.exitTargetSelectionMode();
+      return;
     }
+
+    // 所有槽位都进入目标选择模式
+    this.enterTargetSelectionMode(slotIndex);
   }
 
   /**
-   * 处理地块点击（槽1技能直接使用）
+   * 处理地块点击（正常模式下的地块操作）
    */
   private handleTileClick(tileIndex: number): void {
-    const activeSlot = this.getActiveSlot();
-    if (!activeSlot || activeSlot.index !== 1) return;
+    // 如果在目标选择模式，不处理地块点击事件
+    if (this.healingState.targetSelectionMode) return;
 
-    const tile = this.gameState.tiles[tileIndex];
-    if (!tile || tile.type !== TileType.CROP) return;
-
-    // 使用槽1技能
-    this.useSkill(activeSlot.skill!, tileIndex);
+    // 现在所有技能都使用目标选择模式，这里不再处理技能使用
+    // 此方法保留用于未来可能的扩展
+    console.log(`HealingSystem: 正常模式下的地块点击，地块${tileIndex}`);
   }
 
   /**
@@ -241,6 +239,10 @@ export class HealingSystem {
     // 验证目标是否有效
     if (this.isValidTarget(activeSlot.skill, tileIndex)) {
       this.useSkill(activeSlot.skill, tileIndex);
+      this.exitTargetSelectionMode();
+    } else {
+      // 点击无效目标时，退出目标选择模式
+      console.log(`无效目标: 地块${tileIndex}不符合技能${activeSlot.skill.name}的目标类型${activeSlot.skill.targetType}`);
       this.exitTargetSelectionMode();
     }
   }
@@ -342,13 +344,28 @@ export class HealingSystem {
     if (!tile || !tile.crop) return;
 
     const oldHealth = tile.crop.stats.health;
+    const wasFruit = tile.crop.isFruit();
+
     tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + healAmount);
     const actualHeal = tile.crop.stats.health - oldHealth;
+    const isFruitNow = tile.crop.isFruit();
 
-    console.log(`治疗作物: 地块${tileIndex}, 恢复${actualHeal}点生命值`);
+    console.log(`治疗作物: 地块${tileIndex}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
+
+    // 检查是否从作物变为果实
+    if (!wasFruit && isFruitNow) {
+      console.log(`作物成熟: 地块${tileIndex} 变为果实状态`);
+    }
 
     // 更新地块状态
     this.gameState.updateTile(tileIndex, tile);
+
+    // 强制触发UI更新
+    this.eventSystem.emit(GameEvents.TILE_UPDATED, {
+      index: tileIndex,
+      type: tile.type,
+      health: tile.crop.stats.health
+    });
   }
 
   /**
@@ -361,13 +378,28 @@ export class HealingSystem {
       const tile = this.gameState.tiles[adjTileIndex];
       if (tile && tile.crop) {
         const oldHealth = tile.crop.stats.health;
+        const wasFruit = tile.crop.isFruit();
+
         tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + healAmount);
         const actualHeal = tile.crop.stats.health - oldHealth;
+        const isFruitNow = tile.crop.isFruit();
 
-        console.log(`治疗链: 地块${adjTileIndex}, 恢复${actualHeal}点生命值`);
+        console.log(`治疗链: 地块${adjTileIndex}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
+
+        // 检查是否从作物变为果实
+        if (!wasFruit && isFruitNow) {
+          console.log(`治疗链作物成熟: 地块${adjTileIndex} 变为果实状态`);
+        }
 
         // 更新地块状态
         this.gameState.updateTile(adjTileIndex, tile);
+
+        // 强制触发UI更新
+        this.eventSystem.emit(GameEvents.TILE_UPDATED, {
+          index: adjTileIndex,
+          type: tile.type,
+          health: tile.crop.stats.health
+        });
       }
     });
   }
@@ -411,12 +443,28 @@ export class HealingSystem {
         const tile = this.gameState.tiles[tileIndex];
         if (tile && tile.crop) {
           const oldHealth = tile.crop.stats.health;
+          const wasFruit = tile.crop.isFruit();
+
           tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + healAmount);
           const actualHeal = tile.crop.stats.health - oldHealth;
+          const isFruitNow = tile.crop.isFruit();
 
           if (actualHeal > 0) {
-            console.log(`治疗大雨: 地块${tileIndex}, 恢复${actualHeal}点生命值`);
+            console.log(`治疗大雨: 地块${tileIndex}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
+
+            // 检查是否从作物变为果实
+            if (!wasFruit && isFruitNow) {
+              console.log(`治疗大雨作物成熟: 地块${tileIndex} 变为果实状态`);
+            }
+
             this.gameState.updateTile(tileIndex, tile);
+
+            // 强制触发UI更新
+            this.eventSystem.emit(GameEvents.TILE_UPDATED, {
+              index: tileIndex,
+              type: tile.type,
+              health: tile.crop.stats.health
+            });
           }
         }
       });
@@ -481,18 +529,9 @@ export class HealingSystem {
     this.healingState.targetSelectionMode = false;
     this.healingState.activeSlot = null;
     this.healingState.skillSlots.forEach(slot => slot.isActive = false);
-  }
 
-  /**
-   * 设置激活槽位
-   */
-  private setActiveSlot(slotIndex: number): void {
-    this.healingState.skillSlots.forEach(slot => slot.isActive = false);
-    const slot = this.healingState.skillSlots.find(s => s.index === slotIndex);
-    if (slot) {
-      slot.isActive = true;
-      this.healingState.activeSlot = slotIndex;
-    }
+    // 通知FarmRenderer退出目标选择模式
+    this.eventSystem.emit('healing:exit_target_selection', {});
   }
 
   /**

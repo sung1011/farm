@@ -537,7 +537,7 @@ export class Game {
     });
 
     this.eventSystem.on(GameEvents.MANA_UPDATED, (data: { mana: number, maxMana: number }) => {
-      console.log(`魔法值更新: ${data.mana}/${data.maxMana}`);
+    //   console.log(`魔法值更新: ${data.mana}/${data.maxMana}`);
 
       // 更新治疗技能槽位显示
       this.healingSkillSlotsRenderer.updateSkillSlots(this.healingSystem.getSkillSlots());
