@@ -25,7 +25,6 @@ export class GameState {
   private _mana: number = 0;
   private _maxMana: number = 0;
   private _farmers: Farmer[] = [];
-  private _water: number = 0;
   private _coins: number = 0;
   private _seeds: number = 0;
 
@@ -50,6 +49,10 @@ export class GameState {
   private _activePage: string = 'farm';
   private _activeSkill: string = '生命涌动';
   private _skillDeck: string[] = ['生命之雨', '', '', ''];
+
+  // 治疗系统状态
+  private _healingMana: number = 100;
+  private _maxHealingMana: number = 100;
 
   // 事件系统
   private eventSystem: EventSystem | null = null;
@@ -301,7 +304,6 @@ export class GameState {
     // 使用GameConfig的配置值初始化
     this._mana = this.gameConfig.initialMagic;
     this._maxMana = this.gameConfig.maxMagic;
-    this._water = this.gameConfig.initialWater;
     this._coins = this.gameConfig.initialGold;
     this._seeds = this.gameConfig.initialSeeds;
     this._farmSize = { rows: this.gameConfig.gridRows, cols: this.gameConfig.gridCols };
@@ -416,7 +418,6 @@ export class GameState {
   // Getters
   get mana(): number { return this._mana; }
   get maxMana(): number { return this._maxMana; }
-  get water(): number { return this._water; }
   get coins(): number { return this._coins; }
   get seeds(): number { return this._seeds; }
   get tiles(): Tile[] { return this._tiles; }
@@ -464,6 +465,12 @@ export class GameState {
   get player(): Player | null { return this._player; }
   set player(player: Player | null) { this._player = player; this.notifyStateChanged(); }
 
+  // 治疗系统状态访问器
+  get healingMana(): number { return this._healingMana; }
+  set healingMana(mana: number) { this._healingMana = mana; this.notifyStateChanged(); }
+  get maxHealingMana(): number { return this._maxHealingMana; }
+  set maxHealingMana(maxMana: number) { this._maxHealingMana = maxMana; this.notifyStateChanged(); }
+
   // Setters
   set beasts(beasts: Beast[]) { this._beasts = beasts; }
 
@@ -480,9 +487,7 @@ export class GameState {
     this._mana = Math.max(0, Math.min(this._maxMana, this._mana + amount));
   }
 
-  updateWater(amount: number): void {
-    this._water = Math.max(0, this._water + amount);
-  }
+
 
   updateCoins(amount: number): void {
     this._coins = Math.max(0, this._coins + amount);
@@ -736,7 +741,6 @@ export class GameState {
     return {
       mana: this._mana,
       maxMana: this._maxMana,
-      water: this._water,
       coins: this._coins,
       seeds: this._seeds,
       tiles: this._tiles.map(tile => {
@@ -756,7 +760,6 @@ export class GameState {
   restoreFromSnapshot(snapshot: Partial<GameState>): void {
     if (snapshot.mana !== undefined) this._mana = snapshot.mana;
     if (snapshot.maxMana !== undefined) this._maxMana = snapshot.maxMana;
-    if (snapshot.water !== undefined) this._water = snapshot.water;
     if (snapshot.coins !== undefined) this._coins = snapshot.coins;
     if (snapshot.seeds !== undefined) this._seeds = snapshot.seeds;
     if (snapshot.farmers !== undefined) this._farmers = snapshot.farmers;
@@ -773,13 +776,11 @@ export class GameState {
     if (this.gameConfig) {
       this._mana = this.gameConfig.initialMagic;
       this._maxMana = this.gameConfig.maxMagic;
-      this._water = this.gameConfig.initialWater;
       this._coins = this.gameConfig.initialGold;
       this._seeds = this.gameConfig.initialSeeds;
     } else {
       this._mana = 0;
       this._maxMana = 0;
-      this._water = 0;
       this._coins = 0;
       this._seeds = 0;
     }

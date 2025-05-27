@@ -52,6 +52,55 @@ export interface IPlayerSkill {
   isSelected: boolean;
 }
 
+// 治疗技能目标类型
+export type HealingTargetType =
+  | 'specified_crop'      // 指定作物
+  | 'specified_fruit'     // 指定果实
+  | 'specified_weed'      // 指定杂草
+  | 'specified_empty'     // 指定空白
+  | 'specified_beast'     // 指定野兽
+  | 'random_crop'         // 随机作物
+  | 'random_fruit'        // 随机果实
+  | 'random_weed'         // 随机杂草
+  | 'random_empty'        // 随机空白
+  | 'random_beast'        // 随机野兽
+  | 'all_crops'           // 所有作物
+  | 'all_fruits'          // 所有果实
+  | 'all_weeds'           // 所有杂草
+  | 'all_empty'           // 所有空白
+  | 'all_beasts';         // 所有野兽
+
+// 治疗技能接口
+export interface IHealingSkill {
+  id: number;
+  name: string;
+  description: string;
+  effect: string;
+  manaCost: number;        // 魔法消耗（百分比，0-100）
+  cooldown: number;        // 冷却时间（秒）
+  currentCooldown: number; // 当前冷却时间
+  targetType: HealingTargetType;
+  slotIndex: number;       // 所属槽位（1-4）
+  isEquipped: boolean;     // 是否已装备
+}
+
+// 治疗技能槽位
+export interface IHealingSkillSlot {
+  index: number;           // 槽位索引（1-4）
+  skill: IHealingSkill | null; // 装备的技能
+  isActive: boolean;       // 是否激活状态
+}
+
+// 治疗系统状态
+export interface IHealingSystemState {
+  mana: number;            // 当前魔法值（0-100）
+  maxMana: number;         // 最大魔法值
+  skills: IHealingSkill[]; // 所有拥有的技能
+  skillSlots: IHealingSkillSlot[]; // 技能槽位
+  activeSlot: number | null; // 当前激活的槽位
+  targetSelectionMode: boolean; // 是否处于目标选择模式
+}
+
 // 野兽行为接口
 export interface IBeastBehavior {
   currentMode: 'idle' | 'wander' | 'approach' | 'attack' | 'retreat';

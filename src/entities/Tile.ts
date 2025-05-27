@@ -102,18 +102,7 @@ export class Tile {
     return { success: true, quality };
   }
 
-  /**
-   * 为地块上的作物浇水，促进生长
-   * @returns 浇水是否成功
-   */
-  waterCrop(): boolean {
-    if (!this.crop || this.type !== TileType.CROP) {
-      return false;
-    }
 
-    this.crop.water();
-    return true;
-  }
 
   /**
    * 更新地块状态，包括作物生长和效果持续时间
@@ -180,13 +169,13 @@ export class Tile {
   takeDamage(damage: number): number {
     // 应用防御减伤
     const reducedDamage = Math.max(1, damage - (this.stats.defense || 0));
-    
+
     // 应用减伤效果
     const damageReductionEffect = this.effects.find(e => e.type === 'damageReduction');
-    const finalDamage = damageReductionEffect 
-      ? reducedDamage * (1 - damageReductionEffect.magnitude / 100) 
+    const finalDamage = damageReductionEffect
+      ? reducedDamage * (1 - damageReductionEffect.magnitude / 100)
       : reducedDamage;
-    
+
     // 应用护盾效果
     const shieldEffect = this.effects.find(e => e.type === 'shield');
     if (shieldEffect && shieldEffect.magnitude > 0) {
@@ -224,13 +213,13 @@ export class Tile {
   getAttackPower(): number {
     // 基础攻击力
     let attack = this.stats.attack || 0;
-    
+
     // 应用增伤效果
     const damageIncreaseEffect = this.effects.find(e => e.type === 'increaseDamage');
     if (damageIncreaseEffect) {
       attack *= (1 + damageIncreaseEffect.magnitude / 100);
     }
-    
+
     return attack;
   }
-} 
+}

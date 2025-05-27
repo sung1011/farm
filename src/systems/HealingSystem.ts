@@ -1,0 +1,603 @@
+import { EventSystem } from './EventSystem';
+import { GameState } from '../core/GameState';
+import { GameEvents } from '../constants/EventConstants';
+import { IHealingSkill, IHealingSkillSlot, IHealingSystemState } from '../types/index';
+import { TileType } from '../constants/GameConstants';
+
+/**
+ * 治疗系统
+ * 负责管理治疗技能、魔法值、冷却时间等
+ */
+export class HealingSystem {
+  private eventSystem: EventSystem;
+  private gameState: GameState;
+  private healingState: IHealingSystemState;
+
+  constructor(eventSystem: EventSystem, gameState: GameState) {
+    this.eventSystem = eventSystem;
+    this.gameState = gameState;
+
+    // 初始化治疗系统状态
+    this.healingState = this.initializeHealingState();
+
+    // 设置事件监听
+    this.setupEventListeners();
+  }
+
+  /**
+   * 初始化治疗系统状态
+   */
+  private initializeHealingState(): IHealingSystemState {
+    const initialSkills = this.createInitialSkills();
+    const skillSlots = this.createSkillSlots(initialSkills);
+
+    console.log('HealingSystem: 初始化治疗系统状态');
+    console.log('初始技能:', initialSkills);
+    console.log('技能槽位:', skillSlots);
+
+    return {
+      mana: 100, // 初始魔法值100%
+      maxMana: 100,
+      skills: initialSkills,
+      skillSlots: skillSlots,
+      activeSlot: null,
+      targetSelectionMode: false
+    };
+  }
+
+  /**
+   * 创建初始技能
+   */
+  private createInitialSkills(): IHealingSkill[] {
+    return [
+      {
+        id: 1,
+        name: '疗伤',
+        description: '回血50点',
+        effect: 'heal:50',
+        manaCost: 40,
+        cooldown: 3,
+        currentCooldown: 0,
+        targetType: 'specified_crop',
+        slotIndex: 1,
+        isEquipped: true
+      },
+      {
+        id: 2,
+        name: '治疗链',
+        description: '相邻作物恢复30点血量',
+        effect: 'heal_adjacent:30',
+        manaCost: 50,
+        cooldown: 10,
+        currentCooldown: 0,
+        targetType: 'specified_crop',
+        slotIndex: 2,
+        isEquipped: true
+      },
+      {
+        id: 3,
+        name: '安抚',
+        description: '野兽攻击力下降20%, 持续10秒',
+        effect: 'debuff_attack:20:10',
+        manaCost: 60,
+        cooldown: 20,
+        currentCooldown: 0,
+        targetType: 'specified_beast',
+        slotIndex: 3,
+        isEquipped: true
+      },
+      {
+        id: 4,
+        name: '治疗大雨',
+        description: '范围2内所有作物每2秒恢复20点血量持续15秒',
+        effect: 'heal_area_over_time:20:2:15:2',
+        manaCost: 80,
+        cooldown: 30,
+        currentCooldown: 0,
+        targetType: 'specified_empty',
+        slotIndex: 4,
+        isEquipped: true
+      }
+    ];
+  }
+
+  /**
+   * 创建技能槽位
+   */
+  private createSkillSlots(skills: IHealingSkill[]): IHealingSkillSlot[] {
+    const slots: IHealingSkillSlot[] = [];
+
+    for (let i = 1; i <= 4; i++) {
+      const equippedSkill = skills.find(skill => skill.slotIndex === i && skill.isEquipped);
+      slots.push({
+        index: i,
+        skill: equippedSkill || null,
+        isActive: false
+      });
+    }
+
+    return slots;
+  }
+
+  /**
+   * 设置事件监听
+   */
+  private setupEventListeners(): void {
+    // 监听技能槽位点击
+    this.eventSystem.on(GameEvents.HEALING_SKILL_ACTIVATED, (data: { slotIndex: number }) => {
+      this.activateSkillSlot(data.slotIndex);
+    });
+
+    // 监听目标选择
+    this.eventSystem.on(GameEvents.TARGET_SELECTED, (data: { tileIndex: number }) => {
+      this.handleTargetSelection(data.tileIndex);
+    });
+
+    // 监听地块点击（用于槽1技能的直接使用）
+    this.eventSystem.on(GameEvents.TILE_CLICKED, (data: { index: number }) => {
+      this.handleTileClick(data.index);
+    });
+
+    // 监听初始技能槽位请求
+    this.eventSystem.on('healing:request_initial_slots', () => {
+      this.sendInitialSlotsData();
+    });
+
+    // 设置快捷键监听
+    this.setupKeyboardListeners();
+  }
+
+  /**
+   * 设置快捷键监听
+   */
+  private setupKeyboardListeners(): void {
+    document.addEventListener('keydown', (event: KeyboardEvent) => {
+      // 检查是否按下数字键1-4
+      if (event.key >= '1' && event.key <= '4') {
+        const slotIndex = parseInt(event.key);
+
+        // 防止在输入框中触发
+        const target = event.target as HTMLElement;
+        if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) {
+          return;
+        }
+
+        // 防止默认行为
+        event.preventDefault();
+
+        // 激活对应槽位
+        this.activateSkillSlot(slotIndex);
+
+        console.log(`快捷键激活技能槽位: ${slotIndex}`);
+      }
+    });
+  }
+
+  /**
+   * 激活技能槽位
+   */
+  private activateSkillSlot(slotIndex: number): void {
+    const slot = this.healingState.skillSlots.find(s => s.index === slotIndex);
+    if (!slot || !slot.skill) return;
+
+    // 检查魔法值和冷却时间
+    if (!this.canUseSkill(slot.skill)) return;
+
+    // 槽1技能直接使用，其他槽位进入目标选择模式
+    if (slotIndex === 1) {
+      // 槽1技能在点击作物时直接使用，这里只是激活状态
+      this.setActiveSlot(slotIndex);
+    } else {
+      // 进入目标选择模式
+      this.enterTargetSelectionMode(slotIndex);
+    }
+  }
+
+  /**
+   * 处理地块点击（槽1技能直接使用）
+   */
+  private handleTileClick(tileIndex: number): void {
+    const activeSlot = this.getActiveSlot();
+    if (!activeSlot || activeSlot.index !== 1) return;
+
+    const tile = this.gameState.tiles[tileIndex];
+    if (!tile || tile.type !== TileType.CROP) return;
+
+    // 使用槽1技能
+    this.useSkill(activeSlot.skill!, tileIndex);
+  }
+
+  /**
+   * 进入目标选择模式
+   */
+  private enterTargetSelectionMode(slotIndex: number): void {
+    // 取消之前的激活状态
+    this.healingState.skillSlots.forEach(slot => slot.isActive = false);
+
+    // 激活当前槽位
+    const slot = this.healingState.skillSlots.find(s => s.index === slotIndex);
+    if (slot) {
+      slot.isActive = true;
+      this.healingState.activeSlot = slotIndex;
+      this.healingState.targetSelectionMode = true;
+
+      // 发送目标选择模式事件
+      this.eventSystem.emit(GameEvents.TARGET_SELECTION_MODE, {
+        slotIndex,
+        targetType: slot.skill!.targetType
+      });
+    }
+  }
+
+  /**
+   * 处理目标选择
+   */
+  private handleTargetSelection(tileIndex: number): void {
+    if (!this.healingState.targetSelectionMode) return;
+
+    const activeSlot = this.getActiveSlot();
+    if (!activeSlot || !activeSlot.skill) return;
+
+    // 验证目标是否有效
+    if (this.isValidTarget(activeSlot.skill, tileIndex)) {
+      this.useSkill(activeSlot.skill, tileIndex);
+      this.exitTargetSelectionMode();
+    }
+  }
+
+  /**
+   * 验证目标是否有效
+   */
+  private isValidTarget(skill: IHealingSkill, tileIndex: number): boolean {
+    const tile = this.gameState.tiles[tileIndex];
+    if (!tile) return false;
+
+    switch (skill.targetType) {
+      case 'specified_crop':
+        return tile.type === TileType.CROP;
+      case 'specified_empty':
+        return tile.type === TileType.EMPTY;
+      case 'specified_weed':
+        return tile.type === TileType.WEED;
+      case 'specified_beast':
+        return tile.beast !== null;
+      default:
+        return false;
+    }
+  }
+
+  /**
+   * 使用技能
+   */
+  private useSkill(skill: IHealingSkill, targetTileIndex: number): void {
+    if (!this.canUseSkill(skill)) return;
+
+    // 消耗魔法值
+    this.healingState.mana -= skill.manaCost;
+
+    // 设置冷却时间
+    skill.currentCooldown = skill.cooldown;
+
+    // 应用技能效果
+    this.applySkillEffect(skill, targetTileIndex);
+
+    // 发送技能使用事件
+    this.eventSystem.emit(GameEvents.HEALING_SKILL_USED, {
+      skillId: skill.id,
+      targetTileIndex,
+      manaCost: skill.manaCost
+    });
+
+    // 更新魔法值显示
+    this.eventSystem.emit(GameEvents.MANA_UPDATED, {
+      mana: this.healingState.mana,
+      maxMana: this.healingState.maxMana
+    });
+  }
+
+  /**
+   * 检查是否可以使用技能
+   */
+  private canUseSkill(skill: IHealingSkill): boolean {
+    return this.healingState.mana >= skill.manaCost && skill.currentCooldown <= 0;
+  }
+
+  /**
+   * 应用技能效果
+   */
+  private applySkillEffect(skill: IHealingSkill, targetTileIndex: number): void {
+    console.log(`应用技能效果: ${skill.name} 在地块 ${targetTileIndex}`);
+
+    const tile = this.gameState.tiles[targetTileIndex];
+    if (!tile) return;
+
+    switch (skill.id) {
+      case 1: // 疗伤
+        this.applyHealEffect(targetTileIndex, 50);
+        break;
+      case 2: // 治疗链
+        this.applyHealAdjacentEffect(targetTileIndex, 30);
+        break;
+      case 3: // 安抚
+        this.applyDebuffBeastEffect(targetTileIndex, 20, 10);
+        break;
+      case 4: // 治疗大雨
+        this.applyHealAreaOverTimeEffect(targetTileIndex, 20, 2, 15, 2);
+        break;
+    }
+
+    // 发送治疗效果应用事件
+    this.eventSystem.emit(GameEvents.HEALING_EFFECT_APPLIED, {
+      skillId: skill.id,
+      targetTileIndex,
+      effect: skill.effect
+    });
+  }
+
+  /**
+   * 应用治疗效果
+   */
+  private applyHealEffect(tileIndex: number, healAmount: number): void {
+    const tile = this.gameState.tiles[tileIndex];
+    if (!tile || !tile.crop) return;
+
+    const oldHealth = tile.crop.stats.health;
+    tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + healAmount);
+    const actualHeal = tile.crop.stats.health - oldHealth;
+
+    console.log(`治疗作物: 地块${tileIndex}, 恢复${actualHeal}点生命值`);
+
+    // 更新地块状态
+    this.gameState.updateTile(tileIndex, tile);
+  }
+
+  /**
+   * 应用相邻治疗效果
+   */
+  private applyHealAdjacentEffect(tileIndex: number, healAmount: number): void {
+    const adjacentTiles = this.getAdjacentTiles(tileIndex);
+
+    adjacentTiles.forEach(adjTileIndex => {
+      const tile = this.gameState.tiles[adjTileIndex];
+      if (tile && tile.crop) {
+        const oldHealth = tile.crop.stats.health;
+        tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + healAmount);
+        const actualHeal = tile.crop.stats.health - oldHealth;
+
+        console.log(`治疗链: 地块${adjTileIndex}, 恢复${actualHeal}点生命值`);
+
+        // 更新地块状态
+        this.gameState.updateTile(adjTileIndex, tile);
+      }
+    });
+  }
+
+  /**
+   * 应用野兽减益效果
+   */
+  private applyDebuffBeastEffect(tileIndex: number, debuffPercent: number, duration: number): void {
+    const tile = this.gameState.tiles[tileIndex];
+    if (!tile || !tile.beast) return;
+
+    // 减少野兽攻击力
+    const originalAttack = tile.beast.stats.attack;
+    const debuffAmount = Math.floor(originalAttack * (debuffPercent / 100));
+    tile.beast.stats.attack = Math.max(1, originalAttack - debuffAmount);
+
+    console.log(`安抚野兽: 地块${tileIndex}, 攻击力降低${debuffAmount}点, 持续${duration}秒`);
+
+    // 设置定时器恢复攻击力
+    setTimeout(() => {
+      if (tile.beast) {
+        tile.beast.stats.attack = originalAttack;
+        console.log(`安抚效果结束: 地块${tileIndex}, 攻击力恢复`);
+      }
+    }, duration * 1000);
+
+    // 更新地块状态
+    this.gameState.updateTile(tileIndex, tile);
+  }
+
+  /**
+   * 应用范围持续治疗效果
+   */
+  private applyHealAreaOverTimeEffect(centerTileIndex: number, healAmount: number, interval: number, duration: number, range: number): void {
+    const affectedTiles = this.getTilesInRange(centerTileIndex, range);
+
+    console.log(`治疗大雨: 中心地块${centerTileIndex}, 影响${affectedTiles.length}个地块`);
+
+    const healInterval = setInterval(() => {
+      affectedTiles.forEach(tileIndex => {
+        const tile = this.gameState.tiles[tileIndex];
+        if (tile && tile.crop) {
+          const oldHealth = tile.crop.stats.health;
+          tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + healAmount);
+          const actualHeal = tile.crop.stats.health - oldHealth;
+
+          if (actualHeal > 0) {
+            console.log(`治疗大雨: 地块${tileIndex}, 恢复${actualHeal}点生命值`);
+            this.gameState.updateTile(tileIndex, tile);
+          }
+        }
+      });
+    }, interval * 1000);
+
+    // 设置定时器停止治疗
+    setTimeout(() => {
+      clearInterval(healInterval);
+      console.log(`治疗大雨效果结束`);
+    }, duration * 1000);
+  }
+
+  /**
+   * 获取相邻地块索引
+   */
+  private getAdjacentTiles(tileIndex: number): number[] {
+    const farmSize = this.gameState.farmSize;
+    const row = Math.floor(tileIndex / farmSize.cols);
+    const col = tileIndex % farmSize.cols;
+    const adjacent: number[] = [];
+
+    // 上下左右四个方向
+    const directions = [
+      [-1, 0], [1, 0], [0, -1], [0, 1]
+    ];
+
+    directions.forEach(([dRow, dCol]) => {
+      const newRow = row + dRow;
+      const newCol = col + dCol;
+
+      if (newRow >= 0 && newRow < farmSize.rows && newCol >= 0 && newCol < farmSize.cols) {
+        adjacent.push(newRow * farmSize.cols + newCol);
+      }
+    });
+
+    return adjacent;
+  }
+
+  /**
+   * 获取指定范围内的地块索引
+   */
+  private getTilesInRange(centerTileIndex: number, range: number): number[] {
+    const farmSize = this.gameState.farmSize;
+    const centerRow = Math.floor(centerTileIndex / farmSize.cols);
+    const centerCol = centerTileIndex % farmSize.cols;
+    const tilesInRange: number[] = [];
+
+    for (let row = Math.max(0, centerRow - range); row <= Math.min(farmSize.rows - 1, centerRow + range); row++) {
+      for (let col = Math.max(0, centerCol - range); col <= Math.min(farmSize.cols - 1, centerCol + range); col++) {
+        const tileIndex = row * farmSize.cols + col;
+        tilesInRange.push(tileIndex);
+      }
+    }
+
+    return tilesInRange;
+  }
+
+  /**
+   * 退出目标选择模式
+   */
+  private exitTargetSelectionMode(): void {
+    this.healingState.targetSelectionMode = false;
+    this.healingState.activeSlot = null;
+    this.healingState.skillSlots.forEach(slot => slot.isActive = false);
+  }
+
+  /**
+   * 设置激活槽位
+   */
+  private setActiveSlot(slotIndex: number): void {
+    this.healingState.skillSlots.forEach(slot => slot.isActive = false);
+    const slot = this.healingState.skillSlots.find(s => s.index === slotIndex);
+    if (slot) {
+      slot.isActive = true;
+      this.healingState.activeSlot = slotIndex;
+    }
+  }
+
+  /**
+   * 获取当前激活的槽位
+   */
+  private getActiveSlot(): IHealingSkillSlot | null {
+    return this.healingState.skillSlots.find(slot => slot.isActive) || null;
+  }
+
+  /**
+   * 更新系统状态（每帧调用）
+   */
+  public update(deltaTime: number): void {
+    // 更新技能冷却时间
+    this.updateSkillCooldowns(deltaTime);
+
+    // 恢复魔法值
+    this.regenerateMana(deltaTime);
+  }
+
+  /**
+   * 更新技能冷却时间
+   */
+  private updateSkillCooldowns(deltaTime: number): void {
+    let cooldownUpdated = false;
+
+    this.healingState.skills.forEach(skill => {
+      if (skill.currentCooldown > 0) {
+        skill.currentCooldown = Math.max(0, skill.currentCooldown - deltaTime);
+        cooldownUpdated = true;
+      }
+    });
+
+    if (cooldownUpdated) {
+      this.eventSystem.emit(GameEvents.SKILL_COOLDOWN_UPDATED, {
+        skills: this.healingState.skills
+      });
+    }
+  }
+
+  /**
+   * 恢复魔法值
+   */
+  private regenerateMana(deltaTime: number): void {
+    if (this.healingState.mana < this.healingState.maxMana) {
+      // 每秒恢复10%魔法值
+      const regenRate = 10; // 每秒10%
+      const oldMana = this.healingState.mana;
+      this.healingState.mana = Math.min(
+        this.healingState.maxMana,
+        this.healingState.mana + (regenRate * deltaTime)
+      );
+
+      if (this.healingState.mana !== oldMana) {
+        this.eventSystem.emit(GameEvents.MANA_UPDATED, {
+          mana: this.healingState.mana,
+          maxMana: this.healingState.maxMana
+        });
+      }
+    }
+  }
+
+  /**
+   * 获取治疗系统状态
+   */
+  public getState(): IHealingSystemState {
+    return { ...this.healingState };
+  }
+
+  /**
+   * 获取技能槽位
+   */
+  public getSkillSlots(): IHealingSkillSlot[] {
+    return [...this.healingState.skillSlots];
+  }
+
+  /**
+   * 获取当前魔法值
+   */
+  public getMana(): number {
+    return this.healingState.mana;
+  }
+
+  /**
+   * 获取最大魔法值
+   */
+  public getMaxMana(): number {
+    return this.healingState.maxMana;
+  }
+
+  /**
+   * 发送初始技能槽位数据
+   */
+  private sendInitialSlotsData(): void {
+    console.log('HealingSystem: 发送初始技能槽位数据');
+
+    // 发送技能槽位更新事件
+    this.eventSystem.emit('healing:slots_updated', {
+      skillSlots: this.healingState.skillSlots
+    });
+
+    // 发送魔法值更新事件
+    this.eventSystem.emit(GameEvents.MANA_UPDATED, {
+      mana: this.healingState.mana,
+      maxMana: this.healingState.maxMana
+    });
+  }
+}

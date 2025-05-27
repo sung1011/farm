@@ -1,0 +1,312 @@
+import { EventSystem } from '../systems/EventSystem';
+import { GameEvents } from '../constants/EventConstants';
+import { IHealingSkillSlot } from '../types/index';
+
+/**
+ * 治疗技能槽位渲染器
+ * 负责在农场界面显示技能槽位
+ */
+export class HealingSkillSlotsRenderer {
+  private eventSystem: EventSystem;
+  private skillSlotsContainer: HTMLElement | null = null;
+  private skillSlots: IHealingSkillSlot[] = [];
+  private mana: number = 100;
+
+  constructor(eventSystem: EventSystem) {
+    this.eventSystem = eventSystem;
+    this.initialize();
+    this.setupEventListeners();
+  }
+
+  /**
+   * 初始化渲染器
+   */
+  private initialize(): void {
+    this.createSkillSlotsContainer();
+
+    // 延迟获取初始技能槽位数据
+    setTimeout(() => {
+      this.requestInitialSkillSlots();
+    }, 100);
+  }
+
+  /**
+   * 请求初始技能槽位数据
+   */
+  private requestInitialSkillSlots(): void {
+    // 发送事件请求初始技能槽位数据
+    this.eventSystem.emit('healing:request_initial_slots', {});
+  }
+
+  /**
+   * 创建技能槽位容器
+   */
+  private createSkillSlotsContainer(): void {
+    // 查找底部导航栏
+    const bottomNav = document.querySelector('.bottom-nav');
+    if (!bottomNav) {
+      console.error('HealingSkillSlotsRenderer: 找不到底部导航栏');
+      return;
+    }
+
+    // 创建技能槽位容器
+    this.skillSlotsContainer = document.createElement('div');
+    this.skillSlotsContainer.className = 'healing-skill-slots';
+    this.skillSlotsContainer.id = 'healing-skill-slots';
+
+    // 在底部导航栏前插入技能槽位
+    bottomNav.parentNode?.insertBefore(this.skillSlotsContainer, bottomNav);
+
+    this.createSkillSlotsUI();
+  }
+
+  /**
+   * 创建技能槽位UI
+   */
+  private createSkillSlotsUI(): void {
+    if (!this.skillSlotsContainer) return;
+
+    this.skillSlotsContainer.innerHTML = `
+      <div class="skill-slots-header">
+        <div class="mana-bar-container">
+          <div class="mana-label">魔法值</div>
+          <div class="mana-bar">
+            <div class="mana-bar-fill" style="width: 100%"></div>
+            <div class="mana-text">100%</div>
+          </div>
+        </div>
+      </div>
+      <div class="skill-slots-grid">
+        ${Array.from({ length: 4 }, (_, i) => `
+          <div class="healing-skill-slot" data-slot="${i + 1}">
+            <div class="slot-number">${i + 1}</div>
+            <div class="slot-hotkey">${i + 1}</div>
+            <div class="slot-content">
+              <div class="empty-slot">空</div>
+            </div>
+            <div class="slot-cooldown-overlay"></div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  /**
+   * 设置事件监听
+   */
+  private setupEventListeners(): void {
+    if (!this.skillSlotsContainer) return;
+
+    // 技能槽位点击事件
+    const slots = this.skillSlotsContainer.querySelectorAll('.healing-skill-slot');
+    slots.forEach(slot => {
+      slot.addEventListener('click', (e) => {
+        const target = e.currentTarget as HTMLElement;
+        const slotIndex = parseInt(target.getAttribute('data-slot') || '0');
+        this.handleSlotClick(slotIndex);
+      });
+    });
+
+    // 监听魔法值更新
+    this.eventSystem.on(GameEvents.MANA_UPDATED, (data: { mana: number; maxMana: number }) => {
+      this.updateManaBar(data.mana, data.maxMana);
+    });
+
+    // 监听技能冷却更新
+    this.eventSystem.on(GameEvents.SKILL_COOLDOWN_UPDATED, () => {
+      this.updateSkillSlots();
+    });
+
+    // 监听目标选择模式
+    this.eventSystem.on(GameEvents.TARGET_SELECTION_MODE, (data: { slotIndex: number }) => {
+      this.highlightActiveSlot(data.slotIndex);
+    });
+
+    // 监听技能槽位更新
+    this.eventSystem.on('healing:slots_updated', (data: { skillSlots: IHealingSkillSlot[] }) => {
+      console.log('HealingSkillSlotsRenderer: 收到技能槽位更新', data.skillSlots);
+      this.updateSkillSlots(data.skillSlots);
+    });
+  }
+
+  /**
+   * 处理槽位点击
+   */
+  private handleSlotClick(slotIndex: number): void {
+    const slot = this.skillSlots.find(s => s.index === slotIndex);
+    if (!slot || !slot.skill) return;
+
+    // 检查魔法值是否足够
+    if (this.mana < slot.skill.manaCost) {
+      this.showInsufficientManaEffect(slotIndex);
+      return;
+    }
+
+    // 检查是否在冷却中
+    if (slot.skill.currentCooldown > 0) {
+      this.showCooldownEffect(slotIndex);
+      return;
+    }
+
+    // 发送技能激活事件
+    this.eventSystem.emit(GameEvents.HEALING_SKILL_ACTIVATED, { slotIndex });
+  }
+
+  /**
+   * 显示魔法值不足效果
+   */
+  private showInsufficientManaEffect(slotIndex: number): void {
+    const slotElement = this.skillSlotsContainer?.querySelector(`[data-slot="${slotIndex}"]`);
+    if (slotElement) {
+      slotElement.classList.add('insufficient-mana');
+      setTimeout(() => {
+        slotElement.classList.remove('insufficient-mana');
+      }, 500);
+    }
+  }
+
+  /**
+   * 显示冷却中效果
+   */
+  private showCooldownEffect(slotIndex: number): void {
+    const slotElement = this.skillSlotsContainer?.querySelector(`[data-slot="${slotIndex}"]`);
+    if (slotElement) {
+      slotElement.classList.add('on-cooldown-click');
+      setTimeout(() => {
+        slotElement.classList.remove('on-cooldown-click');
+      }, 300);
+    }
+  }
+
+  /**
+   * 高亮激活的槽位
+   */
+  private highlightActiveSlot(slotIndex: number): void {
+    if (!this.skillSlotsContainer) return;
+
+    // 移除所有激活状态
+    const slots = this.skillSlotsContainer.querySelectorAll('.healing-skill-slot');
+    slots.forEach(slot => slot.classList.remove('active'));
+
+    // 激活指定槽位
+    const activeSlot = this.skillSlotsContainer.querySelector(`[data-slot="${slotIndex}"]`);
+    if (activeSlot) {
+      activeSlot.classList.add('active');
+    }
+  }
+
+  /**
+   * 更新魔法值显示
+   */
+  private updateManaBar(mana: number, maxMana: number): void {
+    this.mana = mana;
+
+    if (!this.skillSlotsContainer) return;
+
+    const manaBarFill = this.skillSlotsContainer.querySelector('.mana-bar-fill') as HTMLElement;
+    const manaText = this.skillSlotsContainer.querySelector('.mana-text') as HTMLElement;
+
+    if (manaBarFill && manaText) {
+      const percentage = (mana / maxMana) * 100;
+      manaBarFill.style.width = `${percentage}%`;
+      manaText.textContent = `${Math.round(percentage)}%`;
+
+      // 根据魔法值设置颜色
+      if (percentage < 25) {
+        manaBarFill.className = 'mana-bar-fill low';
+      } else if (percentage < 50) {
+        manaBarFill.className = 'mana-bar-fill medium';
+      } else {
+        manaBarFill.className = 'mana-bar-fill';
+      }
+    }
+  }
+
+  /**
+   * 更新技能槽位显示
+   */
+  public updateSkillSlots(skillSlots?: IHealingSkillSlot[]): void {
+    if (skillSlots) {
+      this.skillSlots = skillSlots;
+    }
+
+    if (!this.skillSlotsContainer) return;
+
+    this.skillSlots.forEach(slot => {
+      const slotElement = this.skillSlotsContainer!.querySelector(`[data-slot="${slot.index}"]`);
+      if (!slotElement) return;
+
+      const slotContent = slotElement.querySelector('.slot-content') as HTMLElement;
+      const cooldownOverlay = slotElement.querySelector('.slot-cooldown-overlay') as HTMLElement;
+
+      if (slot.skill) {
+        // 更新技能信息
+        slotContent.innerHTML = `
+          <div class="skill-info">
+            <div class="skill-icon">${this.getSkillIcon(slot.skill.name)}</div>
+            <div class="skill-name">${slot.skill.name}</div>
+            <div class="skill-mana">${slot.skill.manaCost}%</div>
+          </div>
+        `;
+
+        // 更新冷却状态
+        if (slot.skill.currentCooldown > 0) {
+          slotElement.classList.add('on-cooldown');
+          cooldownOverlay.innerHTML = `<div class="cooldown-text">${Math.ceil(slot.skill.currentCooldown)}s</div>`;
+          cooldownOverlay.style.display = 'flex';
+        } else {
+          slotElement.classList.remove('on-cooldown');
+          cooldownOverlay.style.display = 'none';
+        }
+
+        // 更新魔法值不足状态
+        slotElement.classList.toggle('insufficient-mana-state', this.mana < slot.skill.manaCost);
+      } else {
+        slotContent.innerHTML = '<div class="empty-slot">空</div>';
+        slotElement.classList.remove('on-cooldown', 'insufficient-mana-state');
+        cooldownOverlay.style.display = 'none';
+      }
+
+      // 更新激活状态
+      slotElement.classList.toggle('active', slot.isActive);
+    });
+  }
+
+  /**
+   * 获取技能图标
+   */
+  private getSkillIcon(skillName: string): string {
+    const iconMap: { [key: string]: string } = {
+      '疗伤': '💚',
+      '治疗链': '🔗',
+      '安抚': '😌',
+      '治疗大雨': '🌧️'
+    };
+    return iconMap[skillName] || '✨';
+  }
+
+  /**
+   * 显示技能槽位
+   */
+  public show(): void {
+    if (this.skillSlotsContainer) {
+      this.skillSlotsContainer.style.display = 'block';
+    }
+  }
+
+  /**
+   * 隐藏技能槽位
+   */
+  public hide(): void {
+    if (this.skillSlotsContainer) {
+      this.skillSlotsContainer.style.display = 'none';
+    }
+  }
+
+  /**
+   * 强制重新渲染
+   */
+  public forceRender(): void {
+    this.updateSkillSlots();
+  }
+}

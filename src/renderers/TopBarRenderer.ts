@@ -140,10 +140,6 @@ export class TopBarRenderer {
           <span>2/5</span>
         </div>
         <div class="resource">
-          <div class="resource-icon">💧</div>
-          <span>${state.water || 0}</span>
-        </div>
-        <div class="resource">
           <div class="resource-icon">🌱</div>
           <span>${state.seeds || 0}</span>
         </div>
@@ -224,9 +220,8 @@ export class TopBarRenderer {
     const resources = this.resourcesElement.querySelectorAll('.resource span');
       const totalFarmers = state.farmers ? state.farmers.length : 0;
     resources[0].textContent = `${state.farmers.length || 0}/${ totalFarmers }`;
-    resources[1].textContent = state.water?.toString() || '0';
-    resources[2].textContent = state.seeds?.toString() || '0';
-    resources[3].textContent = state.coins?.toString() || '0';
+    resources[1].textContent = state.seeds?.toString() || '0';
+    resources[2].textContent = state.coins?.toString() || '0';
   }
 
   /**

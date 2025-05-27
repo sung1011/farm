@@ -65,6 +65,28 @@ export enum SkillEvents {
   SKILL_CANCELED = 'skill:canceled'
 }
 
+/**
+ * 治疗系统相关事件
+ */
+export enum HealingEvents {
+  // 治疗技能使用
+  HEALING_SKILL_USED = 'healing:skill:used',
+  // 治疗技能激活
+  HEALING_SKILL_ACTIVATED = 'healing:skill:activated',
+  // 治疗技能取消
+  HEALING_SKILL_CANCELED = 'healing:skill:canceled',
+  // 魔法值更新
+  MANA_UPDATED = 'healing:mana:updated',
+  // 技能冷却更新
+  SKILL_COOLDOWN_UPDATED = 'healing:skill:cooldown_updated',
+  // 目标选择模式
+  TARGET_SELECTION_MODE = 'healing:target:selection_mode',
+  // 目标选择完成
+  TARGET_SELECTED = 'healing:target:selected',
+  // 治疗效果应用
+  HEALING_EFFECT_APPLIED = 'healing:effect:applied'
+}
+
 // 宠物事件
 export enum PetEvents {
 }
@@ -81,6 +103,8 @@ export const GameEvents = {
   ...BattleEvents,
   // 技能事件
   ...SkillEvents,
+  // 治疗事件
+  ...HealingEvents,
   // 宠物事件
   ...PetEvents,
 };

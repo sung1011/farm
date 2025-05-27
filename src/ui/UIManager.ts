@@ -14,6 +14,7 @@ import { BeastDetailUI } from './components/BeastDetailUI';
 import { Beast } from '../entities/Beast';
 
 
+
 /**
  * UI管理器类
  * 负责管理游戏界面的交互
@@ -184,8 +185,6 @@ export class UIManager {
       case TileType.CROP:
         if (tile.crop?.isFruit()) {
             this.harvestFruit(index, plotElement);
-        } else {
-            this.waterCrop(index, plotElement);
         }
         break;
       default:
@@ -280,40 +279,7 @@ export class UIManager {
     }, 3000);
   }
 
-  /**
-   * 浇水促进作物生长
-   * 点击作物消耗水量并增加作物生命值（生长度）
-   * @param index 地块索引
-   * @param plotElement 地块DOM元素
-   */
-  private waterCrop(index: number, plotElement: HTMLElement): void {
-    // 检查是否有水
-    if (this.gameState.water <= 0) {
-      this.tooltipRenderer.showTooltip(plotElement, '没有水了');
-      return;
-    }
 
-    // 检查是否是作物地块
-    const tile = this.gameState.tiles[index];
-    if (!tile.crop) return;
-
-    // 消耗水
-    this.gameState.updateWater(-1);
-
-    // 直接调用作物的water方法增加生命值（生长度）
-    tile.crop.water();
-
-    // 更新地块状态
-    this.gameState.updateTile(index, tile);
-
-    // 显示浇水特效
-    this.effectsRenderer.showWaterEffect(plotElement);
-
-    // 如果生长完成，更新状态
-    if (tile.crop.getGrowthProgress() >= 100) {
-      this.updateUI();
-    }
-  }
 
   /**
    * 收获果实

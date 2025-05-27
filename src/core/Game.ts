@@ -16,6 +16,9 @@ import { TopBarRenderer } from '../renderers/TopBarRenderer';
 import { SkillBarRenderer } from '../renderers/SkillBarRenderer';
 import { BottomNavRenderer } from '../renderers/BottomNavRenderer';
 import { SidePanelRenderer } from '../renderers/SidePanelRenderer';
+import { HealingSystem } from '../systems/HealingSystem';
+import { HealingSkillSlotsRenderer } from '../renderers/HealingSkillSlotsRenderer';
+import { HealingPanelRenderer } from '../renderers/HealingPanelRenderer';
 import { TooltipRenderer } from '../renderers/TooltipRenderer';
 import { EffectsRenderer } from '../renderers/EffectsRenderer';
 import { BeastBarRenderer } from '../renderers/BeastBarRenderer';
@@ -41,6 +44,7 @@ export class Game {
   private beastSpawnSystem: BeastSpawnSystem;
   private beastSystem: BeastSystem;
   private beastCombatSystem: BeastCombatSystem;
+  private healingSystem: HealingSystem;
   private uiManager: UIManager;
 
   // 管理器
@@ -59,6 +63,8 @@ export class Game {
   private beastBarRenderer: BeastBarRenderer;
   private petRenderer: PetRenderer;
   private attackRangeRenderer: AttackRangeRenderer;
+  private healingSkillSlotsRenderer: HealingSkillSlotsRenderer;
+  private healingPanelRenderer: HealingPanelRenderer;
 
   constructor() {
     console.log('初始化游戏核心组件...');
@@ -84,12 +90,15 @@ export class Game {
     this.beastBarRenderer = new BeastBarRenderer(this.gameState, this.eventSystem);
     this.petRenderer = new PetRenderer(this.gameStore, this.eventSystem);
     this.attackRangeRenderer = new AttackRangeRenderer(this.gameState, this.eventSystem);
+    this.healingSkillSlotsRenderer = new HealingSkillSlotsRenderer(this.eventSystem);
+    this.healingPanelRenderer = new HealingPanelRenderer(this.eventSystem);
 
     // 初始化游戏系统
     this.farmSystem = new FarmSystem(this.eventSystem, this.gameState);
     this.beastSystem = new BeastSystem(this.gameState, this.eventSystem, this.gameStore);
     this.beastCombatSystem = new BeastCombatSystem(this.gameState, this.eventSystem, this.gameStore, 1); // 默认选择1个最近的目标
     this.beastSpawnSystem = new BeastSpawnSystem(this.gameState, this.eventSystem, 10, 5, this.beastSystem); // 每10秒生成一个野兽，最多5个场外野兽
+    this.healingSystem = new HealingSystem(this.eventSystem, this.gameState);
     this.uiManager = new UIManager(this.gameState, this.farmRenderer, this.eventSystem, this.topBarRenderer);
 
     // 初始化管理器
@@ -142,6 +151,7 @@ export class Game {
       farm: this.farmSystem,
       beast: this.beastSystem,
       beastCombat: this.beastCombatSystem,
+      healing: this.healingSystem,
       resources: this.resourceManager,
       entities: this.entityManager,
       messages: this.messageManager,
@@ -153,7 +163,9 @@ export class Game {
         sidePanel: this.sidePanelRenderer,
         beastBar: this.beastBarRenderer,
         pet: this.petRenderer,
-        attackRange: this.attackRangeRenderer
+        attackRange: this.attackRangeRenderer,
+        healingSlots: this.healingSkillSlotsRenderer,
+        healingPanel: this.healingPanelRenderer
       }
     };
 
@@ -168,6 +180,7 @@ export class Game {
     this.bottomNavRenderer.forceRender();
     this.sidePanelRenderer.forceRender();
     this.petRenderer.forceRender();
+    this.healingSkillSlotsRenderer.forceRender();
 
     // 确保野兽数据栏被渲染，并且添加了延迟执行，确保在DOM完全加载后渲染
     console.log('强制渲染野兽数据栏...');
@@ -203,6 +216,9 @@ export class Game {
       // 更新野兽战斗系统
       this.beastCombatSystem.update(deltaTime);
 
+      // 更新治疗系统
+      this.healingSystem.update(deltaTime / 1000); // 转换为秒
+
       // 继续下一帧
       requestAnimationFrame(gameLoop);
     };
@@ -231,12 +247,7 @@ export class Game {
       this.topBarRenderer.update();
     });
 
-    // 处理水量增加事件 - 不再需要更新GameState，FarmSystem直接更新
-    this.eventSystem.on(GameEvents.WATER_ADDED, (data: { amount: number, total: number }) => {
-      // 水量已在GameState中更新，只需更新UI
-      this.uiManager.updateUI();
-      this.topBarRenderer.update();
-    });
+
 
     // 处理资源更新事件（包括显示消息）
     this.eventSystem.on(FarmEvents.RESOURCE_UPDATED, (data: any) => {
@@ -268,13 +279,7 @@ export class Game {
                 content: `获得了${amount}个种子`
               });
               break;
-            case 'spring':
-              this.effectsRenderer.showEffect(plotElement, `+${amount} 水`, '#2196F3', 'item-effect');
-              this.eventSystem.emit('message:show', {
-                type: 'success',
-                content: `获得了${amount}点水`
-              });
-              break;
+
             case 'bomb':
               this.effectsRenderer.showEffect(plotElement, '炸弹', '#FF5722', 'item-effect');
               this.eventSystem.emit('message:show', {
@@ -521,6 +526,56 @@ export class Game {
     this.eventSystem.on('beast:likability_updated', (data: { beastId: string, likability: number }) => {
       // 更新UI
       this.beastBarRenderer.render();
+    });
+
+    // 处理治疗系统事件
+    this.eventSystem.on(GameEvents.HEALING_SKILL_USED, (data: { skillId: number, targetTileIndex: number, manaCost: number }) => {
+      console.log(`治疗技能使用: 技能${data.skillId}, 目标地块${data.targetTileIndex}, 消耗魔法${data.manaCost}%`);
+
+      // 更新治疗技能槽位显示
+      this.healingSkillSlotsRenderer.updateSkillSlots(this.healingSystem.getSkillSlots());
+    });
+
+    this.eventSystem.on(GameEvents.MANA_UPDATED, (data: { mana: number, maxMana: number }) => {
+      console.log(`魔法值更新: ${data.mana}/${data.maxMana}`);
+
+      // 更新治疗技能槽位显示
+      this.healingSkillSlotsRenderer.updateSkillSlots(this.healingSystem.getSkillSlots());
+    });
+
+    this.eventSystem.on(GameEvents.SKILL_COOLDOWN_UPDATED, (data: { skills: any[] }) => {
+      // 更新治疗技能槽位显示
+      this.healingSkillSlotsRenderer.updateSkillSlots(this.healingSystem.getSkillSlots());
+    });
+
+    this.eventSystem.on(GameEvents.TARGET_SELECTION_MODE, (data: { slotIndex: number, targetType: string }) => {
+      console.log(`进入目标选择模式: 槽位${data.slotIndex}, 目标类型${data.targetType}`);
+      // 可以在这里添加视觉提示，比如高亮可选择的目标
+    });
+
+    this.eventSystem.on(GameEvents.HEALING_EFFECT_APPLIED, (data: { skillId: number, targetTileIndex: number, effect: string }) => {
+      console.log(`治疗效果应用: 技能${data.skillId}, 目标地块${data.targetTileIndex}, 效果${data.effect}`);
+
+      // 显示治疗效果
+      const plotElements = document.querySelectorAll('.plot');
+      if (plotElements && plotElements.length > data.targetTileIndex) {
+        const plotElement = plotElements[data.targetTileIndex] as HTMLElement;
+        this.effectsRenderer.showEffect(plotElement, '治疗', '#4CAF50', 'healing-effect');
+      }
+
+      // 更新UI
+      this.uiManager.updateUI();
+    });
+
+    // 处理页面切换事件，更新治疗面板显示
+    this.eventSystem.on(GameEvents.GAME_MODE_CHANGED, (data: { mode: string }) => {
+      if (data.mode === 'rescue') {
+        // 切换到治疗页面时，更新治疗面板数据
+        this.healingPanelRenderer.update(
+          this.healingSystem.getSkillSlots(),
+          this.healingSystem.getState().skills
+        );
+      }
     });
 
     // 处理宠物获得事件

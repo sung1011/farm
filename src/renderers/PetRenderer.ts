@@ -328,7 +328,7 @@ export class PetRenderer {
 
       <div class="recruit-options">
         <div class="recruit-refresh">
-          <button class="refresh-btn">刷新 (消耗1000金币)</button>
+          <button class="refresh-btn">(待开发)刷新 (消耗1000金币)</button>
         </div>
 
         <div class="recruit-items">
@@ -336,14 +336,14 @@ export class PetRenderer {
             <div class="item-icon">🧩</div>
             <div class="item-name">随机宠物碎片</div>
             <div class="item-price">500金币</div>
-            <button class="buy-btn">抽取</button>
+            <button class="buy-btn">(待开发)抽取</button>
           </div>
 
           <div class="recruit-item fragment">
             <div class="item-icon">🧩</div>
             <div class="item-name">随机宠物碎片</div>
             <div class="item-price">500金币</div>
-            <button class="buy-btn">抽取</button>
+            <button class="buy-btn">(待开发)抽取</button>
           </div>
 
           <div class="recruit-item pet">
