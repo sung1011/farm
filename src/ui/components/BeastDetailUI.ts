@@ -2,6 +2,8 @@ import { UIComponent } from './UIComponent';
 import { Beast } from '../../entities/Beast';
 import { HealthBar } from './HealthBar';
 import { BeastType } from '../../constants/GameConstants';
+import { EventSystem } from '../../systems/EventSystem';
+import { BeastAttackRangeHelper } from '../../utils/BeastAttackRangeHelper';
 
 /**
  * 野兽详情UI组件
@@ -17,9 +19,11 @@ export class BeastDetailUI extends UIComponent {
   private abilitiesElement: HTMLElement;
   private favoriteComboElement: HTMLElement;
   private currentBeast: Beast | null = null;
+  private eventSystem: EventSystem;
   
-  constructor(parent: HTMLElement) {
+  constructor(parent: HTMLElement, eventSystem: EventSystem) {
     super(parent, 'beast-detail-container');
+    this.eventSystem = eventSystem;
     
     // 创建基本UI结构
     this.element.innerHTML = `
@@ -42,6 +46,16 @@ export class BeastDetailUI extends UIComponent {
           <div class="stat-label">怒气值:</div>
           <div class="rage-bar-container"></div>
         </div>
+      </div>
+      <div class="beast-attack-range-section">
+        <h3>攻击范围</h3>
+        <div class="attack-range-diagram" id="attack-range-diagram">
+          <!-- 攻击范围图表将在这里生成 -->
+        </div>
+        <button class="view-range-button" id="view-range-button">
+          <i data-feather="eye"></i>
+          查看农场范围
+        </button>
       </div>
       <div class="beast-favorite-combo">
         <div class="combo-label">偏爱果实组:</div>
@@ -69,6 +83,9 @@ export class BeastDetailUI extends UIComponent {
     this.likabilityBar = new HealthBar(likabilityBarContainer);
     this.rageBar = new HealthBar(rageBarContainer);
     
+    // 设置查看范围按钮事件
+    this.setupViewRangeButton();
+    
     // 应用样式
     this.applyStyles();
     
@@ -77,26 +94,61 @@ export class BeastDetailUI extends UIComponent {
   }
   
   /**
+   * 设置查看范围按钮事件
+   */
+  private setupViewRangeButton(): void {
+    const viewRangeButton = this.element.querySelector('#view-range-button') as HTMLElement;
+    if (viewRangeButton) {
+      viewRangeButton.addEventListener('click', () => {
+        if (this.currentBeast) {
+          // 关闭野兽详情弹窗
+          this.hide();
+          
+          // 发送事件显示农场攻击范围预览
+          this.eventSystem.emit('beast:preview_attack_range', { 
+            beastType: this.currentBeast.type 
+          });
+        }
+      });
+    }
+  }
+
+  /**
    * 应用自定义样式
    */
   private applyStyles(): void {
-    // 饱腹感条样式 - 不同颜色
-    const satietyFill = this.element.querySelector('.satiety-bar-container .health-bar-fill') as HTMLElement;
-    if (satietyFill) {
-      satietyFill.style.backgroundColor = '#8B4513'; // 棕色
+    // 为了确保样式正确应用，我们需要在更新进度条之后重新应用颜色
+    // 这个方法会在showBeastDetails中被调用
+  }
+  
+  /**
+   * 应用进度条的自定义颜色
+   */
+  private applyProgressBarColors(): void {
+    // 创建更强的样式规则来覆盖默认颜色
+    const style = document.createElement('style');
+    style.textContent = `
+      .beast-detail-container .satiety-bar-container .health-bar-fill {
+        background-color: #8B4513 !important; /* 饱腹感 - 棕色 */
+      }
+      .beast-detail-container .likability-bar-container .health-bar-fill {
+        background-color: #FF69B4 !important; /* 好感度 - 粉色 */
+      }
+      .beast-detail-container .rage-bar-container .health-bar-fill {
+        background-color: #FF0000 !important; /* 怒气值 - 红色 */
+      }
+    `;
+    
+    // 如果已存在相同样式，先移除
+    const existingStyle = document.querySelector('#beast-detail-colors');
+    if (existingStyle) {
+      existingStyle.remove();
     }
     
-    // 好感度条样式
-    const likabilityFill = this.element.querySelector('.likability-bar-container .health-bar-fill') as HTMLElement;
-    if (likabilityFill) {
-      likabilityFill.style.backgroundColor = '#FF69B4'; // 粉色
-    }
+    style.id = 'beast-detail-colors';
+    document.head.appendChild(style);
     
-    // 怒气值条样式
-    const rageFill = this.element.querySelector('.rage-bar-container .health-bar-fill') as HTMLElement;
-    if (rageFill) {
-      rageFill.style.backgroundColor = '#FF0000'; // 红色
-    }
+    console.log('BeastDetailUI: 已应用自定义进度条颜色');
   }
   
   /**
@@ -105,6 +157,7 @@ export class BeastDetailUI extends UIComponent {
    */
   showBeastDetails(beast: Beast): void {
     console.log('BeastDetailUI: showBeastDetails调用，野兽:', beast);
+    console.log('BeastDetailUI: 野兽属性值 - 饱腹感:', beast.satiety, '好感度:', beast.likability, '怒气值:', beast.rage);
     this.currentBeast = beast;
     
     // 更新基本信息
@@ -112,9 +165,14 @@ export class BeastDetailUI extends UIComponent {
     this.levelElement.textContent = `等级: ${beast.level}`;
     this.typeElement.textContent = `类型: ${this.getBeastType(beast.type)}`;
     
-    // 更新属性条
+    // 更新属性条 - 确保获取实际值
+    console.log('BeastDetailUI: 更新饱腹感进度条:', beast.satiety, '/100');
     this.satietyBar.update(beast.satiety, 100);
+    
+    console.log('BeastDetailUI: 更新好感度进度条:', beast.likability, '/100');
     this.likabilityBar.update(beast.likability, 100);
+    
+    console.log('BeastDetailUI: 更新怒气值进度条:', beast.rage, '/100');
     this.rageBar.update(beast.rage, 100);
     
     // 更新偏爱果实组
@@ -123,10 +181,20 @@ export class BeastDetailUI extends UIComponent {
     // 更新技能列表
     this.updateAbilities(beast);
     
+    // 更新攻击范围图表
+    this.updateAttackRangeDiagram(beast.type);
+    
     // 显示详情面板
     console.log('BeastDetailUI: 调用show()方法');
     this.show();
-    console.log('BeastDetailUI: show()调用完成，元素display:', this.element.style.display);
+    
+    // 在DOM完全渲染后应用自定义颜色（增加延迟时间）
+    setTimeout(() => {
+      this.applyProgressBarColors();
+      console.log('BeastDetailUI: 自定义颜色应用完成');
+    }, 100); // 增加延迟时间确保DOM完全更新
+    
+    console.log('BeastDetailUI: showBeastDetails完成，元素display:', this.element.style.display);
   }
   
   /**
@@ -181,6 +249,134 @@ export class BeastDetailUI extends UIComponent {
     }
   }
   
+  /**
+   * 更新攻击范围图表
+   * @param beastType 野兽类型
+   */
+  private updateAttackRangeDiagram(beastType: BeastType): void {
+    const diagramContainer = this.element.querySelector('#attack-range-diagram') as HTMLElement;
+    if (!diagramContainer) return;
+
+    // 清空现有内容
+    diagramContainer.innerHTML = '';
+
+    // 创建5x5的小网格来展示攻击范围
+    const gridSize = 5;
+    const centerIndex = Math.floor(gridSize * gridSize / 2); // 中心位置 (2,2)
+
+    // 获取野兽的攻击范围
+    const attackRange = BeastAttackRangeHelper.getAttackRange(
+      beastType,
+      centerIndex,
+      gridSize,
+      gridSize
+    );
+
+    // 创建网格容器
+    const grid = document.createElement('div');
+    grid.className = 'attack-range-grid';
+    grid.style.cssText = `
+      display: grid;
+      grid-template-columns: repeat(${gridSize}, 30px);
+      grid-template-rows: repeat(${gridSize}, 30px);
+      gap: 2px;
+      margin: 10px auto;
+      width: fit-content;
+    `;
+
+    // 创建网格单元
+    for (let i = 0; i < gridSize * gridSize; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'range-cell';
+      
+      const isCenter = i === centerIndex;
+      const isInRange = attackRange.includes(i);
+      
+      // 设置单元格样式
+      let backgroundColor = '#f0f0f0'; // 默认灰色
+      let border = '1px solid #ccc';
+      let content = '';
+      
+      if (isCenter) {
+        backgroundColor = '#4A90E2'; // 蓝色表示野兽位置
+        content = this.getBeastIcon(beastType);
+      } else if (isInRange) {
+        backgroundColor = '#FF6B6B'; // 红色表示攻击范围
+        content = '×';
+      }
+      
+      cell.style.cssText = `
+        width: 30px;
+        height: 30px;
+        background-color: ${backgroundColor};
+        border: ${border};
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: bold;
+        color: white;
+      `;
+      
+      cell.textContent = content;
+      grid.appendChild(cell);
+    }
+
+    // 添加说明文字
+    const legend = document.createElement('div');
+    legend.className = 'range-legend';
+    legend.style.cssText = `
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: #666;
+    `;
+    
+    legend.innerHTML = `
+      <div style="display: flex; align-items: center; gap: 4px;">
+        <div style="width: 12px; height: 12px; background-color: #4A90E2; border-radius: 2px;"></div>
+        <span>野兽位置</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 4px;">
+        <div style="width: 12px; height: 12px; background-color: #FF6B6B; border-radius: 2px;"></div>
+        <span>攻击范围</span>
+      </div>
+    `;
+
+    diagramContainer.appendChild(grid);
+    diagramContainer.appendChild(legend);
+  }
+
+  /**
+   * 获取野兽图标
+   * @param beastType 野兽类型
+   * @returns 野兽图标字符
+   */
+  private getBeastIcon(beastType: BeastType): string {
+    switch (beastType) {
+      case BeastType.RAT: return '🐭';
+      case BeastType.BOAR: return '🐗';
+      case BeastType.FOX: return '🦊';
+      case BeastType.RABBIT: return '🐰';
+      case BeastType.CHICKEN: return '🐔';
+      case BeastType.WILD_CAT: return '🐱';
+      case BeastType.WATER_BIRD: return '🦆';
+      case BeastType.SCORPION: return '🦂';
+      case BeastType.GOAT: return '🐐';
+      case BeastType.SPIDER: return '🕷️';
+      case BeastType.BAT: return '🦇';
+      case BeastType.BEAR_KING: return '🐻';
+      case BeastType.GHOST_OWL: return '🦉';
+      case BeastType.SQUIRREL_PACK: return '🐿️';
+      case BeastType.ANCIENT_TURTLE: return '🐢';
+      case BeastType.PEACOCK: return '🦚';
+      default: return '👾';
+    }
+  }
+
   /**
    * 更新野兽详情
    * 如果当前有选中的野兽，更新其属性显示

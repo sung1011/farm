@@ -73,13 +73,13 @@ export class UIManager {
     // 初始化野兽详情UI
     const detailContainer = document.querySelector('.beast-detail-wrapper') as HTMLElement;
     if (detailContainer) {
-      this.beastDetailUI = new BeastDetailUI(detailContainer);
+      this.beastDetailUI = new BeastDetailUI(detailContainer, this.eventSystem);
     } else {
       // 如果容器不存在，创建一个
       const newContainer = document.createElement('div');
       newContainer.className = 'beast-detail-wrapper';
       document.body.appendChild(newContainer);
-      this.beastDetailUI = new BeastDetailUI(newContainer);
+      this.beastDetailUI = new BeastDetailUI(newContainer, this.eventSystem);
     }
 
     // 初始化UI事件监听

@@ -236,7 +236,7 @@ export class BeastCombatSystem {
     if (attackableTiles.length === 0) {
       // 没有可攻击的目标，设置为空闲模式
       beast.setBehaviorMode(BeastBehaviorMode.IDLE);
-      console.log(`BeastCombatSystem: 野兽${beast.id}在攻击范围内没有找到可攻击的目标`);
+    //   console.log(`BeastCombatSystem: 野兽${beast.id}在攻击范围内没有找到可攻击的目标`);
       return false;
     }
 
