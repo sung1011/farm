@@ -1,0 +1,491 @@
+/* 地块美化样式 - 吉卜力风格 */
+
+/* 基础地块样式 */
+.plot {
+    background-color: #F6F2E9;
+    border-radius: var(--border-radius);
+    box-shadow: 
+        inset 0 0 8px rgba(0,0,0,0.1),
+        0 2px 4px rgba(89, 74, 65, 0.2);
+    position: relative;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 2px solid #D4C4A8;
+    overflow: hidden;
+}
+
+/* 纸张纹理效果 */
+.plot::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cfilter id='paper'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0.1 0'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23paper)'/%3E%3C/svg%3E");
+    opacity: 0.3;
+    z-index: 0;
+    pointer-events: none;
+}
+
+/* 悬停效果 */
+.plot:hover {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 
+        inset 0 0 12px rgba(0,0,0,0.15),
+        0 4px 8px rgba(89, 74, 65, 0.3);
+}
+
+/* 点击效果 */
+.plot:active {
+    transform: translateY(0) scale(0.98);
+    box-shadow: inset 0 0 8px rgba(0,0,0,0.2);
+}
+
+/* ============== 空白地块 ============== */
+.plot-empty {
+    background: linear-gradient(135deg, #F6F2E9 0%, #F0E6D2 100%);
+    border-color: #D4C4A8;
+    position: relative;
+}
+
+.plot-empty::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 60%;
+    height: 60%;
+    transform: translate(-50%, -50%);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cpath d='M20,80 Q50,70 80,80 M15,70 Q50,60 85,70 M10,60 Q50,50 90,60' stroke='%23D4C4A8' stroke-width='2' stroke-linecap='round' fill='none' opacity='0.4'/%3E%3C/svg%3E");
+    background-size: cover;
+    opacity: 0.6;
+    z-index: 1;
+}
+
+/* ============== 杂草地块 ============== */
+.plot-weed {
+    background: linear-gradient(135deg, #AEC3B0 0%, #98B69A 100%);
+    border-color: #8DA598;
+}
+
+.plot-weed::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cpath d='M20,80 C25,60 35,65 30,50 C35,45 40,50 45,40 M50,85 C55,65 65,70 60,55 C65,50 70,55 75,45 M80,80 C75,65 70,70 75,55' stroke='%236A8D73' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M15,75 Q25,60 35,75 M55,75 Q65,60 75,75' stroke='%236A8D73' stroke-width='2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
+    background-size: cover;
+    z-index: 1;
+    animation: gentle-sway 4s ease-in-out infinite;
+}
+
+/* ============== 作物地块 ============== */
+.plot-crop {
+    background: linear-gradient(135deg, #D8E2CF 0%, #C2D4B6 100%);
+    border-color: #A8B59E;
+}
+
+.plot-crop::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cpath d='M50,85 C50,70 50,55 50,25 M40,45 C35,35 25,40 35,55 M60,45 C65,35 75,40 65,55 M50,35 C45,25 40,30 45,40 M50,35 C55,25 60,30 55,40' stroke='%236A8D73' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='35' cy='50' r='3' fill='%238BC34A'/%3E%3Ccircle cx='65' cy='50' r='3' fill='%238BC34A'/%3E%3C/svg%3E");
+    background-size: cover;
+    z-index: 1;
+    animation: gentle-sway 5s ease-in-out infinite;
+}
+
+/* ============== 果实地块 ============== */
+.plot-fruit {
+    background: linear-gradient(135deg, #FFE082 0%, #FFCC02 100%);
+    border-color: #FFA000;
+    animation: fruit-glow 2s ease-in-out infinite alternate;
+}
+
+.plot-fruit::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cpath d='M50,30 L50,45' stroke='%236A8D73' stroke-width='3' stroke-linecap='round'/%3E%3Cellipse cx='40' cy='60' rx='18' ry='20' fill='%23FF8F00'/%3E%3Cellipse cx='60' cy='65' rx='18' ry='20' fill='%23FF8F00'/%3E%3Cpath d='M25,55 C30,45 35,50 30,60 M75,60 C70,50 75,55 80,65' stroke='%234CAF50' stroke-width='2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
+    background-size: cover;
+    z-index: 1;
+    animation: fruit-bounce 1.5s ease-in-out infinite alternate;
+}
+
+/* ============== 尸体地块 ============== */
+.plot-corpse {
+    background: linear-gradient(135deg, #D4C4A8 0%, #C4B49A 100%);
+    border-color: #A89B85;
+    filter: grayscale(0.3) brightness(0.9);
+}
+
+.plot-corpse::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cellipse cx='50' cy='65' rx='30' ry='15' fill='%238B7355' opacity='0.6'/%3E%3Cpath d='M30,60 Q50,45 70,60 M25,55 Q50,40 75,55' stroke='%238B7355' stroke-width='2' fill='none' opacity='0.8'/%3E%3Ccircle cx='40' cy='50' r='3' fill='%23594A41' opacity='0.5'/%3E%3Ccircle cx='60' cy='50' r='3' fill='%23594A41' opacity='0.5'/%3E%3C/svg%3E");
+    background-size: cover;
+    z-index: 1;
+    opacity: 0.8;
+}
+
+/* ============== 炸弹地块 ============== */
+.plot-bomb {
+    background: linear-gradient(135deg, #FF7043 0%, #E64A19 100%);
+    border-color: #BF360C;
+    animation: bomb-pulse 1s ease-in-out infinite;
+}
+
+.plot-bomb::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='65' r='25' fill='%23424242' stroke='%23212121' stroke-width='2'/%3E%3Cpath d='M50,40 L50,20 M40,25 L35,15 M60,25 L65,15 M70,35 L80,25 M30,35 L20,25' stroke='%23FFD54F' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M45,30 L55,30' stroke='%23F44336' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='50' cy='65' r='20' fill='%23616161'/%3E%3C/svg%3E");
+    background-size: cover;
+    z-index: 1;
+}
+
+/* ============== 水源地块 ============== */
+.plot-spring {
+    background: linear-gradient(135deg, #81D4FA 0%, #4FC3F7 100%);
+    border-color: #0288D1;
+    animation: water-shimmer 3s ease-in-out infinite;
+}
+
+.plot-spring::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cpath d='M20,60 Q30,50 40,60 Q50,70 60,60 Q70,50 80,60 M15,70 Q25,60 35,70 Q45,80 55,70 Q65,60 75,70 Q85,80 95,70' stroke='%230288D1' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='30' cy='40' r='2' fill='%2381D4FA' opacity='0.8'/%3E%3Ccircle cx='60' cy='35' r='2' fill='%2381D4FA' opacity='0.8'/%3E%3Ccircle cx='75' cy='45' r='2' fill='%2381D4FA' opacity='0.8'/%3E%3C/svg%3E");
+    background-size: cover;
+    z-index: 1;
+    animation: water-ripple 2s ease-in-out infinite;
+}
+
+/* ============== 遗迹地块 ============== */
+.plot-relic {
+    background: linear-gradient(135deg, #E1BEE7 0%, #CE93D8 100%);
+    border-color: #8E24AA;
+    animation: magic-glow 3s ease-in-out infinite alternate;
+}
+
+.plot-relic::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cpath d='M25,75 L25,45 L75,45 L75,75 Z M35,45 L35,30 L65,30 L65,45' fill='%23CE93D8' stroke='%234A148C' stroke-width='2'/%3E%3Ccircle cx='50' cy='60' r='10' fill='%23E1BEE7' stroke='%234A148C' stroke-width='1'/%3E%3Cpath d='M40,50 L60,50 M45,55 L55,55 M45,65 L55,65' stroke='%234A148C' stroke-width='1'/%3E%3C/svg%3E");
+    background-size: cover;
+    z-index: 1;
+    animation: magic-float 4s ease-in-out infinite;
+}
+
+/* ============== 野兽地块 ============== */
+.plot-beast {
+    background: linear-gradient(135deg, #FFCCBC 0%, #FF8A65 100%);
+    border-color: #FF5722;
+    position: relative;
+    overflow: visible;
+    animation: beast-presence 2s ease-in-out infinite alternate;
+}
+
+.beast-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    position: relative;
+    z-index: 2;
+}
+
+.beast-icon {
+    font-size: 24px;
+    margin-bottom: 2px;
+    animation: beast-bounce 1.5s ease-in-out infinite alternate;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+}
+
+.beast-level {
+    font-size: 10px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7));
+    border-radius: 10px;
+    padding: 1px 5px;
+    font-weight: bold;
+    color: #594A41;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+
+/* ============== 特殊状态样式 ============== */
+
+/* 工作中的地块 */
+.plot-working {
+    animation: working-glow 1.5s ease-in-out infinite alternate;
+}
+
+.working-indicator {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 24px;
+    height: 24px;
+    background: linear-gradient(135deg, #4CAF50, #2E7D32);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    z-index: 5;
+    border: 2px solid #1B5E20;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    animation: working-bounce 1s ease-in-out infinite;
+}
+
+.farmer-icon {
+    position: absolute;
+    bottom: 5px;
+    right: 5px;
+    font-size: 18px;
+    z-index: 6;
+    filter: drop-shadow(1px 1px 2px rgba(0,0,0,0.5));
+    animation: farmer-work 2s ease-in-out infinite;
+}
+
+/* 血条样式 */
+.health-bar {
+    position: absolute;
+    bottom: 4px;
+    left: 4px;
+    right: 4px;
+    height: 6px;
+    background: linear-gradient(135deg, rgba(0,0,0,0.3), rgba(0,0,0,0.2));
+    border-radius: 3px;
+    overflow: hidden;
+    z-index: 2;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.3);
+}
+
+.health-bar-fill {
+    height: 100%;
+    background: linear-gradient(135deg, #4CAF50, #8BC34A);
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 3px;
+    position: relative;
+}
+
+.health-bar-fill::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 50%;
+    background: linear-gradient(135deg, rgba(255,255,255,0.3), transparent);
+    border-radius: 3px 3px 0 0;
+}
+
+/* ============== 动画效果 ============== */
+
+/* 温和摇摆 - 杂草和作物 */
+@keyframes gentle-sway {
+    0% { transform: rotate(-1deg) scale(1); }
+    50% { transform: rotate(1deg) scale(1.01); }
+    100% { transform: rotate(-1deg) scale(1); }
+}
+
+/* 果实发光 */
+@keyframes fruit-glow {
+    0% { box-shadow: 0 0 10px rgba(255, 193, 7, 0.6); }
+    100% { box-shadow: 0 0 20px rgba(255, 193, 7, 0.9); }
+}
+
+/* 果实弹跳 */
+@keyframes fruit-bounce {
+    0% { transform: translateY(0) scale(1); }
+    100% { transform: translateY(-2px) scale(1.02); }
+}
+
+/* 炸弹脉冲 */
+@keyframes bomb-pulse {
+    0% { 
+        transform: scale(1);
+        box-shadow: 0 0 10px rgba(244, 67, 54, 0.6);
+    }
+    100% { 
+        transform: scale(1.05);
+        box-shadow: 0 0 20px rgba(244, 67, 54, 0.9);
+    }
+}
+
+/* 水波效果 */
+@keyframes water-shimmer {
+    0% { filter: brightness(1) saturate(1); }
+    50% { filter: brightness(1.1) saturate(1.2); }
+    100% { filter: brightness(1) saturate(1); }
+}
+
+@keyframes water-ripple {
+    0% { transform: scale(1) rotate(0deg); }
+    50% { transform: scale(1.02) rotate(180deg); }
+    100% { transform: scale(1) rotate(360deg); }
+}
+
+/* 魔法发光 */
+@keyframes magic-glow {
+    0% { 
+        box-shadow: 0 0 15px rgba(156, 39, 176, 0.6);
+        filter: brightness(1);
+    }
+    100% { 
+        box-shadow: 0 0 25px rgba(156, 39, 176, 0.9);
+        filter: brightness(1.1);
+    }
+}
+
+/* 魔法漂浮 */
+@keyframes magic-float {
+    0% { transform: translateY(0) rotate(-1deg); }
+    50% { transform: translateY(-3px) rotate(1deg); }
+    100% { transform: translateY(0) rotate(-1deg); }
+}
+
+/* 野兽存在感 */
+@keyframes beast-presence {
+    0% { border-color: #FF5722; }
+    100% { border-color: #E64A19; }
+}
+
+/* 野兽弹跳 */
+@keyframes beast-bounce {
+    0% { transform: translateY(0) scale(1); }
+    100% { transform: translateY(-1px) scale(1.05); }
+}
+
+/* 工作发光 */
+@keyframes working-glow {
+    0% { box-shadow: 0 0 10px rgba(76, 175, 80, 0.6); }
+    100% { box-shadow: 0 0 20px rgba(76, 175, 80, 0.9); }
+}
+
+/* 工作弹跳 */
+@keyframes working-bounce {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+/* 农民工作 */
+@keyframes farmer-work {
+    0% { transform: rotate(-5deg); }
+    50% { transform: rotate(5deg); }
+    100% { transform: rotate(-5deg); }
+}
+
+/* ============== 目标选择模式 ============== */
+
+/* 不可选择的地块 */
+.plot.target-selection-disabled {
+    opacity: 0.4;
+    filter: grayscale(80%) brightness(0.7);
+    pointer-events: none;
+    cursor: not-allowed;
+    transform: scale(0.95);
+    transition: all 0.3s ease;
+}
+
+/* 可选择的地块 */
+.plot.target-selection-enabled {
+    box-shadow: 
+        0 0 15px rgba(76, 175, 80, 0.8),
+        inset 0 0 10px rgba(76, 175, 80, 0.2);
+    border: 3px solid #4CAF50;
+    animation: selection-pulse 1.5s ease-in-out infinite;
+    transform: scale(1.05);
+    z-index: 10;
+}
+
+.plot.target-selection-enabled:hover {
+    box-shadow: 
+        0 0 25px rgba(76, 175, 80, 1),
+        inset 0 0 15px rgba(76, 175, 80, 0.3);
+    border-color: #2E7D32;
+    transform: scale(1.08);
+}
+
+@keyframes selection-pulse {
+    0% {
+        box-shadow: 
+            0 0 15px rgba(76, 175, 80, 0.8),
+            inset 0 0 10px rgba(76, 175, 80, 0.2);
+    }
+    50% {
+        box-shadow: 
+            0 0 25px rgba(76, 175, 80, 1),
+            inset 0 0 15px rgba(76, 175, 80, 0.4);
+    }
+    100% {
+        box-shadow: 
+            0 0 15px rgba(76, 175, 80, 0.8),
+            inset 0 0 10px rgba(76, 175, 80, 0.2);
+    }
+}
+
+/* ============== 响应式设计 ============== */
+
+@media (max-width: 640px) {
+    .plot {
+        border-radius: 8px;
+    }
+    
+    .beast-icon {
+        font-size: 20px;
+    }
+    
+    .beast-level {
+        font-size: 9px;
+        padding: 1px 4px;
+    }
+    
+    .working-indicator {
+        width: 20px;
+        height: 20px;
+        font-size: 12px;
+        top: -6px;
+        right: -6px;
+    }
+    
+    .farmer-icon {
+        font-size: 16px;
+    }
+    
+    .health-bar {
+        height: 5px;
+        bottom: 3px;
+        left: 3px;
+        right: 3px;
+    }
+}

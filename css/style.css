@@ -140,231 +140,35 @@ body {
     opacity: 0.5;
 }
 
-/* 地块样式 */
-.plot {
-    background-color: #DFCEAA;
-    border-radius: var(--border-radius);
-    box-shadow: inset 0 0 8px rgba(0,0,0,0.1);
-    position: relative;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.2s var(--animation-timing);
-    border: 2px solid #A79D7D;
-    overflow: hidden;
-}
-
-.plot::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0.15 0'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23noise)'/%3E%3C/svg%3E");
-    opacity: 0.4;
-    z-index: 0;
-}
-
-.plot:active {
-    transform: scale(0.95);
-}
-
-.plot-empty {
-    background-color: #DFCEAA;
-}
-
-.plot-weed {
-    background-color: #AEC3B0;
-    border: 2px solid #8DA598;
-}
-
-.plot-weed::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cpath d='M30,50 Q40,30 50,50 M50,50 Q60,20 70,50 M20,60 Q40,40 60,60' stroke='%236A8D73' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
-    background-size: cover;
-    z-index: 1;
-}
-
-.plot-crop {
-    background-color: #D8E2CF;
-    border: 2px solid #A8B59E;
-}
-
-.plot-crop::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cpath d='M50,80 C50,60 50,40 50,20 M50,40 C40,30 30,40 40,50 M50,40 C60,30 70,40 60,50' stroke='%236A8D73' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
-    background-size: cover;
-    z-index: 1;
-    animation: sway 5s infinite alternate ease-in-out;
-}
-
-.plot-fruit {
-    background-color: #D8E2CF;
-    border: 2px solid #A8B59E;
-}
-
-.plot-fruit::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cpath d='M50,20 L50,40' stroke='%236A8D73' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='40' cy='55' r='15' fill='%23E8C07D'/%3E%3Ccircle cx='60' cy='60' r='15' fill='%23E8C07D'/%3E%3C/svg%3E");
-    background-size: cover;
-    z-index: 1;
-    animation: bounce 2s infinite alternate ease-in-out;
-}
-
-.plot-spring {
-    background-color: #95C1D5;
-    border: 2px solid #7299AA;
-}
-
-.plot-spring::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cpath d='M30,50 Q50,40 70,50 M30,60 Q50,70 70,60' stroke='%2374A4BA' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
-    background-size: cover;
-    z-index: 1;
-    animation: ripple 3s infinite ease-in-out;
-}
-
-.plot-bomb {
-    background-color: #F9C096;
-    border: 2px solid #E8AD8B;
-}
-
-.plot-bomb::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='60' r='25' fill='%23594A41'/%3E%3Cpath d='M50,35 L50,20 M65,40 L75,30 M35,40 L25,30' stroke='%23594A41' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M45,25 L55,25' stroke='%23E35D5B' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E");
-    background-size: cover;
-    z-index: 1;
-    animation: pulse 1s infinite alternate ease-in-out;
-}
-
-.plot-relic {
-    background-color: #D7C2EF;
-    border: 2px solid #B39DD1;
-}
-
-.plot-relic::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cpath d='M30,70 L30,40 L70,40 L70,70 Z M40,40 L40,30 L60,30 L60,40' fill='%23B39DD1' stroke='%23663399' stroke-width='2'/%3E%3Ccircle cx='50' cy='55' r='8' fill='%23F0ABFC'/%3E%3C/svg%3E");
-    background-size: cover;
-    z-index: 1;
-    animation: float 3s infinite alternate ease-in-out;
-}
-
-/* 野兽地块样式 */
-.plot-beast {
-    background-color: #F9D9C8;
-    border: 2px solid #E8AD8B;
-    position: relative;
-    overflow: visible;
-}
-
-.beast-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
+/* 地块样式已移至 tileStyles.css */
+/* 保留基础农场网格样式 */
+.farm-map {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-rows: repeat(9, 1fr);
+    gap: 8px;
     width: 100%;
-    height: 100%;
-    position: relative;
-    z-index: 2;
-}
-
-.beast-icon {
-    font-size: 24px;
-    margin-bottom: 2px;
-    animation: bounce 1.5s infinite alternate ease-in-out;
-}
-
-.beast-level {
-    font-size: 10px;
-    background-color: rgba(255, 255, 255, 0.7);
-    border-radius: 10px;
-    padding: 1px 5px;
-    font-weight: bold;
-    color: #594A41;
-}
-
-.health-bar {
-    position: absolute;
-    bottom: 4px;
-    left: 4px;
-    right: 4px;
-    height: 4px;
+    max-width: 500px;
+    aspect-ratio: 6/9;
+    padding: 10px;
     background-color: rgba(255, 255, 255, 0.5);
-    border-radius: 2px;
-    overflow: hidden;
-    z-index: 2;
+    border-radius: var(--border-radius);
+    position: relative;
+    margin-top: 8px; /* 添加顶部间距 */
 }
 
-.health-bar-fill {
-    height: 100%;
-    background-color: var(--accent-color);
-    transition: width 0.3s;
-}
-
-/* 目标选择模式样式 */
-.plot.target-selection-disabled {
-    opacity: 0.3;
-    filter: grayscale(100%);
-    pointer-events: none;
-    cursor: not-allowed;
-    transform: scale(0.95);
-}
-
-.plot.target-selection-enabled {
-    box-shadow: 0 0 15px rgba(76, 175, 80, 0.8);
-    border: 3px solid #4CAF50;
-    animation: pulse-green 1.5s infinite;
-    transform: scale(1.05);
-}
-
-.plot.target-selection-enabled:hover {
-    box-shadow: 0 0 20px rgba(76, 175, 80, 1);
-    border-color: #2E7D32;
-}
-
-@keyframes pulse-green {
-    0% {
-        box-shadow: 0 0 15px rgba(76, 175, 80, 0.8);
-    }
-    50% {
-        box-shadow: 0 0 25px rgba(76, 175, 80, 1);
-    }
-    100% {
-        box-shadow: 0 0 15px rgba(76, 175, 80, 0.8);
-    }
+.farm-map::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Cpath d='M0,0 L40,0 L40,40 L0,40 Z' fill='none' stroke='%236A8D73' stroke-width='1' stroke-dasharray='2 4' stroke-opacity='0.2'/%3E%3C/svg%3E");
+    background-size: 40px 40px;
+    border-radius: inherit;
+    z-index: -1;
+    opacity: 0.5;
 }
 
 /* 底部导航栏 - 已移至 bottomNav.css */

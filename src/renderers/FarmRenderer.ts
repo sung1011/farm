@@ -72,13 +72,13 @@ export class FarmRenderer {
     });
 
     // 监听地块更新事件
-    this.eventSystem.on(GameEvents.TILE_UPDATED, (data: any) => {
+    this.eventSystem.on(GameEvents.TILE_UPDATED, () => {
       // 强制重新渲染地块，反映最新状态
       this.forceRender();
     });
 
     // 监听农民分配事件
-    this.eventSystem.on(GameEvents.FARMER_ASSIGNED, (data: any) => {
+    this.eventSystem.on(GameEvents.FARMER_ASSIGNED, () => {
       // 强制重新渲染地块，显示工作状态
       this.forceRender();
     });
@@ -201,9 +201,6 @@ export class FarmRenderer {
               </div>
               ${isBeingWorkedOn ? `<div class="working-indicator"><i class="farmer-icon">👨‍🌾</i></div>` : ''}
             `;
-
-            // 移除定时器更新逻辑，因为不再显示倒计时
-            // 清理中只需要显示农民图标
             break;
           case TileType.CROP:
               if (tile.crop?.isFruit()) {
@@ -221,6 +218,22 @@ export class FarmRenderer {
                   }
               }
               break;
+          case TileType.CORPSE:
+            tileElement.className = isBeingWorkedOn ? 'plot plot-corpse plot-working' : 'plot plot-corpse';
+            tileElement.innerHTML = `
+              ${isBeingWorkedOn ? `<div class="working-indicator"><i class="farmer-icon">👨‍🌾</i></div>` : ''}
+            `;
+            break;
+          case TileType.BOMB:
+            tileElement.className = 'plot plot-bomb';
+            // 炸弹可以添加倒计时显示
+            break;
+          case TileType.SPRING:
+            tileElement.className = 'plot plot-spring';
+            break;
+          case TileType.RELIC:
+            tileElement.className = 'plot plot-relic';
+            break;
           default:
             tileElement.className = 'plot';
         }
@@ -371,6 +384,7 @@ export class FarmRenderer {
   private getBeastIcon(beastType: BeastType): string {
     // 根据野兽类型返回对应的表情符号
     switch (beastType) {
+      // 基础野兽
       case BeastType.RAT:
         return '🐀';
       case BeastType.BOAR:
@@ -383,16 +397,18 @@ export class FarmRenderer {
         return '🐓';
       case BeastType.WILD_CAT:
         return '🐈';
+      
+      // 中级野兽
       case BeastType.WATER_BIRD:
         return '🦆';
       case BeastType.SCORPION:
         return '🦂';
       case BeastType.GOAT:
         return '🐐';
-      case BeastType.SPIDER:
-        return '🕷️';
       case BeastType.BAT:
         return '🦇';
+      
+      // 精英野兽
       case BeastType.BEAR_KING:
         return '🐻';
       case BeastType.GHOST_OWL:
@@ -403,12 +419,8 @@ export class FarmRenderer {
         return '🐢';
       case BeastType.PEACOCK:
         return '🦚';
-      case BeastType.WOLF:
-        return '🐺';
-      case BeastType.BEAR:
-        return '🐻';
-      case BeastType.SNAKE:
-        return '🐍';
+      
+      // 传说野兽
       case BeastType.ANCIENT_BULL:
         return '🐂';
       case BeastType.MOON_DEER:
@@ -419,6 +431,17 @@ export class FarmRenderer {
         return '🐉';
       case BeastType.TREE_SPIRIT:
         return '🌳';
+      
+      // 兼容旧版本的野兽类型
+      case BeastType.WOLF:
+        return '🐺';
+      case BeastType.BEAR:
+        return '🐻';
+      case BeastType.SPIDER:
+        return '🕷️';
+      case BeastType.SNAKE:
+        return '🐍';
+      
       default:
         return '🐾'; // 默认使用爪印图标
     }

@@ -86,7 +86,7 @@ export class Beast {
   private initializeFavoriteCombo(): string[] {
     // 简化版本：每种野兽有一个随机的偏爱果实组
     // 完整版本应该为每种野兽类型定义特定的偏爱果实组
-    const fruitTypes = ['apple', 'banana', 'watermelon', 'orange', 'grape', 'pear'];
+    // const fruitTypes = ['apple', 'banana', 'watermelon', 'orange', 'grape', 'pear']; // 暂时注释未使用
     const combo = [];
 
     // 随机生成偏爱组合：1苹果2香蕉1西瓜的结构
@@ -603,7 +603,7 @@ export class Beast {
    * @param targetIndex 攻击目标的索引
    * @returns 包含伤害值和可能的效果的对象
    */
-  attack(targetIndex: number): { damage: number; effect?: string; tileType?: string } {
+  attack(_targetIndex: number): { damage: number; effect?: string; tileType?: string } {
     // 如果处于攻击冷却中，返回零伤害
     if (this.behaviorState.attackCooldown > 0) {
       return { damage: 0 };
@@ -727,7 +727,7 @@ export class Beast {
    * 陷阱效果会在外部系统中自动解除
    * @param duration 陷阱持续时间（秒）
    */
-  applyTrap(duration: number): void {
+  applyTrap(_duration: number): void {
     this.isTrapped = true;
 
     // 陷阱效果会在外部系统中自动解除
@@ -739,7 +739,7 @@ export class Beast {
    * 恐惧效果会在外部系统中自动解除
    * @param duration 恐惧效果持续时间（秒）
    */
-  applyFear(duration: number): void {
+  applyFear(_duration: number): void {
     this.isFeared = true;
     this.behaviorState.currentMode = BeastBehaviorMode.RETREAT;
 
@@ -753,7 +753,7 @@ export class Beast {
    * @param slowFactor 减速系数（0-1之间，表示速度降低的比例）
    * @param duration 减速效果持续时间（秒）
    */
-  applySlow(slowFactor: number, duration: number): void {
+  applySlow(_slowFactor: number, _duration: number): void {
     this.isSlowed = true;
 
     // 减速效果会在外部系统中自动解除

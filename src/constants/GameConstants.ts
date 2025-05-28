@@ -2,9 +2,13 @@
 
 // 地块类型常量
 export enum TileType {
-  EMPTY = 'empty',
-  WEED = 'weed',
-  CROP = 'crop',
+  EMPTY = 'empty',        // 空白地块
+  WEED = 'weed',          // 杂草地块
+  CROP = 'crop',          // 作物地块
+  CORPSE = 'corpse',      // 尸体地块
+  BOMB = 'bomb',          // 炸弹地块
+  SPRING = 'spring',      // 水源地块
+  RELIC = 'relic',        // 遗迹地块
 }
 
 // 种子品质常量
@@ -23,6 +27,45 @@ export const QualityColor = {
   3: '#2020d0', // 稀有 - 蓝色
   4: '#d020d0', // 史诗 - 紫色
   5: '#e0a000', // 传说 - 橙色
+};
+
+// 地块颜色配置
+export const TileColors = {
+  [TileType.EMPTY]: {
+    background: '#F6F2E9',    // 淡米色
+    border: '#D4C4A8',        // 深米色边框
+    accent: '#E8C07D'         // 金色装饰
+  },
+  [TileType.WEED]: {
+    background: '#AEC3B0',    // 柔和青绿
+    border: '#8DA598',        // 深青绿边框
+    accent: '#6A8D73'         // 自然绿色装饰
+  },
+  [TileType.CROP]: {
+    background: '#D8E2CF',    // 淡绿色
+    border: '#A8B59E',        // 橄榄绿边框
+    accent: '#6A8D73'         // 自然绿色装饰
+  },
+  [TileType.CORPSE]: {
+    background: '#D4C4A8',    // 暗淡土色
+    border: '#A89B85',        // 棕色边框
+    accent: '#8B7355'         // 深棕色装饰
+  },
+  [TileType.BOMB]: {
+    background: '#F9C096',    // 暖橙色
+    border: '#E8AD8B',        // 深橙色边框
+    accent: '#E35D5B'         // 红色装饰
+  },
+  [TileType.SPRING]: {
+    background: '#95C1D5',    // 淡蓝色
+    border: '#7299AA',        // 深蓝色边框
+    accent: '#74A4BA'         // 水蓝色装饰
+  },
+  [TileType.RELIC]: {
+    background: '#D7C2EF',    // 淡紫色
+    border: '#B39DD1',        // 深紫色边框
+    accent: '#9C4DCC'         // 魔法紫色装饰
+  }
 };
 
 // 野兽类型常量

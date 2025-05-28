@@ -26,7 +26,6 @@ import { PetRenderer } from '../renderers/PetRenderer';
 import { AttackRangeRenderer } from '../renderers/AttackRangeRenderer';
 import { GameConfig } from './GameConfig';
 import { BattleEvents } from '../constants/EventConstants';
-import { PetType } from '../constants/GameConstants';
 
 /**
  * 游戏核心类
@@ -57,7 +56,7 @@ export class Game {
   private topBarRenderer: TopBarRenderer;
   private bottomNavRenderer: BottomNavRenderer;
   private sidePanelRenderer: SidePanelRenderer;
-  private tooltipRenderer: TooltipRenderer;
+  // private tooltipRenderer: TooltipRenderer; // 暂时注释未使用的渲染器
   private effectsRenderer: EffectsRenderer;
   private beastBarRenderer: BeastBarRenderer;
   private petRenderer: PetRenderer;
@@ -83,7 +82,7 @@ export class Game {
     this.topBarRenderer = new TopBarRenderer(this.gameStore, this.eventSystem);
     this.bottomNavRenderer = new BottomNavRenderer(this.gameStore, this.eventSystem);
     this.sidePanelRenderer = new SidePanelRenderer(this.gameStore, this.eventSystem);
-    this.tooltipRenderer = new TooltipRenderer();
+    // this.tooltipRenderer = new TooltipRenderer(); // 暂时注释未使用的渲染器
     this.effectsRenderer = new EffectsRenderer();
     this.beastBarRenderer = new BeastBarRenderer(this.gameState, this.eventSystem);
     this.petRenderer = new PetRenderer(this.gameStore, this.eventSystem);
@@ -290,7 +289,7 @@ export class Game {
     });
 
     // 处理农民分配事件
-    this.eventSystem.on(GameEvents.FARMER_ASSIGNED, (data: { farmerId: string, tileIndex: number, duration: number }) => {
+    this.eventSystem.on(GameEvents.FARMER_ASSIGNED, (_data: { farmerId: string, tileIndex: number, duration: number }) => {
       // 农民已在GameState中被分配，只需更新UI
       this.uiManager.updateUI();
       this.topBarRenderer.update();
@@ -304,7 +303,7 @@ export class Game {
     });
 
     // 处理作物收获事件
-    this.eventSystem.on(GameEvents.CROP_HARVESTED, (data: { tileIndex: number, quality: number }) => {
+    this.eventSystem.on(GameEvents.CROP_HARVESTED, (_data: { tileIndex: number, quality: number }) => {
       // 金币增加和地块状态更新已在GameState中处理，只需更新UI
       this.uiManager.updateUI();
       this.topBarRenderer.update();
@@ -510,13 +509,13 @@ export class Game {
     });
 
     // 处理饱腹感更新事件
-    this.eventSystem.on('beast:satiety_updated', (data: { beastId: string, satiety: number }) => {
+    this.eventSystem.on('beast:satiety_updated', (_data: { beastId: string, satiety: number }) => {
       // 更新UI
       this.beastBarRenderer.render();
     });
 
     // 处理好感度更新事件
-    this.eventSystem.on('beast:likability_updated', (data: { beastId: string, likability: number }) => {
+    this.eventSystem.on('beast:likability_updated', (_data: { beastId: string, likability: number }) => {
       // 更新UI
       this.beastBarRenderer.render();
     });
@@ -529,14 +528,14 @@ export class Game {
       this.healingSkillSlotsRenderer.updateSkillSlots(this.healingSystem.getSkillSlots());
     });
 
-    this.eventSystem.on(GameEvents.MANA_UPDATED, (data: { mana: number, maxMana: number }) => {
+    this.eventSystem.on(GameEvents.MANA_UPDATED, (_data: { mana: number, maxMana: number }) => {
     //   console.log(`魔法值更新: ${data.mana}/${data.maxMana}`);
 
       // 更新治疗技能槽位显示
       this.healingSkillSlotsRenderer.updateSkillSlots(this.healingSystem.getSkillSlots());
     });
 
-    this.eventSystem.on(GameEvents.SKILL_COOLDOWN_UPDATED, (data: { skills: any[] }) => {
+    this.eventSystem.on(GameEvents.SKILL_COOLDOWN_UPDATED, (_data: { skills: any[] }) => {
       // 更新治疗技能槽位显示
       this.healingSkillSlotsRenderer.updateSkillSlots(this.healingSystem.getSkillSlots());
     });

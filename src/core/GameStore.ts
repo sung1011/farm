@@ -15,7 +15,7 @@ type Observer<T = any> = (data: T) => void;
 export class GameStore {
   private state: GameState;
   private observers: Map<EventType, Observer[]>;
-  private previousState: Partial<GameState>;
+  // private previousState: Partial<GameState>; // 暂时注释未使用的属性
   private eventSystem: EventSystem | null = null;
   
   /**
@@ -32,7 +32,7 @@ export class GameStore {
     }
     
     this.observers = new Map();
-    this.previousState = this.state.createSnapshot();
+    // this.previousState = this.state.createSnapshot(); // 暂时注释未使用的属性
     
     // 设置事件系统和事件监听
     if (eventSystem) {
@@ -49,7 +49,7 @@ export class GameStore {
     
     // 监听GameState发出的状态修改事件
     this.eventSystem.on('state:modified', (state: GameState) => {
-      this.previousState = this.state.createSnapshot();
+      // this.previousState = this.state.createSnapshot(); // 暂时注释未使用的属性
       this.state = state;
       this.notifyObservers('state:updated', this.state);
     });
@@ -69,7 +69,7 @@ export class GameStore {
    */
   setState(update: Partial<GameState>): void {
     // 保存更新前的状态
-    this.previousState = this.state.createSnapshot();
+    // this.previousState = this.state.createSnapshot(); // 暂时注释未使用的属性
     
     // 更新状态
     this.state.restoreFromSnapshot(update);
@@ -168,9 +168,9 @@ export class GameStore {
    * 重置游戏状态
    */
   resetState(): void {
-    this.previousState = this.state.createSnapshot();
+    // this.previousState = this.state.createSnapshot(); // 暂时注释未使用的属性
     this.state = new GameState();
-    this.previousState = this.state.createSnapshot();
+    // this.previousState = this.state.createSnapshot(); // 暂时注释未使用的属性
     
     this.notifyObservers('state:reset', this.state);
   }
