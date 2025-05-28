@@ -1,0 +1,193 @@
+/* 野兽数据栏专用样式 - 吉卜力风格设计 */
+
+/* 呼吸动画 */
+@keyframes breathe {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.02);
+  }
+}
+
+/* 柔和摇摆动画 */
+@keyframes sway {
+  0%, 100% {
+    transform: rotate(-0.5deg);
+  }
+  50% {
+    transform: rotate(0.5deg);
+  }
+}
+
+/* 野兽数据栏样式 */
+.beast-bar {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge */
+}
+
+.beast-bar::-webkit-scrollbar {
+  display: none; /* Chrome/Safari */
+}
+
+/* 野兽卡片基础样式 */
+.beast-card {
+  /* 自然纸质纹理 */
+  background-image: 
+    radial-gradient(circle at 25% 25%, rgba(255, 255, 255, 0.2) 1px, transparent 1px),
+    radial-gradient(circle at 75% 75%, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
+  
+  /* 柔和阴影层次 */
+  filter: drop-shadow(0 2px 4px rgba(89, 74, 65, 0.1));
+}
+
+.beast-card:hover {
+  /* 悬停时的自然光效 */
+  background-image: 
+    radial-gradient(circle at 25% 25%, rgba(255, 255, 255, 0.3) 1px, transparent 1px),
+    radial-gradient(circle at 75% 75%, rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, transparent 50%);
+}
+
+/* 野兽头像样式 */
+.beast-avatar {
+  /* 柔和的发光效果 */
+  text-shadow: 0 0 2px rgba(255, 255, 255, 0.8);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.beast-card:hover .beast-avatar {
+  /* 悬停时的轻微放大和发光 */
+  transform: scale(1.1);
+  text-shadow: 0 0 4px rgba(255, 255, 255, 1);
+}
+
+/* 野兽名称样式 */
+.beast-name {
+  /* 自然的文字阴影 */
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
+  transition: color 0.3s ease;
+}
+
+.beast-card:hover .beast-name {
+  color: #4A6741;
+}
+
+/* 驱逐按钮样式 */
+.beast-dismiss-button {
+  /* 柔和的过渡效果 */
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  backdrop-filter: blur(2px);
+}
+
+.beast-dismiss-button:hover {
+  /* 悬停时的警告效果 */
+  transform: scale(1.15) rotate(90deg);
+  box-shadow: 0 0 8px rgba(255, 87, 34, 0.5);
+}
+
+/* 拖拽状态样式 */
+.beast-card.dragging {
+  opacity: 0.5 !important;
+  transform: scale(0.9);
+  filter: grayscale(0.3);
+}
+
+.beast-card.dragging .beast-avatar {
+  animation: none;
+}
+
+/* 驱逐按钮Feather图标样式 */
+.beast-dismiss-button i {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+
+/* 拖拽预览样式 */
+.beast-drag-preview {
+  animation: dragFloat 0.3s ease-out;
+}
+
+@keyframes dragFloat {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* 空状态消息样式 */
+.empty-message {
+  color: #8B7355;
+  font-style: italic;
+  font-weight: 500;
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.5);
+  opacity: 0.8;
+}
+
+/* 野兽列表容器样式 */
+.beast-list {
+  /* 自定义滚动条样式 */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(174, 195, 176, 0.5) transparent;
+}
+
+.beast-list::-webkit-scrollbar {
+  height: 4px;
+}
+
+.beast-list::-webkit-scrollbar-track {
+  background: rgba(246, 242, 233, 0.3);
+  border-radius: 2px;
+}
+
+.beast-list::-webkit-scrollbar-thumb {
+  background: rgba(174, 195, 176, 0.5);
+  border-radius: 2px;
+  transition: background 0.3s ease;
+}
+
+.beast-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(174, 195, 176, 0.8);
+}
+
+/* 响应式设计 */
+@media (max-width: 600px) {
+  .beast-card {
+    gap: 4px;
+    padding: 3px 6px;
+  }
+  
+  .beast-name {
+    font-size: 10px;
+  }
+  
+  .beast-avatar {
+    font-size: 18px;
+  }
+}
+
+/* 可访问性优化 */
+@media (prefers-reduced-motion: reduce) {
+  .beast-card,
+  .beast-avatar,
+  .beast-dismiss-button {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* 高对比度模式支持 */
+@media (prefers-contrast: high) {
+  .beast-card {
+    border-width: 2px;
+  }
+  
+  .beast-name {
+    font-weight: 700;
+  }
+}

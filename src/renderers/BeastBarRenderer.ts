@@ -14,7 +14,6 @@ export class BeastBarRenderer {
   private beastBarElement: HTMLElement | null = null;
   private selectedBeastElement: HTMLElement | null = null; // 当前处于待选状态的野兽元素
   private draggedBeast: Beast | null = null; // 当前正在拖拽的野兽
-  private draggedElement: HTMLElement | null = null; // 当前正在拖拽的元素
   private dragPreviewElement: HTMLElement | null = null; // 拖拽预览元素
 
   constructor(gameState: GameState, eventSystem: EventSystem) {
@@ -72,16 +71,24 @@ export class BeastBarRenderer {
       transform: translateX(-50%);
       width: 100%;
       max-width: 500px;
-      height: 80px;
+      height: 50px;
       display: none;
       align-items: center;
       justify-content: flex-start;
-      padding: 10px;
-      background-color: rgba(246, 242, 233, 0.95);
-      border-top: 1px solid #594A41;
-      box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.1);
+      padding: 8px 12px;
+      background: linear-gradient(135deg, rgba(246, 242, 233, 0.95) 0%, rgba(238, 230, 218, 0.95) 100%);
+      border-top: 2px solid #AEC3B0;
+      border-radius: 12px 12px 0 0;
+      box-shadow: 0 -4px 20px rgba(89, 74, 65, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      backdrop-filter: blur(8px);
       z-index: 1000;
       overflow-x: auto;
+      overflow-y: hidden;
+      gap: 8px;
+      /* 纸质纹理效果 */
+      background-image: 
+        radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.1) 1px, transparent 1px),
+        radial-gradient(circle at 80% 20%, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
     `;
     document.body.appendChild(this.beastBarElement);
 
@@ -170,9 +177,7 @@ export class BeastBarRenderer {
     }
 
     this.beastBarElement.appendChild(beastList);
-  }
-
-  /**
+  }  /**
    * 创建野兽元素
    * @param beast 野兽对象
    * @param isInside 是否是场内野兽
@@ -180,64 +185,21 @@ export class BeastBarRenderer {
    */
   private createBeastElement(beast: Beast, isInside: boolean): HTMLElement {
     const beastElement = document.createElement('div');
-    beastElement.className = 'beast-card';
-    beastElement.style.cssText = `
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 5px;
-      background-color: #F6F2E9;
-      border: 1px solid ${isInside ? '#6A8D73' : '#594A41'};
-      border-radius: 8px;
-      width: 80px;
-      min-width: 80px;
-      cursor: pointer;
-      transition: transform 0.2s, margin-bottom 0.3s;
-      ${isInside ? 'box-shadow: 0 0 5px rgba(106, 141, 115, 0.5);' : ''}
-      position: relative;
-    `;
-
-    // 添加点击效果
-    beastElement.addEventListener('mousedown', () => {
-      if (isInside) {
-        beastElement.style.transform = 'scale(0.95)';
-      }
-    });
-
-    beastElement.addEventListener('mouseup', () => {
-      if (isInside) {
-        beastElement.style.transform = 'scale(1)';
-      }
-    });
-
-    // 野兽头像容器
-    const avatarContainer = document.createElement('div');
-    avatarContainer.className = 'beast-avatar-container';
-    avatarContainer.style.cssText = `
-      position: relative;
-      transition: transform 0.3s;
-    `;
+    beastElement.className = `beast-card ${isInside ? 'beast-card-inside' : 'beast-card-outside'}`;
 
     // 野兽头像
     const avatar = document.createElement('div');
     avatar.className = 'beast-avatar';
-    avatar.style.cssText = `
-      width: ${isInside ? '30px' : '40px'};
-      height: ${isInside ? '30px' : '40px'};
-      border-radius: 50%;
-      background-color: ${isInside ? '#AEC3B0' : '#E8C07D'};
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 5px;
-      font-weight: bold;
-      color: #594A41;
-      font-size: ${isInside ? '12px' : '14px'};
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-    `;
-    avatar.textContent = this.getBeastInitial(beast.type);
+    avatar.textContent = this.getBeastIcon(beast.type);
 
-    avatarContainer.appendChild(avatar);
+    // 野兽名称
+    const name = document.createElement('div');
+    name.className = 'beast-name';
+    name.textContent = this.getBeastName(beast.type);
+
+    // 添加基本元素
+    beastElement.appendChild(avatar);
+    beastElement.appendChild(name);
 
     // 添加点击/拖拽事件
     if (isInside) {
@@ -247,36 +209,17 @@ export class BeastBarRenderer {
       });
     } else {
       // 场外野兽添加拖拽功能
-      this.setupDragEvents(beastElement, avatarContainer, beast);
+      this.setupDragEvents(beastElement, avatar, beast);
 
       // 添加点击事件直接上场
       beastElement.addEventListener('click', () => {
-        // 直接触发野兽入场事件
         this.beastEnter(beast);
       });
 
       // 添加驱逐按钮
       const dismissButton = document.createElement('button');
       dismissButton.className = 'beast-dismiss-button';
-      dismissButton.style.cssText = `
-        position: absolute;
-        top: -5px;
-        right: -5px;
-        width: 16px;
-        height: 16px;
-        border-radius: 50%;
-        background-color: #594A41;
-        color: white;
-        font-size: 10px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        border: none;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-        z-index: 10;
-      `;
-      dismissButton.textContent = '×';
+      dismissButton.innerHTML = '<i data-feather="x"></i>';
       dismissButton.addEventListener('click', (e) => {
         e.stopPropagation();
         this.beastDismiss(beast);
@@ -285,186 +228,67 @@ export class BeastBarRenderer {
       beastElement.appendChild(dismissButton);
     }
 
-    // 野兽名称
-    const name = document.createElement('div');
-    name.className = 'beast-name';
-    name.style.cssText = `
-      font-size: 12px;
-      color: #594A41;
-      margin-bottom: 4px;
-      text-align: center;
-      font-weight: bold;
-    `;
-    name.textContent = this.getBeastName(beast.type);
-
-    beastElement.appendChild(avatarContainer);
-    beastElement.appendChild(name);
-
-    // 简化显示的属性（无论是否在场内）
-    const statusContainer = document.createElement('div');
-    statusContainer.className = 'status-container';
-    statusContainer.style.cssText = `
-      width: 90%;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      gap: 3px;
-      margin-top: 2px;
-    `;
-
-    if (isInside) {
-      // 场内野兽显示饱腹感、好感度和怒气值进度条
-
-      // 饱腹感进度条容器
-      const satietyContainer = document.createElement('div');
-      satietyContainer.style.cssText = `
-        width: 100%;
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        margin-bottom: 2px;
-      `;
-
-      // 饱腹感图标
-      const satietyIcon = document.createElement('span');
-      satietyIcon.textContent = '🍽️';
-      satietyIcon.style.fontSize = '8px';
-      satietyContainer.appendChild(satietyIcon);
-
-      // 饱腹感进度条背景
-      const satietyBarBg = document.createElement('div');
-      satietyBarBg.style.cssText = `
-        flex-grow: 1;
-        height: 4px;
-        background-color: #E0E0E0;
-        border-radius: 2px;
-        overflow: hidden;
-      `;
-
-      // 饱腹感百分比
-      const satietyPercent = beast.satiety;
-
-      // 饱腹感进度条前景
-      const satietyBarFg = document.createElement('div');
-      satietyBarFg.style.cssText = `
-        width: ${satietyPercent}%;
-        height: 100%;
-        background-color: #4CAF50;
-        border-radius: 2px;
-      `;
-
-      satietyBarBg.appendChild(satietyBarFg);
-      satietyContainer.appendChild(satietyBarBg);
-      statusContainer.appendChild(satietyContainer);
-
-      // 怒气值进度条容器
-      const angerContainer = document.createElement('div');
-      angerContainer.style.cssText = `
-        width: 100%;
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        margin-bottom: 2px;
-      `;
-
-      // 怒气值图标
-      const angerIcon = document.createElement('span');
-      angerIcon.textContent = '😠';
-      angerIcon.style.fontSize = '8px';
-      angerContainer.appendChild(angerIcon);
-
-      // 怒气值进度条背景
-      const angerBarBg = document.createElement('div');
-      angerBarBg.style.cssText = `
-        flex-grow: 1;
-        height: 4px;
-        background-color: #E0E0E0;
-        border-radius: 2px;
-        overflow: hidden;
-      `;
-
-      // 怒气值百分比
-      const angerPercent = beast.rage;
-
-      // 怒气值进度条前景
-      const angerBarFg = document.createElement('div');
-      angerBarFg.style.cssText = `
-        width: ${angerPercent}%;
-        height: 100%;
-        background-color: #FF5722;
-        border-radius: 2px;
-      `;
-
-      angerBarBg.appendChild(angerBarFg);
-      angerContainer.appendChild(angerBarBg);
-      statusContainer.appendChild(angerContainer);
-
-      // 好感度进度条容器
-      const moodContainer = document.createElement('div');
-      moodContainer.style.cssText = `
-        width: 100%;
-        display: flex;
-        align-items: center;
-        gap: 4px;
-      `;
-
-      // 好感度图标
-      const moodIcon = document.createElement('span');
-      moodIcon.textContent = '❤️';
-      moodIcon.style.fontSize = '8px';
-      moodContainer.appendChild(moodIcon);
-
-      // 好感度进度条背景
-      const moodBarBg = document.createElement('div');
-      moodBarBg.style.cssText = `
-        flex-grow: 1;
-        height: 4px;
-        background-color: #E0E0E0;
-        border-radius: 2px;
-        overflow: hidden;
-      `;
-
-      // 好感度百分比
-      const moodPercent = beast.likability;
-
-      // 好感度进度条前景
-      const moodBarFg = document.createElement('div');
-      moodBarFg.style.cssText = `
-        width: ${moodPercent}%;
-        height: 100%;
-        background-color: #FF69B4;
-        border-radius: 2px;
-      `;
-
-      moodBarBg.appendChild(moodBarFg);
-      moodContainer.appendChild(moodBarBg);
-      statusContainer.appendChild(moodContainer);
-
-    } else {
-      // 场外野兽显示入场提示
-      const enterHint = document.createElement('div');
-      enterHint.className = 'enter-hint';
-      enterHint.style.cssText = `
-        font-size: 10px;
-        color: #6A8D73;
-      `;
-      statusContainer.appendChild(enterHint);
-    }
-
-    beastElement.appendChild(statusContainer);
-
     return beastElement;
   }
 
   /**
-   * 获取野兽名称的首字母作为头像
+   * 获取野兽emoji图标
    * @param type 野兽类型
-   * @returns 首字母
+   * @returns emoji图标
    */
-  private getBeastInitial(type: BeastType): string {
-    const name = this.getBeastName(type);
-    return name.charAt(0);
+  private getBeastIcon(type: BeastType): string {
+    switch (type) {
+      case BeastType.RAT:
+        return '🐀';
+      case BeastType.BOAR:
+        return '🐗';
+      case BeastType.FOX:
+        return '🦊';
+      case BeastType.RABBIT:
+        return '🐇';
+      case BeastType.CHICKEN:
+        return '🐓';
+      case BeastType.WILD_CAT:
+        return '🐈';
+      case BeastType.WATER_BIRD:
+        return '🦆';
+      case BeastType.SCORPION:
+        return '🦂';
+      case BeastType.GOAT:
+        return '🐐';
+      case BeastType.SPIDER:
+        return '🕷️';
+      case BeastType.BAT:
+        return '🦇';
+      case BeastType.BEAR_KING:
+        return '🐻';
+      case BeastType.GHOST_OWL:
+        return '🦉';
+      case BeastType.SQUIRREL_PACK:
+        return '🐿️';
+      case BeastType.ANCIENT_TURTLE:
+        return '🐢';
+      case BeastType.PEACOCK:
+        return '🦚';
+      case BeastType.WOLF:
+        return '🐺';
+      case BeastType.BEAR:
+        return '🐻';
+      case BeastType.SNAKE:
+        return '🐍';
+      case BeastType.ANCIENT_BULL:
+        return '🐂';
+      case BeastType.MOON_DEER:
+        return '🦌';
+      case BeastType.FIRE_BIRD:
+        return '🔥';
+      case BeastType.DRAGON:
+        return '🐉';
+      case BeastType.TREE_SPIRIT:
+        return '🌳';
+      default:
+        return '🐾';
+    }
   }
 
   /**
@@ -764,18 +588,17 @@ export class BeastBarRenderer {
   /**
    * 设置野兽拖拽事件
    * @param beastElement 野兽元素
-   * @param avatarContainer 头像容器
+   * @param avatar 头像元素
    * @param beast 野兽对象
    */
-  private setupDragEvents(beastElement: HTMLElement, avatarContainer: HTMLElement, beast: Beast): void {
+  private setupDragEvents(beastElement: HTMLElement, avatar: HTMLElement, beast: Beast): void {
     // 设置元素为可拖拽
-    avatarContainer.setAttribute('draggable', 'true');
+    avatar.setAttribute('draggable', 'true');
 
     // 添加拖拽开始事件
-    avatarContainer.addEventListener('dragstart', (e) => {
-      // 保存当前拖拽的野兽和元素
+    avatar.addEventListener('dragstart', (e) => {
+      // 保存当前拖拽的野兽
       this.draggedBeast = beast;
-      this.draggedElement = beastElement;
 
       // 设置拖拽效果
       if (e.dataTransfer) {
@@ -788,6 +611,7 @@ export class BeastBarRenderer {
 
       // 添加拖拽样式
       beastElement.style.opacity = '0.5';
+      beastElement.classList.add('dragging');
 
       // 显示攻击范围预览
       this.eventSystem.emit('beast:preview_attack_range', { beastType: beast.type });
@@ -796,9 +620,10 @@ export class BeastBarRenderer {
     });
 
     // 添加拖拽结束事件
-    avatarContainer.addEventListener('dragend', () => {
+    avatar.addEventListener('dragend', () => {
       // 恢复样式
       beastElement.style.opacity = '1';
+      beastElement.classList.remove('dragging');
 
       // 如果没有成功放置，清除攻击范围预览
       if (this.draggedBeast) {
@@ -808,7 +633,6 @@ export class BeastBarRenderer {
 
       // 清除拖拽状态
       this.draggedBeast = null;
-      this.draggedElement = null;
 
       // 移除拖拽预览元素
       if (this.dragPreviewElement && this.dragPreviewElement.parentNode) {
@@ -926,7 +750,7 @@ export class BeastBarRenderer {
       pointer-events: none;
       z-index: 9999;
     `;
-    preview.textContent = this.getBeastInitial(beast.type);
+    preview.textContent = this.getBeastIcon(beast.type);
 
     // 添加到文档
     document.body.appendChild(preview);
