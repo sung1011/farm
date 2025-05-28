@@ -1366,9 +1366,9 @@ body {
 .beast-name {
     margin: 0 0 5px 0;
     color: var(--text-color);
-    font-size: 18px;
+    font-size: 12px;
     font-weight: bold;
-    padding-right: 40px; /* 为关闭按钮留出空间 */
+    padding-right: 10px;
 }
 
 .close-button {
