@@ -318,10 +318,7 @@ export class HealingSystem {
         this.applyHealEffect(targetTileIndex, 50);
         break;
       case 2: // 治疗链
-        // 首先治疗目标作物本身
-        this.applyHealEffect(targetTileIndex, 30);
-        // 然后治疗相邻作物
-        this.applyHealAdjacentEffect(targetTileIndex, 30);
+        this.applyHealingChainEffect(targetTileIndex, 30, 4);
         break;
       case 3: // 安抚
         this.applyDebuffBeastEffect(targetTileIndex, 20, 10);
@@ -372,13 +369,31 @@ export class HealingSystem {
   }
 
   /**
-   * 应用相邻治疗效果
+   * 应用治疗链效果
+   * 从目标开始，链式治疗最多maxTargets个作物，确保目标不重复
    */
-  private applyHealAdjacentEffect(tileIndex: number, healAmount: number): void {
-    const adjacentTiles = this.getAdjacentTiles(tileIndex);
+  private applyHealingChainEffect(startTileIndex: number, healAmount: number, maxTargets: number): void {
+    const healedTiles = new Set<number>(); // 已治疗的地块索引
+    const targetsToHeal: number[] = []; // 待治疗的目标队列
+    
+    // 检查起始地块是否有作物
+    const startTile = this.gameState.tiles[startTileIndex];
+    if (startTile && startTile.crop) {
+      targetsToHeal.push(startTileIndex);
+    }
 
-    adjacentTiles.forEach(adjTileIndex => {
-      const tile = this.gameState.tiles[adjTileIndex];
+    console.log(`治疗链开始: 起始地块${startTileIndex}, 最大治疗目标数${maxTargets}`);
+
+    while (targetsToHeal.length > 0 && healedTiles.size < maxTargets) {
+      const currentTileIndex = targetsToHeal.shift()!;
+      
+      // 如果已经治疗过，跳过
+      if (healedTiles.has(currentTileIndex)) {
+        continue;
+      }
+
+      // 治疗当前地块
+      const tile = this.gameState.tiles[currentTileIndex];
       if (tile && tile.crop) {
         const oldHealth = tile.crop.stats.health;
         const wasFruit = tile.crop.isFruit();
@@ -387,24 +402,36 @@ export class HealingSystem {
         const actualHeal = tile.crop.stats.health - oldHealth;
         const isFruitNow = tile.crop.isFruit();
 
-        console.log(`治疗链: 地块${adjTileIndex}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
+        console.log(`治疗链(${healedTiles.size + 1}/${maxTargets}): 地块${currentTileIndex}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
 
         // 检查是否从作物变为果实
         if (!wasFruit && isFruitNow) {
-          console.log(`治疗链作物成熟: 地块${adjTileIndex} 变为果实状态`);
+          console.log(`治疗链作物成熟: 地块${currentTileIndex} 变为果实状态`);
         }
 
         // 更新地块状态
-        this.gameState.updateTile(adjTileIndex, tile);
+        this.gameState.updateTile(currentTileIndex, tile);
 
         // 强制触发UI更新
         this.eventSystem.emit(GameEvents.TILE_UPDATED, {
-          index: adjTileIndex,
+          index: currentTileIndex,
           type: tile.type,
           health: tile.crop.stats.health
         });
+
+        healedTiles.add(currentTileIndex);
+
+        // 如果还没达到最大目标数，寻找最近的未治疗作物
+        if (healedTiles.size < maxTargets) {
+          const nearestCropIndex = this.findNearestUntreatedCrop(currentTileIndex, healedTiles, targetsToHeal);
+          if (nearestCropIndex !== -1) {
+            targetsToHeal.push(nearestCropIndex);
+          }
+        }
       }
-    });
+    }
+
+    console.log(`治疗链结束: 共治疗了${healedTiles.size}个作物`);
   }
 
   /**
@@ -481,29 +508,40 @@ export class HealingSystem {
   }
 
   /**
-   * 获取相邻地块索引
+   * 寻找距离当前地块最近的未治疗作物
+   * @param currentTileIndex 当前地块索引
+   * @param healedTiles 已治疗的地块集合
+   * @param targetsToHeal 待治疗队列
+   * @returns 最近的未治疗作物地块索引，如果没有找到返回-1
    */
-  private getAdjacentTiles(tileIndex: number): number[] {
+  private findNearestUntreatedCrop(currentTileIndex: number, healedTiles: Set<number>, targetsToHeal: number[]): number {
     const farmSize = this.gameState.farmSize;
-    const row = Math.floor(tileIndex / farmSize.cols);
-    const col = tileIndex % farmSize.cols;
-    const adjacent: number[] = [];
+    const currentRow = Math.floor(currentTileIndex / farmSize.cols);
+    const currentCol = currentTileIndex % farmSize.cols;
+    
+    let nearestIndex = -1;
+    let nearestDistance = Infinity;
 
-    // 上下左右四个方向
-    const directions = [
-      [-1, 0], [1, 0], [0, -1], [0, 1]
-    ];
-
-    directions.forEach(([dRow, dCol]) => {
-      const newRow = row + dRow;
-      const newCol = col + dCol;
-
-      if (newRow >= 0 && newRow < farmSize.rows && newCol >= 0 && newCol < farmSize.cols) {
-        adjacent.push(newRow * farmSize.cols + newCol);
+    // 遍历所有地块，寻找最近的未治疗作物
+    for (let i = 0; i < this.gameState.tiles.length; i++) {
+      const tile = this.gameState.tiles[i];
+      
+      // 检查是否是作物且未被治疗过且不在待治疗队列中
+      if (tile && tile.crop && !healedTiles.has(i) && !targetsToHeal.includes(i)) {
+        const tileRow = Math.floor(i / farmSize.cols);
+        const tileCol = i % farmSize.cols;
+        
+        // 计算曼哈顿距离
+        const distance = Math.abs(tileRow - currentRow) + Math.abs(tileCol - currentCol);
+        
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          nearestIndex = i;
+        }
       }
-    });
+    }
 
-    return adjacent;
+    return nearestIndex;
   }
 
   /**
