@@ -121,11 +121,10 @@ export class BeastBarRenderer {
     // 清空内容
     this.beastBarElement.innerHTML = '';
 
-    const insideBeasts = this.gameState.insideBeasts || [];
     const outsideBeasts = this.gameState.outsideBeasts || [];
 
-    if (insideBeasts.length === 0 && outsideBeasts.length === 0) {
-      this.beastBarElement.innerHTML = '<div class="empty-message" style="width: 100%; text-align: center;">没有野兽</div>';
+    if (outsideBeasts.length === 0) {
+      this.beastBarElement.innerHTML = '<div class="empty-message" style="width: 100%; text-align: center;">没有场外野兽</div>';
       return;
     }
 
@@ -158,33 +157,10 @@ export class BeastBarRenderer {
       width: 100%;
     `;
 
-    // 如果有场内野兽，先添加场内野兽
-    if (insideBeasts.length > 0) {
-      // 添加分隔标签
-      beastList.appendChild(createDivider('场内:'));
-
-      // 渲染场内野兽
-      insideBeasts.forEach((beast: Beast) => {
-        const beastElement = this.createBeastElement(beast, true);
-        beastList.appendChild(beastElement);
-      });
-    }
-
-    // 如果有场外野兽，添加场外野兽
+    // 只显示场外野兽
     if (outsideBeasts.length > 0) {
-      // 添加分隔标签（如果已经有场内野兽，添加一定的间距）
-      if (insideBeasts.length > 0) {
-        const spacer = document.createElement('div');
-        spacer.style.cssText = `
-          width: 20px;
-          height: 100%;
-          border-left: 1px solid #594A41;
-          margin: 0 5px;
-        `;
-        beastList.appendChild(spacer);
-      }
-
-      beastList.appendChild(createDivider('场外:'));
+      // 添加场外标签
+    //   beastList.appendChild(createDivider('场外:'));
 
       // 渲染场外野兽
       outsideBeasts.forEach((beast: Beast) => {
@@ -820,7 +796,7 @@ export class BeastBarRenderer {
     });
 
     // 添加拖拽结束事件
-    avatarContainer.addEventListener('dragend', (e) => {
+    avatarContainer.addEventListener('dragend', () => {
       // 恢复样式
       beastElement.style.opacity = '1';
 

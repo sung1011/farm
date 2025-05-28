@@ -217,19 +217,19 @@ export class FarmRenderer {
           default:
             tileElement.className = 'plot';
         }
-      }
 
-      // 添加点击事件
-      tileElement.addEventListener('click', () => {
-        if (this.isInTargetSelectionMode) {
-          // 在目标选择模式下，触发目标选择事件
-          console.log(`FarmRenderer: 目标选择模式下点击地块${index}`);
-          this.eventSystem.emit(GameEvents.TARGET_SELECTED, { tileIndex: index });
-        } else {
-          // 正常模式下，触发地块点击事件
-          this.eventSystem.emit(GameEvents.TILE_CLICKED, { index, tile });
-        }
-      });
+        // 只为没有野兽的地块添加点击事件
+        tileElement.addEventListener('click', () => {
+          if (this.isInTargetSelectionMode) {
+            // 在目标选择模式下，触发目标选择事件
+            console.log(`FarmRenderer: 目标选择模式下点击地块${index}`);
+            this.eventSystem.emit(GameEvents.TARGET_SELECTED, { tileIndex: index });
+          } else {
+            // 正常模式下，触发地块点击事件
+            this.eventSystem.emit(GameEvents.TILE_CLICKED, { index, tile });
+          }
+        });
+      }
 
       // 添加触摸反馈效果
       tileElement.addEventListener('touchstart', function() {
