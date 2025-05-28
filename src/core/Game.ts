@@ -271,14 +271,6 @@ export class Game {
                 content: `获得了${amount}个种子`
               });
               break;
-
-            case 'bomb':
-              this.effectsRenderer.showEffect(plotElement, '炸弹', '#FF5722', 'item-effect');
-              this.eventSystem.emit('message:show', {
-                type: 'info',
-                content: `获得了炸弹`
-              });
-              break;
           }
         }
 
@@ -314,57 +306,6 @@ export class Game {
     this.eventSystem.on(GameEvents.SKILL_USED, (data: { skillIndex: number }) => {
       console.log(`技能使用事件: ${data.skillIndex}`);
       // 这里可以添加其他逻辑
-    });
-
-    // 处理炸弹爆炸事件
-    this.eventSystem.on(FarmEvents.BOMB_EXPLODED, (data: any) => {
-      console.log('收到炸弹爆炸事件', data);
-
-      if (data && data.bombExplosion) {
-        const { centerTileIndex, affectedTiles } = data.bombExplosion;
-
-        // 找到对应的地块元素
-        const plotElements = document.querySelectorAll('.plot');
-        console.log('获取到地块元素', plotElements.length, '个，中心索引为', centerTileIndex);
-
-        if (plotElements && plotElements.length > centerTileIndex) {
-          // 处理中心爆炸点
-          const centerElement = plotElements[centerTileIndex] as HTMLElement;
-          console.log('处理中心爆炸点', centerElement);
-          this.effectsRenderer.showBigExplosion(centerElement);
-
-          // 处理受影响的周围地块
-          affectedTiles.forEach((tileInfo: { index: number, wasWeed: boolean }) => {
-            if (tileInfo.index !== centerTileIndex && tileInfo.index < plotElements.length) {
-              console.log('处理波及地块', tileInfo.index);
-              const element = plotElements[tileInfo.index] as HTMLElement;
-              this.effectsRenderer.showSmallExplosion(element);
-            }
-          });
-
-          // 播放爆炸音效 (如果有音效系统)
-          // this.soundManager.playSound('explosion');
-
-          // 添加全局震动效果
-          document.body.classList.add('shake');
-          setTimeout(() => {
-            document.body.classList.remove('shake');
-          }, 1000);
-
-          // 显示消息
-          this.eventSystem.emit('message:show', {
-            type: 'warning',
-            content: '轰隆隆！炸弹爆炸了！'
-          });
-        } else {
-          console.error('无法找到中心爆炸点地块元素', centerTileIndex, plotElements.length);
-        }
-
-        // 更新UI
-        this.uiManager.updateUI();
-      } else {
-        console.error('炸弹爆炸事件数据无效', data);
-      }
     });
 
     // 从存储转发状态更改事件到事件系统

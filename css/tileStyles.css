@@ -144,65 +144,6 @@
     opacity: 0.8;
 }
 
-/* ============== 炸弹地块 ============== */
-.plot-bomb {
-    background: linear-gradient(135deg, #FF7043 0%, #E64A19 100%);
-    border-color: #BF360C;
-    animation: bomb-pulse 1s ease-in-out infinite;
-}
-
-.plot-bomb::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='65' r='25' fill='%23424242' stroke='%23212121' stroke-width='2'/%3E%3Cpath d='M50,40 L50,20 M40,25 L35,15 M60,25 L65,15 M70,35 L80,25 M30,35 L20,25' stroke='%23FFD54F' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M45,30 L55,30' stroke='%23F44336' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='50' cy='65' r='20' fill='%23616161'/%3E%3C/svg%3E");
-    background-size: cover;
-    z-index: 1;
-}
-
-/* ============== 水源地块 ============== */
-.plot-spring {
-    background: linear-gradient(135deg, #81D4FA 0%, #4FC3F7 100%);
-    border-color: #0288D1;
-    animation: water-shimmer 3s ease-in-out infinite;
-}
-
-.plot-spring::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cpath d='M20,60 Q30,50 40,60 Q50,70 60,60 Q70,50 80,60 M15,70 Q25,60 35,70 Q45,80 55,70 Q65,60 75,70 Q85,80 95,70' stroke='%230288D1' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='30' cy='40' r='2' fill='%2381D4FA' opacity='0.8'/%3E%3Ccircle cx='60' cy='35' r='2' fill='%2381D4FA' opacity='0.8'/%3E%3Ccircle cx='75' cy='45' r='2' fill='%2381D4FA' opacity='0.8'/%3E%3C/svg%3E");
-    background-size: cover;
-    z-index: 1;
-    animation: water-ripple 2s ease-in-out infinite;
-}
-
-/* ============== 遗迹地块 ============== */
-.plot-relic {
-    background: linear-gradient(135deg, #E1BEE7 0%, #CE93D8 100%);
-    border-color: #8E24AA;
-    animation: magic-glow 3s ease-in-out infinite alternate;
-}
-
-.plot-relic::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cpath d='M25,75 L25,45 L75,45 L75,75 Z M35,45 L35,30 L65,30 L65,45' fill='%23CE93D8' stroke='%234A148C' stroke-width='2'/%3E%3Ccircle cx='50' cy='60' r='10' fill='%23E1BEE7' stroke='%234A148C' stroke-width='1'/%3E%3Cpath d='M40,50 L60,50 M45,55 L55,55 M45,65 L55,65' stroke='%234A148C' stroke-width='1'/%3E%3C/svg%3E");
-    background-size: cover;
-    z-index: 1;
-    animation: magic-float 4s ease-in-out infinite;
-}
-
 /* ============== 野兽地块 ============== */
 .plot-beast {
     background: linear-gradient(135deg, #FFCCBC 0%, #FF8A65 100%);
@@ -327,50 +268,6 @@
 @keyframes fruit-bounce {
     0% { transform: translateY(0) scale(1); }
     100% { transform: translateY(-2px) scale(1.02); }
-}
-
-/* 炸弹脉冲 */
-@keyframes bomb-pulse {
-    0% { 
-        transform: scale(1);
-        box-shadow: 0 0 10px rgba(244, 67, 54, 0.6);
-    }
-    100% { 
-        transform: scale(1.05);
-        box-shadow: 0 0 20px rgba(244, 67, 54, 0.9);
-    }
-}
-
-/* 水波效果 */
-@keyframes water-shimmer {
-    0% { filter: brightness(1) saturate(1); }
-    50% { filter: brightness(1.1) saturate(1.2); }
-    100% { filter: brightness(1) saturate(1); }
-}
-
-@keyframes water-ripple {
-    0% { transform: scale(1) rotate(0deg); }
-    50% { transform: scale(1.02) rotate(180deg); }
-    100% { transform: scale(1) rotate(360deg); }
-}
-
-/* 魔法发光 */
-@keyframes magic-glow {
-    0% { 
-        box-shadow: 0 0 15px rgba(156, 39, 176, 0.6);
-        filter: brightness(1);
-    }
-    100% { 
-        box-shadow: 0 0 25px rgba(156, 39, 176, 0.9);
-        filter: brightness(1.1);
-    }
-}
-
-/* 魔法漂浮 */
-@keyframes magic-float {
-    0% { transform: translateY(0) rotate(-1deg); }
-    50% { transform: translateY(-3px) rotate(1deg); }
-    100% { transform: translateY(0) rotate(-1deg); }
 }
 
 /* 野兽存在感 */

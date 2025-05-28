@@ -184,16 +184,6 @@ export interface IEventData {
         duration?: number;
         position?: { x: number; y: number };
     };
-
-    // 炸弹爆炸事件数据
-    bombExplosion?: {
-        centerTileIndex: number;
-        affectedTiles: Array<{
-            index: number;
-            wasWeed: boolean;
-        }>;
-        range: number;
-    };
 }
 
 // ----------------- 缺失类型定义 -----------------

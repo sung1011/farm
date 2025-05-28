@@ -6,9 +6,6 @@ export enum TileType {
   WEED = 'weed',          // 杂草地块
   CROP = 'crop',          // 作物地块
   CORPSE = 'corpse',      // 尸体地块
-  BOMB = 'bomb',          // 炸弹地块
-  SPRING = 'spring',      // 水源地块
-  RELIC = 'relic',        // 遗迹地块
 }
 
 // 种子品质常量
@@ -50,21 +47,6 @@ export const TileColors = {
     background: '#D4C4A8',    // 暗淡土色
     border: '#A89B85',        // 棕色边框
     accent: '#8B7355'         // 深棕色装饰
-  },
-  [TileType.BOMB]: {
-    background: '#F9C096',    // 暖橙色
-    border: '#E8AD8B',        // 深橙色边框
-    accent: '#E35D5B'         // 红色装饰
-  },
-  [TileType.SPRING]: {
-    background: '#95C1D5',    // 淡蓝色
-    border: '#7299AA',        // 深蓝色边框
-    accent: '#74A4BA'         // 水蓝色装饰
-  },
-  [TileType.RELIC]: {
-    background: '#D7C2EF',    // 淡紫色
-    border: '#B39DD1',        // 深紫色边框
-    accent: '#9C4DCC'         // 魔法紫色装饰
   }
 };
 

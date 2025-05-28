@@ -29,9 +29,6 @@ export enum FarmEvents {
 
   // 作物相关
   CROP_ACTION = 'farm:crop:action',  // 统一处理种植、浇水、收获等操作
-
-  // 爆炸相关
-  BOMB_EXPLODED = 'farm:bomb:exploded'
 }
 
 // player

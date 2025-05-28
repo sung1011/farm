@@ -224,16 +224,6 @@ export class FarmRenderer {
               ${isBeingWorkedOn ? `<div class="working-indicator"><i class="farmer-icon">👨‍🌾</i></div>` : ''}
             `;
             break;
-          case TileType.BOMB:
-            tileElement.className = 'plot plot-bomb';
-            // 炸弹可以添加倒计时显示
-            break;
-          case TileType.SPRING:
-            tileElement.className = 'plot plot-spring';
-            break;
-          case TileType.RELIC:
-            tileElement.className = 'plot plot-relic';
-            break;
           default:
             tileElement.className = 'plot';
         }

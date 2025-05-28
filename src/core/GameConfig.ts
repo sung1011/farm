@@ -39,7 +39,6 @@ export class GameConfig {
 
   // 物品掉落相关概率参数
   seedDropBaseChance: number = 0.5;      // 种子掉落基础概率
-  bombDropChance: number = 0.2;          // 炸弹掉落概率
 
   // 杂草生成检查间隔（毫秒）
   weedCheckInterval: number = 5000; // 每秒检查一次杂草生成
