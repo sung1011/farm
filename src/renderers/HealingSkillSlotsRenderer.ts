@@ -1,6 +1,7 @@
 import { EventSystem } from '../systems/EventSystem';
 import { GameEvents } from '../constants/EventConstants';
 import { IHealingSkillSlot } from '../types/index';
+import { GameState } from '../core/GameState';
 
 /**
  * 治疗技能槽位渲染器
@@ -8,12 +9,14 @@ import { IHealingSkillSlot } from '../types/index';
  */
 export class HealingSkillSlotsRenderer {
   private eventSystem: EventSystem;
+  private gameState: GameState;
   private skillSlotsContainer: HTMLElement | null = null;
   private skillSlots: IHealingSkillSlot[] = [];
   private mana: number = 100;
 
-  constructor(eventSystem: EventSystem) {
+  constructor(eventSystem: EventSystem, gameState: GameState) {
     this.eventSystem = eventSystem;
+    this.gameState = gameState;
     this.initialize();
     this.setupEventListeners();
   }
@@ -42,22 +45,43 @@ export class HealingSkillSlotsRenderer {
    * 创建技能槽位容器
    */
   private createSkillSlotsContainer(): void {
-    // 查找底部导航栏
-    const bottomNav = document.querySelector('.bottom-nav');
-    if (!bottomNav) {
-      console.error('HealingSkillSlotsRenderer: 找不到底部导航栏');
-      return;
-    }
-
     // 创建技能槽位容器
     this.skillSlotsContainer = document.createElement('div');
     this.skillSlotsContainer.className = 'healing-skill-slots';
     this.skillSlotsContainer.id = 'healing-skill-slots';
+    
+    // 使用与野兽数据栏相同的定位方式，位置在野兽数据栏上方
+    this.skillSlotsContainer.style.cssText = `
+      position: fixed;
+      bottom: 162px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 500px;
+      display: none;
+      z-index: 999;
+    `;
 
-    // 在底部导航栏前插入技能槽位
-    bottomNav.parentNode?.insertBefore(this.skillSlotsContainer, bottomNav);
+    document.body.appendChild(this.skillSlotsContainer);
+
+    // 获取初始页面状态
+    const currentPage = this.gameState.activePage;
+    this.updateVisibility(currentPage);
 
     this.createSkillSlotsUI();
+  }
+
+  /**
+   * 根据当前页面更新显示状态
+   */
+  private updateVisibility(page: string): void {
+    if (!this.skillSlotsContainer) return;
+    
+    if (page === 'farm') {
+      this.skillSlotsContainer.style.display = 'block';
+    } else {
+      this.skillSlotsContainer.style.display = 'none';
+    }
   }
 
   /**
@@ -105,6 +129,11 @@ export class HealingSkillSlotsRenderer {
         const slotIndex = parseInt(target.getAttribute('data-slot') || '0');
         this.handleSlotClick(slotIndex);
       });
+    });
+
+    // 监听页面切换事件，控制显示/隐藏
+    this.eventSystem.on(GameEvents.GAME_MODE_CHANGED, ({ mode }: { mode: string }) => {
+      this.updateVisibility(mode);
     });
 
     // 监听魔法值更新

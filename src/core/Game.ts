@@ -90,7 +90,7 @@ export class Game {
     this.beastBarRenderer = new BeastBarRenderer(this.gameState, this.eventSystem);
     this.petRenderer = new PetRenderer(this.gameStore, this.eventSystem);
     this.attackRangeRenderer = new AttackRangeRenderer(this.gameState, this.eventSystem);
-    this.healingSkillSlotsRenderer = new HealingSkillSlotsRenderer(this.eventSystem);
+    this.healingSkillSlotsRenderer = new HealingSkillSlotsRenderer(this.eventSystem, this.gameState);
     this.healingPanelRenderer = new HealingPanelRenderer(this.eventSystem);
 
     // 初始化游戏系统

@@ -3,15 +3,18 @@
 /* 技能槽位容器 */
 .healing-skill-slots {
   position: fixed;
-  bottom: 152px; /* 在野兽数据栏上方 */
-  left: 0;
-  right: 0;
+  bottom: 162px; /* 在野兽数据栏上方 */
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 500px; /* 与农场宽度对齐 */
   background-color: var(--secondary-color);
   background-image: var(--paper-texture);
   border-top: 2px solid var(--dark-color);
   box-shadow: 0 -2px 8px var(--shadow-color);
   padding: 8px 15px;
   z-index: 999;
+  display: none; /* 默认隐藏，只在农场页面显示 */
 }
 
 /* 技能槽位头部 */
@@ -442,6 +445,7 @@
 @media (max-width: 480px) {
   .healing-skill-slots {
     padding: 6px 10px;
+    max-width: 95%; /* 移动设备上稍微减小宽度 */
   }
 
   .skill-slots-grid {

@@ -33,6 +33,11 @@ export class BeastBarRenderer {
     this.eventSystem.on('beast:satiety_updated', () => this.render());
     this.eventSystem.on('beast:tamed', () => this.render());
 
+    // 监听页面切换事件，控制显示/隐藏
+    this.eventSystem.on(GameEvents.GAME_MODE_CHANGED, ({ mode }: { mode: string }) => {
+      this.updateVisibility(mode);
+    });
+
     // 监听游戏状态更新事件，但不清除当前选中的野兽状态
     this.eventSystem.on(GameEvents.STATE_UPDATED, () => {
       // 保存当前选中的野兽元素
@@ -57,16 +62,18 @@ export class BeastBarRenderer {
    * 初始化视图元素
    */
   private initializeView(): void {
-    // 创建野兽数据栏（底部位置）
+    // 创建野兽数据栏
     this.beastBarElement = document.createElement('div');
     this.beastBarElement.className = 'beast-bar';
     this.beastBarElement.style.cssText = `
       position: fixed;
       bottom: 80px;
-      left: 0;
+      left: 50%;
+      transform: translateX(-50%);
       width: 100%;
+      max-width: 500px;
       height: 80px;
-      display: flex;
+      display: none;
       align-items: center;
       justify-content: flex-start;
       padding: 10px;
@@ -78,7 +85,24 @@ export class BeastBarRenderer {
     `;
     document.body.appendChild(this.beastBarElement);
 
+    // 获取初始页面状态
+    const currentPage = this.gameState.activePage;
+    this.updateVisibility(currentPage);
+
     console.log('野兽数据栏已初始化:', this.beastBarElement);
+  }
+
+  /**
+   * 根据当前页面更新显示状态
+   */
+  private updateVisibility(page: string): void {
+    if (!this.beastBarElement) return;
+    
+    if (page === 'farm') {
+      this.beastBarElement.style.display = 'flex';
+    } else {
+      this.beastBarElement.style.display = 'none';
+    }
   }
 
   /**
