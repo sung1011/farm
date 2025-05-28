@@ -1,0 +1,732 @@
+/* 顶部信息栏美化样式 - 吉卜力风格 */
+
+/* 顶部信息栏容器 */
+.top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    background: linear-gradient(135deg, #F6F2E9 0%, #AEC3B0 50%, #E8C07D 100%);
+    background-size: 400% 400%;
+    animation: topBarGradient 8s ease-in-out infinite;
+    backdrop-filter: blur(15px);
+    box-shadow: 
+        0 4px 20px rgba(0, 0, 0, 0.1),
+        0 2px 10px rgba(106, 141, 115, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.4),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+    border-bottom: 2px solid rgba(106, 141, 115, 0.3);
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: 64px;
+    z-index: 1000;
+    color: #594A41;
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    overflow: hidden;
+}
+
+/* 渐变动画 */
+@keyframes topBarGradient {
+    0%, 100% {
+        background-position: 0% 50%;
+    }
+    50% {
+        background-position: 100% 50%;
+    }
+}
+
+/* 纸张纹理叠加 */
+.top-bar::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: 
+        radial-gradient(circle at 25% 25%, rgba(232, 192, 125, 0.1) 0%, transparent 40%),
+        radial-gradient(circle at 75% 75%, rgba(106, 141, 115, 0.1) 0%, transparent 40%),
+        url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23594A41' fill-opacity='0.03'%3E%3Cpath d='M20 20c0-5.5-4.5-10-10-10s-10 4.5-10 10 4.5 10 10 10 10-4.5 10-10zm10 0c0-5.5-4.5-10-10-10s-10 4.5-10 10 4.5 10 10 10 10-4.5 10-10z'/%3E%3C/g%3E%3C/svg%3E");
+    opacity: 0.7;
+    z-index: -1;
+}
+
+/* 农场主信息区域 */
+.player-info {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    padding: 8px 12px;
+    border-radius: 20px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    position: relative;
+    overflow: hidden;
+}
+
+.player-info::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+    transition: left 0.6s ease;
+}
+
+.player-info:hover::before {
+    left: 100%;
+}
+
+.player-info:hover {
+    background: rgba(232, 192, 125, 0.2);
+    box-shadow: 
+        0 6px 20px rgba(0, 0, 0, 0.15),
+        0 2px 10px rgba(232, 192, 125, 0.3);
+    transform: translateY(-1px);
+}
+
+.player-info:active {
+    transform: translateY(0) scale(0.98);
+    background: rgba(232, 192, 125, 0.3);
+}
+
+/* 农场主头像 */
+.player-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #6A8D73 0%, #AEC3B0 100%);
+    margin-right: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: bold;
+    color: #F6F2E9;
+    box-shadow: 
+        0 4px 12px rgba(0, 0, 0, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+    position: relative;
+    animation: avatarBreath 3s ease-in-out infinite;
+}
+
+/* 头像呼吸动画 */
+@keyframes avatarBreath {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 
+            0 4px 12px rgba(0, 0, 0, 0.2),
+            inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+    50% {
+        transform: scale(1.05);
+        box-shadow: 
+            0 6px 16px rgba(0, 0, 0, 0.25),
+            inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    }
+}
+
+/* 农场主名称 */
+.player-info span {
+    font-size: 14px;
+    font-weight: 600;
+    color: #594A41;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
+    letter-spacing: 0.3px;
+}
+
+/* 资源信息区域 */
+.resources {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+}
+
+/* 单个资源项 */
+.resource {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(10px);
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+    min-width: 60px;
+    justify-content: center;
+}
+
+.resource::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(45deg, transparent 30%, rgba(255, 255, 255, 0.1) 50%, transparent 70%);
+    transform: translateX(-100%);
+    transition: transform 0.6s ease;
+}
+
+.resource:hover::before {
+    transform: translateX(100%);
+}
+
+.resource:hover {
+    background: rgba(232, 192, 125, 0.2);
+    box-shadow: 
+        0 4px 12px rgba(0, 0, 0, 0.1),
+        0 2px 6px rgba(232, 192, 125, 0.3);
+    transform: translateY(-1px);
+}
+
+/* 资源图标容器 */
+.resource-icon {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    position: relative;
+    transition: all 0.3s ease;
+}
+
+/* Feather图标样式 */
+.resource-icon svg {
+    width: 18px;
+    height: 18px;
+    stroke: #594A41;
+    stroke-width: 2.5;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    filter: drop-shadow(0 1px 2px rgba(255, 255, 255, 0.5));
+}
+
+.resource:hover .resource-icon svg {
+    stroke: #6A8D73;
+    transform: scale(1.1);
+}
+
+/* 资源数值 */
+.resource span {
+    font-size: 13px;
+    font-weight: 600;
+    color: #594A41;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
+    letter-spacing: 0.2px;
+    min-width: 20px;
+    text-align: center;
+}
+
+/* 资源数值变化动画 */
+.resource span.updated {
+    animation: resourceUpdate 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes resourceUpdate {
+    0% {
+        transform: scale(1);
+        color: #594A41;
+    }
+    50% {
+        transform: scale(1.2);
+        color: #E8C07D;
+        text-shadow: 0 0 8px rgba(232, 192, 125, 0.6);
+    }
+    100% {
+        transform: scale(1);
+        color: #594A41;
+    }
+}
+
+/* 特殊资源类型样式 */
+.resource.farmers {
+    background: rgba(106, 141, 115, 0.15);
+}
+
+.resource.farmers:hover {
+    background: rgba(106, 141, 115, 0.25);
+}
+
+.resource.seeds {
+    background: rgba(174, 195, 176, 0.15);
+}
+
+.resource.seeds:hover {
+    background: rgba(174, 195, 176, 0.25);
+}
+
+.resource.coins {
+    background: rgba(232, 192, 125, 0.15);
+}
+
+.resource.coins:hover {
+    background: rgba(232, 192, 125, 0.25);
+}
+
+.resource.water {
+    background: rgba(135, 206, 235, 0.15);
+}
+
+.resource.water:hover {
+    background: rgba(135, 206, 235, 0.25);
+}
+
+/* 响应式设计 */
+@media (max-width: 640px) {
+    .top-bar {
+        padding: 8px 16px;
+        height: 56px;
+    }
+    
+    .player-info {
+        padding: 6px 8px;
+    }
+    
+    .player-avatar {
+        width: 32px;
+        height: 32px;
+        font-size: 14px;
+        margin-right: 8px;
+    }
+    
+    .player-info span {
+        font-size: 12px;
+    }
+    
+    .resources {
+        gap: 12px;
+    }
+    
+    .resource {
+        padding: 4px 8px;
+        min-width: 50px;
+    }
+    
+    .resource-icon {
+        width: 20px;
+        height: 20px;
+    }
+    
+    .resource-icon svg {
+        width: 16px;
+        height: 16px;
+    }
+    
+    .resource span {
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 480px) {
+    .top-bar {
+        padding: 6px 12px;
+        height: 52px;
+    }
+    
+    .resources {
+        gap: 8px;
+    }
+    
+    .resource {
+        padding: 3px 6px;
+        min-width: 45px;
+    }
+    
+    .player-info span {
+        display: none; /* 在小屏幕上隐藏文字 */
+    }
+}
+
+/* 深色模式适配 */
+@media (prefers-color-scheme: dark) {
+    .top-bar {
+        background: linear-gradient(135deg, #2a2a2a 0%, #1a3324 50%, #3a2f1e 100%);
+        border-bottom: 2px solid rgba(106, 141, 115, 0.4);
+    }
+    
+    .player-info {
+        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .player-info:hover {
+        background: rgba(232, 192, 125, 0.3);
+    }
+    
+    .player-info span {
+        color: #AEC3B0;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+    
+    .resource {
+        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .resource span {
+        color: #AEC3B0;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+    
+    .resource-icon svg {
+        stroke: #AEC3B0;
+        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+    }
+    
+    .resource:hover .resource-icon svg {
+        stroke: #E8C07D;
+    }
+}
+
+/* 高对比度模式支持 */
+@media (prefers-contrast: high) {
+    .top-bar {
+        background: #F6F2E9;
+        border-bottom: 3px solid #594A41;
+    }
+    
+    .player-info,
+    .resource {
+        background: #fff;
+        border: 2px solid #594A41;
+    }
+    
+    .player-info span,
+    .resource span {
+        color: #000;
+        text-shadow: none;
+    }
+    
+    .resource-icon svg {
+        stroke: #000;
+        filter: none;
+    }
+}
+
+/* 减少动画偏好支持 */
+@media (prefers-reduced-motion: reduce) {
+    .top-bar {
+        animation: none;
+    }
+    
+    .player-avatar {
+        animation: none;
+    }
+    
+    .resource span.updated {
+        animation: none;
+    }
+    
+    .player-info::before,
+    .resource::before {
+        display: none;
+    }
+}
+
+/* 加载动画 */
+.top-bar.loading {
+    opacity: 0;
+    transform: translateY(-20px);
+    animation: topBarLoad 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes topBarLoad {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 农场等级指示器 */
+.farm-level-indicator {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 16px;
+    height: 16px;
+    background: linear-gradient(135deg, #E8C07D, #D4A574);
+    border-radius: 50%;
+    border: 2px solid #F6F2E9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 8px;
+    font-weight: bold;
+    color: #594A41;
+    animation: levelPulse 2s ease-in-out infinite;
+}
+
+@keyframes levelPulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(232, 192, 125, 0.7);
+    }
+    50% {
+        box-shadow: 0 0 0 4px rgba(232, 192, 125, 0);
+    }
+}
+
+/* 增强功能样式 */
+
+/* 提示框样式 */
+.ghibli-tooltip {
+    background: linear-gradient(135deg, #F6F2E9 0%, #E8C07D 100%);
+    border: 2px solid #6A8D73;
+    border-radius: 12px;
+    padding: 12px 16px;
+    box-shadow: 
+        0 8px 32px rgba(106, 141, 115, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    font-size: 14px;
+    max-width: 280px;
+    opacity: 0;
+    transform: translateY(-10px) scale(0.9);
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+    z-index: 10000;
+}
+
+.ghibli-tooltip.show {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+.ghibli-tooltip.hide {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.9);
+}
+
+.ghibli-tooltip::before {
+    content: '';
+    position: absolute;
+    top: -8px;
+    left: 20px;
+    width: 0;
+    height: 0;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-bottom: 8px solid #6A8D73;
+}
+
+.ghibli-tooltip h4 {
+    margin: 0 0 8px 0;
+    color: #6A8D73;
+    font-weight: 700;
+    font-size: 16px;
+}
+
+.ghibli-tooltip p {
+    margin: 4px 0;
+    color: #4A4A4A;
+    line-height: 1.4;
+}
+
+.ghibli-tooltip .highlight {
+    color: #6A8D73;
+    font-weight: 600;
+}
+
+.ghibli-tooltip small {
+    color: #8A8A8A;
+    font-size: 12px;
+    font-style: italic;
+}
+
+/* 光泽效果 */
+.shine-effect {
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.6) 50%,
+        transparent
+    );
+    transition: transform 0.6s ease;
+    pointer-events: none;
+    border-radius: inherit;
+}
+
+/* 鼠标轨迹 */
+.mouse-trail {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    background: radial-gradient(circle, #AEC3B0 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+    animation: trailFade 1s ease-out forwards;
+}
+
+@keyframes trailFade {
+    0% {
+        opacity: 0.8;
+        transform: scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(0.3);
+    }
+}
+
+/* 粒子效果 */
+.particle {
+    position: fixed;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 10000;
+}
+
+.particle-click {
+    background: radial-gradient(circle, #6A8D73 0%, #AEC3B0 100%);
+    animation: particleBurst 0.8s ease-out forwards;
+}
+
+.particle-resource {
+    background: radial-gradient(circle, #E8C07D 0%, #F6F2E9 100%);
+    animation: particleFloat 1.2s ease-out forwards;
+}
+
+.particle-boost {
+    background: radial-gradient(circle, #FFD700 0%, #FFA500 100%);
+    animation: particleBoost 1.5s ease-out forwards;
+}
+
+@keyframes particleBurst {
+    0% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(0.3) translateY(-30px);
+    }
+}
+
+@keyframes particleFloat {
+    0% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+    50% {
+        opacity: 0.8;
+        transform: scale(1.2) translateY(-15px);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(0.5) translateY(-40px);
+    }
+}
+
+@keyframes particleBoost {
+    0% {
+        opacity: 1;
+        transform: scale(1) translateY(0) rotate(0deg);
+    }
+    50% {
+        opacity: 0.9;
+        transform: scale(1.5) translateY(-20px) rotate(180deg);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(0.3) translateY(-60px) rotate(360deg);
+    }
+}
+
+/* 增强的资源项悬停效果 */
+.resource:hover {
+    background: linear-gradient(135deg, #F6F2E9 0%, #E8C07D 30%, #AEC3B0 100%);
+    border-color: #6A8D73;
+    box-shadow: 
+        0 8px 25px rgba(106, 141, 115, 0.4),
+        0 0 0 1px rgba(174, 195, 176, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* 加载状态 */
+.top-bar.loading {
+    opacity: 0.7;
+    pointer-events: none;
+}
+
+.top-bar.loading::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+    border: 2px solid #6A8D73;
+    border-top: 2px solid transparent;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* 无障碍支持 */
+@media (prefers-reduced-motion: reduce) {
+    .top-bar,
+    .player-avatar,
+    .resource,
+    .ghibli-tooltip,
+    .particle,
+    .mouse-trail {
+        animation: none !important;
+        transition: none !important;
+    }
+    
+    .top-bar-gradient {
+        background: #6A8D73 !important;
+    }
+    
+    .avatar-breath {
+        animation: none !important;
+    }
+}
+
+/* 高对比度模式 */
+@media (prefers-contrast: high) {
+    .top-bar {
+        background: #000000;
+        color: #FFFFFF;
+        border-bottom: 3px solid #FFFFFF;
+    }
+    
+    .player-avatar {
+        background: #FFFFFF;
+        color: #000000;
+        border: 3px solid #FFFFFF;
+    }
+    
+    .resource {
+        background: #FFFFFF;
+        color: #000000;
+        border: 2px solid #000000;
+    }
+    
+    .ghibli-tooltip {
+        background: #FFFFFF;
+        color: #000000;
+        border: 3px solid #000000;
+    }
+}

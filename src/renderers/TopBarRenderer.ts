@@ -4,6 +4,15 @@ import { GameEvents } from '../constants/EventConstants';
 import { DOMElementId } from '../constants/UIConstants';
 import { FarmLevelUI } from '../ui/components/FarmLevelUI';
 
+// 声明全局feather对象
+declare global {
+  interface Window {
+    feather: {
+      replace(): void;
+    };
+  }
+}
+
 /**
  * 顶部信息栏渲染器
  * 负责渲染游戏顶部的信息栏，包括玩家信息和资源显示
@@ -131,24 +140,37 @@ export class TopBarRenderer {
     // 构建顶部栏HTML
     this.topBarElement.innerHTML = `
       <div class="player-info">
-        <div class="player-avatar">农</div>
+        <div class="player-avatar">
+          <i data-feather="user"></i>
+        </div>
         <span>农场主</span>
       </div>
       <div class="resources" id="${DOMElementId.RESOURCES_PANEL}">
         <div class="resource">
-          <div class="resource-icon">👨‍🌾</div>
+          <div class="resource-icon">
+            <i data-feather="users"></i>
+          </div>
           <span>2/5</span>
         </div>
         <div class="resource">
-          <div class="resource-icon">🌱</div>
+          <div class="resource-icon">
+            <i data-feather="aperture"></i>
+          </div>
           <span>${state.seeds || 0}</span>
         </div>
         <div class="resource">
-          <div class="resource-icon">🪙</div>
+          <div class="resource-icon">
+            <i data-feather="dollar-sign"></i>
+          </div>
           <span>${state.coins || 0}</span>
         </div>
       </div>
     `;
+
+    // 初始化Feather图标
+    if (typeof window !== 'undefined' && window.feather) {
+      window.feather.replace();
+    }
 
     // 保存引用
     this.resourcesElement = this.topBarElement.querySelector('.resources');
@@ -161,6 +183,9 @@ export class TopBarRenderer {
     } else {
       console.error('TopBarRenderer: 找不到农场主信息元素');
     }
+
+    // 初始化顶部信息栏增强功能
+    this.initializeTopBarEnhancer();
   }
 
   /**
@@ -178,6 +203,47 @@ export class TopBarRenderer {
     } else {
       console.error('TopBarRenderer: 农场等级UI组件未初始化');
     }
+  }
+
+  /**
+   * 初始化顶部信息栏增强功能
+   */
+  private initializeTopBarEnhancer(): void {
+    if (!this.topBarElement) return;
+
+    // 为资源项添加悬停效果
+    const resourceItems = this.topBarElement.querySelectorAll('.resource');
+    resourceItems.forEach((item) => {
+      const element = item as HTMLElement;
+      
+      element.addEventListener('mouseenter', () => {
+        element.style.transform = 'translateY(-2px)';
+        element.style.transition = 'transform 0.2s ease';
+      });
+
+      element.addEventListener('mouseleave', () => {
+        element.style.transform = 'translateY(0)';
+      });
+
+      // 添加点击反馈
+      element.addEventListener('click', () => {
+        element.classList.add('animate__pulse');
+        setTimeout(() => {
+          element.classList.remove('animate__pulse');
+        }, 600);
+      });
+    });
+
+    // 为农场主头像添加呼吸动画类
+    const avatar = this.topBarElement.querySelector('.player-avatar');
+    if (avatar) {
+      avatar.classList.add('avatar-breath');
+    }
+
+    // 为顶部栏添加渐变动画
+    this.topBarElement.classList.add('top-bar-gradient');
+
+    console.log('TopBarRenderer: 顶部信息栏增强功能已初始化');
   }
 
 
