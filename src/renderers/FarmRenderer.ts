@@ -168,12 +168,19 @@ export class FarmRenderer {
         const beastContainer = this.createBeastContainer(tile.beast, beastIcon);
         tileElement.appendChild(beastContainer);
 
-        // 添加特殊的点击处理，显示野兽详情
+        // 添加特殊的点击处理，根据模式决定行为
         tileElement.addEventListener('click', (e) => {
           e.stopPropagation(); // 阻止事件冒泡
-          console.log(`点击了地块(${index})上的野兽:`, tile.beast);
-          // 触发野兽详情显示事件
-          this.eventSystem.emit('beast:show_details', { beast: tile.beast });
+          
+          if (this.isInTargetSelectionMode) {
+            // 在目标选择模式下，触发目标选择事件
+            console.log(`FarmRenderer: 目标选择模式下点击有野兽的地块${index}`);
+            this.eventSystem.emit(GameEvents.TARGET_SELECTED, { tileIndex: index });
+          } else {
+            // 非目标选择模式下，显示野兽详情
+            console.log(`点击了地块(${index})上的野兽:`, tile.beast);
+            this.eventSystem.emit('beast:show_details', { beast: tile.beast });
+          }
         });
       } else {
         // 如果没有野兽，按照地块类型正常显示

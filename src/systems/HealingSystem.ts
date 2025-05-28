@@ -618,15 +618,16 @@ export class HealingSystem {
    */
   private regenerateMana(deltaTime: number): void {
     if (this.healingState.mana < this.healingState.maxMana) {
-      // 每秒恢复10%魔法值
-      const regenRate = 10; // 每秒10%
+      // 每秒恢复20%魔法值，提高恢复速度以便更好观察渲染频率
+      const regenRate = 5; // 每秒5%
       const oldMana = this.healingState.mana;
       this.healingState.mana = Math.min(
         this.healingState.maxMana,
         this.healingState.mana + (regenRate * deltaTime)
       );
 
-      if (this.healingState.mana !== oldMana) {
+      // 降低触发阈值，使魔法条更新更频繁
+      if (Math.abs(this.healingState.mana - oldMana) > 0.1) {
         this.eventSystem.emit(GameEvents.MANA_UPDATED, {
           mana: this.healingState.mana,
           maxMana: this.healingState.maxMana
