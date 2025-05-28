@@ -49,25 +49,4 @@
     font-style: italic;
 }
 
-/* 横向技能栏 */
-.skill-bar-horizontal {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 20px;
-    padding: 15px 10px;
-    background-color: var(--secondary-color);
-    background-image: var(--paper-texture);
-    box-shadow: 0 -1px 4px var(--shadow-color);
-    border-top: 2px solid var(--dark-color);
-    position: relative;
-    z-index: 10;
-    animation: fade-in 0.5s ease-out;
-}
-
-@media (max-height: 600px) {
-    .skill-bar-horizontal {
-        padding: 10px 5px;
-        gap: 15px;
-    }
-} 
+ 

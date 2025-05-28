@@ -40,7 +40,6 @@ assets/
 │       ├── UIManager.ts      # UI管理器，负责处理用户交互和特效
 │       ├── TopBar.ts         # 顶部信息栏组件
 │       ├── BottomNav.ts      # 底部导航栏组件
-│       ├── SkillBar.ts       # 技能栏组件
 │       ├── FarmGrid.ts       # 农场网格组件
 │       └── BeastBar.ts       # 野兽数据栏组件
 │

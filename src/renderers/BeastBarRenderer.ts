@@ -719,7 +719,6 @@ export class BeastBarRenderer {
 
       // 清除拖拽状态
       this.draggedBeast = null;
-      this.draggedElement = null;
     });
   }
 

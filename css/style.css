@@ -1179,32 +1179,6 @@ body {
     opacity: 0.7;
 }
 
-/* 水平技能栏 */
-.skill-bar-horizontal {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 15px;
-    padding: 10px;
-    background-color: var(--secondary-color);
-    background-image: var(--paper-texture);
-    box-shadow: 0 -2px 8px var(--shadow-color);
-    border-top: 2px solid var(--dark-color);
-    position: relative;
-    z-index: 5;
-    animation: fade-in 0.5s ease-out;
-}
-
-.skill-bar-horizontal .skill-card {
-    width: 50px;
-    height: 50px;
-    font-size: 20px;
-}
-
-.skill-bar-horizontal .skill-card:active {
-    transform: translateY(2px);
-}
-
 /* 农场等级系统UI */
 .farm-level-container {
     position: fixed;

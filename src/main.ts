@@ -25,7 +25,6 @@ document.addEventListener('DOMContentLoaded', () => {
   (window as any).checkRenderers = () => {
     console.log('检查渲染器状态:');
     console.log('顶部信息栏:', document.querySelector('.top-bar') ? '已渲染' : '未渲染');
-    console.log('技能栏:', document.querySelector('.skill-bar-horizontal') ? '已渲染' : '未渲染');
     console.log('底部导航栏:', document.querySelector('.bottom-nav') ? '已渲染' : '未渲染');
     console.log('农场地图:', document.querySelector('.farm-map') ? '已渲染' : '未渲染');
   };

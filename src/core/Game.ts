@@ -13,7 +13,7 @@ import { EntityManager } from '../managers/EntityManager';
 import { MessageManager } from '../managers/MessageManager';
 import { FarmRenderer } from '../renderers/FarmRenderer';
 import { TopBarRenderer } from '../renderers/TopBarRenderer';
-import { SkillBarRenderer } from '../renderers/SkillBarRenderer';
+
 import { BottomNavRenderer } from '../renderers/BottomNavRenderer';
 import { SidePanelRenderer } from '../renderers/SidePanelRenderer';
 import { HealingSystem } from '../systems/HealingSystem';
@@ -55,7 +55,6 @@ export class Game {
   // 渲染器
   private farmRenderer: FarmRenderer;
   private topBarRenderer: TopBarRenderer;
-  private skillBarRenderer: SkillBarRenderer;
   private bottomNavRenderer: BottomNavRenderer;
   private sidePanelRenderer: SidePanelRenderer;
   private tooltipRenderer: TooltipRenderer;
@@ -82,7 +81,6 @@ export class Game {
     // 初始化渲染器
     this.farmRenderer = new FarmRenderer(this.gameStore, this.eventSystem);
     this.topBarRenderer = new TopBarRenderer(this.gameStore, this.eventSystem);
-    this.skillBarRenderer = new SkillBarRenderer(this.gameStore, this.eventSystem);
     this.bottomNavRenderer = new BottomNavRenderer(this.gameStore, this.eventSystem);
     this.sidePanelRenderer = new SidePanelRenderer(this.gameStore, this.eventSystem);
     this.tooltipRenderer = new TooltipRenderer();
@@ -130,9 +128,6 @@ export class Game {
         this.gameState.notifyStateChanged();
 
         this.uiManager.updateUI();
-
-        // 更新魔力相关渲染器
-        this.skillBarRenderer.update();
       }
     }, manaRegenInterval);
 
@@ -158,7 +153,6 @@ export class Game {
       render: {
         farm: this.farmRenderer,
         topBar: this.topBarRenderer,
-        skillBar: this.skillBarRenderer,
         bottomNav: this.bottomNavRenderer,
         sidePanel: this.sidePanelRenderer,
         beastBar: this.beastBarRenderer,
@@ -176,7 +170,6 @@ export class Game {
     console.log('强制渲染所有UI组件...');
     this.farmRenderer.forceRender();
     this.topBarRenderer.forceRender();
-    this.skillBarRenderer.forceRender();
     this.bottomNavRenderer.forceRender();
     this.sidePanelRenderer.forceRender();
     this.petRenderer.forceRender();
@@ -321,7 +314,7 @@ export class Game {
     // 处理技能使用事件
     this.eventSystem.on(GameEvents.SKILL_USED, (data: { skillIndex: number }) => {
       console.log(`技能使用事件: ${data.skillIndex}`);
-      // 魔力消耗已在SkillBarRenderer中处理，这里可以添加其他逻辑
+      // 这里可以添加其他逻辑
     });
 
     // 处理炸弹爆炸事件
