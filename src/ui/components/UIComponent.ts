@@ -32,14 +32,33 @@ export abstract class UIComponent {
    * 显示组件
    */
   show(): void {
-    this.element.style.display = 'block';
+    console.log('UIComponent: show()方法调用，元素类名:', this.element.className);
+    // 如果是beast-detail-container，需要显示其父容器
+    if (this.element.className === 'beast-detail-container') {
+      const wrapper = this.element.parentElement;
+      if (wrapper && wrapper.className === 'beast-detail-wrapper') {
+        wrapper.style.display = 'flex';
+        console.log('UIComponent: 显示beast-detail-wrapper');
+      }
+    } else {
+      this.element.style.display = 'block';
+    }
+    console.log('UIComponent: 显示完成，元素display:', this.element.style.display);
   }
 
   /**
    * 隐藏组件
    */
   hide(): void {
-    this.element.style.display = 'none';
+    // 如果是beast-detail-container，需要隐藏其父容器
+    if (this.element.className === 'beast-detail-container') {
+      const wrapper = this.element.parentElement;
+      if (wrapper && wrapper.className === 'beast-detail-wrapper') {
+        wrapper.style.display = 'none';
+      }
+    } else {
+      this.element.style.display = 'none';
+    }
   }
 
   /**

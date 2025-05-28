@@ -25,6 +25,7 @@ export class BeastDetailUI extends UIComponent {
     this.element.innerHTML = `
       <div class="beast-detail-header">
         <h2 class="beast-name">未选择野兽</h2>
+        <button class="close-button" onclick="this.closest('.beast-detail-wrapper').style.display='none'">×</button>
         <div class="beast-level">等级: -</div>
         <div class="beast-type">类型: -</div>
       </div>
@@ -103,6 +104,7 @@ export class BeastDetailUI extends UIComponent {
    * @param beast 要显示的野兽对象
    */
   showBeastDetails(beast: Beast): void {
+    console.log('BeastDetailUI: showBeastDetails调用，野兽:', beast);
     this.currentBeast = beast;
     
     // 更新基本信息
@@ -122,7 +124,9 @@ export class BeastDetailUI extends UIComponent {
     this.updateAbilities(beast);
     
     // 显示详情面板
+    console.log('BeastDetailUI: 调用show()方法');
     this.show();
+    console.log('BeastDetailUI: show()调用完成，元素display:', this.element.style.display);
   }
   
   /**
