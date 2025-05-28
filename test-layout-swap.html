@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>布局交换测试</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+            position: relative;
+            height: 100vh;
+        }
+
+        /* 农场区域模拟 */
+        .farm-area {
+            width: 300px;
+            height: 300px;
+            background-color: #e0e0e0;
+            margin: 50px auto;
+            border: 2px solid #ccc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+        }
+
+        /* 野兽数据栏样式 - 新位置 */
+        .beast-bar {
+            position: fixed;
+            bottom: 162px; /* 移动到技能槽原来的位置 */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 500px;
+            height: 60px;
+            background: linear-gradient(135deg, rgba(246, 242, 233, 0.95) 0%, rgba(238, 230, 218, 0.95) 100%);
+            border-top: 2px solid #AEC3B0;
+            border-radius: 12px 12px 0 0;
+            box-shadow: 0 -4px 20px rgba(89, 74, 65, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            color: #594A41;
+            font-weight: bold;
+        }
+
+        /* 技能槽样式 - 新位置 */
+        .healing-skill-slots {
+            position: fixed;
+            bottom: 80px; /* 移动到野兽数据栏原来的位置 */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 500px;
+            height: 60px;
+            background-color: #F6F2E9;
+            border-top: 2px solid #594A41;
+            box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            color: #594A41;
+            font-weight: bold;
+        }
+
+        /* 底部导航栏 */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 70px;
+            background: linear-gradient(135deg, #6A8D73 0%, #AEC3B0 50%, #E8C07D 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1001;
+            color: white;
+            font-weight: bold;
+        }
+
+        /* 指示标签 */
+        .position-label {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+    <div class="farm-area">
+        <div>农场区域</div>
+    </div>
+
+    <!-- 野兽数据栏 - 现在在上方 -->
+    <div class="beast-bar">
+        <div>野兽数据栏 (新位置: bottom: 162px)</div>
+        <div class="position-label">上方</div>
+    </div>
+
+    <!-- 技能槽 - 现在在下方 -->
+    <div class="healing-skill-slots">
+        <div>技能槽 (新位置: bottom: 80px)</div>
+        <div class="position-label">下方</div>
+    </div>
+
+    <!-- 底部导航栏 -->
+    <div class="bottom-nav">
+        <div>底部导航栏 (bottom: 0)</div>
+    </div>
+
+    <script>
+        // 显示位置信息
+        console.log('布局交换测试:');
+        console.log('- 野兽数据栏: bottom: 162px (上方)');
+        console.log('- 技能槽: bottom: 80px (下方)');
+        console.log('- 底部导航栏: bottom: 0');
+        
+        // 验证元素位置
+        setTimeout(() => {
+            const beastBar = document.querySelector('.beast-bar');
+            const skillSlots = document.querySelector('.healing-skill-slots');
+            
+            const beastBarStyle = window.getComputedStyle(beastBar);
+            const skillSlotsStyle = window.getComputedStyle(skillSlots);
+            
+            console.log('\n实际位置验证:');
+            console.log(`野兽数据栏 bottom: ${beastBarStyle.bottom}`);
+            console.log(`技能槽 bottom: ${skillSlotsStyle.bottom}`);
+        }, 100);
+    </script>
+</body>
+</html>

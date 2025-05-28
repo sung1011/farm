@@ -50,15 +50,14 @@ export class HealingSkillSlotsRenderer {
     this.skillSlotsContainer.className = 'healing-skill-slots';
     this.skillSlotsContainer.id = 'healing-skill-slots';
     
-    // 使用与野兽数据栏相同的定位方式，位置在野兽数据栏上方
+    // 只设置关键的定位样式，让CSS文件控制display属性
     this.skillSlotsContainer.style.cssText = `
       position: fixed;
-      bottom: 162px;
+      bottom: 80px;
       left: 50%;
       transform: translateX(-50%);
       width: 100%;
       max-width: 500px;
-      display: none;
       z-index: 999;
     `;
 

@@ -66,7 +66,7 @@ export class BeastBarRenderer {
     this.beastBarElement.className = 'beast-bar';
     this.beastBarElement.style.cssText = `
       position: fixed;
-      bottom: 80px;
+      bottom: 162px;
       left: 50%;
       transform: translateX(-50%);
       width: 100%;

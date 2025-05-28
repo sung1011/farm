@@ -3,7 +3,7 @@
 /* 技能槽位容器 */
 .healing-skill-slots {
   position: fixed;
-  bottom: 162px; /* 在野兽数据栏上方 */
+  bottom: 80px; /* 移动到野兽数据栏下方 */
   left: 50%;
   transform: translateX(-50%);
   width: 100%;
