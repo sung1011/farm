@@ -164,18 +164,16 @@ export class FarmRenderer {
         tileElement.setAttribute('data-beast-id', tile.beast.id);
         tileElement.setAttribute('data-beast-type', tile.beast.type);
 
-        tileElement.innerHTML = `
-          <div class="beast-container">
-            <div class="beast-icon">${beastIcon}</div>
-            <div class="beast-level">Lv.${tile.beast.level}</div>
-          </div>
-        `;
+        // 创建野兽容器内容
+        const beastContainer = this.createBeastContainer(tile.beast, beastIcon);
+        tileElement.appendChild(beastContainer);
 
         // 添加特殊的点击处理，显示野兽详情
         tileElement.addEventListener('click', (e) => {
           e.stopPropagation(); // 阻止事件冒泡
           console.log(`点击了地块(${index})上的野兽:`, tile.beast);
-          // 这里可以添加显示野兽详情的逻辑
+          // 触发野兽详情显示事件
+          this.eventSystem.emit('beast:show_details', { beast: tile.beast });
         });
       } else {
         // 如果没有野兽，按照地块类型正常显示
@@ -417,5 +415,92 @@ export class FarmRenderer {
       default:
         return '🐾'; // 默认使用爪印图标
     }
+  }
+
+  /**
+   * 创建野兽容器及其进度条
+   * @param beast 野兽对象
+   * @param beastIcon 野兽图标
+   * @returns 野兽容器元素
+   */
+  private createBeastContainer(beast: any, beastIcon: string): HTMLElement {
+    const container = document.createElement('div');
+    container.className = 'beast-container';
+    
+    // 野兽图标
+    const iconElement = document.createElement('div');
+    iconElement.className = 'beast-icon';
+    iconElement.textContent = beastIcon;
+    
+    // 野兽等级
+    const levelElement = document.createElement('div');
+    levelElement.className = 'beast-level';
+    levelElement.textContent = `Lv.${beast.level}`;
+    
+    // 进度条容器
+    const progressContainer = document.createElement('div');
+    progressContainer.className = 'beast-progress-container';
+    progressContainer.style.cssText = `
+      position: absolute;
+      bottom: 2px;
+      left: 2px;
+      right: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    `;
+    
+    // 饱腹感进度条
+    const satietyBar = this.createProgressBar(beast.satiety, '#4CAF50');
+    satietyBar.title = `饱腹感: ${beast.satiety}%`;
+    
+    // 怒气值进度条
+    const rageBar = this.createProgressBar(beast.rage, '#FF5722');
+    rageBar.title = `怒气值: ${beast.rage}%`;
+    
+    // 好感度进度条
+    const likabilityBar = this.createProgressBar(beast.likability, '#FF69B4');
+    likabilityBar.title = `好感度: ${beast.likability}%`;
+    
+    progressContainer.appendChild(satietyBar);
+    progressContainer.appendChild(rageBar);
+    progressContainer.appendChild(likabilityBar);
+    
+    container.appendChild(iconElement);
+    container.appendChild(levelElement);
+    container.appendChild(progressContainer);
+    
+    return container;
+  }
+
+  /**
+   * 创建单个进度条
+   * @param value 进度值 (0-100)
+   * @param color 进度条颜色
+   * @returns 进度条元素
+   */
+  private createProgressBar(value: number, color: string): HTMLElement {
+    const progressBar = document.createElement('div');
+    progressBar.className = 'beast-progress-bar';
+    progressBar.style.cssText = `
+      width: 100%;
+      height: 2px;
+      background-color: rgba(255, 255, 255, 0.3);
+      border-radius: 1px;
+      overflow: hidden;
+    `;
+    
+    const progressFill = document.createElement('div');
+    progressFill.className = 'beast-progress-fill';
+    progressFill.style.cssText = `
+      width: ${Math.max(0, Math.min(100, value))}%;
+      height: 100%;
+      background-color: ${color};
+      border-radius: 1px;
+      transition: width 0.3s ease;
+    `;
+    
+    progressBar.appendChild(progressFill);
+    return progressBar;
   }
 }

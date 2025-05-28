@@ -156,6 +156,14 @@ export class UIManager {
       }
     });
 
+    // 监听野兽详情显示事件（来自FarmRenderer）
+    this.eventSystem.on('beast:show_details', (data: { beast: Beast }) => {
+      console.log('UIManager: 接收到野兽详情显示事件', data);
+      if (data.beast) {
+        this.showBeastDetails(data.beast, false);
+      }
+    });
+
     // 添加野兽点击事件处理
     this.addBeastClickHandlers();
   }

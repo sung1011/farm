@@ -16,4 +16,4 @@
 - 使用以下技术栈和工具：
     - Feather Icons  轻量级的SVG图标库，替换emoji图标
     - Animate.css  为按钮添加动画效果
-    - Lottie Web  高质量的动画效果（可选）
+    - Lottie Web  高质量的动画效果
