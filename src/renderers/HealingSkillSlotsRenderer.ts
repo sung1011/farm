@@ -231,22 +231,34 @@ export class HealingSkillSlotsRenderer {
 
     if (!this.skillSlotsContainer) return;
 
-    const manaBarFill = this.skillSlotsContainer.querySelector('.mana-bar-fill') as HTMLElement;
-    const manaText = this.skillSlotsContainer.querySelector('.mana-text') as HTMLElement;
+    const skillSlotsGrid = this.skillSlotsContainer.querySelector('.skill-slots-grid') as HTMLElement;
 
-    if (manaBarFill && manaText) {
-      const percentage = (mana / maxMana) * 100;
-      manaBarFill.style.width = `${percentage}%`;
-      manaText.textContent = `${Math.round(percentage)}%`;
-
-      // 根据魔法值设置颜色
+    if (skillSlotsGrid) {
+      const percentage = Math.max(0, Math.min(100, (mana / maxMana) * 100));
+      
+      // 根据魔法值设置不同的颜色主题
+      let primaryColor, secondaryColor;
       if (percentage < 25) {
-        manaBarFill.className = 'mana-bar-fill low';
+        primaryColor = '#D0021B'; // 红色 - 低魔法值
+        secondaryColor = '#E74C3C';
       } else if (percentage < 50) {
-        manaBarFill.className = 'mana-bar-fill medium';
+        primaryColor = '#F39C12'; // 橙色 - 中等魔法值
+        secondaryColor = '#E67E22';
       } else {
-        manaBarFill.className = 'mana-bar-fill';
+        primaryColor = '#4A90E2'; // 蓝色 - 充足魔法值
+        secondaryColor = '#5BA3F5';
       }
+
+      // 更新背景渐变
+      skillSlotsGrid.style.background = `linear-gradient(90deg, 
+        ${primaryColor} 0%, 
+        ${secondaryColor} ${percentage}%, 
+        rgba(200, 200, 200, 0.3) ${percentage}%, 
+        rgba(200, 200, 200, 0.3) 100%
+      )`;
+      
+      // 更新CSS自定义属性（如果需要在其他地方使用）
+      skillSlotsGrid.style.setProperty('--mana-percentage', `${percentage}%`);
     }
   }
 

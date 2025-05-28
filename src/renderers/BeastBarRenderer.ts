@@ -71,24 +71,15 @@ export class BeastBarRenderer {
       transform: translateX(-50%);
       width: 100%;
       max-width: 500px;
-      height: 50px;
+      height: 80px;
       display: none;
       align-items: center;
       justify-content: flex-start;
       padding: 8px 12px;
-      background: linear-gradient(135deg, rgba(246, 242, 233, 0.95) 0%, rgba(238, 230, 218, 0.95) 100%);
-      border-top: 2px solid #AEC3B0;
-      border-radius: 12px 12px 0 0;
-      box-shadow: 0 -4px 20px rgba(89, 74, 65, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-      backdrop-filter: blur(8px);
       z-index: 1000;
       overflow-x: auto;
       overflow-y: hidden;
       gap: 8px;
-      /* 纸质纹理效果 */
-      background-image: 
-        radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.1) 1px, transparent 1px),
-        radial-gradient(circle at 80% 20%, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
     `;
     document.body.appendChild(this.beastBarElement);
 
@@ -135,23 +126,6 @@ export class BeastBarRenderer {
       return;
     }
 
-    // 创建分隔标签
-    const createDivider = (text: string) => {
-      const divider = document.createElement('div');
-      divider.className = 'beast-divider';
-      divider.style.cssText = `
-        padding: 0 10px;
-        font-size: 12px;
-        font-weight: bold;
-        color: #594A41;
-        display: flex;
-        align-items: center;
-        white-space: nowrap;
-      `;
-      divider.textContent = text;
-      return divider;
-    };
-
     // 创建野兽列表容器
     const beastList = document.createElement('div');
     beastList.className = 'beast-list';
@@ -166,9 +140,6 @@ export class BeastBarRenderer {
 
     // 只显示场外野兽
     if (outsideBeasts.length > 0) {
-      // 添加场外标签
-    //   beastList.appendChild(createDivider('场外:'));
-
       // 渲染场外野兽
       outsideBeasts.forEach((beast: Beast) => {
         const beastElement = this.createBeastElement(beast, false);
@@ -215,17 +186,6 @@ export class BeastBarRenderer {
       beastElement.addEventListener('click', () => {
         this.beastEnter(beast);
       });
-
-      // 添加驱逐按钮
-      const dismissButton = document.createElement('button');
-      dismissButton.className = 'beast-dismiss-button';
-      dismissButton.innerHTML = '<i data-feather="x"></i>';
-      dismissButton.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.beastDismiss(beast);
-      });
-
-      beastElement.appendChild(dismissButton);
     }
 
     return beastElement;
@@ -488,73 +448,6 @@ export class BeastBarRenderer {
 
       // 重新渲染
       this.render();
-    }
-  }
-
-  /**
-   * 驱逐野兽逻辑
-   * @param beast 要驱逐的野兽对象
-   */
-  private beastDismiss(beast: Beast): void {
-    // 从场外野兽列表中移除
-    const outsideBeasts = this.gameState.outsideBeasts || [];
-    const index = outsideBeasts.findIndex(b => b.id === beast.id);
-
-    if (index !== -1) {
-      // 移除野兽
-      outsideBeasts.splice(index, 1);
-
-      // 更新游戏状态
-      this.gameState.outsideBeasts = outsideBeasts;
-
-      // 清除攻击范围预览
-      this.eventSystem.emit('beast:clear_attack_range', {});
-
-      // 清除选中状态
-      this.selectedBeastElement = null;
-
-      // 触发野兽退场事件
-      this.eventSystem.emit(BattleEvents.BEAST_EXITED, { beast });
-
-      // 显示提示消息
-      this.eventSystem.emit('message:show', {
-        type: 'info',
-        content: `已驱逐${this.getBeastName(beast.type)}`
-      });
-
-      // 重新渲染
-      this.render();
-    }
-  }
-
-  /**
-   * 清除当前选中的野兽
-   * 取消所有野兽的待选状态
-   */
-  private clearSelectedBeast(): void {
-    if (this.selectedBeastElement) {
-      // 获取头像容器和按钮容器
-      const avatarContainer = this.selectedBeastElement.querySelector('.beast-avatar-container') as HTMLElement;
-      const buttonsContainer = this.selectedBeastElement.querySelector('.beast-action-buttons');
-
-      if (buttonsContainer) {
-        // 移除按钮容器
-        this.selectedBeastElement.removeChild(buttonsContainer);
-      }
-
-      if (avatarContainer) {
-        // 重置头像位置
-        avatarContainer.style.transform = 'translateY(0)';
-      }
-
-      // 重置底部边距
-      this.selectedBeastElement.style.marginBottom = '0';
-
-      // 清除攻击范围预览
-      this.eventSystem.emit('beast:clear_attack_range', {});
-
-      // 清除选中状态
-      this.selectedBeastElement = null;
     }
   }
 
