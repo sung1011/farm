@@ -110,7 +110,7 @@ export class BottomNavRenderer {
       { icon: '🌱', text: '种子', page: 'seed' },
       { icon: '🐕', text: '宠物', page: 'pet' },
       { icon: '🏡', text: '农场', page: 'farm', isMain: true },
-      { icon: '🧪', text: '治疗', page: 'rescue' },
+      { icon: '🩸', text: '治疗', page: 'rescue' },
       { icon: '✨', text: '天赋', page: 'talent' }
     ];
     

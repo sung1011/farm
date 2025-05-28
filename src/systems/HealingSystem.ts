@@ -318,6 +318,9 @@ export class HealingSystem {
         this.applyHealEffect(targetTileIndex, 50);
         break;
       case 2: // 治疗链
+        // 首先治疗目标作物本身
+        this.applyHealEffect(targetTileIndex, 30);
+        // 然后治疗相邻作物
         this.applyHealAdjacentEffect(targetTileIndex, 30);
         break;
       case 3: // 安抚
@@ -412,7 +415,7 @@ export class HealingSystem {
     if (!tile || !tile.beast) return;
 
     // 减少野兽攻击力
-    const originalAttack = tile.beast.stats.attack;
+    const originalAttack = tile.beast.stats.attack || 0;
     const debuffAmount = Math.floor(originalAttack * (debuffPercent / 100));
     tile.beast.stats.attack = Math.max(1, originalAttack - debuffAmount);
 

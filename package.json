@@ -28,6 +28,7 @@
   },
   "dependencies": {
     "@cloudflare/kv-asset-handler": "^0.4.0",
+    "phaser": "^3.60.0",
     "uuid": "^11.1.0"
   },
   "engines": {
