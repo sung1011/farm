@@ -490,7 +490,8 @@ body {
     }
 }
 
-/* 底部导航栏 */
+/* 底部导航栏 - 已移至 bottomNav.css */
+/*
 .bottom-nav {
     display: flex;
     justify-content: space-around;
@@ -569,6 +570,7 @@ body {
 .nav-btn-farm .nav-icon {
     font-size: 28px;
 }
+*/
 
 /* 侧面板 */
 .side-panel {

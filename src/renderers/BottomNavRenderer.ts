@@ -97,6 +97,9 @@ export class BottomNavRenderer {
 
     // 默认激活农场按钮
     this.updateActiveButton('farm');
+    
+    // 初始化Feather图标
+    this.initializeFeatherIcons();
   }
 
   /**
@@ -105,37 +108,65 @@ export class BottomNavRenderer {
   private createBottomNavContent(): void {
     if (!this.bottomNavElement) return;
     
-    // 定义导航按钮
+    // 定义导航按钮 - 使用Feather图标
     const navItems = [
-      { icon: '🌱', text: '种子', page: 'seed' },
-      { icon: '🐕', text: '宠物', page: 'pet' },
-      { icon: '🏡', text: '农场', page: 'farm', isMain: true },
-      { icon: '🩸', text: '治疗', page: 'rescue' },
-      { icon: '✨', text: '天赋', page: 'talent' }
+      { icon: 'seed', iconName: 'aperture', text: '种子', page: 'seed' },
+      { icon: 'pet', iconName: 'heart', text: '宠物', page: 'pet' },
+      { icon: 'farm', iconName: 'home', text: '农场', page: 'farm', isMain: true },
+      { icon: 'rescue', iconName: 'plus-circle', text: '治疗', page: 'rescue' },
+      { icon: 'talent', iconName: 'star', text: '天赋', page: 'talent' }
     ];
     
     // 清空导航按钮数组
     this.navButtons = [];
     
     // 创建各个导航按钮
-    navItems.forEach(item => {
+    navItems.forEach((item) => {
       const navBtn = document.createElement('button');
       navBtn.className = `nav-btn${item.isMain ? ' nav-btn-farm ghibli-shadow' : ''}`;
       navBtn.setAttribute('data-page', item.page);
+      navBtn.setAttribute('data-animate', 'true');
       
       navBtn.innerHTML = `
-        <div class="nav-icon">${item.icon}</div>
+        <div class="nav-icon">
+          <i data-feather="${item.iconName}"></i>
+        </div>
         <span>${item.text}</span>
       `;
       
       // 添加点击事件
       navBtn.addEventListener('click', () => {
+        // 添加点击动画效果
+        navBtn.classList.add('animate__animated', 'animate__pulse');
+        setTimeout(() => {
+          navBtn.classList.remove('animate__animated', 'animate__pulse');
+        }, 600);
+        
         this.changePage(item.page);
       });
+      
+      // 添加触摸反馈（如果支持）
+      if ('vibrate' in navigator) {
+        navBtn.addEventListener('touchstart', () => {
+          navigator.vibrate(10); // 轻微震动反馈
+        });
+      }
       
       this.bottomNavElement?.appendChild(navBtn);
       this.navButtons.push(navBtn);
     });
+    
+    // 初始化Feather图标
+    this.initializeFeatherIcons();
+    
+    // 添加加载动画
+    this.addLoadingAnimation();
+    
+    // 触发增强功能
+    this.triggerEnhancedFeatures();
+    
+    // 添加性能监听
+    this.addPerformanceMonitoring();
   }
 
   /**
@@ -220,6 +251,8 @@ export class BottomNavRenderer {
   private updateActiveButton(page: string): void {
     if (this.navButtons.length === 0) return;
     
+    let targetBtn: HTMLElement | null = null;
+    
     // 移除所有按钮的激活状态
     this.navButtons.forEach(btn => {
       btn.classList.remove('active');
@@ -230,7 +263,111 @@ export class BottomNavRenderer {
       const btnPage = btn.getAttribute('data-page');
       if (btnPage === page) {
         btn.classList.add('active');
+        targetBtn = btn;
       }
+    });
+    
+    // 添加页面切换动画
+    if (targetBtn) {
+      this.addPageSwitchAnimation(targetBtn);
+    }
+    
+    // 重新初始化Feather图标（确保图标正确渲染）
+    this.initializeFeatherIcons();
+  }
+
+  /**
+   * 初始化Feather图标
+   */
+  private initializeFeatherIcons(): void {
+    // 检查Feather是否已加载
+    if (typeof (window as any).feather !== 'undefined') {
+      (window as any).feather.replace();
+    } else {
+      // 如果Feather还未加载，等待一段时间后重试
+      setTimeout(() => {
+        if (typeof (window as any).feather !== 'undefined') {
+          (window as any).feather.replace();
+        }
+      }, 100);
+    }
+  }
+
+  /**
+   * 添加加载动画
+   */
+  private addLoadingAnimation(): void {
+    if (!this.bottomNavElement) return;
+    
+    // 添加加载类
+    this.bottomNavElement.classList.add('loading');
+    
+    // 为每个按钮添加入场动画延迟
+    this.navButtons.forEach((btn, index) => {
+      btn.style.animationDelay = `${index * 0.1}s`;
+    });
+    
+    // 动画完成后移除加载类
+    setTimeout(() => {
+      this.bottomNavElement?.classList.remove('loading');
+      this.navButtons.forEach(btn => {
+        btn.style.animationDelay = '';
+      });
+    }, 1000);
+  }
+
+  /**
+   * 添加页面切换动画
+   */
+  private addPageSwitchAnimation(targetBtn: HTMLElement): void {
+    // 为当前激活的按钮添加缩放动画
+    targetBtn.classList.add('animate__animated', 'animate__bounceIn');
+    
+    // 为其他按钮添加轻微的摇摆动画
+    this.navButtons.forEach(btn => {
+      if (btn !== targetBtn && !btn.classList.contains('nav-btn-farm')) {
+        btn.classList.add('animate__animated', 'animate__headShake');
+        setTimeout(() => {
+          btn.classList.remove('animate__animated', 'animate__headShake');
+        }, 800);
+      }
+    });
+    
+    setTimeout(() => {
+      targetBtn.classList.remove('animate__animated', 'animate__bounceIn');
+    }, 800);
+  }
+
+  /**
+   * 触发增强功能
+   */
+  private triggerEnhancedFeatures(): void {
+    // 触发增强器重新扫描新的按钮
+    if ((window as any).BottomNavEnhancer) {
+      const enhancer = new (window as any).BottomNavEnhancer();
+      enhancer.enhanceNavButtons(this.bottomNavElement);
+    }
+  }
+
+  /**
+   * 添加性能监听
+   */
+  private addPerformanceMonitoring(): void {
+    // 监听按钮点击性能
+    this.navButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const start = performance.now();
+        
+        requestAnimationFrame(() => {
+          const end = performance.now();
+          const duration = end - start;
+          
+          // 如果动画响应时间超过16ms，记录警告
+          if (duration > 16) {
+            console.warn(`导航按钮动画响应时间过长: ${duration.toFixed(2)}ms`);
+          }
+        });
+      });
     });
   }
 
@@ -242,4 +379,4 @@ export class BottomNavRenderer {
     const activePage = state ? state.activePage || 'farm' : 'farm';
     this.updateActiveButton(activePage);
   }
-} 
+}
