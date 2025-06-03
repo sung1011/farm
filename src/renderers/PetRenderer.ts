@@ -315,6 +315,12 @@ export class PetRenderer {
    * @param container 内容容器
    */
   private renderRecruitTab(container: HTMLElement): void {
+    const player = this.gameState.player;
+    if (!player) {
+      console.error('PetRenderer: 找不到玩家对象');
+      return;
+    }
+
     // 创建招募系统UI
     const recruitContainer = document.createElement('div');
     recruitContainer.className = 'recruit-container';
@@ -322,49 +328,222 @@ export class PetRenderer {
     // 添加招募系统说明
     recruitContainer.innerHTML = `
       <div class="recruit-info">
-        <h3>宠物招募</h3>
-        <p>通过消耗资源获取特定类型的宠物或宠物碎片</p>
+        <h3>宠物商店</h3>
+        <p>从商店中购买指定宠物，每次刷新后会出现3只不同的宠物</p>
       </div>
 
       <div class="recruit-options">
         <div class="recruit-refresh">
-          <button class="refresh-btn">(待开发)刷新 (消耗1000金币)</button>
+          <button class="refresh-btn">刷新商店 (消耗1000金币)</button>
         </div>
 
-        <div class="recruit-items">
-          <div class="recruit-item fragment">
-            <div class="item-icon">🧩</div>
-            <div class="item-name">随机宠物碎片</div>
-            <div class="item-price">500金币</div>
-            <button class="buy-btn">(待开发)抽取</button>
-          </div>
-
-          <div class="recruit-item fragment">
-            <div class="item-icon">🧩</div>
-            <div class="item-name">随机宠物碎片</div>
-            <div class="item-price">500金币</div>
-            <button class="buy-btn">(待开发)抽取</button>
-          </div>
-
-          <div class="recruit-item pet">
-            <div class="item-icon">🐾</div>
-            <div class="item-name">随机宠物</div>
-            <div class="item-price">2000金币</div>
-            <button class="buy-btn">抽取</button>
-          </div>
+        <div class="recruit-items" id="shop-pets">
+          <!-- 商店宠物将动态生成 -->
         </div>
-      </div>
-
-
-
-      <div class="recruit-guarantee">
-        <h3>保底机制</h3>
-        <p>累计招募10次必定获得高品质宠物</p>
-        <div class="guarantee-progress">当前进度: 0/10</div>
       </div>
     `;
 
     container.appendChild(recruitContainer);
+
+    // 添加商店样式
+    const shopStyle = document.createElement('style');
+    shopStyle.textContent = `
+      .recruit-container {
+        padding: 15px;
+      }
+      
+      .recruit-info h3 {
+        margin: 0 0 10px 0;
+        color: #333;
+      }
+      
+      .recruit-info p {
+        margin: 0 0 15px 0;
+        color: #666;
+        font-size: 14px;
+      }
+      
+      .recruit-refresh {
+        margin-bottom: 15px;
+      }
+      
+      .refresh-btn {
+        background: linear-gradient(45deg, #4CAF50, #45a049);
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: all 0.3s ease;
+      }
+      
+      .refresh-btn:hover {
+        background: linear-gradient(45deg, #45a049, #4CAF50);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+      }
+      
+      .recruit-items {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      
+      .shop-pet {
+        flex: 1;
+        min-width: 150px;
+        max-width: 200px;
+        padding: 15px;
+        border: 2px solid #ddd;
+        border-radius: 10px;
+        text-align: center;
+        background: linear-gradient(135deg, #f5f5f5, #e8e8e8);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+      }
+      
+      .shop-pet::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+        transition: left 0.5s;
+      }
+      
+      .shop-pet:hover::before {
+        left: 100%;
+      }
+      
+      .shop-pet:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+      }
+      
+      .shop-pet.common {
+        border-color: #999;
+        background: linear-gradient(135deg, #f0f0f0, #e0e0e0);
+      }
+      
+      .shop-pet.rare {
+        border-color: #4169E1;
+        background: linear-gradient(135deg, #E6F3FF, #D1E7FF);
+        box-shadow: 0 0 10px rgba(65, 105, 225, 0.3);
+      }
+      
+      .shop-pet.epic {
+        border-color: #8A2BE2;
+        background: linear-gradient(135deg, #F3E6FF, #E6D1FF);
+        box-shadow: 0 0 10px rgba(138, 43, 226, 0.3);
+      }
+      
+      .shop-pet.legendary {
+        border-color: #FFD700;
+        background: linear-gradient(135deg, #FFF8DC, #FFEBCD);
+        box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+        animation: legendary-glow 2s ease-in-out infinite alternate;
+      }
+      
+      @keyframes legendary-glow {
+        from { box-shadow: 0 0 15px rgba(255, 215, 0, 0.5); }
+        to { box-shadow: 0 0 25px rgba(255, 215, 0, 0.8); }
+      }
+      
+      .shop-pet .item-icon {
+        font-size: 48px;
+        margin-bottom: 10px;
+        animation: bounce-gentle 3s ease-in-out infinite;
+      }
+      
+      @keyframes bounce-gentle {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-5px); }
+      }
+      
+      .shop-pet .item-name {
+        font-weight: bold;
+        margin-bottom: 5px;
+        color: #333;
+        font-size: 16px;
+      }
+      
+      .shop-pet .item-rarity {
+        font-size: 12px;
+        margin-bottom: 8px;
+        padding: 2px 8px;
+        border-radius: 10px;
+        display: inline-block;
+        font-weight: bold;
+      }
+      
+      .shop-pet.common .item-rarity {
+        background: #999;
+        color: white;
+      }
+      
+      .shop-pet.rare .item-rarity {
+        background: #4169E1;
+        color: white;
+      }
+      
+      .shop-pet.epic .item-rarity {
+        background: #8A2BE2;
+        color: white;
+      }
+      
+      .shop-pet.legendary .item-rarity {
+        background: #FFD700;
+        color: #333;
+      }
+      
+      .shop-pet .item-price {
+        color: #e67e22;
+        font-weight: bold;
+        margin-bottom: 10px;
+      }
+      
+      .shop-pet .buy-btn {
+        background: linear-gradient(45deg, #3498db, #2980b9);
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: all 0.3s ease;
+        width: 100%;
+      }
+      
+      .shop-pet .buy-btn:hover {
+        background: linear-gradient(45deg, #2980b9, #3498db);
+        transform: translateY(-2px);
+      }
+      
+      .no-shop-pets {
+        text-align: center;
+        color: #666;
+        font-style: italic;
+        padding: 20px;
+      }
+      
+      @media (max-width: 480px) {
+        .recruit-items {
+          flex-direction: column;
+        }
+        
+        .shop-pet {
+          max-width: none;
+        }
+      }
+    `;
+    document.head.appendChild(shopStyle);
+
+    // 渲染商店宠物
+    this.renderShopPets(recruitContainer);
 
     // 添加招募按钮点击事件
     this.addRecruitClickHandlers(recruitContainer);
@@ -375,49 +554,62 @@ export class PetRenderer {
    * @param container 招募容器
    */
   private addRecruitClickHandlers(container: HTMLElement): void {
+    const player = this.gameState.player;
+    if (!player) return;
+
     // 刷新按钮
     const refreshBtn = container.querySelector('.refresh-btn');
     if (refreshBtn) {
       refreshBtn.addEventListener('click', () => {
-        ToastUtil.info('招募刷新功能尚未实现');
+        // 检查金币是否足够
+        if (this.gameState.coins < 1000) {
+          ToastUtil.error('金币不足，无法刷新商店！需要1000金币。');
+          return;
+        }
+
+        // 扣除金币
+        this.gameState.updateCoins(-1000);
+        
+        // 刷新商店
+        player.refreshRecruitShop();
+        
+        // 重新渲染商店宠物
+        this.renderShopPets(container);
+        
+        ToastUtil.success('商店已刷新！');
       });
     }
 
-    // 购买按钮
-    const buyBtns = container.querySelectorAll('.buy-btn');
-    buyBtns.forEach(btn => {
-      // 获取按钮所在的父元素
-      const parentItem = btn.closest('.recruit-item');
+    // 购买按钮 - 使用事件委托
+    container.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement;
+      if (target.classList.contains('buy-btn')) {
+        const petIndex = parseInt(target.getAttribute('data-pet-index') || '-1');
+        
+        if (petIndex >= 0) {
+          // 尝试购买指定宠物
+          const purchaseResult = player.buyPetFromShop(petIndex, this.gameState);
 
-      btn.addEventListener('click', () => {
-        // 如果是随机宠物按钮（对应div为<div class="recruit-item pet">）
-        if (parentItem && parentItem.classList.contains('pet')) {
-          const player = this.gameState.player;
-          if (!player) {
-            ToastUtil.error('无法获取玩家数据');
-            return;
-          }
-
-          // 尝试招募随机宠物（消耗2000金币）
-          const recruitResult = player.recruitRandomPet(this.gameState, 2000);
-
-          if (recruitResult.success) {
-            // 招募成功，显示成功消息
-            ToastUtil.success(recruitResult.message);
+          if (purchaseResult.success) {
+            // 购买成功，显示成功消息
+            ToastUtil.success(purchaseResult.message);
 
             // 播放获得宠物的动画效果
-            if (recruitResult.pet) {
-              this.playPetRecruitAnimation(recruitResult.pet);
+            if (purchaseResult.pet) {
+              this.playPetRecruitAnimation(purchaseResult.pet);
             }
+
+            // 重新渲染商店（移除已购买的宠物）
+            this.renderShopPets(container);
+
+            // 触发宠物获得事件
+            this.eventSystem.emit('pet:obtained', { pet: purchaseResult.pet });
           } else {
-            // 招募失败，显示错误消息
-            ToastUtil.error(recruitResult.message);
+            // 购买失败，显示错误消息
+            ToastUtil.error(purchaseResult.message);
           }
-        } else {
-          // 其他购买按钮（宠物碎片相关）
-          ToastUtil.info('宠物碎片功能暂未实现');
         }
-      });
+      }
     });
   }
 
@@ -1044,5 +1236,60 @@ export class PetRenderer {
    */
   public forceRender(): void {
     this.render();
+  }
+
+  /**
+   * 渲染商店宠物
+   * @param container 招募容器
+   */
+  private renderShopPets(container: HTMLElement): void {
+    const player = this.gameState.player;
+    if (!player) return;
+
+    const shopPetsContainer = container.querySelector('#shop-pets');
+    if (!shopPetsContainer) return;
+
+    // 清空容器
+    shopPetsContainer.innerHTML = '';
+
+    // 检查商店是否有宠物
+    if (!player.petRecruitShop || !player.petRecruitShop.pets || player.petRecruitShop.pets.length === 0) {
+      shopPetsContainer.innerHTML = '<div class="no-shop-pets">商店暂无宠物，请点击刷新</div>';
+      return;
+    }
+
+    // 渲染每个商店宠物
+    player.petRecruitShop.pets.forEach((shopPet: any, index: number) => {
+      const petEmoji = this.getPetEmoji(shopPet.type);
+      const petName = this.getPetTypeName(shopPet.type);
+      
+      // 根据稀有度设置背景颜色
+      let rarityClass = 'common';
+      switch (shopPet.rarity) {
+        case '稀有':
+          rarityClass = 'rare';
+          break;
+        case '史诗':
+          rarityClass = 'epic';
+          break;
+        case '传说':
+          rarityClass = 'legendary';
+          break;
+      }
+
+      const petElement = document.createElement('div');
+      petElement.className = `recruit-item shop-pet ${rarityClass}`;
+      petElement.setAttribute('data-pet-index', index.toString());
+      
+      petElement.innerHTML = `
+        <div class="item-icon">${petEmoji}</div>
+        <div class="item-name">${petName}</div>
+        <div class="item-rarity">${shopPet.rarity}</div>
+        <div class="item-price">${shopPet.price}金币</div>
+        <button class="buy-btn" data-pet-index="${index}">购买</button>
+      `;
+      
+      shopPetsContainer.appendChild(petElement);
+    });
   }
 }

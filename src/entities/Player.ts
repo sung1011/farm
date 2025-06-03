@@ -2,7 +2,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { IStats, IPlayerSkill, IPetBond } from '../types';
 import { PetType } from '../constants/GameConstants';
 import { Pet } from './Pet';
-import { PetBonds, getBondById } from '../data/petBonds';
+import { PetBonds } from '../data/petBonds';
 
 /**
  * 玩家类
@@ -26,6 +26,10 @@ export class Player {
   currentMagic: number;        // 当前魔法值
   maxMagic: number;            // 最大魔法值
   magicRegenRate: number;      // 魔法值恢复速率（每秒）
+  petRecruitShop: {
+    pets: { type: PetType; price: number; rarity: string }[];
+    lastRefreshTime: number;
+  };
 
   /**
    * 创建一个新的玩家实例
@@ -65,6 +69,13 @@ export class Player {
     this.currentMagic = 100;
     this.maxMagic = 100;
     this.magicRegenRate = 10; // 每秒恢复10点魔力值
+
+    this.petRecruitShop = {
+      pets: [],
+      lastRefreshTime: 0
+    };
+    // 初始化招募商店
+    this.refreshRecruitShop();
   }
 
   /**
@@ -472,218 +483,259 @@ export class Player {
   }
 
   /**
-   * 激活宠物
-   * 由于所有宠物默认都是激活状态，此方法仅返回true
-   * @param petType 宠物类型
-   * @returns 是否成功激活
+   * 刷新宠物招募商店
+   * 生成3种随机宠物，每种宠物有不同的价格和稀有度
    */
-  activatePet(petType: PetType): boolean {
-    // 所有宠物都是激活状态，不需要特别处理
+  refreshRecruitShop(): void {
+    // 获取所有可能的宠物类型
+    const petTypes = Object.values(PetType).filter(type =>
+      // 排除基础类型（兼容index.d.ts的定义）
+      type !== PetType.DOG &&
+      type !== PetType.CAT &&
+      type !== PetType.RABBIT &&
+      type !== PetType.BIRD
+    );
+
+    // 根据稀有度分类宠物
+    const commonPets: PetType[] = [];
+    const rarePets: PetType[] = [];
+    const epicPets: PetType[] = [];
+    const legendaryPets: PetType[] = [];
+
+    petTypes.forEach(type => {
+      // 农场助手类宠物
+      if (type.startsWith('diligent') || type.startsWith('gardener') ||
+          type.startsWith('weather') || type.startsWith('fertilizer') ||
+          type.startsWith('water') || type.startsWith('seed') ||
+          type.startsWith('guardian') || type.startsWith('basket') ||
+          type.startsWith('soil') || type.startsWith('compass') ||
+          type.startsWith('teleport') || type.startsWith('light') ||
+          type.startsWith('moon') || type.startsWith('time') ||
+          type.startsWith('rain') || type.startsWith('transport') ||
+          type.startsWith('pest') || type.startsWith('gold') ||
+          type.startsWith('farmTool')) {
+        commonPets.push(type);
+      }
+      // 守卫战斗类宠物
+      else if (type.startsWith('shield') || type.startsWith('battle') ||
+               type.startsWith('archer') || type.startsWith('alarm') ||
+               type.startsWith('healing') || type.startsWith('tactical') ||
+               type.startsWith('protection') || type.startsWith('poison') ||
+               type.startsWith('lightning') || type.startsWith('fire') ||
+               type.startsWith('iceberg') || type.startsWith('rebound') ||
+               type.startsWith('taunt') || type.startsWith('rage') ||
+               type.startsWith('combo') || type.startsWith('critical') ||
+               type.startsWith('energy') || type.startsWith('scout') ||
+               type.startsWith('morale')) {
+        rarePets.push(type);
+      }
+      // 特殊能力类宠物
+      else if (type.startsWith('explorer') || type.startsWith('decor') ||
+               type.startsWith('farming') || type.startsWith('harvest')) {
+        epicPets.push(type);
+      }
+      // 传说级宠物
+      else if (type.startsWith('farmGod') || type.startsWith('waterGod') ||
+               type.startsWith('earthGod') || type.startsWith('warGod') ||
+               type.startsWith('wisdomGod')) {
+        legendaryPets.push(type);
+      }
+    });
+
+    // 生成3个随机宠物
+    this.petRecruitShop.pets = [];
+    
+    for (let i = 0; i < 3; i++) {
+      // 根据概率选择宠物稀有度
+      // 普通：60%，稀有：25%，史诗：12%，传说：3%
+      const rarityRoll = Math.random() * 100;
+      let selectedPetType: PetType;
+      let rarity: string;
+      let basePrice: number;
+
+      if (rarityRoll < 60 && commonPets.length > 0) {
+        // 普通宠物
+        selectedPetType = commonPets[Math.floor(Math.random() * commonPets.length)];
+        rarity = '普通';
+        basePrice = 1500;
+      } else if (rarityRoll < 85 && rarePets.length > 0) {
+        // 稀有宠物
+        selectedPetType = rarePets[Math.floor(Math.random() * rarePets.length)];
+        rarity = '稀有';
+        basePrice = 3000;
+      } else if (rarityRoll < 97 && epicPets.length > 0) {
+        // 史诗宠物
+        selectedPetType = epicPets[Math.floor(Math.random() * epicPets.length)];
+        rarity = '史诗';
+        basePrice = 6000;
+      } else if (legendaryPets.length > 0) {
+        // 传说宠物
+        selectedPetType = legendaryPets[Math.floor(Math.random() * legendaryPets.length)];
+        rarity = '传说';
+        basePrice = 12000;
+      } else {
+        // 如果某个类别没有宠物，回退到普通宠物
+        selectedPetType = commonPets.length > 0 ?
+          commonPets[Math.floor(Math.random() * commonPets.length)] :
+          PetType.DILIGENT_DOG;
+        rarity = '普通';
+        basePrice = 1500;
+      }
+
+      // 添加价格浮动（±20%）
+      const priceVariation = 0.8 + Math.random() * 0.4; // 0.8 到 1.2
+      const finalPrice = Math.floor(basePrice * priceVariation);
+
+      this.petRecruitShop.pets.push({
+        type: selectedPetType,
+        price: finalPrice,
+        rarity: rarity
+      });
+    }
+
+    this.petRecruitShop.lastRefreshTime = Date.now();
+    console.log('Player: 招募商店已刷新', this.petRecruitShop.pets);
+  }
+
+  /**
+   * 从招募商店购买指定宠物
+   * @param index 宠物在商店中的索引
+   * @param gameState 游戏状态对象
+   * @returns 购买结果
+   */
+  buyPetFromShop(index: number, gameState: any): { success: boolean; pet?: Pet; message: string } {
+    if (index < 0 || index >= this.petRecruitShop.pets.length) {
+      return {
+        success: false,
+        message: '无效的宠物选择！'
+      };
+    }
+
+    const shopPet = this.petRecruitShop.pets[index];
+    
+    // 检查金币是否足够
+    if (gameState.coins < shopPet.price) {
+      return {
+        success: false,
+        message: `金币不足，无法购买宠物！需要${shopPet.price}金币。`
+      };
+    }
+
+    // 扣除金币
+    gameState.updateCoins(-shopPet.price);
+    console.log(`Player: 消耗${shopPet.price}金币购买宠物`);
+
+    // 添加宠物
+    const newPet = this.addPet(shopPet.type);
+
+    // 从商店中移除已购买的宠物
+    this.petRecruitShop.pets.splice(index, 1);
+
+    return {
+      success: true,
+      pet: newPet,
+      message: `恭喜！你获得了${shopPet.rarity}级宠物：${newPet.name}！`
+    };
+  }
+
+  /**
+   * 更新可见的羁绊列表
+   * @param forceRefresh 是否强制刷新
+   * @param gameState 游戏状态对象  
+   * @returns 是否更新成功
+   */
+  updateVisibleBonds(forceRefresh: boolean = false, gameState: any): boolean {
+    // 如果强制刷新，需要消耗100金币
+    if (forceRefresh) {
+      if (gameState.coins < 100) {
+        return false; // 金币不足
+      }
+      gameState.updateCoins(-100);
+    }
+
+    // 获取所有未激活且可以激活的羁绊
+    const availableBonds = this.petBonds.filter(bond => 
+      !this.activatedBonds.includes(bond.id) &&
+      this.canActivateBond(bond)
+    );
+
+    // 如果没有可用的羁绊，从所有未激活的羁绊中随机选择
+    if (availableBonds.length === 0) {
+      const allUnactivatedBonds = this.petBonds.filter(bond => 
+        !this.activatedBonds.includes(bond.id)
+      );
+      
+      if (allUnactivatedBonds.length === 0) {
+        this.visibleBonds = [];
+        return true;
+      }
+
+      // 随机选择3个未激活的羁绊
+      const shuffled = [...allUnactivatedBonds].sort(() => 0.5 - Math.random());
+      this.visibleBonds = shuffled.slice(0, 3).map(bond => bond.id);
+    } else {
+      // 随机选择3个可激活的羁绊
+      const shuffled = [...availableBonds].sort(() => 0.5 - Math.random());
+      this.visibleBonds = shuffled.slice(0, 3).map(bond => bond.id);
+    }
+
     return true;
   }
 
   /**
-   * 检查羁绊是否可以激活
-   * 检查玩家是否拥有羁绊所需的所有宠物
-   * @param bondId 羁绊ID
+   * 获取可激活的羁绊列表
+   * @returns 可激活的羁绊数组
+   */
+  getActivatableBonds(): IPetBond[] {
+    return this.petBonds.filter(bond => 
+      this.visibleBonds.includes(bond.id) && 
+      !this.activatedBonds.includes(bond.id)
+    );
+  }
+
+  /**
+   * 获取所有可激活但未显示的羁绊
+   * @returns 所有可激活的羁绊数组
+   */
+  getAllActivatableBonds(): IPetBond[] {
+    return this.petBonds.filter(bond => 
+      !this.activatedBonds.includes(bond.id) &&
+      this.canActivateBond(bond)
+    );
+  }
+
+  /**
+   * 检查是否可以激活羁绊
+   * @param bond 羁绊对象
    * @returns 是否可以激活
    */
-  canActivateBond(bondId: string): boolean {
-    // 如果羁绊已经激活，则不能再次激活
-    if (this.activatedBonds.includes(bondId)) {
-      return false;
-    }
-
-    // 查找羁绊数据
-    const bond = this.petBonds.find(b => b.id === bondId);
-    if (!bond) {
-      return false;
-    }
-
-    // 检查是否拥有所有所需宠物
-    return bond.requiredPets.every(petType =>
+  canActivateBond(bond: IPetBond): boolean {
+    return bond.requiredPets.every(petType => 
       this.pets.some(pet => pet.type === petType)
     );
   }
 
   /**
    * 激活羁绊
-   * 将羁绊添加到已激活列表，并应用羁绊效果
    * @param bondId 羁绊ID
-   * @returns 是否成功激活
+   * @returns 是否激活成功
    */
   activateBond(bondId: string): boolean {
-    // 检查是否可以激活
-    if (!this.canActivateBond(bondId)) {
-      return false;
-    }
-
-    // 查找羁绊数据
     const bond = this.petBonds.find(b => b.id === bondId);
-    if (!bond) {
+    if (!bond || this.activatedBonds.includes(bondId) || !this.canActivateBond(bond)) {
       return false;
     }
 
     // 激活羁绊
-    bond.isActivated = true;
     this.activatedBonds.push(bondId);
-
-    // 应用羁绊效果（这里可以根据羁绊类型应用不同的效果）
-    console.log(`Player: 激活羁绊 ${bond.name}，效果：${bond.effect.type} +${bond.effect.magnitude}%`);
-
-    // 从可见羁绊中移除已激活的羁绊，并添加新的羁绊
-    this.rotateVisibleBonds(bondId);
+    
+    // 从可见列表中移除
+    this.visibleBonds = this.visibleBonds.filter(id => id !== bondId);
+    
+    // 标记羁绊为已激活
+    bond.isActivated = true;
 
     return true;
-  }
-
-  /**
-   * 更新未激活羁绊列表
-   * 初始化或刷新未激活羁绊列表，随机选择3组羁绊
-   * @param refreshCost 是否消耗金币刷新（true表示消耗金币，false表示初始化或免费刷新）
-   * @param gameState 游戏状态对象，用于获取和更新金币数量
-   * @returns 是否成功刷新（如果需要消耗金币但金币不足，则返回false）
-   */
-  updateVisibleBonds(refreshCost: boolean = false, gameState?: any): boolean {
-    console.log('Player: 更新未激活羁绊列表 - 开始');
-    console.log('Player: 当前可见未激活羁绊', this.visibleBonds);
-    console.log('Player: 已激活羁绊', this.activatedBonds);
-    console.log('Player: 羁绊总数', this.petBonds.length);
-
-    // 检查羁绊数据是否正确加载
-    if (!this.petBonds || this.petBonds.length === 0) {
-      console.error('Player: 羁绊数据未正确加载，尝试重新加载');
-      try {
-        // 重新加载羁绊数据
-        this.petBonds = JSON.parse(JSON.stringify(require('../data/petBonds').PetBonds));
-        console.log('Player: 重新加载羁绊数据成功', this.petBonds.length);
-      } catch (error) {
-        console.error('Player: 重新加载羁绊数据失败', error);
-        return false;
-      }
-    }
-
-    // 如果需要消耗金币刷新，检查金币是否足够
-    const refreshPrice = 100; // 刷新羁绊需要消耗的金币数量
-
-    // 如果提供了gameState，使用gameState的金币，否则返回false
-    if (refreshCost) {
-      if (!gameState) {
-        console.error('Player: 刷新羁绊需要提供gameState参数');
-        return false;
-      }
-
-      if (gameState.coins < refreshPrice) {
-        console.log(`Player: 金币不足，无法刷新未激活羁绊列表（需要${refreshPrice}金币）`);
-        return false;
-      }
-
-      // 扣除金币
-      gameState.updateCoins(-refreshPrice);
-      console.log(`Player: 消耗${refreshPrice}金币刷新未激活羁绊列表`);
-    }
-
-    // 清空当前可见羁绊
-    this.visibleBonds = [];
-
-    // 获取所有未激活的羁绊
-    const availableBonds = this.petBonds
-      .filter(bond => !this.activatedBonds.includes(bond.id))
-      .sort((a, b) => a.displayOrder - b.displayOrder);
-
-    console.log('Player: 所有未激活的羁绊', availableBonds.length);
-
-    // 选择3组羁绊（如果可用的羁绊少于3组，则全部显示）
-    if (availableBonds.length === 0) {
-      console.warn('Player: 没有可用的未激活羁绊');
-      return false;
-    } else if (availableBonds.length <= 3) {
-      // 如果可用羁绊少于等于3组，全部显示
-      availableBonds.forEach(bond => {
-        this.visibleBonds.push(bond.id);
-        console.log(`Player: 添加未激活羁绊 ${bond.name} 到可见列表`);
-      });
-      console.log(`Player: 添加所有${availableBonds.length}组未激活羁绊到可见列表`);
-    } else {
-      // 如果可用羁绊多于3组，随机选择3组
-      const selectedBonds = [];
-      const maxAttempts = 100; // 防止无限循环
-      let attempts = 0;
-
-      // 复制可用羁绊数组，避免修改原数组
-      const bondsCopy = [...availableBonds];
-
-      // 随机选择3个不重复的羁绊
-      while (selectedBonds.length < 3 && bondsCopy.length > 0 && attempts < maxAttempts) {
-        const randomIndex = Math.floor(Math.random() * bondsCopy.length);
-        const selectedBond = bondsCopy.splice(randomIndex, 1)[0];
-        selectedBonds.push(selectedBond);
-        attempts++;
-      }
-
-      // 将选中的羁绊添加到可见列表
-      selectedBonds.forEach(bond => {
-        this.visibleBonds.push(bond.id);
-        console.log(`Player: 添加未激活羁绊 ${bond.name} 到可见列表`);
-      });
-    }
-
-    // 确保至少有一个可见羁绊
-    if (this.visibleBonds.length === 0) {
-      console.warn('Player: 初始化后仍然没有可见的未激活羁绊，强制添加第一个可用羁绊');
-      if (availableBonds.length > 0) {
-        this.visibleBonds.push(availableBonds[0].id);
-        console.log(`Player: 强制添加未激活羁绊 ${availableBonds[0].name} 到可见列表`);
-      }
-    }
-
-    console.log('Player: 更新后的可见未激活羁绊', this.visibleBonds);
-    console.log('Player: 更新未激活羁绊列表 - 结束');
-    return true;
-  }
-
-  /**
-   * 轮换未激活羁绊
-   * 当激活一个羁绊后，从可见列表中移除它，并随机添加一个新的未激活羁绊
-   * @param activatedBondId 已激活的羁绊ID
-   */
-  rotateVisibleBonds(activatedBondId: string): void {
-    console.log('Player: 轮换未激活羁绊 - 开始');
-    console.log('Player: 已激活的羁绊ID', activatedBondId);
-
-    // 从可见羁绊中移除已激活的羁绊
-    const index = this.visibleBonds.indexOf(activatedBondId);
-    if (index !== -1) {
-      this.visibleBonds.splice(index, 1);
-      console.log('Player: 从未激活羁绊中移除已激活的羁绊', this.visibleBonds);
-
-      // 获取所有未激活且当前不可见的羁绊
-      const availableBonds = this.petBonds
-        .filter(bond =>
-          !this.activatedBonds.includes(bond.id) &&
-          !this.visibleBonds.includes(bond.id)
-        );
-
-      console.log('Player: 可用于轮换的未激活羁绊', availableBonds);
-
-      // 如果有可用的羁绊，随机选择一个添加到可见列表
-      if (availableBonds.length > 0) {
-        // 随机选择一个羁绊
-        const randomIndex = Math.floor(Math.random() * availableBonds.length);
-        const newBond = availableBonds[randomIndex];
-
-        this.visibleBonds.push(newBond.id);
-        console.log('Player: 添加新的未激活羁绊到可见列表', newBond.name);
-      } else {
-        console.log('Player: 没有可用的未激活羁绊可以添加到可见列表');
-      }
-
-      console.log('Player: 更新后的可见未激活羁绊', this.visibleBonds);
-    } else {
-      console.log('Player: 找不到已激活的羁绊ID', activatedBondId);
-    }
-
-    console.log('Player: 轮换未激活羁绊 - 结束');
   }
 
   /**
@@ -692,169 +744,5 @@ export class Player {
    */
   getActivatedBonds(): IPetBond[] {
     return this.petBonds.filter(bond => this.activatedBonds.includes(bond.id));
-  }
-
-  /**
-   * 获取未激活的羁绊列表
-   * @returns 当前可见且未激活的羁绊数组（最多3个）
-   */
-  getActivatableBonds(): IPetBond[] {
-    // 只检查羁绊是否在visibleBonds中，不检查canActivateBond
-    // 这样可以确保显示所有未激活的羁绊，无论玩家是否拥有所有所需的宠物
-    return this.petBonds.filter(bond =>
-      this.visibleBonds.includes(bond.id) &&
-      !this.activatedBonds.includes(bond.id)
-    );
-  }
-
-  /**
-   * 获取所有可激活但未显示的羁绊列表
-   * @returns 所有可激活但尚未显示的羁绊数组
-   */
-  getAllActivatableBonds(): IPetBond[] {
-    return this.petBonds.filter(bond =>
-      !this.activatedBonds.includes(bond.id) &&
-      this.canActivateBond(bond.id)
-    );
-  }
-
-
-
-  /**
-   * 替换已选择的技能
-   * 用新技能替换玩家已装备的旧技能
-   * @param oldSkillId 要替换的技能ID
-   * @param newSkillId 新选择的技能ID
-   * @returns 替换是否成功
-   */
-  replaceSkill(oldSkillId: number, newSkillId: number): boolean {
-    if (oldSkillId === newSkillId) return false;
-
-    // 找到要替换的技能
-    const oldSkillIndex = this.selectedSkills.findIndex(s => s.id === oldSkillId);
-    if (oldSkillIndex === -1) return false;
-
-    // 找到新技能
-    const newSkill = this.skills.find(s => s.id === newSkillId);
-    if (!newSkill) return false;
-
-    // 如果新技能已被选择，返回失败
-    if (newSkill.isSelected) return false;
-
-    // 更新选择状态
-    this.selectedSkills[oldSkillIndex].isSelected = false;
-    newSkill.isSelected = true;
-
-    // 替换技能
-    this.selectedSkills[oldSkillIndex] = newSkill;
-
-    return true;
-  }
-
-  /**
-   * 获取宠物的平均等级
-   * @returns 宠物平均等级，如果没有宠物则返回0
-   */
-  getPetAverageLevel(): number {
-    if (this.pets.length === 0) return 0;
-
-    const totalLevel = this.pets.reduce((sum, pet) => sum + pet.level, 0);
-    return Math.floor(totalLevel / this.pets.length);
-  }
-
-  /**
-   * 给玩家添加经验值，可能触发升级
-   * @param exp 要添加的经验值数量
-   * @returns 是否触发了升级
-   */
-  addExperience(exp: number): boolean {
-    this.experience += exp;
-
-    // 检查是否可以升级
-    if (this.experience >= this.experienceToNextLevel) {
-      this.levelUp();
-      return true;
-    }
-
-    return false;
-  }
-
-  /**
-   * 玩家升级，提升属性并重置经验值
-   * @private
-   */
-  private levelUp(): void {
-    this.level += 1;
-    this.experience -= this.experienceToNextLevel;
-    this.experienceToNextLevel = this.calculateExpToNextLevel();
-
-    // 提升属性
-    this.stats.maxHealth += 10;
-    this.stats.health = this.stats.maxHealth;
-    this.stats.attack = (this.stats.attack || 0) + 2;
-    this.stats.defense = (this.stats.defense || 0) + 1;
-    this.stats.level = this.level;
-
-    // 增加魔力值上限
-    this.maxMagic += 10;
-    this.currentMagic = this.maxMagic; // 升级时恢复满魔力值
-
-    // 增加技能点
-    // todo: 实现技能点系统
-  }
-
-  /**
-   * 计算升级所需的经验值
-   * 经验需求随等级增长而提高
-   * @returns 下一级所需的经验值
-   * @private
-   */
-  private calculateExpToNextLevel(): number {
-    return 100 * Math.pow(1.5, this.level - 1);
-  }
-
-  /**
-   * 给玩家添加金币（已废弃，请使用GameState.updateCoins）
-   * @param amount 要添加的金币数量
-   * @param gameState 游戏状态对象
-   * @deprecated 请使用GameState.updateCoins
-   */
-  addGold(amount: number, gameState?: any): void {
-    console.warn('Player.addGold已废弃，请使用GameState.updateCoins');
-    if (gameState) {
-      gameState.updateCoins(amount);
-    } else {
-      console.error('Player.addGold: 缺少gameState参数');
-    }
-  }
-
-  /**
-   * 玩家消费金币（已废弃，请使用GameState.updateCoins）
-   * @param amount 要消费的金币数量
-   * @param gameState 游戏状态对象
-   * @returns 消费是否成功（金币是否足够）
-   * @deprecated 请使用GameState.updateCoins
-   */
-  spendGold(amount: number, gameState?: any): boolean {
-    console.warn('Player.spendGold已废弃，请使用GameState.updateCoins');
-    if (!gameState) {
-      console.error('Player.spendGold: 缺少gameState参数');
-      return false;
-    }
-
-    if (gameState.coins < amount) {
-      return false;
-    }
-
-    gameState.updateCoins(-amount);
-    return true;
-  }
-
-  /**
-   * 添加得分
-   * @param points 要添加的分数
-   */
-  addScore(points: number): void {
-    this.score += points;
   }
 }
