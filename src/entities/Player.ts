@@ -341,23 +341,61 @@ export class Player {
 
   /**
    * 添加宠物
-   * 向玩家的宠物列表中添加新宠物，或升级已有的同类型宠物
+   * 向玩家的宠物列表中添加新宠物，或增加已有同类型宠物的数量
    * @param type 宠物类型
-   * @returns 添加或升级后的宠物实例
+   * @returns 添加后的宠物实例
    */
   addPet(type: PetType): Pet {
     // 检查是否已有相同类型的宠物
     const existingPet = this.pets.find(p => p.type === type);
 
     if (existingPet) {
-      // 升级已有宠物
-      existingPet.levelUp();
+      // 增加已有宠物的数量
+      existingPet.addCount(1);
       return existingPet;
     } else {
       // 添加新宠物
-      const newPet = new Pet(type);
+      const newPet = new Pet(type, 1, 1);
       this.pets.push(newPet);
       return newPet;
+    }
+  }
+
+  /**
+   * 手动升级指定宠物
+   * @param petId 宠物ID
+   * @returns 升级结果
+   */
+  upgradePet(petId: string): { success: boolean; message: string; pet?: Pet } {
+    const pet = this.pets.find(p => p.id === petId);
+    
+    if (!pet) {
+      return {
+        success: false,
+        message: '未找到指定的宠物！'
+      };
+    }
+
+    if (!pet.canUpgrade()) {
+      const required = pet.getUpgradeRequirement();
+      return {
+        success: false,
+        message: `升级需要${required}只相同宠物，当前拥有${pet.count}只！`
+      };
+    }
+
+    const success = pet.manualUpgrade();
+    if (success) {
+      return {
+        success: true,
+        message: `${pet.name}成功升级到${pet.level}级！`,
+        pet: pet
+      };
+    } else {
+      return {
+        success: false,
+        message: '升级失败！'
+      };
     }
   }
 

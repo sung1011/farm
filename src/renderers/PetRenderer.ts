@@ -44,6 +44,15 @@ export class PetRenderer {
       this.render();
     });
 
+    // 监听宠物升级事件
+    this.eventSystem.on('pet:upgraded', (data: any) => {
+      console.log('PetRenderer: 宠物升级事件触发', data);
+      if (data.pet) {
+        // 播放升级动画效果
+        this.playPetUpgradeAnimation(data.pet);
+      }
+    });
+
     // 监听游戏状态更新事件
     this.eventSystem.on(GameEvents.STATE_UPDATED, () => {
       // 更新游戏状态引用
@@ -228,8 +237,10 @@ export class PetRenderer {
         text-overflow: ellipsis;
       }
       .pet-card.active .pet-level,
-      .pet-card.active .pet-type {
+      .pet-card.active .pet-type,
+      .pet-card.active .pet-count {
         font-size: 12px;
+        margin-bottom: 3px;
       }
       .pet-card.active .pet-ability {
         font-size: 11px;
@@ -238,7 +249,63 @@ export class PetRenderer {
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
+        margin-top: 5px;
       }
+      
+      /* 升级进度样式 */
+      .pet-upgrade-section {
+        margin: 8px 0;
+        width: 100%;
+      }
+      .upgrade-progress-label {
+        font-size: 11px;
+        color: #666;
+        margin-bottom: 4px;
+      }
+      .upgrade-progress-bar {
+        width: 100%;
+        height: 8px;
+        background-color: #e0e0e0;
+        border-radius: 4px;
+        overflow: hidden;
+        margin-bottom: 6px;
+      }
+      .upgrade-progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #4CAF50, #45a049);
+        border-radius: 4px;
+        transition: width 0.3s ease;
+      }
+      
+      /* 升级按钮样式 */
+      .pet-upgrade-btn {
+        background: linear-gradient(45deg, #FF6B35, #F7931E);
+        color: white;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        animation: upgrade-pulse 2s ease-in-out infinite;
+      }
+      .pet-upgrade-btn:hover {
+        background: linear-gradient(45deg, #F7931E, #FF6B35);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+      }
+      .pet-upgrade-btn:active {
+        transform: translateY(0);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      }
+      
+      @keyframes upgrade-pulse {
+        0%, 100% { box-shadow: 0 2px 4px rgba(0,0,0,0.2), 0 0 0 0 rgba(255, 107, 53, 0.4); }
+        50% { box-shadow: 0 2px 4px rgba(0,0,0,0.2), 0 0 0 4px rgba(255, 107, 53, 0.1); }
+      }
+      
       @media (min-width: 480px) {
         .pet-card.active {
           width: calc(33.33% - 7px);
@@ -276,13 +343,29 @@ export class PetRenderer {
     petElement.setAttribute('data-pet-id', pet.id);
     petElement.setAttribute('data-pet-type', pet.type);
 
-    // 宠物头像和基本信息 - 调整为垂直布局
+    // 计算升级进度
+    const currentCount = pet.count;
+    const requiredCount = pet.getUpgradeRequirement();
+    const canUpgrade = pet.canUpgrade();
+    const progressPercent = Math.min((currentCount / requiredCount) * 100, 100);
+
+    // 宠物头像和基本信息 - 调整为垂直布局，添加升级进度
     petElement.innerHTML = `
       <div class="pet-avatar">${this.getPetEmoji(pet.type)}</div>
       <div class="pet-info">
         <div class="pet-name">${pet.name}</div>
         <div class="pet-level">等级: ${pet.level}</div>
         <div class="pet-type">${this.getPetTypeName(pet.type)}</div>
+        <div class="pet-count">数量: ${currentCount}只</div>
+        <div class="pet-upgrade-section">
+          <div class="pet-upgrade-progress">
+            <div class="upgrade-progress-label">升级进度: ${currentCount}/${requiredCount}</div>
+            <div class="upgrade-progress-bar">
+              <div class="upgrade-progress-fill" style="width: ${progressPercent}%"></div>
+            </div>
+          </div>
+          ${canUpgrade ? '<button class="pet-upgrade-btn" data-pet-id="' + pet.id + '">🔼 升级</button>' : ''}
+        </div>
         <div class="pet-ability">
           <span class="ability-name">${pet.ability.name}:</span>
           <span class="ability-desc">${pet.ability.description}</span>
@@ -300,9 +383,21 @@ export class PetRenderer {
     // 为宠物卡片添加点击事件（显示详情）
     const petCards = document.querySelectorAll('.pet-card');
     petCards.forEach((card) => {
-      card.addEventListener('click', () => {
-        const petId = card.getAttribute('data-pet-id');
+      card.addEventListener('click', (event) => {
+        const target = event.target as HTMLElement;
+        
+        // 如果点击的是升级按钮，处理升级逻辑
+        if (target.classList.contains('pet-upgrade-btn')) {
+          event.stopPropagation();
+          const petId = target.getAttribute('data-pet-id');
+          if (petId) {
+            this.handlePetUpgrade(petId);
+          }
+          return;
+        }
 
+        // 否则显示宠物详情
+        const petId = card.getAttribute('data-pet-id');
         if (petId) {
           this.showPetDetails(petId);
         }
@@ -1116,11 +1211,25 @@ export class PetRenderer {
     const pet = player.pets.find(p => p.id === petId);
     if (!pet) return;
 
-    // 显示宠物详情（可以实现一个宠物详情面板）
-    console.log(`PetRenderer: 显示宠物详情`, pet);
+    const requiredCount = pet.getUpgradeRequirement();
+    const canUpgrade = pet.canUpgrade();
+    
+    // 创建详细的宠物信息
+    let detailMessage = `🐾 ${pet.name} (${this.getPetTypeName(pet.type)})
+📊 等级: ${pet.level}
+🔢 数量: ${pet.count}只
+⚡ 技能: ${pet.ability.name} - ${pet.ability.description}
+🔼 升级进度: ${pet.count}/${requiredCount}`;
 
-    // 这里可以添加显示宠物详情的逻辑
-    ToastUtil.info(`宠物详情: ${pet.name} (${this.getPetTypeName(pet.type)}) - 等级: ${pet.level} - 技能: ${pet.ability.name}`);
+    if (canUpgrade) {
+      detailMessage += `\n✅ 可以升级！点击升级按钮进行升级`;
+    } else {
+      const needed = requiredCount - pet.count;
+      detailMessage += `\n❌ 还需要${needed}只相同宠物才能升级`;
+    }
+
+    console.log(`PetRenderer: 显示宠物详情`, pet);
+    ToastUtil.info(detailMessage);
   }
 
   /**
@@ -1291,5 +1400,156 @@ export class PetRenderer {
       
       shopPetsContainer.appendChild(petElement);
     });
+  }
+
+  /**
+   * 处理宠物升级
+   * @param petId 宠物ID
+   */
+  private handlePetUpgrade(petId: string): void {
+    const player = this.gameState.player;
+    if (!player) {
+      ToastUtil.error('未找到玩家数据！');
+      return;
+    }
+
+    // 尝试升级宠物
+    const result = player.upgradePet(petId);
+    
+    if (result.success) {
+      ToastUtil.success(result.message);
+      // 重新渲染宠物列表以更新显示
+      this.render();
+      
+      // 发送宠物升级事件
+      this.eventSystem.emit('pet:upgraded', { pet: result.pet });
+    } else {
+      ToastUtil.error(result.message);
+    }
+  }
+
+  /**
+   * 播放宠物升级动画
+   * @param pet 升级后的宠物
+   */
+  private playPetUpgradeAnimation(pet: Pet): void {
+    if (!pet) return;
+
+    // 创建动画容器
+    const animationContainer = document.createElement('div');
+    animationContainer.className = 'pet-upgrade-animation';
+    document.body.appendChild(animationContainer);
+
+    // 获取宠物表情符号
+    const petEmoji = this.getPetEmoji(pet.type);
+
+    // 创建动画内容
+    animationContainer.innerHTML = `
+      <div class="pet-upgrade-content">
+        <div class="pet-upgrade-emoji">${petEmoji}</div>
+        <div class="pet-upgrade-title">🎉 升级成功！</div>
+        <div class="pet-upgrade-name">${pet.name}</div>
+        <div class="pet-upgrade-level">等级提升至 ${pet.level} 级</div>
+        <div class="pet-upgrade-skill">技能强化: ${pet.ability.name}</div>
+      </div>
+    `;
+
+    // 添加动画样式
+    const style = document.createElement('style');
+    style.textContent = `
+      .pet-upgrade-animation {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.8);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+        animation: fadeIn 0.5s ease-in-out;
+      }
+
+      .pet-upgrade-content {
+        background: linear-gradient(135deg, #FFD700, #FFA500);
+        border-radius: 20px;
+        padding: 30px;
+        text-align: center;
+        max-width: 80%;
+        animation: upgradeScaleIn 0.8s ease-out;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        border: 3px solid #FF6B35;
+      }
+
+      .pet-upgrade-emoji {
+        font-size: 80px;
+        margin-bottom: 15px;
+        animation: upgradeRotate 1s ease-in-out;
+      }
+
+      .pet-upgrade-title {
+        font-size: 28px;
+        font-weight: bold;
+        margin-bottom: 10px;
+        color: #FF4500;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+      }
+
+      .pet-upgrade-name {
+        font-size: 22px;
+        font-weight: bold;
+        margin-bottom: 8px;
+        color: #333;
+      }
+
+      .pet-upgrade-level {
+        font-size: 18px;
+        margin-bottom: 8px;
+        color: #666;
+        font-weight: bold;
+      }
+
+      .pet-upgrade-skill {
+        font-size: 16px;
+        color: #444;
+        margin-bottom: 15px;
+        font-style: italic;
+      }
+
+      @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+
+      @keyframes upgradeScaleIn {
+        0% { transform: scale(0.3) rotate(-180deg); opacity: 0; }
+        50% { transform: scale(1.1) rotate(0deg); opacity: 0.8; }
+        100% { transform: scale(1) rotate(0deg); opacity: 1; }
+      }
+
+      @keyframes upgradeRotate {
+        0% { transform: rotate(0deg) scale(1); }
+        25% { transform: rotate(90deg) scale(1.2); }
+        50% { transform: rotate(180deg) scale(1); }
+        75% { transform: rotate(270deg) scale(1.2); }
+        100% { transform: rotate(360deg) scale(1); }
+      }
+    `;
+    document.head.appendChild(style);
+
+    // 点击任意位置关闭动画
+    animationContainer.addEventListener('click', () => {
+      animationContainer.remove();
+      style.remove();
+    });
+
+    // 3秒后自动关闭
+    setTimeout(() => {
+      if (animationContainer.parentNode) {
+        animationContainer.remove();
+        style.remove();
+      }
+    }, 3000);
   }
 }

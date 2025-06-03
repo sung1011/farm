@@ -15,16 +15,19 @@ export class Pet {
   ability: IPetAbility;    // 宠物特殊能力
   isActive: boolean;      // 是否处于激活状态
   name: string;           // 宠物名称（自动生成）
+  count: number;          // 拥有该类型宠物的数量（用于升级）
 
   /**
    * 创建一个新的宠物实例
    * @param type 宠物类型，决定基础属性和特殊能力
    * @param level 宠物等级，默认为1级
+   * @param count 该类型宠物的数量，默认为1
    */
-  constructor(type: PetType, level: number = 1) {
+  constructor(type: PetType, level: number = 1, count: number = 1) {
     this.id = uuidv4();
     this.type = type;
     this.level = level;
+    this.count = count;
     this.isActive = true; // 所有宠物默认为激活状态
     this.name = this.generateName();
 
@@ -480,8 +483,56 @@ export class Pet {
   }
 
   /**
+   * 计算升级到下一级所需的宠物数量
+   * @returns 升级所需的宠物数量
+   */
+  getUpgradeRequirement(): number {
+    return Math.pow(2, this.level);  // 1升2需要2只，2升3需要4只，3升4需要8只...
+  }
+
+  /**
+   * 检查是否可以升级
+   * @returns 是否有足够的宠物进行升级
+   */
+  canUpgrade(): boolean {
+    return this.count >= this.getUpgradeRequirement();
+  }
+
+  /**
+   * 手动升级宠物
+   * 只有当有足够数量的相同宠物时才能升级
+   * @returns 是否升级成功
+   */
+  manualUpgrade(): boolean {
+    if (!this.canUpgrade()) {
+      return false;
+    }
+
+    // 消耗所需数量的宠物
+    this.count -= this.getUpgradeRequirement();
+    
+    // 提升等级
+    this.level += 1;
+    
+    // 重新计算属性和技能
+    this.stats = this.initializeStats();
+    this.ability = this.initializeAbility();
+    
+    return true;
+  }
+
+  /**
+   * 添加该类型宠物的数量
+   * @param amount 添加的数量，默认为1
+   */
+  addCount(amount: number = 1): void {
+    this.count += amount;
+  }
+
+  /**
    * 提升宠物等级
    * 更新宠物的属性和特殊能力
+   * @deprecated 使用 manualUpgrade() 替代
    */
   levelUp(): void {
     this.level += 1;
