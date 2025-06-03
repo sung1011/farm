@@ -690,31 +690,13 @@ export class Player {
       }
       gameState.updateCoins(-100);
     }
-
-    // 获取所有未激活且可以激活的羁绊
-    const availableBonds = this.petBonds.filter(bond => 
-      !this.activatedBonds.includes(bond.id) &&
-      this.canActivateBond(bond)
+    const allUnactivatedBonds = this.petBonds.filter(bond =>
+        !this.activatedBonds.includes(bond.id)
     );
 
-    // 如果没有可用的羁绊，从所有未激活的羁绊中随机选择
-    if (availableBonds.length === 0) {
-      const allUnactivatedBonds = this.petBonds.filter(bond => 
-        !this.activatedBonds.includes(bond.id)
-      );
-      
-      if (allUnactivatedBonds.length === 0) {
+    if (allUnactivatedBonds.length === 0) {
         this.visibleBonds = [];
         return true;
-      }
-
-      // 随机选择3个未激活的羁绊
-      const shuffled = [...allUnactivatedBonds].sort(() => 0.5 - Math.random());
-      this.visibleBonds = shuffled.slice(0, 3).map(bond => bond.id);
-    } else {
-      // 随机选择3个可激活的羁绊
-      const shuffled = [...availableBonds].sort(() => 0.5 - Math.random());
-      this.visibleBonds = shuffled.slice(0, 3).map(bond => bond.id);
     }
 
     return true;
