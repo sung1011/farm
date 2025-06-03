@@ -14,7 +14,6 @@ export class Pet {
   stats: IStats;           // 宠物基础属性（生命值、攻击力等）
   ability: IPetAbility;    // 宠物特殊能力
   isActive: boolean;      // 是否处于激活状态
-  name: string;           // 宠物名称（自动生成）
   count: number;          // 拥有该类型宠物的数量（用于升级）
 
   /**
@@ -29,7 +28,6 @@ export class Pet {
     this.level = level;
     this.count = count;
     this.isActive = true; // 所有宠物默认为激活状态
-    this.name = this.generateName();
 
     // 初始化属性
     this.stats = this.initializeStats();
@@ -470,14 +468,15 @@ export class Pet {
           magnitude: 1.5 + (this.level - 1) * 0.3 // 每级增加0.3%
         };
       default:
+        // 为其他未定义的宠物类型提供默认技能
         return {
           id: 999,
-          name: '未知能力',
-          description: '该宠物的能力尚未确定',
+          name: '神秘力量',
+          description: '该宠物拥有神秘的特殊能力',
           cooldown: 60,
           currentCooldown: 0,
-          effect: 'unknown',
-          magnitude: 1
+          effect: 'mystery',
+          magnitude: 1 + (this.level - 1) * 0.5
         };
     }
   }
@@ -583,7 +582,7 @@ export class Pet {
 
   /**
    * 获取宠物的详细描述文本
-   * 包括名称、类型描述、等级和技能信息
+   * 包括类型描述、等级和技能信息
    * @returns 宠物描述文本
    */
   getDescription(): string {
@@ -670,54 +669,72 @@ export class Pet {
         typeDesc = '神秘的生物，能力尚未确定';
     }
 
-    return `${this.name} - ${typeDesc}。等级：${this.level}，技能：${this.ability.name}（${this.ability.description}）`;
+    return `${this.getPetTypeName()} - ${typeDesc}。等级：${this.level}，技能：${this.ability.name}（${this.ability.description}）`;
   }
 
   /**
-   * 根据宠物类型生成随机名称
-   * 每种类型的宠物都有一组特定的可能名称
-   * @returns 随机生成的宠物名称
-   * @private
+   * 获取宠物类型名称
+   * @returns 宠物类型名称
    */
-  private generateName(): string {
-    const names: Record<string, string[]> = {
+  getPetTypeName(): string {
+    const typeNames: Record<string, string> = {
       // 农场助手类宠物
-      [PetType.DILIGENT_DOG]: ['小黑', '旺财', '大黄', '闪电', '哈士奇', '雷克斯', '贝塔'],
-      [PetType.GARDENER_RABBIT]: ['跳跳', '雪花', '兔兔', '软耳', '萝卜', '棉花', '毛毛'],
-      [PetType.WEATHER_DUCK]: ['嘎嘎', '水手', '雨神', '云朵', '湖泊', '水波', '雨滴'],
-      [PetType.FERTILIZER_CAT]: ['咪咪', '雪球', '小花', '汤姆', '奥利奥', '暗影', '幽灵'],
-      [PetType.WATER_MOUSE]: ['水滴', '小杯', '水桶', '喷壶', '雨露', '湿润', '露珠'],
-      [PetType.SEED_SQUIRREL]: ['坚果', '松子', '栗子', '橡子', '种籽', '花生', '树果'],
-      [PetType.GUARDIAN_BIRD]: ['翼', '天空', '云雀', '小鹰', '飞飞', '蓝鸟', '信使'],
-      [PetType.BASKET_BEAR]: ['棕熊', '蜂蜜', '大力', '篮子', '果实', '浆果', '收获'],
-      [PetType.SOIL_WORM]: ['蠕蠕', '泥土', '钻地', '掘洞', '土灵', '松土', '蚯蚯'],
-      [PetType.COMPASS_BEE]: ['指南', '探路', '雷达', '寻路', '嗡嗡', '蜜蜂', '勘探'],
-
+      'diligentDog': '勤劳小狗',
+      'gardenerRabbit': '园丁兔子',
+      'weatherDuck': '天气鸭',
+      'fertilizerCat': '肥料猫',
+      'waterMouse': '水桶鼠',
+      'seedSquirrel': '种子松鼠',
+      'guardianBird': '看护鸟',
+      'basketBear': '果篮熊',
+      'soilWorm': '土壤蚯蚓',
+      'compassBee': '指南针蜜蜂',
+      'teleportSquirrel': '传送松鼠',
+      'lightButterfly': '光照蝴蝶',
+      'moonFirefly': '月光萤火虫',
+      'timeTurtle': '时间乌龟',
+      'rainFrog': '雨水青蛙',
+      'transportDonkey': '运输驴',
+      'pestToad': '驱虫蟾蜍',
+      'goldMouse': '金币老鼠',
+      'farmToolPig': '农具猪',
+      
       // 守卫战斗类宠物
-      [PetType.SHIELD_HEDGEHOG]: ['刺刺', '针针', '护卫', '盾牌', '防御', '尖刺', '守护'],
-      [PetType.BATTLE_ROOSTER]: ['鸣鸣', '斗士', '勇者', '早鸣', '红冠', '战鸡', '号角'],
-      [PetType.ARCHER_FOX]: ['赤尾', '弓手', '射手', '狡猾', '敏捷', '猎人', '箭矢'],
-      [PetType.ALARM_DOG]: ['警卫', '守望', '侦察', '哨兵', '警报', '嗅探', '追踪'],
-      [PetType.HEALING_PIGEON]: ['和平', '治愈', '白翼', '医疗', '安抚', '绿羽', '圣光'],
-      [PetType.TACTICAL_OWL]: ['智慧', '谋士', '夜视', '洞察', '战略', '计谋', '远见'],
-
+      'shieldHedgehog': '护盾刺猬',
+      'battleRooster': '战斗公鸡',
+      'archerFox': '弓箭狐狸',
+      'alarmDog': '警报犬',
+      'healingPigeon': '治疗鸽子',
+      'tacticalOwl': '战术猫头鹰',
+      'protectionTurtle': '防护乌龟',
+      'poisonScorpion': '毒刺蝎子',
+      'lightningGoat': '雷电羊',
+      'fireLizard': '火焰蜥蜴',
+      'icebergPenguin': '寒冰企鹅',
+      'reboundPangolin': '反弹穿山甲',
+      'tauntBadger': '嘲讽獾',
+      'healingHummingbird': '治疗蜂鸟',
+      'rageLion': '狂暴狮子',
+      'comboMonkey': '连击猴子',
+      'criticalLynx': '暴击猞猁',
+      'energyParrot': '能量鹦鹉',
+      'scoutFalcon': '斥候隼',
+      'moraleFox': '士气狐狸',
+      
       // 特殊能力类宠物
-      [PetType.EXPLORER_SQUIRREL]: ['探险', '寻宝', '地图', '发现', '冒险', '旅行', '探路'],
-      [PetType.DECOR_PEACOCK]: ['华丽', '花纹', '彩虹', '艺术', '色彩', '绚烂', '魅力'],
-      [PetType.FARMING_COW]: ['耕耘', '犁田', '丰收', '农田', '耕地', '谷物', '大地'],
-      [PetType.HARVEST_DEER]: ['丰收', '猎人', '迅捷', '春鹿', '收获', '轻盈', '跃动'],
-
+      'explorerSquirrel': '探险松鼠',
+      'decorPeacock': '装饰孔雀',
+      'farmingCow': '农耕奶牛',
+      'harvestDeer': '收获鹿',
+      
       // 传说级宠物
-      [PetType.FARM_GOD_COW]: ['农神', '创世', '丰登', '谷主', '丰饶', '农耕', '丰穗'],
-      [PetType.WATER_GOD_WHALE]: ['水神', '海王', '潮汐', '雨主', '海洋', '波涛', '深蓝'],
-      [PetType.EARTH_GOD_PIG]: ['土神', '地藏', '沃土', '泥巴', '陆地', '肥沃', '大地'],
-      [PetType.WAR_GOD_TIGER]: ['战神', '猛虎', '斗志', '征服', '威严', '勇猛', '王者'],
-      [PetType.WISDOM_GOD_MONKEY]: ['智神', '悟空', '灵智', '明悟', '聪慧', '智慧', '天机']
+      'farmGodCow': '农神奶牛',
+      'waterGodWhale': '水神鲸鱼',
+      'earthGodPig': '土神猪',
+      'warGodTiger': '战神老虎',
+      'wisdomGodMonkey': '智慧神猴'
     };
 
-    const typeNames = names[this.type] || ['无名'];
-    const randomIndex = Math.floor(Math.random() * typeNames.length);
-
-    return typeNames[randomIndex];
+    return typeNames[this.type] || '未知宠物';
   }
 }

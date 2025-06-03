@@ -388,7 +388,7 @@ export class Player {
     if (success) {
       return {
         success: true,
-        message: `${pet.name}成功升级到${pet.level}级！`,
+        message: `${pet.getPetTypeName()}成功升级到${pet.level}级！`,
         pet: pet
       };
     } else {
@@ -420,13 +420,7 @@ export class Player {
     console.log(`Player: 消耗${recruitCost}金币招募宠物`);
 
     // 获取所有可能的宠物类型
-    const petTypes = Object.values(PetType).filter(type =>
-      // 排除基础类型（兼容index.d.ts的定义）
-      type !== PetType.DOG &&
-      type !== PetType.CAT &&
-      type !== PetType.RABBIT &&
-      type !== PetType.BIRD
-    );
+    const petTypes = Object.values(PetType);
 
     // 根据稀有度分类宠物
     const commonPets: PetType[] = []; // 普通宠物（农场助手类）
@@ -516,7 +510,7 @@ export class Player {
     return {
       success: true,
       pet: newPet,
-      message: `恭喜！你招募到了${rarityText}宠物：${newPet.name}！`
+      message: `恭喜！你招募到了${rarityText}宠物：${newPet.getPetTypeName()}！`
     };
   }
 
@@ -526,13 +520,7 @@ export class Player {
    */
   refreshRecruitShop(): void {
     // 获取所有可能的宠物类型
-    const petTypes = Object.values(PetType).filter(type =>
-      // 排除基础类型（兼容index.d.ts的定义）
-      type !== PetType.DOG &&
-      type !== PetType.CAT &&
-      type !== PetType.RABBIT &&
-      type !== PetType.BIRD
-    );
+    const petTypes = Object.values(PetType);
 
     // 根据稀有度分类宠物
     const commonPets: PetType[] = [];
@@ -672,7 +660,7 @@ export class Player {
     return {
       success: true,
       pet: newPet,
-      message: `恭喜！你获得了${shopPet.rarity}级宠物：${newPet.name}！`
+      message: `恭喜！你获得了${shopPet.rarity}级宠物：${newPet.getPetTypeName()}！`
     };
   }
 

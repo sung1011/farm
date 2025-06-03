@@ -89,12 +89,6 @@ export enum BeastType {
 
 // 宠物类型常量
 export enum PetType {
-  // 基础类型（兼容index.d.ts的定义）
-  DOG = 'dog',
-  CAT = 'cat',
-  RABBIT = 'rabbit',
-  BIRD = 'bird',
-
   // 农场助手类宠物
   DILIGENT_DOG = 'diligentDog',       // 勤劳小狗
   GARDENER_RABBIT = 'gardenerRabbit', // 园丁兔子
