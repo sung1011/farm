@@ -226,6 +226,191 @@ export class EffectsRenderer {
   }
 
   /**
+   * 显示治疗大雨特效
+   * @param centerElement 中心地块元素
+   * @param affectedElements 受影响的地块元素数组
+   */
+  public showHealingRainEffect(centerElement: HTMLElement, affectedElements: HTMLElement[]): void {
+    // 在中心地块显示雨云特效
+    this.showRainCloudEffect(centerElement);
+
+    // 在所有受影响的地块显示雨滴特效
+    affectedElements.forEach((element, index) => {
+      setTimeout(() => {
+        this.showRainDropEffect(element);
+      }, index * 100); // 错开时间显示，创造波纹扩散效果
+    });
+  }
+
+  /**
+   * 显示雨云特效
+   * @param element 目标元素
+   */
+  private showRainCloudEffect(element: HTMLElement): void {
+    const cloudEffect = document.createElement('div');
+    cloudEffect.className = 'rain-cloud-effect';
+    cloudEffect.style.position = 'absolute';
+    cloudEffect.style.top = '-20px';
+    cloudEffect.style.left = '50%';
+    cloudEffect.style.transform = 'translateX(-50%)';
+    cloudEffect.style.fontSize = '24px';
+    cloudEffect.style.zIndex = '10';
+    cloudEffect.style.animation = 'floatAndFade 3s forwards';
+    cloudEffect.textContent = '☁️';
+    
+    element.appendChild(cloudEffect);
+
+    setTimeout(() => {
+      if (element.contains(cloudEffect)) {
+        element.removeChild(cloudEffect);
+      }
+    }, 3000);
+  }
+
+  /**
+   * 显示雨滴特效
+   * @param element 目标元素
+   */
+  private showRainDropEffect(element: HTMLElement): void {
+    const rainEffect = document.createElement('div');
+    rainEffect.className = 'rain-drop-effect';
+    rainEffect.style.position = 'absolute';
+    rainEffect.style.top = '0';
+    rainEffect.style.left = '0';
+    rainEffect.style.width = '100%';
+    rainEffect.style.height = '100%';
+    rainEffect.style.pointerEvents = 'none';
+    rainEffect.style.zIndex = '8';
+    rainEffect.style.background = 'linear-gradient(45deg, rgba(100, 149, 237, 0.3), rgba(65, 105, 225, 0.3))';
+    rainEffect.style.animation = 'rainDrop 2s ease-out forwards';
+    
+    // 添加雨滴粒子
+    for (let i = 0; i < 5; i++) {
+      const droplet = document.createElement('div');
+      droplet.style.position = 'absolute';
+      droplet.style.width = '3px';
+      droplet.style.height = '10px';
+      droplet.style.background = 'rgba(100, 149, 237, 0.8)';
+      droplet.style.borderRadius = '50%';
+      droplet.style.left = Math.random() * 80 + '%';
+      droplet.style.animation = `dropFall 1.5s ease-in forwards`;
+      droplet.style.animationDelay = Math.random() * 0.5 + 's';
+      rainEffect.appendChild(droplet);
+    }
+
+    element.appendChild(rainEffect);
+
+    // 添加治疗数值提示
+    setTimeout(() => {
+      const healText = document.createElement('div');
+      healText.className = 'heal-text-effect';
+      healText.textContent = '+20 ❤️';
+      healText.style.position = 'absolute';
+      healText.style.top = '50%';
+      healText.style.left = '50%';
+      healText.style.transform = 'translate(-50%, -50%)';
+      healText.style.color = '#22c55e';
+      healText.style.fontWeight = 'bold';
+      healText.style.fontSize = '14px';
+      healText.style.zIndex = '12';
+      healText.style.animation = 'floatUp 2s forwards';
+      element.appendChild(healText);
+
+      setTimeout(() => {
+        if (element.contains(healText)) {
+          element.removeChild(healText);
+        }
+      }, 2000);
+    }, 800);
+
+    setTimeout(() => {
+      if (element.contains(rainEffect)) {
+        element.removeChild(rainEffect);
+      }
+    }, 2000);
+
+    // 添加必要的CSS动画
+    this.addRainAnimations();
+  }
+
+  /**
+   * 添加雨特效的CSS动画
+   */
+  private addRainAnimations(): void {
+    // 检查是否已经添加过动画样式
+    if (document.getElementById('rain-animations')) {
+      return;
+    }
+
+    const style = document.createElement('style');
+    style.id = 'rain-animations';
+    style.textContent = `
+      @keyframes floatAndFade {
+        0% { 
+          opacity: 0; 
+          transform: translateX(-50%) translateY(0); 
+        }
+        25% { 
+          opacity: 1; 
+          transform: translateX(-50%) translateY(-5px); 
+        }
+        75% { 
+          opacity: 1; 
+          transform: translateX(-50%) translateY(-10px); 
+        }
+        100% { 
+          opacity: 0; 
+          transform: translateX(-50%) translateY(-15px); 
+        }
+      }
+      
+      @keyframes rainDrop {
+        0% { 
+          opacity: 0; 
+          transform: scale(0.8); 
+        }
+        25% { 
+          opacity: 0.8; 
+          transform: scale(1); 
+        }
+        75% { 
+          opacity: 0.6; 
+        }
+        100% { 
+          opacity: 0; 
+          transform: scale(0.9); 
+        }
+      }
+      
+      @keyframes dropFall {
+        0% { 
+          top: -10px; 
+          opacity: 0; 
+        }
+        25% { 
+          opacity: 1; 
+        }
+        100% { 
+          top: 100%; 
+          opacity: 0; 
+        }
+      }
+      
+      @keyframes floatUp {
+        0% { 
+          opacity: 1; 
+          transform: translate(-50%, -50%); 
+        }
+        100% { 
+          opacity: 0; 
+          transform: translate(-50%, -150%); 
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  /**
    * 获取野兽图标
    * @param beastType 野兽类型
    * @returns 对应的表情符号或图标

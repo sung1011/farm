@@ -95,7 +95,7 @@ export class Game {
     this.beastSystem = new BeastSystem(this.gameState, this.eventSystem, this.gameStore);
     this.beastCombatSystem = new BeastCombatSystem(this.gameState, this.eventSystem, this.gameStore, 1); // 默认选择1个最近的目标
     this.beastSpawnSystem = new BeastSpawnSystem(this.gameState, this.eventSystem, 10, 5, this.beastSystem); // 每10秒生成一个野兽，最多5个场外野兽
-    this.healingSystem = new HealingSystem(this.eventSystem, this.gameState);
+    this.healingSystem = new HealingSystem(this.eventSystem, this.gameState, this.effectsRenderer);
     this.uiManager = new UIManager(this.gameState, this.farmRenderer, this.eventSystem, this.topBarRenderer);
 
     // 初始化管理器

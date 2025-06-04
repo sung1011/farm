@@ -361,6 +361,8 @@ export class FarmRenderer {
         return tile.type === TileType.WEED;
       case 'specified_beast':
         return tile.beast !== null;
+      case 'any_tile':
+        return true; // 任意地块都可以选择
       default:
         return false;
     }

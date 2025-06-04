@@ -356,7 +356,7 @@ export const healingSkillsData: IHealingSkill[] = [
     manaCost: 80,
     cooldown: 30,
     currentCooldown: 0,
-    targetType: 'specified_empty',
+    targetType: 'any_tile',
     slotIndex: 4,
     isEquipped: true
   },

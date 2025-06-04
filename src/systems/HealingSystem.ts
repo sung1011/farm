@@ -4,6 +4,7 @@ import { GameEvents } from '../constants/EventConstants';
 import { IHealingSkill, IHealingSkillSlot, IHealingSystemState } from '../types/index';
 import { TileType } from '../constants/GameConstants';
 import { healingSkillsData } from '../data/healingSkillsData';
+import { EffectsRenderer } from '../renderers/EffectsRenderer';
 
 /**
  * 治疗系统
@@ -13,10 +14,12 @@ export class HealingSystem {
   private eventSystem: EventSystem;
   private gameState: GameState;
   private healingState: IHealingSystemState;
+  private effectsRenderer: EffectsRenderer;
 
-  constructor(eventSystem: EventSystem, gameState: GameState) {
+  constructor(eventSystem: EventSystem, gameState: GameState, effectsRenderer: EffectsRenderer) {
     this.eventSystem = eventSystem;
     this.gameState = gameState;
+    this.effectsRenderer = effectsRenderer;
 
     // 初始化治疗系统状态
     this.healingState = this.initializeHealingState();
@@ -286,6 +289,8 @@ export class HealingSystem {
         return tile.type === TileType.WEED;
       case 'specified_beast':
         return tile.beast !== null;
+      case 'any_tile':
+        return true; // 任意地块都可以选择
       default:
         return false;
     }
@@ -562,6 +567,9 @@ export class HealingSystem {
     const affectedTiles = this.getTilesInRange(centerTileIndex, range);
 
     console.log(`治疗大雨: 中心地块${centerTileIndex}, 影响${affectedTiles.length}个地块`);
+
+    // 播放治疗大雨特效
+    this.showHealingRainEffects(centerTileIndex, affectedTiles);
 
     const healInterval = setInterval(() => {
       affectedTiles.forEach(tileIndex => {
@@ -914,6 +922,36 @@ export class HealingSystem {
       });
       
       console.log(`HealingSystem: 槽位 ${slotIndex} 已清空`);
+    }
+  }
+
+  /**
+   * 显示治疗大雨特效
+   */
+  private showHealingRainEffects(centerTileIndex: number, affectedTiles: number[]): void {
+    try {
+      // 获取中心地块的DOM元素
+      const centerElement = document.querySelector(`[data-tile-index="${centerTileIndex}"]`) as HTMLElement;
+      if (!centerElement) {
+        console.warn(`治疗大雨特效: 找不到中心地块${centerTileIndex}的DOM元素`);
+        return;
+      }
+
+      // 获取所有受影响地块的DOM元素
+      const affectedElements: HTMLElement[] = [];
+      affectedTiles.forEach(tileIndex => {
+        const element = document.querySelector(`[data-tile-index="${tileIndex}"]`) as HTMLElement;
+        if (element) {
+          affectedElements.push(element);
+        }
+      });
+
+      // 调用特效渲染器显示治疗大雨特效
+      this.effectsRenderer.showHealingRainEffect(centerElement, affectedElements);
+      
+      console.log(`治疗大雨特效: 在中心地块${centerTileIndex}和${affectedElements.length}个受影响地块显示特效`);
+    } catch (error) {
+      console.error('治疗大雨特效显示失败:', error);
     }
   }
 }
