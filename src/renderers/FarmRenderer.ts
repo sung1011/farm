@@ -132,6 +132,28 @@ export class FarmRenderer {
       if (!this.farmGridElement) return;
     }
 
+    // 保存目标选择模式状态
+    const targetSelectionState = this.isInTargetSelectionMode;
+    const targetSelectionClasses: { [index: number]: string[] } = {};
+    
+    // 如果处于目标选择模式，保存当前的CSS类状态
+    if (targetSelectionState && this.tileElements.length > 0) {
+      this.tileElements.forEach((element, index) => {
+        if (element) {
+          const classList = [];
+          if (element.classList.contains('target-selection-enabled')) {
+            classList.push('target-selection-enabled');
+          }
+          if (element.classList.contains('target-selection-disabled')) {
+            classList.push('target-selection-disabled');
+          }
+          if (classList.length > 0) {
+            targetSelectionClasses[index] = classList;
+          }
+        }
+      });
+    }
+
     // 清空现有地块
     this.farmGridElement.innerHTML = '';
     this.tileElements = [];
@@ -253,6 +275,13 @@ export class FarmRenderer {
       // 添加到DOM
       this.farmGridElement?.appendChild(tileElement);
       this.tileElements[index] = tileElement;
+      
+      // 恢复目标选择模式的CSS类
+      if (targetSelectionState && targetSelectionClasses[index]) {
+        targetSelectionClasses[index].forEach(className => {
+          tileElement.classList.add(className);
+        });
+      }
     });
   }
 
