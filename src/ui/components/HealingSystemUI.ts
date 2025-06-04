@@ -1,6 +1,7 @@
 import { EventSystem } from '../../systems/EventSystem';
 import { GameEvents } from '../../constants/EventConstants';
 import { IHealingSkill, IHealingSkillSlot } from '../../types/index';
+import { getSkillsBySlot, getSkillById, getSlotName } from '../../data/healingSkillsData';
 
 /**
  * 治疗系统UI组件
@@ -9,10 +10,16 @@ import { IHealingSkill, IHealingSkillSlot } from '../../types/index';
 export class HealingSystemUI {
   private container: HTMLElement;
   private eventSystem: EventSystem;
+  private currentPlayerSkills: string[] = []; // 玩家拥有的技能ID列表
+  private isSelectingSkill: boolean = false;
+  private selectedSlotIndex: number = 0;
 
   constructor(container: HTMLElement, eventSystem: EventSystem) {
     this.container = container;
     this.eventSystem = eventSystem;
+    this.currentPlayerSkills = []; // 初始化为空数组
+    this.isSelectingSkill = false;
+    this.selectedSlotIndex = 0;
     this.initialize();
   }
 
@@ -29,106 +36,395 @@ export class HealingSystemUI {
    */
   private createMainInterface(): void {
     this.container.innerHTML = `
-      <div class="healing-system-ui">
-        <div class="healing-tabs">
-          <button class="healing-tab active" data-tab="skills">技能</button>
-          <button class="healing-tab" data-tab="research">研制</button>
-        </div>
+      <div class="healing-system-container">
+        <!-- 关闭按钮 -->
+        <button class="close-system-btn" style="position: absolute; top: 15px; right: 15px; background: var(--danger-color); color: white; border: none; border-radius: 50%; width: 30px; height: 30px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; z-index: 10;">
+          <i data-feather="x"></i>
+        </button>
 
-        <div class="healing-content">
-          <div class="healing-tab-content active" data-content="skills">
-            <div class="equipped-skills-section">
-              <h3>已装备技能</h3>
-              <div class="equipped-skills-grid">
-                <div class="skill-slot" data-slot="1">
-                  <div class="slot-number">1</div>
-                  <div class="slot-content"></div>
-                  <div class="slot-label">单体</div>
-                </div>
-                <div class="skill-slot" data-slot="2">
-                  <div class="slot-number">2</div>
-                  <div class="slot-content"></div>
-                  <div class="slot-label">群体</div>
-                </div>
-                <div class="skill-slot" data-slot="3">
-                  <div class="slot-number">3</div>
-                  <div class="slot-content"></div>
-                  <div class="slot-label">控制</div>
-                </div>
-                <div class="skill-slot" data-slot="4">
-                  <div class="slot-number">4</div>
-                  <div class="slot-content"></div>
-                  <div class="slot-label">增益</div>
-                </div>
+        <!-- 已装备技能区域 -->
+        <div class="equipped-skills-section">
+          <h2 class="equipped-skills-title">
+            <i data-feather="zap"></i>
+            已装备技能
+          </h2>
+          <div class="equipped-skills-grid">
+            <div class="equipped-skill-slot empty" data-slot="1">
+              <div class="slot-number">1</div>
+              <div class="empty-slot">
+                <i data-feather="plus"></i>
+                <div>点击装备</div>
+                <div style="font-size: 8px; color: #666;">${getSlotName(1)}</div>
               </div>
             </div>
-
-            <div class="owned-skills-section">
-              <h3>拥有的技能</h3>
-              <div class="owned-skills-list">
-                <!-- 技能列表将动态生成 -->
+            <div class="equipped-skill-slot empty" data-slot="2">
+              <div class="slot-number">2</div>
+              <div class="empty-slot">
+                <i data-feather="plus"></i>
+                <div>点击装备</div>
+                <div style="font-size: 8px; color: #666;">${getSlotName(2)}</div>
+              </div>
+            </div>
+            <div class="equipped-skill-slot empty" data-slot="3">
+              <div class="slot-number">3</div>
+              <div class="empty-slot">
+                <i data-feather="plus"></i>
+                <div>点击装备</div>
+                <div style="font-size: 8px; color: #666;">${getSlotName(3)}</div>
+              </div>
+            </div>
+            <div class="equipped-skill-slot empty" data-slot="4">
+              <div class="slot-number">4</div>
+              <div class="empty-slot">
+                <i data-feather="plus"></i>
+                <div>点击装备</div>
+                <div style="font-size: 8px; color: #666;">${getSlotName(4)}</div>
               </div>
             </div>
           </div>
+        </div>
 
-          <div class="healing-tab-content" data-content="research">
-            <div class="research-placeholder">
-              <p>研制功能开发中...</p>
+        <!-- 技能选择区域 -->
+        <div class="skill-selection-section">
+          <div class="skill-selection-header">
+            <h3 class="selection-title">选择技能 - <span class="selected-slot-info"></span></h3>
+            <button class="close-selection-btn">
+              <i data-feather="x"></i>
+              取消
+            </button>
+          </div>
+          <div class="selection-skills-grid">
+            <!-- 动态生成技能选择列表 -->
+          </div>
+        </div>
+
+        <!-- 所有技能区域 -->
+        <div class="all-skills-section">
+          <h2 class="all-skills-title">
+            <i data-feather="book"></i>
+            技能列表
+          </h2>
+          <div class="skills-by-slot">
+            <div class="skill-slot-category" data-slot="1">
+              <div class="category-header">
+                <h3 class="category-title">
+                  <i data-feather="target"></i>
+                  槽位1 - ${getSlotName(1)}
+                </h3>
+                <span class="category-count">0</span>
+              </div>
+              <div class="category-skills-grid" data-slot="1">
+                <!-- 动态生成技能 -->
+              </div>
+            </div>
+            <div class="skill-slot-category" data-slot="2">
+              <div class="category-header">
+                <h3 class="category-title">
+                  <i data-feather="users"></i>
+                  槽位2 - ${getSlotName(2)}
+                </h3>
+                <span class="category-count">0</span>
+              </div>
+              <div class="category-skills-grid" data-slot="2">
+                <!-- 动态生成技能 -->
+              </div>
+            </div>
+            <div class="skill-slot-category" data-slot="3">
+              <div class="category-header">
+                <h3 class="category-title">
+                  <i data-feather="shield"></i>
+                  槽位3 - ${getSlotName(3)}
+                </h3>
+                <span class="category-count">0</span>
+              </div>
+              <div class="category-skills-grid" data-slot="3">
+                <!-- 动态生成技能 -->
+              </div>
+            </div>
+            <div class="skill-slot-category" data-slot="4">
+              <div class="category-header">
+                <h3 class="category-title">
+                  <i data-feather="trending-up"></i>
+                  槽位4 - ${getSlotName(4)}
+                </h3>
+                <span class="category-count">0</span>
+              </div>
+              <div class="category-skills-grid" data-slot="4">
+                <!-- 动态生成技能 -->
+              </div>
             </div>
           </div>
         </div>
       </div>
     `;
+
+    // 初始化图标
+    this.initializeIcons();
+    
+    // 渲染所有技能
+    this.renderAllSkills();
   }
 
   /**
    * 设置事件监听
    */
   private setupEventListeners(): void {
-    // 标签切换
-    const tabs = this.container.querySelectorAll('.healing-tab');
-    tabs.forEach(tab => {
-      tab.addEventListener('click', (e) => {
-        const target = e.target as HTMLElement;
-        const tabName = target.getAttribute('data-tab') as 'skills' | 'research';
-        this.switchTab(tabName);
-      });
+    // 关闭系统按钮
+    const closeSystemBtn = this.container.querySelector('.close-system-btn');
+    closeSystemBtn?.addEventListener('click', () => {
+      this.closeSystem();
     });
 
-    // 技能槽位点击
-    const skillSlots = this.container.querySelectorAll('.skill-slot');
+    // 技能槽位点击 - 打开技能选择
+    const skillSlots = this.container.querySelectorAll('.equipped-skill-slot');
     skillSlots.forEach(slot => {
       slot.addEventListener('click', (e) => {
         const target = e.currentTarget as HTMLElement;
         const slotIndex = parseInt(target.getAttribute('data-slot') || '0');
-        this.handleSkillSlotClick(slotIndex);
+        this.openSkillSelection(slotIndex);
       });
     });
+
+    // 关闭技能选择按钮
+    const closeBtn = this.container.querySelector('.close-selection-btn');
+    closeBtn?.addEventListener('click', () => {
+      this.closeSkillSelection();
+    });
+
+    // 技能卡片和图标点击
+    this.container.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement;
+      const skillCard = target.closest('.skill-card, .skill-card-simple');
+      const skillIcon = target.closest('.skill-icon.clickable');
+
+      if (skillIcon && !this.isSelectingSkill) {
+        // 点击技能图标显示详情
+        e.stopPropagation();
+        const skillId = skillIcon.getAttribute('data-skill-id');
+        if (skillId) {
+          this.showSkillDetailsModal(skillId);
+        }
+      } else if (skillCard && this.isSelectingSkill) {
+        // 在技能选择区域中点击技能卡片，装备技能
+        const skillId = skillCard.getAttribute('data-skill-id');
+        if (skillId) {
+          this.equipSkill(skillId, this.selectedSlotIndex);
+        }
+      }
+    });
   }
 
   /**
-   * 切换标签
+   * 初始化Feather图标
    */
-  private switchTab(tabName: 'skills' | 'research'): void {
-    // 更新标签状态
-    const tabs = this.container.querySelectorAll('.healing-tab');
-    tabs.forEach(tab => {
-      tab.classList.toggle('active', tab.getAttribute('data-tab') === tabName);
-    });
+  private initializeIcons(): void {
+    // 如果Feather可用，替换图标
+    if (typeof (window as any).feather !== 'undefined') {
+      (window as any).feather.replace();
+    }
+  }
 
-    // 更新内容显示
-    const contents = this.container.querySelectorAll('.healing-tab-content');
-    contents.forEach(content => {
-      content.classList.toggle('active', content.getAttribute('data-content') === tabName);
+  /**
+   * 渲染所有技能
+   */
+  private renderAllSkills(): void {
+    [1, 2, 3, 4].forEach(slotIndex => {
+      const skills = getSkillsBySlot(slotIndex);
+      const skillsGrid = this.container.querySelector(`.category-skills-grid[data-slot="${slotIndex}"]`);
+      const categoryCount = this.container.querySelector(`.skill-slot-category[data-slot="${slotIndex}"] .category-count`);
+      
+      if (skillsGrid) {
+        skillsGrid.innerHTML = skills.map(skill => this.createSkillCard(skill)).join('');
+      }
+      
+      if (categoryCount) {
+        categoryCount.textContent = skills.length.toString();
+      }
+    });
+    
+    // 初始化图标
+    this.initializeIcons();
+  }
+
+  /**
+   * 创建技能卡片HTML - 简化版，只显示名称和图标
+   */
+  private createSkillCard(skill: IHealingSkill): string {
+    const isOwned = this.currentPlayerSkills.includes(skill.id.toString());
+    const isEquipped = skill.isEquipped;
+    
+    return `
+      <div class="skill-card-simple ${!isOwned ? 'disabled' : ''} ${isEquipped ? 'equipped' : ''}" 
+           data-skill-id="${skill.id}">
+        <div class="skill-icon-wrapper">
+          <div class="skill-icon clickable" data-skill-id="${skill.id}">
+            <i data-feather="${this.getSkillIcon(skill)}"></i>
+          </div>
+          ${!isOwned ? '<div class="skill-locked-overlay">未拥有</div>' : ''}
+        </div>
+        <div class="skill-name">${skill.name}</div>
+      </div>
+    `;
+  }
+
+  /**
+   * 获取技能图标
+   */
+  private getSkillIcon(skill: IHealingSkill): string {
+    // 根据技能类型返回不同的图标
+    if (skill.name.includes('治疗')) return 'heart';
+    if (skill.name.includes('护盾') || skill.name.includes('防护')) return 'shield';
+    if (skill.name.includes('群体') || skill.name.includes('全体')) return 'users';
+    if (skill.name.includes('快速') || skill.name.includes('瞬间')) return 'zap';
+    if (skill.name.includes('持续') || skill.name.includes('恢复')) return 'refresh-cw';
+    if (skill.name.includes('强化') || skill.name.includes('增强')) return 'trending-up';
+    if (skill.name.includes('净化') || skill.name.includes('清除')) return 'sun';
+    return 'plus-circle'; // 默认图标
+  }
+
+  /**
+   * 打开技能选择界面
+   */
+  private openSkillSelection(slotIndex: number): void {
+    this.isSelectingSkill = true;
+    this.selectedSlotIndex = slotIndex;
+    
+    const selectionSection = this.container.querySelector('.skill-selection-section') as HTMLElement;
+    const slotInfo = this.container.querySelector('.selected-slot-info') as HTMLElement;
+    const skillsGrid = this.container.querySelector('.selection-skills-grid') as HTMLElement;
+    
+    if (selectionSection && slotInfo && skillsGrid) {
+      // 更新标题
+      slotInfo.textContent = `槽位${slotIndex} - ${getSlotName(slotIndex)}`;
+      
+      // 获取该槽位的技能
+      const skills = getSkillsBySlot(slotIndex);
+      const ownedSkills = skills.filter(skill => this.currentPlayerSkills.includes(skill.id.toString()));
+      
+      // 渲染技能选择列表
+      skillsGrid.innerHTML = `
+        <div class="skill-card" data-skill-id="" style="border: 2px dashed #ccc; background: rgba(255, 0, 0, 0.1);">
+          <div class="skill-card-header">
+            <div class="skill-icon">
+              <i data-feather="x"></i>
+            </div>
+            <div class="skill-name">清空槽位</div>
+          </div>
+          <div class="skill-description">移除当前装备的技能</div>
+        </div>
+        ${ownedSkills.map(skill => this.createSkillCard(skill)).join('')}
+      `;
+      
+      // 显示选择界面
+      selectionSection.classList.add('active');
+      selectionSection.scrollIntoView({ behavior: 'smooth' });
+      
+      // 初始化图标
+      this.initializeIcons();
+    }
+  }
+
+  /**
+   * 关闭技能选择界面
+   */
+  private closeSkillSelection(): void {
+    this.isSelectingSkill = false;
+    const selectionSection = this.container.querySelector('.skill-selection-section') as HTMLElement;
+    if (selectionSection) {
+      selectionSection.classList.remove('active');
+    }
+  }
+
+  /**
+   * 显示技能详情弹框
+   */
+  private showSkillDetailsModal(skillId: string): void {
+    const skill = getSkillById(parseInt(skillId));
+    if (!skill) return;
+
+    // 创建弹框HTML
+    const modalHtml = `
+      <div class="skill-detail-modal-overlay">
+        <div class="skill-detail-modal">
+          <div class="skill-detail-header">
+            <div class="skill-detail-icon">
+              <i data-feather="${this.getSkillIcon(skill)}"></i>
+            </div>
+            <div class="skill-detail-title">
+              <h3>${skill.name}</h3>
+              <div class="skill-detail-type">槽位${skill.slotIndex} - ${getSlotName(skill.slotIndex)}</div>
+            </div>
+            <button class="skill-detail-close">
+              <i data-feather="x"></i>
+            </button>
+          </div>
+          
+          <div class="skill-detail-content">
+            <div class="skill-detail-description">
+              <h4>技能描述</h4>
+              <p>${skill.description}</p>
+            </div>
+            
+            <div class="skill-detail-stats">
+              <div class="skill-stat">
+                <span class="stat-label">法力消耗</span>
+                <span class="stat-value">${skill.manaCost}%</span>
+              </div>
+              <div class="skill-stat">
+                <span class="stat-label">冷却时间</span>
+                <span class="stat-value">${skill.cooldown}秒</span>
+              </div>
+              <div class="skill-stat">
+                <span class="stat-label">作用目标</span>
+                <span class="stat-value">${this.getTargetTypeName(skill.targetType)}</span>
+              </div>
+              <div class="skill-stat">
+                <span class="stat-label">技能效果</span>
+                <span class="stat-value">${skill.effect}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // 添加弹框到页面
+    const modalElement = document.createElement('div');
+    modalElement.innerHTML = modalHtml;
+    document.body.appendChild(modalElement);
+
+    // 初始化图标
+    this.initializeIcons();
+
+    // 添加关闭事件
+    const closeBtn = modalElement.querySelector('.skill-detail-close');
+    const overlay = modalElement.querySelector('.skill-detail-modal-overlay');
+    
+    const closeModal = () => {
+      document.body.removeChild(modalElement);
+    };
+
+    closeBtn?.addEventListener('click', closeModal);
+    overlay?.addEventListener('click', (e) => {
+      if (e.target === overlay) {
+        closeModal();
+      }
     });
   }
 
   /**
-   * 处理技能槽位点击
+   * 获取目标类型名称
    */
-  private handleSkillSlotClick(slotIndex: number): void {
-    // 发送技能槽位激活事件
-    this.eventSystem.emit(GameEvents.HEALING_SKILL_ACTIVATED, { slotIndex });
+  private getTargetTypeName(targetType: string): string {
+    switch (targetType) {
+      case 'self': return '自身';
+      case 'single_ally': return '单个友军';
+      case 'single_enemy': return '单个敌人';
+      case 'all_allies': return '所有友军';
+      case 'all_enemies': return '所有敌人';
+      case 'any_tile': return '任意位置';
+      default: return targetType;
+    }
   }
 
   /**
@@ -136,54 +432,62 @@ export class HealingSystemUI {
    */
   public updateSkillSlots(skillSlots: IHealingSkillSlot[]): void {
     skillSlots.forEach(slot => {
-      const slotElement = this.container.querySelector(`[data-slot="${slot.index}"]`);
+      const slotElement = this.container.querySelector(`.equipped-skill-slot[data-slot="${slot.index}"]`);
       if (!slotElement) return;
 
-      const slotContent = slotElement.querySelector('.slot-content') as HTMLElement;
-
       if (slot.skill) {
-        slotContent.innerHTML = `
-          <div class="skill-info">
-            <div class="skill-name">${slot.skill.name}</div>
-            <div class="skill-mana">${slot.skill.manaCost}%</div>
-            ${slot.skill.currentCooldown > 0 ?
-              `<div class="skill-cooldown">${Math.ceil(slot.skill.currentCooldown)}s</div>` :
-              ''
-            }
+        slotElement.innerHTML = `
+          <div class="slot-number">${slot.index}</div>
+          <div class="skill-icon">
+            <i data-feather="${this.getSkillIcon(slot.skill)}"></i>
           </div>
+          <div class="skill-name">${slot.skill.name}</div>
+          ${slot.skill.currentCooldown > 0 ?
+            `<div class="cooldown-overlay">
+              <div class="cooldown-text">${Math.ceil(slot.skill.currentCooldown)}s</div>
+            </div>` :
+            ''
+          }
         `;
 
         // 更新状态样式
+        slotElement.classList.remove('empty');
         slotElement.classList.toggle('active', slot.isActive);
         slotElement.classList.toggle('on-cooldown', slot.skill.currentCooldown > 0);
       } else {
-        slotContent.innerHTML = '<div class="empty-slot">空</div>';
+        slotElement.innerHTML = `
+          <div class="slot-number">${slot.index}</div>
+          <div class="empty-slot">
+            <i data-feather="plus"></i>
+            <div>点击装备</div>
+            <div style="font-size: 8px; color: #666;">${getSlotName(slot.index)}</div>
+          </div>
+        `;
+        slotElement.classList.add('empty');
         slotElement.classList.remove('active', 'on-cooldown');
       }
     });
+
+    // 刷新图标
+    this.initializeIcons();
   }
 
   /**
-   * 更新拥有的技能列表
+   * 设置玩家拥有的技能
+   */
+  public setPlayerSkills(skillIds: string[]): void {
+    this.currentPlayerSkills = skillIds;
+    this.renderAllSkills();
+  }
+
+  /**
+   * 更新拥有的技能列表（保持兼容性）
    */
   public updateOwnedSkills(skills: IHealingSkill[]): void {
-    const skillsList = this.container.querySelector('.owned-skills-list') as HTMLElement;
-    if (!skillsList) return;
-
-    skillsList.innerHTML = skills.map(skill => `
-      <div class="owned-skill-item ${skill.isEquipped ? 'equipped' : ''}" data-skill-id="${skill.id}">
-        <div class="skill-header">
-          <div class="skill-name">${skill.name}</div>
-          <div class="skill-slot-indicator">槽${skill.slotIndex}</div>
-        </div>
-        <div class="skill-description">${skill.description}</div>
-        <div class="skill-stats">
-          <span class="skill-mana">魔法: ${skill.manaCost}%</span>
-          <span class="skill-cooldown">冷却: ${skill.cooldown}s</span>
-        </div>
-        <div class="skill-effect">${skill.effect}</div>
-      </div>
-    `).join('');
+    // 从技能列表中提取玩家拥有的技能ID
+    const ownedSkillIds = skills.filter(skill => skill.isEquipped || 
+      this.currentPlayerSkills.includes(skill.id.toString())).map(skill => skill.id.toString());
+    this.setPlayerSkills(ownedSkillIds);
   }
 
   /**
@@ -206,5 +510,26 @@ export class HealingSystemUI {
   public update(skillSlots: IHealingSkillSlot[], skills: IHealingSkill[]): void {
     this.updateSkillSlots(skillSlots);
     this.updateOwnedSkills(skills);
+  }
+
+  /**
+   * 关闭系统界面
+   */
+  private closeSystem(): void {
+    this.hide();
+  }
+
+  /**
+   * 装备技能
+   */
+  private equipSkill(skillId: string, slotIndex: number): void {
+    // 发送技能装备事件
+    this.eventSystem.emit(GameEvents.HEALING_SKILL_EQUIPPED, { 
+      slotIndex, 
+      skillId: skillId || null
+    });
+    
+    // 关闭选择界面
+    this.closeSkillSelection();
   }
 }

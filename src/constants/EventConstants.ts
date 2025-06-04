@@ -72,6 +72,10 @@ export enum HealingEvents {
   HEALING_SKILL_ACTIVATED = 'healing:skill:activated',
   // 治疗技能取消
   HEALING_SKILL_CANCELED = 'healing:skill:canceled',
+  // 治疗技能装备
+  HEALING_SKILL_EQUIPPED = 'healing:skill:equipped',
+  // 治疗技能卸装
+  HEALING_SKILL_UNEQUIPPED = 'healing:skill:unequipped',
   // 魔法值更新
   MANA_UPDATED = 'healing:mana:updated',
   // 技能冷却更新

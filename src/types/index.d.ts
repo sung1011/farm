@@ -68,7 +68,8 @@ export type HealingTargetType =
   | 'all_fruits'          // 所有果实
   | 'all_weeds'           // 所有杂草
   | 'all_empty'           // 所有空白
-  | 'all_beasts';         // 所有野兽
+  | 'all_beasts'          // 所有野兽
+  | 'any_tile';           // 任意地块
 
 // 治疗技能接口
 export interface IHealingSkill {

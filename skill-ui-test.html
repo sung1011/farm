@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>技能界面测试</title>
+    
+    <!-- CSS样式 -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/healing.css">
+    
+    <!-- Feather Icons -->
+    <script src="https://unpkg.com/feather-icons"></script>
+    
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        .test-container {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .test-btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .test-btn:hover {
+            background: var(--accent-color);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        #skillUIContainer {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1 style="color: white; text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">技能界面测试</h1>
+        <button class="test-btn" onclick="showSkillUI()">
+            <i data-feather="zap"></i>
+            打开技能界面
+        </button>
+        <button class="test-btn" onclick="addTestSkills()">
+            <i data-feather="plus"></i>
+            添加测试技能
+        </button>
+        <button class="test-btn" onclick="clearSkills()">
+            <i data-feather="trash-2"></i>
+            清空技能
+        </button>
+    </div>
+
+    <!-- 技能界面容器 -->
+    <div id="skillUIContainer"></div>
+
+    <script type="module">
+        import { EventSystem } from './src/systems/EventSystem.js';
+        import { HealingSystemUI } from './src/ui/components/HealingSystemUI.js';
+        
+        // 创建事件系统
+        const eventSystem = new EventSystem();
+        
+        // 创建技能界面
+        const container = document.getElementById('skillUIContainer');
+        const skillUI = new HealingSystemUI(container, eventSystem);
+        
+        // 全局函数供按钮调用
+        window.showSkillUI = function() {
+            skillUI.show();
+            feather.replace();
+        };
+        
+        window.addTestSkills = function() {
+            // 添加一些测试技能
+            const testSkillIds = ['101', '201', '301', '401', '102', '202'];
+            skillUI.setPlayerSkills(testSkillIds);
+            console.log('已添加测试技能:', testSkillIds);
+        };
+        
+        window.clearSkills = function() {
+            skillUI.setPlayerSkills([]);
+            console.log('已清空所有技能');
+        };
+        
+        // 监听技能装备事件
+        eventSystem.on('healing:skill:equipped', (data) => {
+            console.log('技能装备事件:', data);
+        });
+        
+        // 初始化图标
+        feather.replace();
+    </script>
+</body>
+</html>

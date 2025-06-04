@@ -123,6 +123,16 @@ export class HealingSystem {
    * 设置事件监听
    */
   private setupEventListeners(): void {
+    // 监听技能装备事件
+    this.eventSystem.on(GameEvents.HEALING_SKILL_EQUIPPED, (data: { slotIndex: number, skillId: string | null }) => {
+      this.equipSkillToSlot(data.slotIndex, data.skillId);
+    });
+
+    // 监听技能卸装事件
+    this.eventSystem.on(GameEvents.HEALING_SKILL_UNEQUIPPED, (data: { slotIndex: number }) => {
+      this.unequipSkillFromSlot(data.slotIndex);
+    });
+
     // 监听技能槽位点击
     this.eventSystem.on(GameEvents.HEALING_SKILL_ACTIVATED, (data: { slotIndex: number }) => {
       this.activateSkillSlot(data.slotIndex);
@@ -680,5 +690,76 @@ export class HealingSystem {
       mana: this.healingState.mana,
       maxMana: this.healingState.maxMana
     });
+  }
+
+  /**
+   * 为指定槽位装备技能
+   */
+  private equipSkillToSlot(slotIndex: number, skillId: string | null): void {
+    console.log(`HealingSystem: 装备技能 ${skillId} 到槽位 ${slotIndex}`);
+    
+    // 如果skillId为null，则清空槽位
+    if (!skillId) {
+      this.unequipSkillFromSlot(slotIndex);
+      return;
+    }
+    
+    // 查找要装备的技能
+    const skillToEquip = this.healingState.skills.find(skill => skill.id.toString() === skillId);
+    if (!skillToEquip) {
+      console.warn(`HealingSystem: 未找到技能 ${skillId}`);
+      return;
+    }
+    
+    // 检查技能是否适用于该槽位
+    if (skillToEquip.slotIndex !== slotIndex) {
+      console.warn(`HealingSystem: 技能 ${skillId} 不适用于槽位 ${slotIndex}`);
+      return;
+    }
+    
+    // 如果该技能已经装备在其他槽位，先卸装
+    const currentSlot = this.healingState.skillSlots.find(slot => slot.skill?.id === skillToEquip.id);
+    if (currentSlot) {
+      currentSlot.skill = null;
+    }
+    
+    // 如果目标槽位已有技能，先卸装
+    const targetSlot = this.healingState.skillSlots.find(slot => slot.index === slotIndex);
+    if (targetSlot?.skill) {
+      targetSlot.skill.isEquipped = false;
+    }
+    
+    // 装备新技能
+    if (targetSlot) {
+      skillToEquip.isEquipped = true;
+      targetSlot.skill = skillToEquip;
+      
+      // 发送更新事件
+      this.eventSystem.emit('healing:slots_updated', {
+        skillSlots: this.healingState.skillSlots
+      });
+      
+      console.log(`HealingSystem: 技能 ${skillToEquip.name} 已装备到槽位 ${slotIndex}`);
+    }
+  }
+  
+  /**
+   * 从指定槽位卸装技能
+   */
+  private unequipSkillFromSlot(slotIndex: number): void {
+    console.log(`HealingSystem: 从槽位 ${slotIndex} 卸装技能`);
+    
+    const slot = this.healingState.skillSlots.find(slot => slot.index === slotIndex);
+    if (slot?.skill) {
+      slot.skill.isEquipped = false;
+      slot.skill = null;
+      
+      // 发送更新事件
+      this.eventSystem.emit('healing:slots_updated', {
+        skillSlots: this.healingState.skillSlots
+      });
+      
+      console.log(`HealingSystem: 槽位 ${slotIndex} 已清空`);
+    }
   }
 }
