@@ -1,13 +1,13 @@
 import { v4 as uuidv4 } from 'uuid';
-import { IStats, IPlayerSkill, IPetBond } from '../types';
+import { IStats, IPetBond } from '../types';
 import { PetType } from '../constants/GameConstants';
 import { Pet } from './Pet';
 import { PetBonds } from '../data/petBonds';
 
 /**
  * 玩家类
- * 代表游戏中的玩家角色，管理玩家的属性、技能、宠物和进度
- * 玩家可以使用技能、收集资源、饲养宠物等
+ * 代表游戏中的玩家角色，管理玩家的属性、宠物和进度
+ * 玩家可以收集资源、饲养宠物等
  */
 export class Player {
   id: string;                  // 玩家唯一标识符
@@ -21,11 +21,6 @@ export class Player {
   petBonds: IPetBond[];        // 宠物羁绊数据
   activatedBonds: string[];    // 已激活的羁绊ID列表
   visibleBonds: string[];      // 当前可见的羁绊ID列表（最多3个）
-  skills: IPlayerSkill[];       // 所有可用技能
-  selectedSkills: IPlayerSkill[]; // 当前选择的技能
-  currentMagic: number;        // 当前魔法值
-  maxMagic: number;            // 最大魔法值
-  magicRegenRate: number;      // 魔法值恢复速率（每秒）
   petRecruitShop: {
     pets: { type: PetType; price: number; rarity: string }[];
     lastRefreshTime: number;
@@ -63,13 +58,6 @@ export class Player {
     // 初始化可见羁绊（最多3个）
     // 注意：这里不调用updateVisibleBonds，而是在GameState中调用
 
-    // 技能相关
-    this.skills = this.initializeSkills();
-    this.selectedSkills = this.selectDefaultSkills();
-    this.currentMagic = 100;
-    this.maxMagic = 100;
-    this.magicRegenRate = 10; // 每秒恢复10点魔力值
-
     this.petRecruitShop = {
       pets: [],
       lastRefreshTime: 0
@@ -78,266 +66,23 @@ export class Player {
     this.refreshRecruitShop();
   }
 
-  /**
-   * 初始化所有技能
-   * 创建游戏中所有可用的技能列表
-   * @returns 所有技能的数组
-   * @private
-   */
-  private initializeSkills(): IPlayerSkill[] {
-    return [
-      // 单体技能
-      {
-        id: 1,
-        name: '快速治疗',
-        description: '立即恢复指定地块血量100点',
-        cooldown: 5,
-        currentCooldown: 0,
-        manaCost: 10,
-        targetType: 'single',
-        category: 'single',
-        isSelected: false
-      },
-      {
-        id: 2,
-        name: '护盾治疗',
-        description: '立即恢复指定地块血量100点，并施加持续5秒的护盾，吸收100点伤害',
-        cooldown: 5,
-        currentCooldown: 0,
-        manaCost: 10,
-        targetType: 'single',
-        category: 'single',
-        isSelected: false
-      },
-      {
-        id: 3,
-        name: '持续治疗',
-        description: '对选定地块施加持续治疗效果，每秒恢复20点血量，持续5秒',
-        cooldown: 15,
-        currentCooldown: 0,
-        manaCost: 25,
-        targetType: 'single',
-        category: 'single',
-        isSelected: false
-      },
-      {
-        id: 4,
-        name: '紧急救治',
-        description: '立即为场上血量最低的地块恢复150点血量',
-        cooldown: 12,
-        currentCooldown: 0,
-        manaCost: 20,
-        targetType: 'global',
-        category: 'single',
-        isSelected: false
-      },
 
-      // 群体技能
-      {
-        id: 5,
-        name: '连锁修复',
-        description: '修复一条直线上的最多3个相邻地块，每个地块恢复80点血量',
-        cooldown: 15,
-        currentCooldown: 0,
-        manaCost: 30,
-        targetType: 'line',
-        category: 'area',
-        isSelected: false
-      },
-      {
-        id: 6,
-        name: '十字修复',
-        description: '以指定地块为中心，修复十字形区域内的5个地块，每个地块恢复60点血量',
-        cooldown: 18,
-        currentCooldown: 0,
-        manaCost: 35,
-        targetType: 'cross',
-        category: 'area',
-        isSelected: false
-      },
-      {
-        id: 7,
-        name: '抚慰治疗',
-        description: '正在被攻击的地块恢复100点血量, 并恢复血量最低的2个地块各50点血量',
-        cooldown: 20,
-        currentCooldown: 0,
-        manaCost: 40,
-        targetType: 'global',
-        category: 'area',
-        isSelected: false
-      },
 
-      // 控制技能
-      {
-        id: 8,
-        name: '恐惧',
-        description: '使目标野兽恐惧并向相反方向逃跑，持续5秒',
-        cooldown: 15,
-        currentCooldown: 0,
-        manaCost: 25,
-        targetType: 'beast',
-        category: 'control',
-        isSelected: false
-      },
-      {
-        id: 9,
-        name: '定身陷阱',
-        description: '在指定位置创建陷阱, 陷阱面积为3*3, 困住踩到的野兽，持续7秒',
-        cooldown: 18,
-        currentCooldown: 0,
-        manaCost: 30,
-        targetType: 'area',
-        category: 'control',
-        isSelected: false
-      },
-      {
-        id: 10,
-        name: '减速光环',
-        description: '在指定区域创建减速光环，范围内的野兽移动速度降低50%，持续8秒',
-        cooldown: 20,
-        currentCooldown: 0,
-        manaCost: 35,
-        targetType: 'area',
-        category: 'control',
-        isSelected: false
-      },
-      {
-        id: 11,
-        name: '诱导陷阱',
-        description: '施放后所有野兽立刻重新选择攻击目标',
-        cooldown: 25,
-        currentCooldown: 0,
-        manaCost: 40,
-        targetType: 'global',
-        category: 'control',
-        isSelected: false
-      },
 
-      // 辅助技能
-      {
-        id: 12,
-        name: '护盾术',
-        description: '为指定地块创建护盾，减少受到的伤害30%，持续12秒',
-        cooldown: 20,
-        currentCooldown: 0,
-        manaCost: 30,
-        targetType: 'single',
-        category: 'support',
-        isSelected: false
-      },
-      {
-        id: 13,
-        name: '伤害增幅',
-        description: '使指定地块的攻击力提升50%，持续10秒',
-        cooldown: 25,
-        currentCooldown: 0,
-        manaCost: 35,
-        targetType: 'single',
-        category: 'support',
-        isSelected: false
-      },
-      {
-        id: 14,
-        name: '狂暴之力',
-        description: '暂时提高所有地块的攻击速度25%，持续8秒',
-        cooldown: 30,
-        currentCooldown: 0,
-        manaCost: 45,
-        targetType: 'global',
-        category: 'support',
-        isSelected: false
-      }
-    ];
-  }
-
-  /**
-   * 选择默认技能
-   * 在游戏开始时，为玩家选择一组默认的技能装备
-   * @returns 默认选择的技能数组
-   * @private
-   */
-  private selectDefaultSkills(): IPlayerSkill[] {
-    // 默认选择4个技能(每个类别一个)
-    const defaultSkillIds = [4, 6, 11, 12];
-    const selectedSkills = this.skills.filter(skill => defaultSkillIds.includes(skill.id));
-
-    // 标记为已选择
-    selectedSkills.forEach(skill => skill.isSelected = true);
-
-    return selectedSkills;
-  }
 
   /**
    * 更新玩家状态
-   * 每帧调用，处理魔力恢复、技能冷却和宠物更新
+   * 每帧调用，处理宠物更新
    * @param deltaTime 时间增量（秒）
    */
   update(deltaTime: number): void {
-    // 更新魔力值恢复
-    this.regenerateMagic(deltaTime);
-
-    // 更新技能冷却
-    this.updateSkillCooldowns(deltaTime);
-
     // 更新所有宠物状态
     for (const pet of this.pets) {
       pet.update(deltaTime);
     }
   }
 
-  /**
-   * 恢复魔力值
-   * 根据时间增量和魔力恢复速率恢复魔力
-   * @param deltaTime 时间增量（秒）
-   * @private
-   */
-  private regenerateMagic(deltaTime: number): void {
-    this.currentMagic = Math.min(this.maxMagic, this.currentMagic + this.magicRegenRate * deltaTime);
-  }
 
-  /**
-   * 更新技能冷却时间
-   * 降低所有处于冷却中的技能的剩余冷却时间
-   * @param deltaTime 时间增量（秒）
-   * @private
-   */
-  private updateSkillCooldowns(deltaTime: number): void {
-    for (const skill of this.skills) {
-      if (skill.currentCooldown > 0) {
-        skill.currentCooldown = Math.max(0, skill.currentCooldown - deltaTime);
-      }
-    }
-  }
-
-  /**
-   * 使用技能
-   * 检查技能是否可用，并消耗相应魔力值
-   * @param skillId 要使用的技能ID
-   * @returns 包含使用结果、消息和技能数据的对象
-   */
-  useSkill(skillId: number): { success: boolean; message?: string; skillData?: IPlayerSkill } {
-    const skill = this.skills.find(s => s.id === skillId);
-
-    if (!skill) {
-      return { success: false, message: `技能ID ${skillId} 不存在` };
-    }
-
-    if (skill.currentCooldown > 0) {
-      return { success: false, message: `技能 ${skill.name} 正在冷却中` };
-    }
-
-    if (this.currentMagic < skill.manaCost) {
-      return { success: false, message: `魔力值不足，需要 ${skill.manaCost} 点魔力值` };
-    }
-
-    // 消耗魔力值
-    this.currentMagic -= skill.manaCost;
-
-    // 设置冷却
-    skill.currentCooldown = skill.cooldown;
-
-    return { success: true, skillData: skill };
-  }
 
   /**
    * 添加宠物
