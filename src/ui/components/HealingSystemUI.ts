@@ -194,24 +194,21 @@ export class HealingSystemUI {
       this.closeSkillSelection();
     });
 
-    // 技能卡片和图标点击
+    // 技能卡片点击
     this.container.addEventListener('click', (e) => {
       const target = e.target as HTMLElement;
       const skillCard = target.closest('.skill-card, .skill-card-simple');
-      const skillIcon = target.closest('.skill-icon.clickable');
 
-      if (skillIcon && !this.isSelectingSkill) {
-        // 点击技能图标显示详情
-        e.stopPropagation();
-        const skillId = skillIcon.getAttribute('data-skill-id');
-        if (skillId) {
-          this.showSkillDetailsModal(skillId);
-        }
-      } else if (skillCard && this.isSelectingSkill) {
-        // 在技能选择区域中点击技能卡片，装备技能
+      if (skillCard) {
         const skillId = skillCard.getAttribute('data-skill-id');
         if (skillId) {
-          this.equipSkill(skillId, this.selectedSlotIndex);
+          if (this.isSelectingSkill) {
+            // 在技能选择区域中点击技能卡片，装备技能
+            this.equipSkill(skillId, this.selectedSlotIndex);
+          } else {
+            // 在技能列表中点击技能卡片，显示详情
+            this.showSkillDetailsModal(skillId);
+          }
         }
       }
     });
@@ -220,6 +217,12 @@ export class HealingSystemUI {
     this.eventSystem.on('healing:player_skills_updated', (data: { ownedSkillIds: string[] }) => {
       console.log('HealingSystemUI: 收到玩家技能更新', data.ownedSkillIds);
       this.setPlayerSkills(data.ownedSkillIds);
+    });
+
+    // 监听技能槽位更新事件
+    this.eventSystem.on('healing:slots_updated', (data: { skillSlots: IHealingSkillSlot[] }) => {
+      console.log('HealingSystemUI: 收到技能槽位更新', data.skillSlots);
+      this.updateSkillSlots(data.skillSlots);
     });
   }
 
@@ -266,7 +269,7 @@ export class HealingSystemUI {
       <div class="skill-card-simple ${!isOwned ? 'disabled' : ''} ${isEquipped ? 'equipped' : ''}" 
            data-skill-id="${skill.id}">
         <div class="skill-icon-wrapper">
-          <div class="skill-icon clickable" data-skill-id="${skill.id}">
+          <div class="skill-icon" data-skill-id="${skill.id}">
             <i data-feather="${this.getSkillIcon(skill)}"></i>
           </div>
           ${!isOwned ? '<div class="skill-locked-overlay">未拥有</div>' : ''}
@@ -310,19 +313,8 @@ export class HealingSystemUI {
       const skills = getSkillsBySlot(slotIndex);
       const ownedSkills = skills.filter(skill => this.currentPlayerSkills.includes(skill.id.toString()));
       
-      // 渲染技能选择列表
-      skillsGrid.innerHTML = `
-        <div class="skill-card" data-skill-id="" style="border: 2px dashed #ccc; background: rgba(255, 0, 0, 0.1);">
-          <div class="skill-card-header">
-            <div class="skill-icon">
-              <i data-feather="x"></i>
-            </div>
-            <div class="skill-name">清空槽位</div>
-          </div>
-          <div class="skill-description">移除当前装备的技能</div>
-        </div>
-        ${ownedSkills.map(skill => this.createSkillCard(skill)).join('')}
-      `;
+      // 渲染技能选择列表（移除清空槽位选项）
+      skillsGrid.innerHTML = ownedSkills.map(skill => this.createSkillCard(skill)).join('');
       
       // 显示选择界面
       selectionSection.classList.add('active');
@@ -387,10 +379,6 @@ export class HealingSystemUI {
                 <span class="stat-label">作用目标</span>
                 <span class="stat-value">${this.getTargetTypeName(skill.targetType)}</span>
               </div>
-              <div class="skill-stat">
-                <span class="stat-label">技能效果</span>
-                <span class="stat-value">${skill.effect}</span>
-              </div>
             </div>
           </div>
         </div>
@@ -432,8 +420,63 @@ export class HealingSystemUI {
       case 'all_allies': return '所有友军';
       case 'all_enemies': return '所有敌人';
       case 'any_tile': return '任意位置';
+      case 'specified_crop': return '指定作物';
+      case 'random_crop': return '随机作物';
+      case 'all_crops': return '所有作物';
+      case 'area_crops': return '范围内作物';
+      case 'nearby_crops': return '附近作物';
       default: return targetType;
     }
+  }
+
+  /**
+   * 获取技能效果的友好显示名称
+   */
+  private getSkillEffectName(effect: string): string {
+    if (effect.startsWith('heal:')) {
+      const amount = effect.split(':')[1];
+      return `恢复${amount}点生命值`;
+    }
+    if (effect.startsWith('nature_force:')) {
+      const parts = effect.split(':');
+      const amount = parts[1];
+      const count = parts[2];
+      return `随机${count}个作物各恢复${amount}最大生命值`;
+    }
+    if (effect.startsWith('heal_with_debuff:')) {
+      const parts = effect.split(':');
+      const amount = parts[1];
+      const duration = parts[2];
+      return `恢复${amount}点生命值，产生${duration}秒虚弱状态`;
+    }
+    if (effect.startsWith('life_drain:')) {
+      const amount = effect.split(':')[1];
+      return `汲取${amount}点生命值转移给目标`;
+    }
+    if (effect.startsWith('fruit_heal:')) {
+      const parts = effect.split(':');
+      const amount = parts[1];
+      const range = parts[2];
+      return `消耗果实，范围${range}内恢复${amount}点生命值`;
+    }
+    if (effect.startsWith('chain_heal:')) {
+      const parts = effect.split(':');
+      const amount = parts[1];
+      const count = parts[2];
+      return `治疗链：${count}个目标各恢复${amount}点生命值`;
+    }
+    if (effect.startsWith('comfort:')) {
+      const duration = effect.split(':')[1];
+      return `${duration}秒内免疫野兽攻击`;
+    }
+    if (effect.startsWith('heal_rain:')) {
+      const parts = effect.split(':');
+      const amount = parts[1];
+      const range = parts[2];
+      const duration = parts[3];
+      return `范围${range}内持续${duration}秒每秒恢复${amount}点生命值`;
+    }
+    return effect; // 如果没有匹配的格式，返回原始值
   }
 
   /**

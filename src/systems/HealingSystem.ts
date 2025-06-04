@@ -342,7 +342,7 @@ export class HealingSystem {
         this.applyHealAreaOverTimeEffect(targetTileIndex, 20, 2, 15, 2);
         break;
       case 203: // 自然之力
-        this.applyNatureForceEffect(60, 3);
+        this.applyNatureForceEffect(40, 3); // 40% 血量恢复
         break;
     }
 
@@ -528,8 +528,10 @@ export class HealingSystem {
   /**
    * 应用自然之力效果
    * 随机选择指定数量的作物进行治疗
+   * @param healPercentage 治疗百分比 (例如: 40 表示恢复40%最大血量)
+   * @param targetCount 目标数量
    */
-  private applyNatureForceEffect(healAmount: number, targetCount: number): void {
+  private applyNatureForceEffect(healPercentage: number, targetCount: number): void {
     // 获取所有有作物的地块
     const cropTiles: number[] = [];
     this.gameState.tiles.forEach((tile, index) => {
@@ -566,11 +568,13 @@ export class HealingSystem {
         const oldHealth = tile.crop.stats.health;
         const wasFruit = tile.crop.isFruit();
 
+        // 按百分比计算治疗量
+        const healAmount = Math.floor(tile.crop.stats.maxHealth * (healPercentage / 100));
         tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + healAmount);
         const actualHeal = tile.crop.stats.health - oldHealth;
         const isFruitNow = tile.crop.isFruit();
 
-        console.log(`自然之力治疗: 地块${tileIndex}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
+        console.log(`自然之力治疗: 地块${tileIndex}, 恢复${actualHeal}点生命值(${healPercentage}%), 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
 
         // 检查是否从作物变为果实
         if (!wasFruit && isFruitNow) {

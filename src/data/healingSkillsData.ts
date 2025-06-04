@@ -119,8 +119,8 @@ export const healingSkillsData: IHealingSkill[] = [
   {
     id: 203,
     name: '自然之力',
-    description: '随机选择3个作物，每个恢复60点生命值',
-    effect: 'nature_force:60:3',
+    description: '随机选择3个作物，每个恢复40%最大生命值',
+    effect: 'nature_force:40%:3',
     manaCost: 40,
     cooldown: 15,
     currentCooldown: 0,
