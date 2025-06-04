@@ -21,10 +21,10 @@ export const healingSkillsData: IHealingSkill[] = [
   {
     id: 101,
     name: '紧急救治',
-    description: '立即回血80点，但会产生8秒虚弱状态（无法被其他治疗技能影响）',
+    description: '立即回血80点',
     effect: 'heal_with_debuff:80:8',
-    manaCost: 35,
-    cooldown: 5,
+    manaCost: 20,
+    cooldown: 80,
     currentCooldown: 0,
     targetType: 'specified_crop',
     slotIndex: 1,

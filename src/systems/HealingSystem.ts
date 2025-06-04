@@ -58,6 +58,7 @@ export class HealingSystem {
       '2',   // 治疗链  
       '3',   // 安抚
       '4',   // 治疗大雨
+      '101', // 紧急救治
       '203', // 自然之力
       // 可以根据游戏进度添加更多技能
     ];
@@ -83,6 +84,7 @@ export class HealingSystem {
       2,   // 治疗链 (槽2初始技能)
       3,   // 安抚 (槽3初始技能)
       4,   // 治疗大雨 (槽4初始技能)
+      101, // 紧急救治
       203, // 自然之力 (新增技能)
       // 可以在这里添加更多玩家初始拥有的技能
     ];
@@ -364,6 +366,9 @@ export class HealingSystem {
       case 4: // 治疗大雨
         this.applyHealAreaOverTimeEffect(targetTileIndex, 20, 2, 15, 2);
         break;
+      case 101: // 紧急救治
+        this.applyHealWithDebuffEffect(targetTileIndex, 80, 8);
+        break;
     }
 
     // 发送治疗效果应用事件
@@ -393,6 +398,58 @@ export class HealingSystem {
     // 检查是否从作物变为果实
     if (!wasFruit && isFruitNow) {
       console.log(`作物成熟: 地块${tileIndex} 变为果实状态`);
+    }
+
+    // 更新地块状态
+    this.gameState.updateTile(tileIndex, tile);
+
+    // 强制触发UI更新
+    this.eventSystem.emit(GameEvents.TILE_UPDATED, {
+      index: tileIndex,
+      type: tile.type,
+      health: tile.crop.stats.health
+    });
+  }
+
+  /**
+   * 应用紧急救治效果
+   * 立即治疗指定血量，但会给作物施加虚弱debuff
+   * @param tileIndex 目标地块索引
+   * @param healAmount 治疗量
+   * @param debuffDuration 虚弱效果持续时间（秒）
+   */
+  private applyHealWithDebuffEffect(tileIndex: number, healAmount: number, debuffDuration: number): void {
+    const tile = this.gameState.tiles[tileIndex];
+    if (!tile || !tile.crop) return;
+
+    const oldHealth = tile.crop.stats.health;
+    const wasFruit = tile.crop.isFruit();
+
+    // 立即治疗
+    tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + healAmount);
+    const actualHeal = tile.crop.stats.health - oldHealth;
+    const isFruitNow = tile.crop.isFruit();
+
+    console.log(`紧急救治: 地块${tileIndex}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}, 虚弱${debuffDuration}秒`);
+
+    // 施加虚弱debuff（降低作物的攻击力）
+    if (tile.crop.stats.attack) {
+      const originalAttack = tile.crop.stats.attack;
+      const debuffAmount = Math.floor(originalAttack * 0.5); // 攻击力减少50%
+      tile.crop.stats.attack = Math.max(1, originalAttack - debuffAmount);
+      
+      // 设置定时器恢复攻击力
+      setTimeout(() => {
+        if (tile.crop && tile.crop.stats.attack) {
+          tile.crop.stats.attack = originalAttack;
+          console.log(`虚弱效果结束: 地块${tileIndex}, 攻击力恢复`);
+        }
+      }, debuffDuration * 1000);
+    }
+
+    // 检查是否从作物变为果实
+    if (!wasFruit && isFruitNow) {
+      console.log(`紧急救治后作物成熟: 地块${tileIndex} 变为果实状态`);
     }
 
     // 更新地块状态
