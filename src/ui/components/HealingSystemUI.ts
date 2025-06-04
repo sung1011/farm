@@ -379,6 +379,10 @@ export class HealingSystemUI {
                 <span class="stat-label">作用目标</span>
                 <span class="stat-value">${this.getTargetTypeName(skill.targetType)}</span>
               </div>
+              <div class="skill-stat">
+                <span class="stat-label">技能效果</span>
+                <span class="stat-value">${this.getSkillEffectName(skill.effect)}</span>
+              </div>
             </div>
           </div>
         </div>

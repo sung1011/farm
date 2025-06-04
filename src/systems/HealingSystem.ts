@@ -204,7 +204,13 @@ export class HealingSystem {
       return;
     }
 
-    // 所有槽位都进入目标选择模式
+    // 检查技能目标类型，如果是 random_crop 类型则直接执行
+    if (slot.skill.targetType === 'random_crop') {
+      this.useSkill(slot.skill, -1); // -1 表示不需要目标地块
+      return;
+    }
+
+    // 其他类型的技能进入目标选择模式
     this.enterTargetSelectionMode(slotIndex);
   }
 
@@ -325,6 +331,23 @@ export class HealingSystem {
   private applySkillEffect(skill: IHealingSkill, targetTileIndex: number): void {
     console.log(`应用技能效果: ${skill.name} 在地块 ${targetTileIndex}`);
 
+    // 对于不需要目标的技能，直接处理
+    if (skill.targetType === 'random_crop') {
+      switch (skill.id) {
+        case 203: // 自然之力
+          this.applyNatureForceEffect(40, 3); // 40% 血量恢复
+          break;
+      }
+      // 发送治疗效果应用事件
+      this.eventSystem.emit(GameEvents.HEALING_EFFECT_APPLIED, {
+        skillId: skill.id,
+        targetTileIndex: -1,
+        success: true
+      });
+      return;
+    }
+
+    // 对于需要目标的技能，检查目标地块
     const tile = this.gameState.tiles[targetTileIndex];
     if (!tile) return;
 
@@ -340,9 +363,6 @@ export class HealingSystem {
         break;
       case 4: // 治疗大雨
         this.applyHealAreaOverTimeEffect(targetTileIndex, 20, 2, 15, 2);
-        break;
-      case 203: // 自然之力
-        this.applyNatureForceEffect(40, 3); // 40% 血量恢复
         break;
     }
 

@@ -490,10 +490,19 @@ export class Game {
       console.log(`治疗效果应用: 技能${data.skillId}, 目标地块${data.targetTileIndex}, 效果${data.effect}`);
 
       // 显示治疗效果
-      const plotElements = document.querySelectorAll('.plot');
-      if (plotElements && plotElements.length > data.targetTileIndex) {
-        const plotElement = plotElements[data.targetTileIndex] as HTMLElement;
-        this.effectsRenderer.showEffect(plotElement, '治疗', '#4CAF50', 'healing-effect');
+      if (data.targetTileIndex >= 0) {
+        // 针对特定地块的技能效果
+        const plotElements = document.querySelectorAll('.plot');
+        if (plotElements && plotElements.length > data.targetTileIndex) {
+          const plotElement = plotElements[data.targetTileIndex] as HTMLElement;
+          this.effectsRenderer.showEffect(plotElement, '治疗', '#4CAF50', 'healing-effect');
+        }
+      } else {
+        // 针对无需目标的技能（如自然之力），显示全局提示
+        const farmContainer = document.querySelector('.farm-container') as HTMLElement;
+        if (farmContainer) {
+          this.effectsRenderer.showEffect(farmContainer, '自然之力生效', '#4CAF50', 'global-healing-effect');
+        }
       }
 
       // 更新UI
