@@ -40,11 +40,6 @@ export class HealingSystemUI {
   private createMainInterface(): void {
     this.container.innerHTML = `
       <div class="healing-system-container">
-        <!-- 关闭按钮 -->
-        <button class="close-system-btn" style="position: absolute; top: 15px; right: 15px; background: var(--danger-color); color: white; border: none; border-radius: 50%; width: 30px; height: 30px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; z-index: 10;">
-          <i data-feather="x"></i>
-        </button>
-
         <!-- 已装备技能区域 -->
         <div class="equipped-skills-section">
           <h2 class="equipped-skills-title">
@@ -172,12 +167,6 @@ export class HealingSystemUI {
    * 设置事件监听
    */
   private setupEventListeners(): void {
-    // 关闭系统按钮
-    const closeSystemBtn = this.container.querySelector('.close-system-btn');
-    closeSystemBtn?.addEventListener('click', () => {
-      this.closeSystem();
-    });
-
     // 技能槽位点击 - 打开技能选择
     const skillSlots = this.container.querySelectorAll('.equipped-skill-slot');
     skillSlots.forEach(slot => {
@@ -566,13 +555,6 @@ export class HealingSystemUI {
   public update(skillSlots: IHealingSkillSlot[], skills: IHealingSkill[]): void {
     this.updateSkillSlots(skillSlots);
     this.updateOwnedSkills(skills);
-  }
-
-  /**
-   * 关闭系统界面
-   */
-  private closeSystem(): void {
-    this.hide();
   }
 
   /**
