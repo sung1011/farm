@@ -33,8 +33,8 @@ export const healingSkillsData: IHealingSkill[] = [
   {
     id: 102,
     name: '生命汲取',
-    description: '从最近的作物汲取40点生命值转移给目标作物',
-    effect: 'life_drain:40',
+    description: '从范围2内每个作物汲取20点生命值转移给目标作物',
+    effect: 'life_drain:20:2',
     manaCost: 30,
     cooldown: 4,
     currentCooldown: 0,

@@ -443,8 +443,10 @@ export class HealingSystemUI {
       return `恢复${amount}点生命值，产生${duration}秒虚弱状态`;
     }
     if (effect.startsWith('life_drain:')) {
-      const amount = effect.split(':')[1];
-      return `汲取${amount}点生命值转移给目标`;
+      const parts = effect.split(':');
+      const amount = parts[1];
+      const range = parts[2];
+      return `从范围${range}内每个作物汲取${amount}点生命值转移给目标`;
     }
     if (effect.startsWith('fruit_heal:')) {
       const parts = effect.split(':');

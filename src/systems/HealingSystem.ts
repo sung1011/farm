@@ -62,6 +62,7 @@ export class HealingSystem {
       '3',   // 安抚
       '4',   // 治疗大雨
       '101', // 紧急救治
+      '102', // 生命汲取
       '203', // 自然之力
       // 可以根据游戏进度添加更多技能
     ];
@@ -374,6 +375,9 @@ export class HealingSystem {
       case 101: // 紧急救治
         this.applyHealWithDebuffEffect(targetTileIndex, 80, 8);
         break;
+      case 102: // 生命汲取
+        this.applyLifeDrainEffect(targetTileIndex, 20, 2);
+        break;
     }
 
     // 发送治疗效果应用事件
@@ -466,6 +470,87 @@ export class HealingSystem {
       type: tile.type,
       health: tile.crop.stats.health
     });
+  }
+
+  /**
+   * 应用生命汲取效果
+   * 从范围内的其他作物汲取生命值转移给目标作物
+   * @param targetTileIndex 目标地块索引
+   * @param drainAmount 每个作物汲取的生命值
+   * @param range 汲取范围
+   */
+  private applyLifeDrainEffect(targetTileIndex: number, drainAmount: number, range: number): void {
+    const targetTile = this.gameState.tiles[targetTileIndex];
+    if (!targetTile || !targetTile.crop) return;
+
+    // 获取目标地块的位置
+    const targetRow = Math.floor(targetTileIndex / 3);
+    const targetCol = targetTileIndex % 3;
+    
+    let totalDrained = 0;
+    const drainedFromTiles: number[] = [];
+
+    console.log(`生命汲取开始: 目标地块${targetTileIndex}, 汲取范围${range}, 每个目标汲取${drainAmount}点`);
+
+    // 遍历所有地块，找到范围内的作物
+    this.gameState.tiles.forEach((tile, index) => {
+      if (index === targetTileIndex || !tile || !tile.crop) return;
+
+      const tileRow = Math.floor(index / 3);
+      const tileCol = index % 3;
+      const distance = Math.max(Math.abs(tileRow - targetRow), Math.abs(tileCol - targetCol));
+
+      // 检查是否在范围内
+      if (distance <= range && tile.crop.stats.health > drainAmount) {
+        // 从当前作物汲取生命值
+        const actualDrain = Math.min(drainAmount, tile.crop.stats.health - 1); // 保留至少1点生命值
+        tile.crop.stats.health -= actualDrain;
+        totalDrained += actualDrain;
+        drainedFromTiles.push(index);
+
+        console.log(`生命汲取: 从地块${index}汲取${actualDrain}点生命值, 剩余${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
+
+        // 更新被汲取的地块状态
+        this.gameState.updateTile(index, tile);
+        this.eventSystem.emit(GameEvents.TILE_UPDATED, {
+          index: index,
+          type: tile.type,
+          health: tile.crop.stats.health
+        });
+      }
+    });
+
+    // 将汲取的生命值转移给目标作物
+    if (totalDrained > 0) {
+      const oldHealth = targetTile.crop.stats.health;
+      const wasFruit = targetTile.crop.isFruit();
+      
+      targetTile.crop.stats.health = Math.min(
+        targetTile.crop.stats.maxHealth, 
+        targetTile.crop.stats.health + totalDrained
+      );
+      
+      const actualHeal = targetTile.crop.stats.health - oldHealth;
+      const isFruitNow = targetTile.crop.isFruit();
+
+      console.log(`生命汲取完成: 目标地块${targetTileIndex}获得${actualHeal}点生命值, 血量: ${targetTile.crop.stats.health}/${targetTile.crop.stats.maxHealth}`);
+      console.log(`共从${drainedFromTiles.length}个作物汲取了${totalDrained}点生命值`);
+
+      // 检查是否从作物变为果实
+      if (!wasFruit && isFruitNow) {
+        console.log(`生命汲取后作物成熟: 地块${targetTileIndex} 变为果实状态`);
+      }
+
+      // 更新目标地块状态
+      this.gameState.updateTile(targetTileIndex, targetTile);
+      this.eventSystem.emit(GameEvents.TILE_UPDATED, {
+        index: targetTileIndex,
+        type: targetTile.type,
+        health: targetTile.crop.stats.health
+      });
+    } else {
+      console.log(`生命汲取失败: 范围${range}内没有足够生命值的作物`);
+    }
   }
 
   /**
