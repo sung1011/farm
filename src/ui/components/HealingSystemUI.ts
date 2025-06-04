@@ -29,6 +29,9 @@ export class HealingSystemUI {
   private initialize(): void {
     this.createMainInterface();
     this.setupEventListeners();
+    
+    // 请求玩家拥有的技能列表
+    this.eventSystem.emit('healing:request_player_skills', {});
   }
 
   /**
@@ -211,6 +214,12 @@ export class HealingSystemUI {
           this.equipSkill(skillId, this.selectedSlotIndex);
         }
       }
+    });
+
+    // 监听玩家拥有技能更新事件
+    this.eventSystem.on('healing:player_skills_updated', (data: { ownedSkillIds: string[] }) => {
+      console.log('HealingSystemUI: 收到玩家技能更新', data.ownedSkillIds);
+      this.setPlayerSkills(data.ownedSkillIds);
     });
   }
 

@@ -3,6 +3,7 @@ import { GameState } from '../core/GameState';
 import { GameEvents } from '../constants/EventConstants';
 import { IHealingSkill, IHealingSkillSlot, IHealingSystemState } from '../types/index';
 import { TileType } from '../constants/GameConstants';
+import { healingSkillsData } from '../data/healingSkillsData';
 
 /**
  * 治疗系统
@@ -35,6 +36,9 @@ export class HealingSystem {
     console.log('初始技能:', initialSkills);
     console.log('技能槽位:', skillSlots);
 
+    // 设置玩家拥有的技能列表
+    this.setPlayerOwnedSkills();
+
     return {
       mana: 100, // 初始魔法值100%
       maxMana: 100,
@@ -46,59 +50,55 @@ export class HealingSystem {
   }
 
   /**
+   * 设置玩家拥有的技能列表
+   */
+  private setPlayerOwnedSkills(): void {
+    const playerOwnedSkillIds = [
+      '1',   // 疗伤
+      '2',   // 治疗链  
+      '3',   // 安抚
+      '4',   // 治疗大雨
+      '203', // 自然之力
+      // 可以根据游戏进度添加更多技能
+    ];
+
+    // 发送玩家拥有技能事件给UI
+    this.eventSystem.emit('healing:player_skills_updated', {
+      ownedSkillIds: playerOwnedSkillIds
+    });
+
+    console.log('HealingSystem: 设置玩家拥有技能', playerOwnedSkillIds);
+  }
+
+  /**
    * 创建初始技能
    */
   private createInitialSkills(): IHealingSkill[] {
-    return [
-      {
-        id: 1,
-        name: '疗伤',
-        description: '回血50点',
-        effect: 'heal:50',
-        manaCost: 40,
-        cooldown: 3,
-        currentCooldown: 0,
-        targetType: 'specified_crop',
-        slotIndex: 1,
-        isEquipped: true
-      },
-      {
-        id: 2,
-        name: '治疗链',
-        description: '相邻作物恢复30点血量',
-        effect: 'heal_adjacent:30',
-        manaCost: 50,
-        cooldown: 10,
-        currentCooldown: 0,
-        targetType: 'specified_crop',
-        slotIndex: 2,
-        isEquipped: true
-      },
-      {
-        id: 3,
-        name: '安抚',
-        description: '野兽攻击力下降20%, 持续10秒',
-        effect: 'debuff_attack:20:10',
-        manaCost: 60,
-        cooldown: 20,
-        currentCooldown: 0,
-        targetType: 'specified_beast',
-        slotIndex: 3,
-        isEquipped: true
-      },
-      {
-        id: 4,
-        name: '治疗大雨',
-        description: '范围2内所有作物每2秒恢复20点血量持续15秒',
-        effect: 'heal_area_over_time:20:2:15:2',
-        manaCost: 80,
-        cooldown: 30,
-        currentCooldown: 0,
-        targetType: 'specified_empty',
-        slotIndex: 4,
-        isEquipped: true
-      }
+    // 深拷贝技能数据以避免修改原始数据
+    const allSkills = JSON.parse(JSON.stringify(healingSkillsData));
+    
+    // 设置玩家初始拥有的技能ID（包括自然之力）
+    const playerOwnedSkillIds = [
+      1,   // 疗伤 (槽1初始技能)
+      2,   // 治疗链 (槽2初始技能)
+      3,   // 安抚 (槽3初始技能)
+      4,   // 治疗大雨 (槽4初始技能)
+      203, // 自然之力 (新增技能)
+      // 可以在这里添加更多玩家初始拥有的技能
     ];
+    
+    // 设置初始装备的技能
+    const equippedSkillIds = [1, 2, 3, 4]; // 槽1-4的初始装备技能
+    
+    // 更新技能装备状态
+    allSkills.forEach((skill: IHealingSkill) => {
+      skill.isEquipped = equippedSkillIds.includes(skill.id);
+    });
+    
+    console.log(`HealingSystem: 加载了${allSkills.length}个技能，玩家拥有${playerOwnedSkillIds.length}个技能`);
+    console.log('玩家拥有的技能ID:', playerOwnedSkillIds);
+    
+    return allSkills;
   }
 
   /**
@@ -151,6 +151,11 @@ export class HealingSystem {
     // 监听初始技能槽位请求
     this.eventSystem.on('healing:request_initial_slots', () => {
       this.sendInitialSlotsData();
+    });
+
+    // 监听玩家技能请求
+    this.eventSystem.on('healing:request_player_skills', () => {
+      this.setPlayerOwnedSkills();
     });
 
     // 设置快捷键监听
@@ -336,6 +341,9 @@ export class HealingSystem {
       case 4: // 治疗大雨
         this.applyHealAreaOverTimeEffect(targetTileIndex, 20, 2, 15, 2);
         break;
+      case 203: // 自然之力
+        this.applyNatureForceEffect(60, 3);
+        break;
     }
 
     // 发送治疗效果应用事件
@@ -515,6 +523,71 @@ export class HealingSystem {
       clearInterval(healInterval);
       console.log(`治疗大雨效果结束`);
     }, duration * 1000);
+  }
+
+  /**
+   * 应用自然之力效果
+   * 随机选择指定数量的作物进行治疗
+   */
+  private applyNatureForceEffect(healAmount: number, targetCount: number): void {
+    // 获取所有有作物的地块
+    const cropTiles: number[] = [];
+    this.gameState.tiles.forEach((tile, index) => {
+      if (tile && tile.type === TileType.CROP && tile.crop) {
+        cropTiles.push(index);
+      }
+    });
+
+    if (cropTiles.length === 0) {
+      console.log(`自然之力: 农场中没有作物可以治疗`);
+      return;
+    }
+
+    // 随机选择作物进行治疗
+    const actualTargetCount = Math.min(targetCount, cropTiles.length);
+    const selectedTiles: number[] = [];
+
+    // 随机选择不重复的作物
+    for (let i = 0; i < actualTargetCount; i++) {
+      let randomIndex: number;
+      do {
+        randomIndex = cropTiles[Math.floor(Math.random() * cropTiles.length)];
+      } while (selectedTiles.includes(randomIndex));
+      
+      selectedTiles.push(randomIndex);
+    }
+
+    console.log(`自然之力: 随机选择了${selectedTiles.length}个作物进行治疗`);
+
+    // 治疗选中的作物
+    selectedTiles.forEach(tileIndex => {
+      const tile = this.gameState.tiles[tileIndex];
+      if (tile && tile.crop) {
+        const oldHealth = tile.crop.stats.health;
+        const wasFruit = tile.crop.isFruit();
+
+        tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + healAmount);
+        const actualHeal = tile.crop.stats.health - oldHealth;
+        const isFruitNow = tile.crop.isFruit();
+
+        console.log(`自然之力治疗: 地块${tileIndex}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
+
+        // 检查是否从作物变为果实
+        if (!wasFruit && isFruitNow) {
+          console.log(`自然之力作物成熟: 地块${tileIndex} 变为果实状态`);
+        }
+
+        // 更新地块状态
+        this.gameState.updateTile(tileIndex, tile);
+
+        // 强制触发UI更新
+        this.eventSystem.emit(GameEvents.TILE_UPDATED, {
+          index: tileIndex,
+          type: tile.type,
+          health: tile.crop.stats.health
+        });
+      }
+    });
   }
 
   /**

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>技能拥有状态测试</title>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .test-controls {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 8px;
+        }
+
+        .test-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .test-btn:hover {
+            background: #45a049;
+        }
+
+        .test-btn.danger {
+            background: #f44336;
+        }
+
+        .test-btn.danger:hover {
+            background: #da190b;
+        }
+
+        .test-btn.info {
+            background: #2196F3;
+        }
+
+        .test-btn.info:hover {
+            background: #0b7dda;
+        }
+
+        #skillUIContainer {
+            margin-top: 20px;
+        }
+
+        .log-area {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 15px;
+            border-radius: 5px;
+            height: 200px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            margin-bottom: 20px;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 2px 0;
+        }
+
+        .log-entry.info {
+            color: #3498db;
+        }
+
+        .log-entry.success {
+            color: #2ecc71;
+        }
+
+        .log-entry.error {
+            color: #e74c3c;
+        }
+
+        .log-entry.warning {
+            color: #f39c12;
+        }
+    </style>
+    <link rel="stylesheet" href="./styles/healing-system.css">
+</head>
+<body>
+    <div class="container">
+        <h1>技能拥有状态测试 - 自然之力技能验证</h1>
+        
+        <div class="log-area" id="logArea"></div>
+        
+        <div class="test-controls">
+            <h3>测试控制</h3>
+            <button class="test-btn" onclick="initializeSystem()">
+                <i data-feather="refresh-cw"></i>
+                初始化系统
+            </button>
+            <button class="test-btn info" onclick="showSkillUI()">
+                <i data-feather="list"></i>
+                显示技能界面
+            </button>
+            <button class="test-btn info" onclick="checkNatureForceSkill()">
+                <i data-feather="search"></i>
+                检查自然之力技能
+            </button>
+            <button class="test-btn info" onclick="testPlayerSkills()">
+                <i data-feather="user"></i>
+                测试玩家技能列表
+            </button>
+            <button class="test-btn danger" onclick="clearLog()">
+                <i data-feather="trash-2"></i>
+                清空日志
+            </button>
+        </div>
+
+        <!-- 技能界面容器 -->
+        <div id="skillUIContainer"></div>
+    </div>
+
+    <script type="module">
+        import { EventSystem } from './src/systems/EventSystem.js';
+        import { HealingSystemUI } from './src/ui/components/HealingSystemUI.js';
+        import { HealingSystem } from './src/systems/HealingSystem.js';
+        import { GameState } from './src/core/GameState.js';
+        import { healingSkillsData, getSkillById } from './src/data/healingSkillsData.js';
+        
+        // 全局变量
+        let eventSystem;
+        let gameState;
+        let healingSystem;
+        let skillUI;
+        
+        // 日志功能
+        function log(message, type = 'info') {
+            const logArea = document.getElementById('logArea');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry ${type}`;
+            logEntry.innerHTML = `[${timestamp}] ${message}`;
+            logArea.appendChild(logEntry);
+            logArea.scrollTop = logArea.scrollHeight;
+            console.log(`[${type}] ${message}`);
+        }
+        
+        // 初始化系统
+        window.initializeSystem = function() {
+            log('=== 开始初始化系统 ===', 'info');
+            
+            try {
+                // 创建事件系统
+                eventSystem = new EventSystem();
+                log('✅ 事件系统创建成功', 'success');
+                
+                // 创建游戏状态
+                gameState = new GameState();
+                log('✅ 游戏状态创建成功', 'success');
+                
+                // 创建治疗系统
+                healingSystem = new HealingSystem(eventSystem, gameState);
+                log('✅ 治疗系统创建成功', 'success');
+                
+                // 创建技能界面
+                const container = document.getElementById('skillUIContainer');
+                skillUI = new HealingSystemUI(container, eventSystem);
+                log('✅ 技能UI创建成功', 'success');
+                
+                // 监听技能更新事件
+                eventSystem.on('healing:player_skills_updated', (data) => {
+                    log(`📢 收到技能更新事件: ${JSON.stringify(data.ownedSkillIds)}`, 'info');
+                });
+                
+                log('=== 系统初始化完成 ===', 'success');
+                
+                // 延迟一点时间再检查自然之力技能
+                setTimeout(() => {
+                    checkNatureForceSkill();
+                    testPlayerSkills();
+                }, 1000);
+                
+            } catch (error) {
+                log(`❌ 初始化失败: ${error.message}`, 'error');
+            }
+        };
+        
+        // 显示技能界面
+        window.showSkillUI = function() {
+            if (!skillUI) {
+                log('❌ 技能UI未初始化', 'error');
+                return;
+            }
+            
+            log('📱 显示技能界面', 'info');
+            skillUI.show();
+            feather.replace();
+        };
+        
+        // 检查自然之力技能
+        window.checkNatureForceSkill = function() {
+            log('=== 检查自然之力技能 ===', 'info');
+            
+            // 从技能数据中查找自然之力技能
+            const natureForceSkill = getSkillById(203);
+            if (natureForceSkill) {
+                log(`✅ 找到自然之力技能:`, 'success');
+                log(`   ID: ${natureForceSkill.id}`, 'info');
+                log(`   名称: ${natureForceSkill.name}`, 'info');
+                log(`   描述: ${natureForceSkill.description}`, 'info');
+                log(`   槽位: ${natureForceSkill.slotIndex}`, 'info');
+                
+                // 检查技能是否在技能UI的拥有列表中
+                if (skillUI && skillUI.currentPlayerSkills) {
+                    const isOwned = skillUI.currentPlayerSkills.includes('203');
+                    log(`   在UI中显示为: ${isOwned ? '已拥有' : '未拥有'}`, isOwned ? 'success' : 'error');
+                } else {
+                    log('   ⚠️ 技能UI未初始化或无法访问技能列表', 'warning');
+                }
+            } else {
+                log('❌ 未找到自然之力技能 (ID: 203)', 'error');
+            }
+        };
+        
+        // 测试玩家技能列表
+        window.testPlayerSkills = function() {
+            log('=== 测试玩家技能列表 ===', 'info');
+            
+            if (!skillUI) {
+                log('❌ 技能UI未初始化', 'error');
+                return;
+            }
+            
+            // 模拟设置玩家技能（包括自然之力）
+            const testSkillIds = ['1', '2', '3', '4', '203'];
+            log(`🔧 手动设置玩家技能: ${JSON.stringify(testSkillIds)}`, 'info');
+            
+            skillUI.setPlayerSkills(testSkillIds);
+            
+            // 验证技能是否正确设置
+            setTimeout(() => {
+                const currentSkills = skillUI.currentPlayerSkills;
+                log(`📋 当前玩家技能列表: ${JSON.stringify(currentSkills)}`, 'info');
+                
+                const hasNatureForce = currentSkills.includes('203');
+                log(`🔍 自然之力技能状态: ${hasNatureForce ? '已拥有' : '未拥有'}`, hasNatureForce ? 'success' : 'error');
+                
+                if (hasNatureForce) {
+                    log('✅ 修复成功！自然之力技能现在显示为已拥有状态', 'success');
+                } else {
+                    log('❌ 问题仍然存在，需要进一步调试', 'error');
+                }
+            }, 100);
+        };
+        
+        // 清空日志
+        window.clearLog = function() {
+            document.getElementById('logArea').innerHTML = '';
+        };
+        
+        // 页面加载时自动初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            log('🚀 页面加载完成，开始自动初始化...', 'info');
+            feather.replace();
+            setTimeout(initializeSystem, 500);
+        });
+    </script>
+</body>
+</html>

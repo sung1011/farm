@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自然之力技能测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f0f0f0;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .test-button {
+            background: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .test-button:hover {
+            background: #45a049;
+        }
+        .skill-info {
+            background: #f9f9f9;
+            padding: 10px;
+            margin: 10px 0;
+            border-left: 4px solid #4CAF50;
+        }
+        .log {
+            background: #2d2d2d;
+            color: #fff;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-family: monospace;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌿 自然之力技能测试</h1>
+        
+        <div class="test-section">
+            <h2>技能信息</h2>
+            <div class="skill-info">
+                <h3>自然之力 (ID: 203)</h3>
+                <p><strong>描述:</strong> 随机选择3个作物，每个恢复60点生命值</p>
+                <p><strong>魔法消耗:</strong> 40%</p>
+                <p><strong>冷却时间:</strong> 15秒</p>
+                <p><strong>目标类型:</strong> 随机作物</p>
+                <p><strong>所属槽位:</strong> 槽2</p>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h2>测试操作</h2>
+            <button class="test-button" onclick="testSkillLoading()">测试技能加载</button>
+            <button class="test-button" onclick="testPlayerSkills()">测试玩家拥有技能</button>
+            <button class="test-button" onclick="testNatureForceEffect()">测试自然之力效果</button>
+            <button class="test-button" onclick="clearLog()">清空日志</button>
+        </div>
+
+        <div class="test-section">
+            <h2>测试日志</h2>
+            <div id="log" class="log"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { healingSkillsData } from './src/data/healingSkillsData.js';
+        
+        let logElement = document.getElementById('log');
+        
+        function log(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            logElement.innerHTML += `[${timestamp}] ${message}\n`;
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+        
+        window.testSkillLoading = function() {
+            log('=== 测试技能加载 ===');
+            log(`总技能数量: ${healingSkillsData.length}`);
+            
+            // 查找自然之力技能
+            const natureForceSkill = healingSkillsData.find(skill => skill.id === 203);
+            if (natureForceSkill) {
+                log('✅ 找到自然之力技能:');
+                log(`   名称: ${natureForceSkill.name}`);
+                log(`   描述: ${natureForceSkill.description}`);
+                log(`   效果: ${natureForceSkill.effect}`);
+                log(`   魔法消耗: ${natureForceSkill.manaCost}%`);
+                log(`   冷却时间: ${natureForceSkill.cooldown}秒`);
+                log(`   目标类型: ${natureForceSkill.targetType}`);
+                log(`   槽位: ${natureForceSkill.slotIndex}`);
+            } else {
+                log('❌ 未找到自然之力技能 (ID: 203)');
+            }
+        };
+        
+        window.testPlayerSkills = function() {
+            log('=== 测试玩家拥有技能 ===');
+            const playerOwnedSkillIds = [1, 2, 3, 4, 203];
+            
+            playerOwnedSkillIds.forEach(skillId => {
+                const skill = healingSkillsData.find(s => s.id === skillId);
+                if (skill) {
+                    log(`✅ 技能 ${skillId}: ${skill.name}`);
+                } else {
+                    log(`❌ 技能 ${skillId}: 未找到`);
+                }
+            });
+            
+            log(`玩家拥有技能总数: ${playerOwnedSkillIds.length}`);
+        };
+        
+        window.testNatureForceEffect = function() {
+            log('=== 测试自然之力效果 ===');
+            
+            // 模拟农场状态
+            const mockTiles = [];
+            for (let i = 0; i < 100; i++) {
+                if (Math.random() > 0.7) { // 30%概率有作物
+                    mockTiles.push({
+                        index: i,
+                        type: 'crop',
+                        crop: {
+                            stats: {
+                                health: Math.floor(Math.random() * 80) + 20, // 20-100血量
+                                maxHealth: 200
+                            }
+                        }
+                    });
+                }
+            }
+            
+            log(`模拟农场: 创建了${mockTiles.length}个作物`);
+            
+            // 模拟自然之力效果
+            const healAmount = 60;
+            const targetCount = 3;
+            const actualTargetCount = Math.min(targetCount, mockTiles.length);
+            
+            if (mockTiles.length === 0) {
+                log('❌ 农场中没有作物可以治疗');
+                return;
+            }
+            
+            // 随机选择作物
+            const selectedTiles = [];
+            for (let i = 0; i < actualTargetCount; i++) {
+                let randomIndex;
+                do {
+                    randomIndex = mockTiles[Math.floor(Math.random() * mockTiles.length)];
+                } while (selectedTiles.includes(randomIndex));
+                
+                selectedTiles.push(randomIndex);
+            }
+            
+            log(`✅ 随机选择了${selectedTiles.length}个作物进行治疗:`);
+            
+            // 治疗选中的作物
+            selectedTiles.forEach(tile => {
+                const oldHealth = tile.crop.stats.health;
+                const newHealth = Math.min(tile.crop.stats.maxHealth, oldHealth + healAmount);
+                const actualHeal = newHealth - oldHealth;
+                
+                tile.crop.stats.health = newHealth;
+                
+                log(`   地块${tile.index}: ${oldHealth} -> ${newHealth} (+${actualHeal})`);
+            });
+            
+            log('🌿 自然之力效果测试完成!');
+        };
+        
+        window.clearLog = function() {
+            logElement.innerHTML = '';
+        };
+        
+        // 页面加载完成后自动运行基础测试
+        document.addEventListener('DOMContentLoaded', function() {
+            log('🌿 自然之力技能测试页面加载完成');
+            log('点击按钮开始测试...');
+        });
+    </script>
+</body>
+</html>
