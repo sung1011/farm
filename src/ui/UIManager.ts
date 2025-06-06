@@ -7,9 +7,8 @@ import { EventSystem } from '../systems/EventSystem';
 import { EffectsRenderer } from '../renderers/EffectsRenderer';
 import { TooltipRenderer } from '../renderers/TooltipRenderer';
 import { NavigationRenderer } from '../renderers/NavigationRenderer';
-import { SkillCardsRenderer } from '../renderers/SkillCardsRenderer';
 import { TopBarRenderer } from '../renderers/TopBarRenderer';
-import { FarmEvents, BattleEvents } from '../constants/EventConstants';
+import { BattleEvents } from '../constants/EventConstants';
 import { BeastDetailUI } from './components/BeastDetailUI';
 import { Beast } from '../entities/Beast';
 
@@ -28,7 +27,6 @@ export class UIManager {
   private effectsRenderer: EffectsRenderer;
   private tooltipRenderer: TooltipRenderer;
   private navigationRenderer: NavigationRenderer;
-  private skillCardsRenderer: SkillCardsRenderer;
   private topBarRenderer: TopBarRenderer;
 
   // 野兽UI组件
@@ -59,7 +57,6 @@ export class UIManager {
     this.effectsRenderer = new EffectsRenderer();
     this.tooltipRenderer = new TooltipRenderer();
     this.navigationRenderer = new NavigationRenderer();
-    this.skillCardsRenderer = new SkillCardsRenderer();
 
     // 获取UI元素
     this.elements = {
@@ -125,7 +122,7 @@ export class UIManager {
     });
 
     // 监听野兽相关事件
-    this.eventSystem.on(BattleEvents.BEAST_SPAWNED, (data) => {
+    this.eventSystem.on(BattleEvents.BEAST_SPAWNED, () => {
       this.updateBeastsLists();
     });
 
@@ -140,11 +137,11 @@ export class UIManager {
       }
     });
 
-    this.eventSystem.on(BattleEvents.BEAST_EXITED, (data) => {
+    this.eventSystem.on(BattleEvents.BEAST_EXITED, () => {
       this.updateBeastsLists();
     });
 
-    this.eventSystem.on(BattleEvents.BEAST_DEFEATED, (data) => {
+    this.eventSystem.on(BattleEvents.BEAST_DEFEATED, () => {
       this.updateBeastsLists();
     });
 
@@ -160,7 +157,7 @@ export class UIManager {
     this.eventSystem.on('beast:show_details', (data: { beast: Beast }) => {
       console.log('UIManager: 接收到野兽详情显示事件', data);
       if (data.beast) {
-        this.showBeastDetails(data.beast, false);
+        this.showBeastDetails(data.beast);
       }
     });
 
@@ -307,15 +304,6 @@ export class UIManager {
   }
 
   /**
-   * 播放音效
-   * @param type 音效类型
-   */
-  private playSoundEffect(type: string): void {
-    // 这里可以实现音效播放逻辑，暂时用console.log模拟
-    console.log(`播放音效: ${type}`);
-  }
-
-  /**
    * 切换页面
    * @param page 页面名称
    */
@@ -354,7 +342,7 @@ export class UIManager {
     activeBeastItems.forEach((item, index) => {
       item.addEventListener('click', () => {
         if (this.gameState.insideBeasts[index]) {
-          this.showBeastDetails(this.gameState.insideBeasts[index], false);
+          this.showBeastDetails(this.gameState.insideBeasts[index]);
         }
       });
     });
@@ -363,9 +351,8 @@ export class UIManager {
   /**
    * 显示野兽详情
    * @param beast 要显示详情的野兽
-   * @param isOutside 是否为场外野兽
    */
-  private showBeastDetails(beast: Beast, isOutside: boolean): void {
+  private showBeastDetails(beast: Beast): void {
     // 显示野兽详情
     this.beastDetailUI.showBeastDetails(beast);
   }
@@ -407,7 +394,7 @@ export class UIManager {
     if (this.elements.outsideBeastsList) {
       this.elements.outsideBeastsList.innerHTML = '';
 
-      this.gameState.outsideBeasts.forEach((beast: Beast, index: number) => {
+      this.gameState.outsideBeasts.forEach((beast: Beast) => {
         const beastElement = document.createElement('div');
         beastElement.className = 'outside-beast-item';
         beastElement.innerHTML = `
@@ -422,7 +409,7 @@ export class UIManager {
     if (this.elements.activeBeastsList) {
       this.elements.activeBeastsList.innerHTML = '';
 
-      this.gameState.insideBeasts.forEach((beast: Beast, index: number) => {
+      this.gameState.insideBeasts.forEach((beast: Beast) => {
         const beastElement = document.createElement('div');
         beastElement.className = 'active-beast-item';
         beastElement.innerHTML = `

@@ -1,6 +1,5 @@
 import { GameState } from '../core/GameState';
 import { BeastType } from '../constants/GameConstants';
-import { EventSystem } from '../systems/EventSystem';
 import { BeastSystem } from './BeastSystem';
 
 /**
@@ -9,7 +8,6 @@ import { BeastSystem } from './BeastSystem';
  */
 export class BeastSpawnSystem {
   private gameState: GameState;
-  private eventSystem: EventSystem;
   private beastSystem: BeastSystem | null = null;
   private spawnInterval: number; // 野兽生成间隔，单位：毫秒
   private lastSpawnTime: number;
@@ -19,19 +17,16 @@ export class BeastSpawnSystem {
   /**
    * 构造函数
    * @param gameState 游戏状态
-   * @param eventSystem 事件系统
    * @param spawnIntervalSeconds 野兽生成间隔（秒）
    * @param maxOutsideBeasts 场外野兽最大数量
    */
   constructor(
     gameState: GameState,
-    eventSystem: EventSystem,
     spawnIntervalSeconds: number = 30,
     maxOutsideBeasts: number = 5,
     beastSystem?: BeastSystem
   ) {
     this.gameState = gameState;
-    this.eventSystem = eventSystem;
     this.spawnInterval = spawnIntervalSeconds * 1000;
     this.lastSpawnTime = Date.now();
     this.isActive = true;
@@ -90,7 +85,7 @@ export class BeastSpawnSystem {
    * 更新系统状态
    * @param deltaTime 时间间隔（毫秒）
    */
-  public update(deltaTime: number): void {
+  public update(): void {
     if (!this.isActive) return;
 
     const currentTime = Date.now();

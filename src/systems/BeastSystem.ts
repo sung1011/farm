@@ -89,7 +89,7 @@ export class BeastSystem {
     });
 
     // 监听野兽放置需求事件
-    this.eventSystem.on(BattleEvents.BEAST_PLACEMENT_NEEDED, (data: any) => {
+    this.eventSystem.on(BattleEvents.BEAST_PLACEMENT_NEEDED, () => {
       console.log('BeastSystem: 野兽放置需求事件触发');
     });
 
@@ -141,7 +141,7 @@ export class BeastSystem {
     }
 
     // 获取农场尺寸
-    const { rows, cols } = this.gameState.farmSize;
+    const { cols } = this.gameState.farmSize;
 
     // 查找所有有效的出场位置（攻击范围不越界）
     const validPositions = this.findValidPositionsForBeast(beast.type, availableTiles);
@@ -208,34 +208,6 @@ export class BeastSystem {
       console.warn(`BeastSystem: 野兽${beast.id}不在场外列表中，无法放置`);
       return false;
     }
-  }
-
-  /**
-   * 寻找距离目标位置最近的空地块
-   * @param targetIndex 目标位置索引
-   * @param emptyTiles 所有空地块
-   * @returns 最近的空地块，如果没有则返回null
-   */
-  private findNearestEmptyTile(targetIndex: number, emptyTiles: Tile[]): Tile | null {
-    if (emptyTiles.length === 0) return null;
-
-    const { cols } = this.gameState.farmSize;
-    const targetRow = Math.floor(targetIndex / cols);
-    const targetCol = targetIndex % cols;
-
-    // 计算每个空地块到目标位置的曼哈顿距离
-    const tilesWithDistance = emptyTiles.map(tile => {
-      const tileRow = Math.floor(tile.index / cols);
-      const tileCol = tile.index % cols;
-      const distance = Math.abs(tileRow - targetRow) + Math.abs(tileCol - targetCol);
-      return { tile, distance };
-    });
-
-    // 按距离排序
-    tilesWithDistance.sort((a, b) => a.distance - b.distance);
-
-    // 返回最近的空地块
-    return tilesWithDistance[0].tile;
   }
 
   /**

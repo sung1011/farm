@@ -19,7 +19,7 @@ import { SidePanelRenderer } from '../renderers/SidePanelRenderer';
 import { HealingSystem } from '../systems/HealingSystem';
 import { HealingSkillSlotsRenderer } from '../renderers/HealingSkillSlotsRenderer';
 import { HealingPanelRenderer } from '../renderers/HealingPanelRenderer';
-import { TooltipRenderer } from '../renderers/TooltipRenderer';
+
 import { EffectsRenderer } from '../renderers/EffectsRenderer';
 import { BeastBarRenderer } from '../renderers/BeastBarRenderer';
 import { PetRenderer } from '../renderers/PetRenderer';
@@ -93,14 +93,14 @@ export class Game {
     // 初始化游戏系统
     this.farmSystem = new FarmSystem(this.eventSystem, this.gameState);
     this.beastSystem = new BeastSystem(this.gameState, this.eventSystem, this.gameStore);
-    this.beastCombatSystem = new BeastCombatSystem(this.gameState, this.eventSystem, this.gameStore, 1); // 默认选择1个最近的目标
-    this.beastSpawnSystem = new BeastSpawnSystem(this.gameState, this.eventSystem, 10, 5, this.beastSystem); // 每10秒生成一个野兽，最多5个场外野兽
+    this.beastCombatSystem = new BeastCombatSystem(this.gameState, this.eventSystem, 1); // 默认选择1个最近的目标
+    this.beastSpawnSystem = new BeastSpawnSystem(this.gameState, 10, 5, this.beastSystem); // 每10秒生成一个野兽，最多5个场外野兽
     this.healingSystem = new HealingSystem(this.eventSystem, this.gameState, this.effectsRenderer);
     this.uiManager = new UIManager(this.gameState, this.farmRenderer, this.eventSystem, this.topBarRenderer);
 
     // 初始化管理器
     this.resourceManager = new ResourceManager();
-    this.entityManager = new EntityManager(this.gameStore, this.eventSystem);
+    this.entityManager = new EntityManager(this.gameStore);
     this.messageManager = new MessageManager(this.eventSystem);
 
     // 注册事件处理器
@@ -200,13 +200,13 @@ export class Game {
       lastTime = currentTime;
 
       // 更新农场系统
-      this.farmSystem.update(deltaTime);
+      this.farmSystem.update();
 
       // 更新野兽生成系统
-      this.beastSpawnSystem.update(deltaTime);
+      this.beastSpawnSystem.update();
 
       // 更新野兽战斗系统
-      this.beastCombatSystem.update(deltaTime);
+      this.beastCombatSystem.update();
 
       // 更新治疗系统
       this.healingSystem.update(deltaTime / 1000); // 转换为秒

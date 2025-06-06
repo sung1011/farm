@@ -28,7 +28,7 @@ export class FarmSystem {
    * 更新函数，每帧调用
    * @param deltaTime 时间增量（毫秒）
    */
-  public update(deltaTime: number): void {
+  public update(): void {
     this.updateFarmers();
     this.tryGenerateWeed();
     this.updateCropHealth();
@@ -52,9 +52,6 @@ export class FarmSystem {
 
     // 更新上次恢复时间
     this.lastCropRegenTime = currentTime;
-
-    // 计算时间增量（秒）
-    const deltaTime = this.gameConfig.cropHealthRegenInterval / 1000;
 
     // 找出所有作物地块
     const cropTiles = this.gameState.tiles.filter(tile =>
@@ -182,7 +179,7 @@ export class FarmSystem {
     }
 
     // 创建新作物，使用配置的初始健康值
-    const crop = new Crop(1, 1, this.gameConfig.cropInitialHealth);
+    const crop = new Crop(1, this.gameConfig.cropInitialHealth);
     tile.type = TileType.CROP;
     tile.crop = crop;
 
@@ -417,48 +414,6 @@ export class FarmSystem {
 
     // 强制更新所有地块显示
     this.forceUpdateTiles();
-  }
-
-  /**
-   * 获取十字范围内的地块索引
-   */
-  private getCrossRangeTiles(centerIndex: number, range: number): number[] {
-    const result: number[] = [centerIndex];
-    const { rows, cols } = this.gameState.farmSize;
-
-    // 向上
-    for (let i = 1; i <= range; i++) {
-      const upIndex = centerIndex - cols * i;
-      if (upIndex >= 0) {
-        result.push(upIndex);
-      }
-    }
-
-    // 向下
-    for (let i = 1; i <= range; i++) {
-      const downIndex = centerIndex + cols * i;
-      if (downIndex < rows * cols) {
-        result.push(downIndex);
-      }
-    }
-
-    // 向左
-    for (let i = 1; i <= range; i++) {
-      const leftIndex = centerIndex - i;
-      if (leftIndex >= 0 && Math.floor(leftIndex / cols) === Math.floor(centerIndex / cols)) {
-        result.push(leftIndex);
-      }
-    }
-
-    // 向右
-    for (let i = 1; i <= range; i++) {
-      const rightIndex = centerIndex + i;
-      if (rightIndex < rows * cols && Math.floor(rightIndex / cols) === Math.floor(centerIndex / cols)) {
-        result.push(rightIndex);
-      }
-    }
-
-    return result;
   }
 
   /**

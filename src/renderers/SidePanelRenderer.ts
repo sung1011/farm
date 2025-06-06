@@ -3,7 +3,6 @@ import { EventSystem } from '../systems/EventSystem';
 import { GameEvents } from '../constants/EventConstants';
 import { DOMElementId } from '../constants/UIConstants';
 import { TileType } from '../constants/GameConstants';
-import { Tile } from '../entities/Tile';
 
 /**
  * 侧滑面板渲染器
@@ -131,7 +130,7 @@ export class SidePanelRenderer {
     }
 
     // 为每个正在生长的作物创建进度元素
-    growingCrops.forEach((tile, index) => {
+    growingCrops.forEach((tile) => {
       // 计算x,y坐标
       const cols = state.farmSize.cols;
       const tileIndex = state.tiles.indexOf(tile);

@@ -1,24 +1,17 @@
-import { TileType, BeastType, PetType } from '../constants/GameConstants';
+import { TileType, BeastType } from '../constants/GameConstants';
 import { Beast } from '../entities/Beast';
 import { Tile } from '../entities/Tile';
 import { GameStore } from '../core/GameStore';
-import { EventSystem } from '../systems/EventSystem';
 import { GameEvents } from '../constants/EventConstants';
 import { Crop } from '../entities/Crop';
-import { ISpecialAbility, Effect, TileEffect, IBeastAbility } from '../types';
+import { Effect, TileEffect } from '../types';
 
 // 生成唯一ID的辅助函数
-function generateUniqueId(): string {
-  return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
-}
-
 export class EntityManager {
   private store: GameStore;
-  private eventSystem: EventSystem;
   
-  constructor(store: GameStore, eventSystem: EventSystem) {
+  constructor(store: GameStore) {
     this.store = store;
-    this.eventSystem = eventSystem;
   }
   
   // 初始化农场地块
@@ -36,8 +29,6 @@ export class EntityManager {
   
   // 创建野兽
   createBeast(type: BeastType, level: number): Beast {
-    const baseStats = this.getBeastBaseStats(type, level);
-    
     // 创建Beast实例，使用构造函数
     const position = { x: -1, y: -1 }; // 初始位置，将在战斗开始时设置
     const beast = new Beast(type, level, position);
@@ -50,71 +41,6 @@ export class EntityManager {
     this.store.dispatch(GameEvents.BEAST_ATTACKED, beast);
     
     return beast;
-  }
-  
-  // 获取野兽基础属性
-  private getBeastBaseStats(type: BeastType, level: number): { 
-    health: number; 
-    maxHealth: number;
-    attackPower: number; 
-    speed: number;
-    specialAbilities: ISpecialAbility[]
-  } {
-    switch (type) {
-      case BeastType.WOLF:
-        return {
-          health: 100 + level * 20,
-          maxHealth: 100 + level * 20,
-          attackPower: 10 + level * 2,
-          speed: 3,
-          specialAbilities: [
-            { name: 'howl', cooldown: 10, currentCooldown: 0 }
-          ]
-        };
-      
-      case BeastType.BEAR:
-        return {
-          health: 200 + level * 30,
-          maxHealth: 200 + level * 30,
-          attackPower: 15 + level * 3,
-          speed: 2,
-          specialAbilities: [
-            { name: 'charge', cooldown: 15, currentCooldown: 0 }
-          ]
-        };
-        
-      case BeastType.SPIDER:
-        return {
-          health: 80 + level * 15,
-          maxHealth: 80 + level * 15,
-          attackPower: 8 + level * 2,
-          speed: 4,
-          specialAbilities: [
-            { name: 'web', cooldown: 8, currentCooldown: 0 }
-          ]
-        };
-        
-      case BeastType.SNAKE:
-        return {
-          health: 120 + level * 18,
-          maxHealth: 120 + level * 18,
-          attackPower: 12 + level * 2.5,
-          speed: 3,
-          specialAbilities: [
-            { name: 'poison', cooldown: 12, currentCooldown: 0 }
-          ]
-        };
-        
-      default:
-        console.warn(`Unknown beast type: ${type}`);
-        return {
-          health: 100,
-          maxHealth: 100,
-          attackPower: 10,
-          speed: 2,
-          specialAbilities: []
-        };
-    }
   }
   
   // 创建作物

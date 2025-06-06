@@ -15,6 +15,9 @@ export class HealingSystem {
   private gameState: GameState;
   private healingState: IHealingSystemState;
   private effectsRenderer: EffectsRenderer;
+  
+  // 连锁反应buff跟踪 - Map<地块索引, {分配百分比, 过期时间}>
+  private chainReactionBuffs: Map<number, { percentage: number, expirationTime: number }> = new Map();
 
   constructor(eventSystem: EventSystem, gameState: GameState, effectsRenderer: EffectsRenderer) {
     this.eventSystem = eventSystem;
@@ -65,6 +68,7 @@ export class HealingSystem {
       '102', // 生命汲取
       '103', // 果实治疗
       '201', // 生命共享
+      '202', // 连锁反应
       '203', // 自然之力
       // 可以根据游戏进度添加更多技能
     ];
@@ -91,7 +95,8 @@ export class HealingSystem {
       3,   // 安抚 (槽3初始技能)
       4,   // 治疗大雨 (槽4初始技能)
       201, // 生命共享
-      // 可以在这里添加更多玩家初始拥有的技能
+      202, // 连锁反应
+      203  // 自然之力
     ];
     
     // 设置初始装备的技能
@@ -387,6 +392,9 @@ export class HealingSystem {
       case 103: // 果实治疗
         this.applyFruitHealEffect(targetTileIndex, 50, 1);
         break;
+      case 202: // 连锁反应
+        this.applyChainReactionBuff(targetTileIndex, 50, 10);
+        break;
     }
 
     // 发送治疗效果应用事件
@@ -412,6 +420,11 @@ export class HealingSystem {
     const isFruitNow = tile.crop.isFruit();
 
     console.log(`治疗作物: 地块${tileIndex}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
+
+    // 触发连锁反应检查
+    if (actualHeal > 0) {
+      this.handleChainReactionHealing(tileIndex, actualHeal);
+    }
 
     // 检查是否从作物变为果实
     if (!wasFruit && isFruitNow) {
@@ -449,6 +462,11 @@ export class HealingSystem {
     const isFruitNow = tile.crop.isFruit();
 
     console.log(`紧急救治: 地块${tileIndex}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}, 虚弱${debuffDuration}秒`);
+
+    // 触发连锁反应检查
+    if (actualHeal > 0) {
+      this.handleChainReactionHealing(tileIndex, actualHeal);
+    }
 
     // 施加虚弱debuff（降低作物的攻击力）
     if (tile.crop.stats.attack) {
@@ -545,6 +563,11 @@ export class HealingSystem {
       console.log(`生命汲取完成: 目标地块${targetTileIndex}获得${actualHeal}点生命值, 血量: ${targetTile.crop.stats.health}/${targetTile.crop.stats.maxHealth}`);
       console.log(`共从${drainedFromTiles.length}个作物汲取了${totalDrained}点生命值`);
 
+      // 触发连锁反应检查
+      if (actualHeal > 0) {
+        this.handleChainReactionHealing(targetTileIndex, actualHeal);
+      }
+
       // 检查是否从作物变为果实
       if (!wasFruit && isFruitNow) {
         console.log(`生命汲取后作物成熟: 地块${targetTileIndex} 变为果实状态`);
@@ -597,6 +620,11 @@ export class HealingSystem {
         const isFruitNow = tile.crop.isFruit();
 
         console.log(`治疗链(${healedTiles.size + 1}/${maxTargets}): 地块${currentTileIndex}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
+
+        // 触发连锁反应检查
+        if (actualHeal > 0) {
+          this.handleChainReactionHealing(currentTileIndex, actualHeal);
+        }
 
         // 检查是否从作物变为果实
         if (!wasFruit && isFruitNow) {
@@ -679,6 +707,9 @@ export class HealingSystem {
           if (actualHeal > 0) {
             console.log(`治疗大雨: 地块${tileIndex}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
 
+            // 触发连锁反应检查
+            this.handleChainReactionHealing(tileIndex, actualHeal);
+
             // 检查是否从作物变为果实
             if (!wasFruit && isFruitNow) {
               console.log(`治疗大雨作物成熟: 地块${tileIndex} 变为果实状态`);
@@ -754,6 +785,11 @@ export class HealingSystem {
         const isFruitNow = tile.crop.isFruit();
 
         console.log(`自然之力治疗: 地块${tileIndex}, 恢复${actualHeal}点生命值(${healPercentage}%), 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
+
+        // 触发连锁反应检查
+        if (actualHeal > 0) {
+          this.handleChainReactionHealing(tileIndex, actualHeal);
+        }
 
         // 检查是否从作物变为果实
         if (!wasFruit && isFruitNow) {
@@ -856,6 +892,9 @@ export class HealingSystem {
 
     // 恢复魔法值
     this.regenerateMana(deltaTime);
+
+    // 清理过期的连锁反应buff
+    this.cleanupExpiredChainReactionBuffs();
   }
 
   /**
@@ -1116,6 +1155,11 @@ export class HealingSystem {
 
       console.log(`生命共享: 地块${index}, 血量变化${healthChange > 0 ? '+' : ''}${healthChange}, 新血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
 
+      // 触发连锁反应检查（仅对血量增加的作物）
+      if (healthChange > 0) {
+        this.handleChainReactionHealing(index, healthChange);
+      }
+
       // 检查是否从作物变为果实，或从果实变为作物
       if (!wasFruit && isFruitNow) {
         console.log(`生命共享后作物成熟: 地块${index} 变为果实状态`);
@@ -1193,6 +1237,9 @@ export class HealingSystem {
           
           console.log(`果实治疗: 地块${index}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
 
+          // 触发连锁反应检查
+          this.handleChainReactionHealing(index, actualHeal);
+
           // 检查是否从作物变为果实
           if (!wasFruit && isFruitNow) {
             console.log(`果实治疗后作物成熟: 地块${index} 变为果实状态`);
@@ -1218,5 +1265,124 @@ export class HealingSystem {
     });
 
     console.log(`果实治疗完成: 共治疗了${healedCount}个作物, 地块: [${healedTiles.join(', ')}]`);
+  }
+
+  /**
+   * 应用连锁反应buff效果
+   * 给目标作物添加连锁反应buff，使其在接受治疗时分配一部分治疗量给其他作物
+   * @param targetTileIndex 目标地块索引
+   * @param percentage 分配百分比
+   * @param duration 持续时间（秒）
+   */
+  private applyChainReactionBuff(targetTileIndex: number, percentage: number, duration: number): void {
+    const tile = this.gameState.tiles[targetTileIndex];
+    if (!tile || !tile.crop) {
+      console.log(`连锁反应失败: 目标地块${targetTileIndex}无作物`);
+      return;
+    }
+
+    const expirationTime = Date.now() + (duration * 1000);
+    this.chainReactionBuffs.set(targetTileIndex, { percentage, expirationTime });
+
+    console.log(`连锁反应buff: 地块${targetTileIndex}, 分配${percentage}%治疗量, 持续${duration}秒`);
+
+    // 设置定时器清除buff
+    setTimeout(() => {
+      this.chainReactionBuffs.delete(targetTileIndex);
+      console.log(`连锁反应buff过期: 地块${targetTileIndex}`);
+    }, duration * 1000);
+
+    // 更新地块状态
+    this.gameState.updateTile(targetTileIndex, tile);
+
+    // 触发UI更新
+    this.eventSystem.emit(GameEvents.TILE_UPDATED, {
+      index: targetTileIndex,
+      type: tile.type,
+      health: tile.crop.stats.health
+    });
+  }
+
+  /**
+   * 处理连锁反应治疗分配
+   * 当一个有连锁反应buff的作物接受治疗时，将一部分治疗量分配给随机的其他作物
+   * @param healedTileIndex 接受治疗的地块索引
+   * @param healAmount 原始治疗量
+   */
+  private handleChainReactionHealing(healedTileIndex: number, healAmount: number): void {
+    const buff = this.chainReactionBuffs.get(healedTileIndex);
+    if (!buff || Date.now() > buff.expirationTime) {
+      // buff已过期，清理
+      if (buff) {
+        this.chainReactionBuffs.delete(healedTileIndex);
+      }
+      return;
+    }
+
+    // 计算分配给其他作物的治疗量
+    const chainHealAmount = Math.floor(healAmount * (buff.percentage / 100));
+    if (chainHealAmount <= 0) return;
+
+    // 找到所有其他有作物的地块
+    const otherCropTiles: number[] = [];
+    this.gameState.tiles.forEach((tile, index) => {
+      if (index !== healedTileIndex && tile && tile.type === TileType.CROP && tile.crop) {
+        otherCropTiles.push(index);
+      }
+    });
+
+    if (otherCropTiles.length === 0) {
+      console.log(`连锁反应: 没有其他作物可以分配治疗`);
+      return;
+    }
+
+    // 随机选择一个其他作物进行治疗
+    const randomIndex = otherCropTiles[Math.floor(Math.random() * otherCropTiles.length)];
+    const targetTile = this.gameState.tiles[randomIndex];
+    
+    if (targetTile && targetTile.crop) {
+      const oldHealth = targetTile.crop.stats.health;
+      const wasFruit = targetTile.crop.isFruit();
+
+      targetTile.crop.stats.health = Math.min(targetTile.crop.stats.maxHealth, targetTile.crop.stats.health + chainHealAmount);
+      const actualHeal = targetTile.crop.stats.health - oldHealth;
+      const isFruitNow = targetTile.crop.isFruit();
+
+      console.log(`连锁反应治疗: 地块${healedTileIndex} -> 地块${randomIndex}, 分配${actualHeal}点生命值, 血量: ${targetTile.crop.stats.health}/${targetTile.crop.stats.maxHealth}`);
+
+      // 检查是否从作物变为果实
+      if (!wasFruit && isFruitNow) {
+        console.log(`连锁反应后作物成熟: 地块${randomIndex} 变为果实状态`);
+      }
+
+      // 更新地块状态
+      this.gameState.updateTile(randomIndex, targetTile);
+
+      // 触发UI更新
+      this.eventSystem.emit(GameEvents.TILE_UPDATED, {
+        index: randomIndex,
+        type: targetTile.type,
+        health: targetTile.crop.stats.health
+      });
+    }
+  }
+
+  /**
+   * 清理过期的连锁反应buff
+   */
+  private cleanupExpiredChainReactionBuffs(): void {
+    const currentTime = Date.now();
+    const expiredTiles: number[] = [];
+
+    this.chainReactionBuffs.forEach((buff, tileIndex) => {
+      if (currentTime > buff.expirationTime) {
+        expiredTiles.push(tileIndex);
+      }
+    });
+
+    expiredTiles.forEach(tileIndex => {
+      this.chainReactionBuffs.delete(tileIndex);
+      console.log(`连锁反应buff自动清理: 地块${tileIndex}`);
+    });
   }
 }

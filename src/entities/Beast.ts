@@ -109,7 +109,7 @@ export class Beast {
     let health = 0;
     let attack = 0;
     let defense = 0;
-    let speed = 0;
+    let speed = 0; // 保留用于配置，虽然目前返回值中未使用
 
     // 根据类型设置基础属性
     switch (this.type) {
@@ -256,6 +256,9 @@ export class Beast {
 
     // 根据等级缩放属性
     const levelScale = 1 + (this.level - 1) * 0.2; // 每级提升20%
+
+    // 注意：speed变量被保留用于未来扩展，但目前未在返回值中使用
+    console.debug(`Beast ${this.type} speed: ${speed}`);
 
     return {
       health: Math.floor(health * levelScale),

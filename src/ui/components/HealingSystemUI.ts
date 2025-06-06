@@ -477,6 +477,12 @@ export class HealingSystemUI {
     if (effect === 'life_share:all') {
       return `分享所有作物的生命值，使其均衡为平均值`;
     }
+    if (effect.startsWith('chain_reaction_buff:')) {
+      const parts = effect.split(':');
+      const percentage = parts[1];
+      const duration = parts[2];
+      return `${duration}秒内受到治疗时，${percentage}%治疗量分配给随机作物`;
+    }
     return effect; // 如果没有匹配的格式，返回原始值
   }
 

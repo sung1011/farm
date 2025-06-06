@@ -12,7 +12,6 @@ export class BottomNavRenderer {
   private eventSystem: EventSystem;
   private bottomNavElement: HTMLElement | null = null;
   private navButtons: HTMLElement[] = [];
-  private activePage: string = 'farm';
 
   /**
    * 构造函数
@@ -185,9 +184,6 @@ export class BottomNavRenderer {
    */
   private changePage(page: string): void {
     console.log(`切换页面到: ${page}`);
-    
-    // 更新当前页面
-    this.activePage = page;
     
     // 更新存储中的活动页面
     const state = this.store.getState();

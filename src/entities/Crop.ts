@@ -18,7 +18,7 @@ export class Crop {
    * @param slotLevel 地块等级，影响生长速率，等级越高生长越快
    * @param initialHealth 初始生命值/生长度，默认为1
    */
-  constructor(quality: number, slotLevel: number = 1, initialHealth: number = 1) {
+  constructor(quality: number, initialHealth: number = 1) {
     this.id = uuidv4();
     this.quality = quality;
     this.isWatered = false;

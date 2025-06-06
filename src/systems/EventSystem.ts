@@ -1,4 +1,4 @@
-import { GameEvents } from '../constants/EventConstants';
+
 
 // 基础事件系统
 export class EventSystem {

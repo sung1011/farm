@@ -107,8 +107,8 @@ export const healingSkillsData: IHealingSkill[] = [
   {
     id: 202,
     name: '连锁反应',
-    description: '治疗目标作物40点生命值，如果目标满血则扩散到相邻作物',
-    effect: 'chain_reaction:40',
+    description: '作物在10秒内受到治疗时，其治疗量的50%会分配给另一个随机作物',
+    effect: 'chain_reaction_buff:50:10',
     manaCost: 55,
     cooldown: 8,
     currentCooldown: 0,

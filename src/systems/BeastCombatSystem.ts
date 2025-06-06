@@ -1,10 +1,9 @@
 import { EventSystem } from './EventSystem';
 import { GameState } from '../core/GameState';
-import { GameStore } from '../core/GameStore';
 import { Beast, BeastBehaviorMode } from '../entities/Beast';
 import { Tile } from '../entities/Tile';
 import { TileType, BeastType } from '../constants/GameConstants';
-import { GameEvents, BattleEvents } from '../constants/EventConstants';
+import { BattleEvents } from '../constants/EventConstants';
 import { IPosition } from '../types';
 import { BeastAttackRangeHelper } from '../utils/BeastAttackRangeHelper';
 
@@ -15,7 +14,6 @@ import { BeastAttackRangeHelper } from '../utils/BeastAttackRangeHelper';
 export class BeastCombatSystem {
   private gameState: GameState;
   private eventSystem: EventSystem;
-  private store: GameStore;
   private updateInterval: number = 1000; // 每秒更新一次
   private lastUpdateTime: number = 0;
   private skill1UseCount: Map<string, number> = new Map(); // 记录每个野兽使用技能1的次数
@@ -27,13 +25,11 @@ export class BeastCombatSystem {
    * 构造函数
    * @param gameState 游戏状态
    * @param eventSystem 事件系统
-   * @param store 游戏数据存储
    * @param targetCount 野兽选择的目标数量，默认为1
    */
-  constructor(gameState: GameState, eventSystem: EventSystem, store: GameStore, targetCount: number = 1) {
+  constructor(gameState: GameState, eventSystem: EventSystem, targetCount: number = 1) {
     this.gameState = gameState;
     this.eventSystem = eventSystem;
-    this.store = store;
     this.targetCount = targetCount;
 
     // 初始化事件监听
@@ -67,7 +63,7 @@ export class BeastCombatSystem {
    * 更新系统状态
    * @param deltaTime 时间间隔（毫秒）
    */
-  public update(deltaTime: number): void {
+  public update(): void {
     const currentTime = Date.now();
 
     // 每隔一段时间更新一次
