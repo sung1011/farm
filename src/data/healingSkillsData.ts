@@ -45,14 +45,14 @@ export const healingSkillsData: IHealingSkill[] = [
   {
     id: 103,
     name: '果实治疗',
-    description: '消耗目标作物的一个果实，范围2内所有作物回血100点',
-    effect: 'fruit_heal:100:2',
-    manaCost: 40,
+    description: '消耗目标作物的一个果实，范围1内所有作物回血50点',
+    effect: 'fruit_heal:50:1',
+    manaCost: 70,
     cooldown: 2,
     currentCooldown: 0,
     targetType: 'specified_fruit',
     slotIndex: 1,
-    isEquipped: false
+    isEquipped: true
   },
   {
     id: 104,

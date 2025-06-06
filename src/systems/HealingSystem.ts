@@ -63,6 +63,7 @@ export class HealingSystem {
       '4',   // 治疗大雨
       '101', // 紧急救治
       '102', // 生命汲取
+      '103', // 果实治疗
       '203', // 自然之力
       // 可以根据游戏进度添加更多技能
     ];
@@ -88,8 +89,6 @@ export class HealingSystem {
       2,   // 治疗链 (槽2初始技能)
       3,   // 安抚 (槽3初始技能)
       4,   // 治疗大雨 (槽4初始技能)
-      101, // 紧急救治
-      203, // 自然之力 (新增技能)
       // 可以在这里添加更多玩家初始拥有的技能
     ];
     
@@ -284,6 +283,8 @@ export class HealingSystem {
     switch (skill.targetType) {
       case 'specified_crop':
         return tile.type === TileType.CROP;
+      case 'specified_fruit':
+        return tile.type === TileType.CROP && tile.crop !== null && tile.crop.isFruit();
       case 'specified_empty':
         return tile.type === TileType.EMPTY;
       case 'specified_weed':
@@ -377,6 +378,9 @@ export class HealingSystem {
         break;
       case 102: // 生命汲取
         this.applyLifeDrainEffect(targetTileIndex, 20, 2);
+        break;
+      case 103: // 果实治疗
+        this.applyFruitHealEffect(targetTileIndex, 50, 1);
         break;
     }
 
@@ -787,7 +791,6 @@ export class HealingSystem {
       if (tile && tile.crop && !healedTiles.has(i) && !targetsToHeal.includes(i)) {
         const tileRow = Math.floor(i / farmSize.cols);
         const tileCol = i % farmSize.cols;
-        
         // 计算曼哈顿距离
         const distance = Math.abs(tileRow - currentRow) + Math.abs(tileCol - currentCol);
         
@@ -1038,5 +1041,88 @@ export class HealingSystem {
     } catch (error) {
       console.error('治疗大雨特效显示失败:', error);
     }
+  }
+
+  /**
+   * 应用果实治疗效果
+   * 消耗目标作物的一个果实，范围内所有作物回血
+   * @param targetTileIndex 目标地块索引（必须是果实）
+   * @param healAmount 治疗量
+   * @param range 治疗范围
+   */
+  private applyFruitHealEffect(targetTileIndex: number, healAmount: number, range: number): void {
+    const targetTile = this.gameState.tiles[targetTileIndex];
+    if (!targetTile || !targetTile.crop) {
+      console.log(`果实治疗失败: 目标地块${targetTileIndex}无作物`);
+      return;
+    }
+
+    // 检查目标是否为果实
+    if (!targetTile.crop.isFruit()) {
+      console.log(`果实治疗失败: 地块${targetTileIndex}不是果实状态`);
+      return;
+    }
+
+    // 消耗果实（减少血量，使其退回到作物状态）
+    const fruitThreshold = targetTile.crop.stats.maxHealth * 0.8; // 假设80%血量为果实阈值
+    targetTile.crop.stats.health = Math.max(1, fruitThreshold - 1); // 确保不死亡但退回作物状态
+    
+    console.log(`果实治疗: 消耗地块${targetTileIndex}的果实，范围${range}内作物回血${healAmount}点`);
+
+    // 获取目标地块的位置
+    const targetRow = Math.floor(targetTileIndex / this.gameState.farmSize.cols);
+    const targetCol = targetTileIndex % this.gameState.farmSize.cols;
+    
+    let healedCount = 0;
+    const healedTiles: number[] = [];
+
+    // 遍历所有地块，找到范围内的作物进行治疗
+    this.gameState.tiles.forEach((tile, index) => {
+      if (!tile || !tile.crop) return;
+
+      const row = Math.floor(index / this.gameState.farmSize.cols);
+      const col = index % this.gameState.farmSize.cols;
+      const distance = Math.max(Math.abs(row - targetRow), Math.abs(col - targetCol));
+
+      // 在范围内的作物都进行治疗
+      if (distance <= range) {
+        const oldHealth = tile.crop.stats.health;
+        const wasFruit = tile.crop.isFruit();
+
+        tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + healAmount);
+        const actualHeal = tile.crop.stats.health - oldHealth;
+        const isFruitNow = tile.crop.isFruit();
+
+        if (actualHeal > 0) {
+          healedCount++;
+          healedTiles.push(index);
+          
+          console.log(`果实治疗: 地块${index}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
+
+          // 检查是否从作物变为果实
+          if (!wasFruit && isFruitNow) {
+            console.log(`果实治疗后作物成熟: 地块${index} 变为果实状态`);
+          }
+
+          // 更新地块状态
+          this.gameState.updateTile(index, tile);
+          this.eventSystem.emit(GameEvents.TILE_UPDATED, {
+            index: index,
+            type: tile.type,
+            health: tile.crop.stats.health
+          });
+        }
+      }
+    });
+
+    // 更新目标地块状态（果实被消耗）
+    this.gameState.updateTile(targetTileIndex, targetTile);
+    this.eventSystem.emit(GameEvents.TILE_UPDATED, {
+      index: targetTileIndex,
+      type: targetTile.type,
+      health: targetTile.crop.stats.health
+    });
+
+    console.log(`果实治疗完成: 共治疗了${healedCount}个作物, 地块: [${healedTiles.join(', ')}]`);
   }
 }

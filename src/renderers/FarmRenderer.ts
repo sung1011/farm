@@ -384,6 +384,8 @@ export class FarmRenderer {
     switch (targetType) {
       case 'specified_crop':
         return tile.type === TileType.CROP;
+      case 'specified_fruit':
+        return tile.type === TileType.CROP && tile.crop !== null && tile.crop.isFruit();
       case 'specified_empty':
         return tile.type === TileType.EMPTY;
       case 'specified_weed':

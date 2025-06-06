@@ -414,6 +414,7 @@ export class HealingSystemUI {
       case 'all_enemies': return '所有敌人';
       case 'any_tile': return '任意位置';
       case 'specified_crop': return '指定作物';
+      case 'specified_fruit': return '指定果实';
       case 'random_crop': return '随机作物';
       case 'all_crops': return '所有作物';
       case 'area_crops': return '范围内作物';
