@@ -212,6 +212,8 @@ export class HealingSystemUI {
     this.eventSystem.on('healing:slots_updated', (data: { skillSlots: IHealingSkillSlot[] }) => {
       console.log('HealingSystemUI: 收到技能槽位更新', data.skillSlots);
       this.updateSkillSlots(data.skillSlots);
+      // 重新渲染所有技能以更新装备状态显示
+      this.renderAllSkills();
     });
   }
 

@@ -969,13 +969,24 @@ export class HealingSystem {
     
     // 如果该技能已经装备在其他槽位，先卸装
     const currentSlot = this.healingState.skillSlots.find(slot => slot.skill?.id === skillToEquip.id);
-    if (currentSlot) {
+    if (currentSlot && currentSlot.skill) {
+      // 同步更新原始数据
+      const originalCurrentSkill = healingSkillsData.find(skill => skill.id === currentSlot.skill!.id);
+      if (originalCurrentSkill) {
+        originalCurrentSkill.isEquipped = false;
+      }
+      currentSlot.skill.isEquipped = false;
       currentSlot.skill = null;
     }
     
     // 如果目标槽位已有技能，先卸装
     const targetSlot = this.healingState.skillSlots.find(slot => slot.index === slotIndex);
     if (targetSlot?.skill) {
+      // 同步更新原始数据
+      const originalTargetSkill = healingSkillsData.find(skill => skill.id === targetSlot.skill!.id);
+      if (originalTargetSkill) {
+        originalTargetSkill.isEquipped = false;
+      }
       targetSlot.skill.isEquipped = false;
     }
     
@@ -983,6 +994,12 @@ export class HealingSystem {
     if (targetSlot) {
       skillToEquip.isEquipped = true;
       targetSlot.skill = skillToEquip;
+      
+      // 同步更新原始数据
+      const originalSkill = healingSkillsData.find(skill => skill.id === skillToEquip.id);
+      if (originalSkill) {
+        originalSkill.isEquipped = true;
+      }
       
       // 发送更新事件
       this.eventSystem.emit('healing:slots_updated', {
@@ -1001,6 +1018,12 @@ export class HealingSystem {
     
     const slot = this.healingState.skillSlots.find(slot => slot.index === slotIndex);
     if (slot?.skill) {
+      // 同步更新原始数据
+      const originalSkill = healingSkillsData.find(skill => skill.id === slot.skill!.id);
+      if (originalSkill) {
+        originalSkill.isEquipped = false;
+      }
+      
       slot.skill.isEquipped = false;
       slot.skill = null;
       

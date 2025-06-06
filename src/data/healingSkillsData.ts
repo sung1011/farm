@@ -52,7 +52,7 @@ export const healingSkillsData: IHealingSkill[] = [
     currentCooldown: 0,
     targetType: 'specified_fruit',
     slotIndex: 1,
-    isEquipped: true
+    isEquipped: false
   },
   {
     id: 104,
