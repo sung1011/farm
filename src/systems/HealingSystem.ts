@@ -64,6 +64,7 @@ export class HealingSystem {
       '101', // 紧急救治
       '102', // 生命汲取
       '103', // 果实治疗
+      '201', // 生命共享
       '203', // 自然之力
       // 可以根据游戏进度添加更多技能
     ];
@@ -89,6 +90,7 @@ export class HealingSystem {
       2,   // 治疗链 (槽2初始技能)
       3,   // 安抚 (槽3初始技能)
       4,   // 治疗大雨 (槽4初始技能)
+      201, // 生命共享
       // 可以在这里添加更多玩家初始拥有的技能
     ];
     
@@ -209,8 +211,8 @@ export class HealingSystem {
       return;
     }
 
-    // 检查技能目标类型，如果是 random_crop 类型则直接执行
-    if (slot.skill.targetType === 'random_crop') {
+    // 检查技能目标类型，如果是 random_crop 或 all_crops 类型则直接执行
+    if (slot.skill.targetType === 'random_crop' || slot.skill.targetType === 'all_crops') {
       this.useSkill(slot.skill, -1); // -1 表示不需要目标地块
       return;
     }
@@ -341,8 +343,11 @@ export class HealingSystem {
     console.log(`应用技能效果: ${skill.name} 在地块 ${targetTileIndex}`);
 
     // 对于不需要目标的技能，直接处理
-    if (skill.targetType === 'random_crop') {
+    if (skill.targetType === 'random_crop' || skill.targetType === 'all_crops') {
       switch (skill.id) {
+        case 201: // 生命共享
+          this.applyLifeShareEffect();
+          break;
         case 203: // 自然之力
           this.applyNatureForceEffect(40, 3); // 40% 血量恢复
           break;
@@ -1064,6 +1069,72 @@ export class HealingSystem {
     } catch (error) {
       console.error('治疗大雨特效显示失败:', error);
     }
+  }
+
+  /**
+   * 应用生命共享效果
+   * 计算所有作物的平均血量，并将每个作物的血量调整为平均值
+   */
+  private applyLifeShareEffect(): void {
+    // 获取所有有作物的地块
+    const cropTiles: { index: number, tile: any }[] = [];
+    this.gameState.tiles.forEach((tile, index) => {
+      if (tile && tile.type === TileType.CROP && tile.crop) {
+        cropTiles.push({ index, tile });
+      }
+    });
+
+    if (cropTiles.length === 0) {
+      console.log(`生命共享: 农场中没有作物可以共享生命`);
+      return;
+    }
+
+    if (cropTiles.length === 1) {
+      console.log(`生命共享: 只有一个作物，无需共享生命`);
+      return;
+    }
+
+    // 计算总血量和平均血量
+    let totalHealth = 0;
+    cropTiles.forEach(({ tile }) => {
+      totalHealth += tile.crop.stats.health;
+    });
+
+    const averageHealth = Math.floor(totalHealth / cropTiles.length);
+    console.log(`生命共享: ${cropTiles.length}个作物，总血量${totalHealth}，平均血量${averageHealth}`);
+
+    // 将所有作物的血量设置为平均值
+    const updatedTiles: number[] = [];
+    cropTiles.forEach(({ index, tile }) => {
+      const oldHealth = tile.crop.stats.health;
+      const wasFruit = tile.crop.isFruit();
+
+      // 确保血量不超过最大血量且不低于1
+      tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, Math.max(1, averageHealth));
+      const healthChange = tile.crop.stats.health - oldHealth;
+      const isFruitNow = tile.crop.isFruit();
+
+      console.log(`生命共享: 地块${index}, 血量变化${healthChange > 0 ? '+' : ''}${healthChange}, 新血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
+
+      // 检查是否从作物变为果实，或从果实变为作物
+      if (!wasFruit && isFruitNow) {
+        console.log(`生命共享后作物成熟: 地块${index} 变为果实状态`);
+      } else if (wasFruit && !isFruitNow) {
+        console.log(`生命共享后果实退化: 地块${index} 变为作物状态`);
+      }
+
+      // 更新地块状态
+      this.gameState.updateTile(index, tile);
+      this.eventSystem.emit(GameEvents.TILE_UPDATED, {
+        index: index,
+        type: tile.type,
+        health: tile.crop.stats.health
+      });
+
+      updatedTiles.push(index);
+    });
+
+    console.log(`生命共享完成: 共更新了${updatedTiles.length}个作物, 地块: [${updatedTiles.join(', ')}]`);
   }
 
   /**

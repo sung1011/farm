@@ -474,6 +474,9 @@ export class HealingSystemUI {
       const duration = parts[3];
       return `范围${range}内持续${duration}秒每秒恢复${amount}点生命值`;
     }
+    if (effect === 'life_share:all') {
+      return `分享所有作物的生命值，使其均衡为平均值`;
+    }
     return effect; // 如果没有匹配的格式，返回原始值
   }
 
