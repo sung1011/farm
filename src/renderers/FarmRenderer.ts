@@ -120,6 +120,17 @@ export class FarmRenderer {
       console.log('FarmRenderer: 退出目标选择模式');
       this.exitTargetSelectionMode();
     });
+
+    // 监听添加地块覆盖事件
+    this.eventSystem.on('farm:add_tile_overlay', (data: { tileIndex: number, overlayType: string }) => {
+      console.log(`FarmRenderer: 收到farm:add_tile_overlay事件`, data);
+      this.addTileOverlay(data.tileIndex, data.overlayType);
+    });
+
+    // 监听移除地块覆盖事件
+    this.eventSystem.on('farm:remove_tile_overlay', (data: { tileIndex: number, overlayType: string }) => {
+      this.removeTileOverlay(data.tileIndex, data.overlayType);
+    });
   }
 
   /**
@@ -555,5 +566,72 @@ export class FarmRenderer {
     
     progressBar.appendChild(progressFill);
     return progressBar;
+  }
+
+  /**
+   * 添加地块覆盖层
+   * @param tileIndex 地块索引
+   * @param overlayType 覆盖层类型
+   */
+  private addTileOverlay(tileIndex: number, overlayType: string): void {
+    console.log(`FarmRenderer.addTileOverlay: 开始处理地块${tileIndex}, 覆盖层类型: ${overlayType}`);
+    
+    if (!this.tileElements[tileIndex]) {
+      console.warn(`地块${tileIndex}不存在，无法添加覆盖层. tileElements长度: ${this.tileElements.length}`);
+      return;
+    }
+
+    const tileElement = this.tileElements[tileIndex];
+    console.log(`FarmRenderer.addTileOverlay: 找到地块元素`, tileElement);
+    
+    // 检查是否已存在相同类型的覆盖层
+    if (tileElement.querySelector(`.tile-overlay-${overlayType}`)) {
+      console.log(`地块${tileIndex}已存在${overlayType}覆盖层`);
+      return;
+    }
+
+    // 创建覆盖层元素
+    const overlayElement = document.createElement('div');
+    overlayElement.className = `tile-overlay tile-overlay-${overlayType}`;
+    console.log(`FarmRenderer.addTileOverlay: 创建覆盖层元素`, overlayElement);
+    
+    // 根据覆盖层类型设置样式和内容
+    switch (overlayType) {
+      case 'life_spring':
+        overlayElement.innerHTML = '💧'; // 水滴图标表示泉水
+        overlayElement.title = '生命之泉';
+        console.log(`FarmRenderer.addTileOverlay: 设置生命之泉样式和内容`);
+        break;
+      default:
+        overlayElement.innerHTML = '⭐'; // 默认星星图标
+        overlayElement.title = '特效覆盖';
+        break;
+    }
+
+    // 添加到地块元素中
+    tileElement.appendChild(overlayElement);
+    console.log(`FarmRenderer.addTileOverlay: 覆盖层已添加到地块${tileIndex}`, overlayElement);
+    
+    console.log(`在地块${tileIndex}添加${overlayType}覆盖层`);
+  }
+
+  /**
+   * 移除地块覆盖层
+   * @param tileIndex 地块索引
+   * @param overlayType 覆盖层类型
+   */
+  private removeTileOverlay(tileIndex: number, overlayType: string): void {
+    if (!this.tileElements[tileIndex]) {
+      console.warn(`地块${tileIndex}不存在，无法移除覆盖层`);
+      return;
+    }
+
+    const tileElement = this.tileElements[tileIndex];
+    const overlayElement = tileElement.querySelector(`.tile-overlay-${overlayType}`);
+    
+    if (overlayElement) {
+      overlayElement.remove();
+      console.log(`从地块${tileIndex}移除${overlayType}覆盖层`);
+    }
   }
 }

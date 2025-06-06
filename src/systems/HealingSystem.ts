@@ -63,13 +63,14 @@ export class HealingSystem {
       '1',   // 疗伤
       '2',   // 治疗链  
       '3',   // 安抚
-      '4',   // 治疗大雨
+      '4',   // 生命之泉
       '101', // 紧急救治
       '102', // 生命汲取
       '103', // 果实治疗
       '201', // 生命共享
       '202', // 连锁反应
       '203', // 自然之力
+      '401', // 治疗大雨
       // 可以根据游戏进度添加更多技能
     ];
 
@@ -93,7 +94,7 @@ export class HealingSystem {
       1,   // 疗伤 (槽1初始技能)
       2,   // 治疗链 (槽2初始技能)
       3,   // 安抚 (槽3初始技能)
-      4,   // 治疗大雨 (槽4初始技能)
+      4,   // 生命之泉 (槽4初始技能)
       201, // 生命共享
       202, // 连锁反应
       203  // 自然之力
@@ -380,8 +381,8 @@ export class HealingSystem {
       case 3: // 安抚
         this.applyDebuffBeastEffect(targetTileIndex, 20, 10);
         break;
-      case 4: // 治疗大雨
-        this.applyHealAreaOverTimeEffect(targetTileIndex, 20, 2, 15, 2);
+      case 4: // 生命之泉
+        this.applyLifeSpringEffect(targetTileIndex, '10%', 3, 30);
         break;
       case 101: // 紧急救治
         this.applyHealWithDebuffEffect(targetTileIndex, 80, 8);
@@ -394,6 +395,9 @@ export class HealingSystem {
         break;
       case 202: // 连锁反应
         this.applyChainReactionBuff(targetTileIndex, 50, 10);
+        break;
+      case 401: // 治疗大雨
+        this.applyHealAreaOverTimeEffect(targetTileIndex, 20, 2, 15, 2);
         break;
     }
 
@@ -1384,5 +1388,90 @@ export class HealingSystem {
       this.chainReactionBuffs.delete(tileIndex);
       console.log(`连锁反应buff自动清理: 地块${tileIndex}`);
     });
+  }
+
+  /**
+   * 应用生命之泉效果
+   * 在指定空地上创建泉水，定时治疗随机作物
+   * @param tileIndex 目标地块索引 
+   * @param healAmount 每次治疗量（支持百分比如'10%'或固定数值）
+   * @param interval 治疗间隔（秒）
+   * @param duration 持续时间（秒）
+   */
+  private applyLifeSpringEffect(tileIndex: number, healAmount: string | number, interval: number, duration: number): void {
+    const tile = this.gameState.tiles[tileIndex];
+    if (!tile || tile.type !== TileType.EMPTY) {
+      console.log(`生命之泉只能施放在空地上: 地块${tileIndex}, 当前类型: ${tile?.type}`);
+      return;
+    }
+
+    console.log(`在地块${tileIndex}创建生命之泉, 治疗量: ${healAmount}, 间隔: ${interval}秒, 持续: ${duration}秒`);
+
+    // 添加泉水图标覆盖
+    console.log(`生命之泉: 发送farm:add_tile_overlay事件, 地块: ${tileIndex}, 类型: life_spring`);
+    this.eventSystem.emit('farm:add_tile_overlay', {
+      tileIndex: tileIndex,
+      overlayType: 'life_spring'
+    });
+
+    // 设置定时治疗
+    const intervalId = setInterval(() => {
+      this.performLifeSpringHealing(healAmount);
+    }, interval * 1000);
+
+    // 设置持续时间结束后的清理
+    setTimeout(() => {
+      clearInterval(intervalId);
+      
+      // 移除泉水图标覆盖
+      this.eventSystem.emit('farm:remove_tile_overlay', {
+        tileIndex: tileIndex,
+        overlayType: 'life_spring'
+      });
+
+      console.log(`生命之泉结束: 地块${tileIndex}`);
+    }, duration * 1000);
+  }
+
+  /**
+   * 执行生命之泉的治疗
+   */
+  private performLifeSpringHealing(healAmount: string | number): void {
+    // 找到所有有作物的地块
+    const cropTiles: number[] = [];
+    this.gameState.tiles.forEach((tile, index) => {
+      if (tile.crop && tile.crop.stats.health < tile.crop.stats.maxHealth) {
+        cropTiles.push(index);
+      }
+    });
+
+    if (cropTiles.length === 0) {
+      console.log('生命之泉: 没有需要治疗的作物');
+      return;
+    }
+
+    // 随机选择一个作物进行治疗
+    const randomIndex = Math.floor(Math.random() * cropTiles.length);
+    const targetTileIndex = cropTiles[randomIndex];
+    const targetTile = this.gameState.tiles[targetTileIndex];
+    
+    if (!targetTile || !targetTile.crop) {
+      console.log('生命之泉: 目标作物不存在');
+      return;
+    }
+
+    // 计算实际治疗量
+    let actualHealAmount: number;
+    if (typeof healAmount === 'string' && healAmount.endsWith('%')) {
+      // 百分比治疗
+      const percentage = parseFloat(healAmount.replace('%', ''));
+      actualHealAmount = Math.floor(targetTile.crop.stats.maxHealth * (percentage / 100));
+    } else {
+      // 固定数值治疗
+      actualHealAmount = typeof healAmount === 'number' ? healAmount : parseInt(healAmount.toString());
+    }
+    
+    this.applyHealEffect(targetTileIndex, actualHealAmount);
+    console.log(`生命之泉治疗: 地块${targetTileIndex} 恢复${actualHealAmount}点生命值 (${healAmount})`);
   }
 }

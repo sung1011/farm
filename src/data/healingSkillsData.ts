@@ -351,8 +351,8 @@ export const healingSkillsData: IHealingSkill[] = [
   {
     id: 4,
     name: '生命之泉',
-    description: '在指定位置创造治疗泉水，为随机作物每3秒回血5点，持续18秒',
-    effect: 'life_spring:5:3:18',
+    description: '在指定位置创造治疗泉水，每3秒为随机作物加血10%，持续30秒',
+    effect: 'life_spring:10%:3:30',
     manaCost: 70,
     cooldown: 45,
     currentCooldown: 0,

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生命之泉覆盖层测试</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/tileStyles.css">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #1a1a1a;
+            color: #fff;
+        }
+        
+        .test-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #333;
+            border-radius: 8px;
+            background: #2a2a2a;
+        }
+        
+        .test-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 60px);
+            gap: 10px;
+            margin: 20px 0;
+            justify-content: center;
+        }
+        
+        .test-tile {
+            width: 60px;
+            height: 60px;
+            border: 2px solid #555;
+            border-radius: 8px;
+            background: #333;
+            position: relative;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        
+        .test-tile.empty {
+            background: #2a5a2a;
+        }
+        
+        .test-tile:hover {
+            border-color: #0088ff;
+        }
+        
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            background: #0088ff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        button:hover {
+            background: #0066cc;
+        }
+        
+        .log {
+            background: #111;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>生命之泉覆盖层测试</h1>
+        
+        <div class="test-section">
+            <h2>测试1: 直接创建覆盖层</h2>
+            <button onclick="testDirectOverlay()">直接添加覆盖层</button>
+            <button onclick="clearOverlays()">清除覆盖层</button>
+            
+            <div class="test-grid" id="direct-test-grid">
+                <div class="test-tile empty" data-index="0">🌱</div>
+                <div class="test-tile empty" data-index="1"></div>
+                <div class="test-tile empty" data-index="2"></div>
+                <div class="test-tile empty" data-index="3"></div>
+                <div class="test-tile empty" data-index="4"></div>
+            </div>
+            
+            <div class="log" id="direct-log"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>测试2: CSS样式验证</h2>
+            <p>这个测试展示CSS样式是否正确加载</p>
+            
+            <div style="position: relative; display: inline-block; margin: 20px;">
+                <div class="test-tile empty">
+                    <div class="tile-overlay tile-overlay-life_spring">💧</div>
+                </div>
+                <p>静态覆盖层测试</p>
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <h2>测试3: 事件系统测试</h2>
+            <button onclick="testEventSystem()">测试事件发送</button>
+            <div class="log" id="event-log"></div>
+        </div>
+    </div>
+
+    <script>
+        function log(message, logId = 'direct-log') {
+            const logElement = document.getElementById(logId);
+            const time = new Date().toLocaleTimeString();
+            logElement.innerHTML += `[${time}] ${message}<br>`;
+            logElement.scrollTop = logElement.scrollHeight;
+            console.log(message);
+        }
+        
+        function testDirectOverlay() {
+            const tiles = document.querySelectorAll('#direct-test-grid .test-tile');
+            const targetTile = tiles[1]; // 选择第二个地块
+            
+            log('开始直接覆盖层测试...');
+            
+            // 检查是否已存在覆盖层
+            const existingOverlay = targetTile.querySelector('.tile-overlay-life_spring');
+            if (existingOverlay) {
+                log('覆盖层已存在，先移除');
+                existingOverlay.remove();
+            }
+            
+            // 创建覆盖层
+            const overlay = document.createElement('div');
+            overlay.className = 'tile-overlay tile-overlay-life_spring';
+            overlay.innerHTML = '💧';
+            overlay.title = '生命之泉';
+            
+            targetTile.appendChild(overlay);
+            log(`覆盖层已添加到地块 1`);
+            log(`覆盖层类名: ${overlay.className}`);
+            log(`覆盖层内容: ${overlay.innerHTML}`);
+        }
+        
+        function clearOverlays() {
+            const overlays = document.querySelectorAll('.tile-overlay');
+            overlays.forEach(overlay => overlay.remove());
+            log('所有覆盖层已清除');
+        }
+        
+        function testEventSystem() {
+            log('测试事件系统...', 'event-log');
+            
+            // 模拟EventSystem
+            class MockEventSystem {
+                constructor() {
+                    this.listeners = {};
+                }
+                
+                on(event, callback) {
+                    if (!this.listeners[event]) {
+                        this.listeners[event] = [];
+                    }
+                    this.listeners[event].push(callback);
+                    log(`注册事件监听器: ${event}`, 'event-log');
+                }
+                
+                emit(event, data) {
+                    log(`发送事件: ${event}, 数据: ${JSON.stringify(data)}`, 'event-log');
+                    if (this.listeners[event]) {
+                        this.listeners[event].forEach(callback => {
+                            try {
+                                callback(data);
+                            } catch (error) {
+                                log(`事件处理错误: ${error.message}`, 'event-log');
+                            }
+                        });
+                    } else {
+                        log(`没有找到事件监听器: ${event}`, 'event-log');
+                    }
+                }
+            }
+            
+            const eventSystem = new MockEventSystem();
+            
+            // 注册事件监听器
+            eventSystem.on('farm:add_tile_overlay', (data) => {
+                log(`收到覆盖层添加事件: 地块${data.tileIndex}, 类型${data.overlayType}`, 'event-log');
+            });
+            
+            // 发送事件
+            eventSystem.emit('farm:add_tile_overlay', {
+                tileIndex: 0,
+                overlayType: 'life_spring'
+            });
+        }
+    </script>
+</body>
+</html>

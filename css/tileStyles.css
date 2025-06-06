@@ -386,3 +386,65 @@
         right: 3px;
     }
 }
+
+/* ============== 地块覆盖层 ============== */
+
+.tile-overlay {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    z-index: 10;
+    pointer-events: none;
+    animation: overlay-pulse 2s ease-in-out infinite;
+}
+
+.tile-overlay-life_spring {
+    background: linear-gradient(135deg, #4FC3F7 0%, #29B6F6 100%);
+    border: 2px solid #0288D1;
+    box-shadow: 
+        0 0 8px rgba(3, 169, 244, 0.6),
+        inset 0 0 8px rgba(255, 255, 255, 0.3);
+}
+
+@keyframes overlay-pulse {
+    0%, 100% {
+        transform: scale(1);
+        opacity: 0.9;
+    }
+    50% {
+        transform: scale(1.1);
+        opacity: 1;
+    }
+}
+
+/* 生命之泉特殊效果 */
+.tile-overlay-life_spring::before {
+    content: '';
+    position: absolute;
+    top: -4px;
+    left: -4px;
+    right: -4px;
+    bottom: -4px;
+    border-radius: 50%;
+    background: linear-gradient(45deg, transparent 30%, rgba(79, 195, 247, 0.3) 50%, transparent 70%);
+    animation: spring-sparkle 3s linear infinite;
+    z-index: -1;
+}
+
+@keyframes spring-sparkle {
+    0% {
+        transform: rotate(0deg);
+        opacity: 0.8;
+    }
+    100% {
+        transform: rotate(360deg);
+        opacity: 0.8;
+    }
+}
