@@ -107,8 +107,8 @@ export const healingSkillsData: IHealingSkill[] = [
   {
     id: 202,
     name: '连锁反应',
-    description: '作物在10秒内受到治疗时，其治疗量的50%会分配给另一个随机作物',
-    effect: 'chain_reaction_buff:50:10',
+    description: '作物在20秒内受到治疗时，其治疗量的50%会分配给另一个随机作物',
+    effect: 'chain_reaction_buff:50:20',
     manaCost: 55,
     cooldown: 8,
     currentCooldown: 0,
@@ -130,18 +130,6 @@ export const healingSkillsData: IHealingSkill[] = [
   },
   {
     id: 204,
-    name: '治疗风暴',
-    description: '以目标为中心范围2内所有作物都会产生治疗效果',
-    effect: 'heal_storm:50:2',
-    manaCost: 65,
-    cooldown: 18,
-    currentCooldown: 0,
-    targetType: 'any_tile',
-    slotIndex: 2,
-    isEquipped: false
-  },
-  {
-    id: 205,
     name: '元素爆炸',
     description: '以目标为中心产生爆炸，对范围内野兽造成伤害，对作物进行治疗',
     effect: 'elemental_explosion:70:2',
@@ -153,7 +141,7 @@ export const healingSkillsData: IHealingSkill[] = [
     isEquipped: false
   },
   {
-    id: 206,
+    id: 205,
     name: '生命献祭',
     description: '将目标作物完全摧毁，为农场所有其他作物恢复等量生命值',
     effect: 'life_sacrifice:all',
@@ -165,7 +153,19 @@ export const healingSkillsData: IHealingSkill[] = [
     isEquipped: false
   },
   {
-    id: 207,
+    id: 205,
+    name: '生命献祭',
+    description: '将目标作物完全摧毁，为农场所有其他作物恢复等量生命值',
+    effect: 'life_sacrifice:all',
+    manaCost: 40,
+    cooldown: 20,
+    currentCooldown: 0,
+    targetType: 'specified_crop',
+    slotIndex: 2,
+    isEquipped: false
+  },
+  {
+    id: 206,
     name: '元素融合',
     description: '选择两个相邻作物，合并为一个双倍生命值的超级作物',
     effect: 'elemental_fusion:2',
@@ -177,7 +177,7 @@ export const healingSkillsData: IHealingSkill[] = [
     isEquipped: false
   },
   {
-    id: 208,
+    id: 207,
     name: '命运骰子',
     description: '随机从1-5中选择数字，对应不同的强力效果（1-全体回血，2-时间加速，3-野兽眩晕，4-护盾，5-生长爆发）',
     effect: 'fate_dice:random',
@@ -189,7 +189,7 @@ export const healingSkillsData: IHealingSkill[] = [
     isEquipped: false
   },
   {
-    id: 209,
+    id: 208,
     name: '量子纠缠',
     description: '指定一个作物, 但其他作物被治疗时, 该作物也会获得其40%的治疗量',
     effect: 'quantum_entanglement:40',
@@ -201,7 +201,7 @@ export const healingSkillsData: IHealingSkill[] = [
     isEquipped: false
   },
   {
-    id: 210,
+    id: 209,
     name: '量子跃迁',
     description: '如果目标作物生命值低于50%，则触发40%治疗效果,否则触发40%伤害',
     effect: 'quantum_leap:40:50',
@@ -350,30 +350,6 @@ export const healingSkillsData: IHealingSkill[] = [
   // 槽4技能 - 增益减伤系列
   {
     id: 4,
-    name: '治疗大雨',
-    description: '范围2内所有作物每2秒恢复20点血量持续15秒',
-    effect: 'heal_area_over_time:20:2:15:2',
-    manaCost: 80,
-    cooldown: 30,
-    currentCooldown: 0,
-    targetType: 'any_tile',
-    slotIndex: 4,
-    isEquipped: true
-  },
-  {
-    id: 401,
-    name: '护盾屏障',
-    description: '所有作物获得护盾，抵挡下一次攻击，持续20秒',
-    effect: 'shield_barrier:all:20',
-    manaCost: 85,
-    cooldown: 40,
-    currentCooldown: 0,
-    targetType: 'all_crops',
-    slotIndex: 4,
-    isEquipped: false
-  },
-  {
-    id: 402,
     name: '生命之泉',
     description: '在指定位置创造治疗泉水，为随机作物每3秒回血5点，持续18秒',
     effect: 'life_spring:5:3:18',
@@ -381,6 +357,30 @@ export const healingSkillsData: IHealingSkill[] = [
     cooldown: 45,
     currentCooldown: 0,
     targetType: 'specified_empty',
+    slotIndex: 4,
+    isEquipped: true
+  },
+  {
+    id: 401,
+    name: '治疗大雨',
+    description: '范围2内所有作物每2秒恢复20点血量持续15秒',
+    effect: 'heal_area_over_time:20:2:15:2',
+    manaCost: 80,
+    cooldown: 30,
+    currentCooldown: 0,
+    targetType: 'any_tile',
+    slotIndex: 2,
+    isEquipped: false
+  },
+  {
+    id: 402,
+    name: '护盾屏障',
+    description: '所有作物获得护盾，抵挡下一次攻击，持续20秒',
+    effect: 'shield_barrier:all:20',
+    manaCost: 85,
+    cooldown: 40,
+    currentCooldown: 0,
+    targetType: 'all_crops',
     slotIndex: 4,
     isEquipped: false
   },
