@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>治疗大雨范围修复验证</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%);
+            color: white;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #fff;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .test-section {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .test-section h3 {
+            color: #90EE90;
+            margin-bottom: 15px;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #4CAF50, #2E7D32);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            margin: 5px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn.warning {
+            background: linear-gradient(135deg, #ff9800, #f57c00);
+        }
+        
+        .btn.danger {
+            background: linear-gradient(135deg, #f44336, #d32f2f);
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            margin: 5px;
+        }
+        
+        .status.success {
+            background: rgba(76, 175, 80, 0.2);
+            color: #4CAF50;
+            border: 1px solid #4CAF50;
+        }
+        
+        .status.error {
+            background: rgba(244, 67, 54, 0.2);
+            color: #f44336;
+            border: 1px solid #f44336;
+        }
+        
+        .status.warning {
+            background: rgba(255, 152, 0, 0.2);
+            color: #ff9800;
+            border: 1px solid #ff9800;
+        }
+        
+        .log {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .log-entry {
+            margin: 5px 0;
+            padding: 5px;
+            border-left: 3px solid #4CAF50;
+            padding-left: 10px;
+        }
+        
+        .log-entry.success {
+            border-left-color: #4CAF50;
+            color: #4CAF50;
+        }
+        
+        .log-entry.error {
+            border-left-color: #f44336;
+            color: #f44336;
+        }
+        
+        .log-entry.warning {
+            border-left-color: #ff9800;
+            color: #ff9800;
+        }
+        
+        .farm-preview {
+            display: grid;
+            grid-template-columns: repeat(9, 40px);
+            gap: 2px;
+            margin: 20px auto;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+        }
+        
+        .tile-preview {
+            width: 40px;
+            height: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .tile-center {
+            background: #f44336;
+            color: white;
+        }
+        
+        .tile-range {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .tile-outside {
+            background: rgba(255, 255, 255, 0.1);
+            color: #ccc;
+        }
+        
+        .game-frame {
+            display: none;
+            width: 100%;
+            height: 600px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 15px;
+            margin: 20px 0;
+        }
+        
+        .comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .comparison-item {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .comparison-item h4 {
+            margin-top: 0;
+            color: #90EE90;
+        }
+    </style>
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>🌧️ 治疗大雨范围修复验证</h1>
+        <p>✅ 已修复调试模式下targetTileIndex为-1的问题</p>
+        
+        <div class="test-section">
+            <h3>📋 测试状态</h3>
+            <div id="status-container">
+                <span class="status warning">准备测试</span>
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <h3>📐 范围对比分析</h3>
+            <div class="comparison">
+                <div class="comparison-item">
+                    <h4>❌ 修复前：5x5正方形区域</h4>
+                    <p>• 包含25个地块（整个农场）</p>
+                    <p>• 没有距离限制</p>
+                    <p>• 影响所有作物</p>
+                </div>
+                <div class="comparison-item">
+                    <h4>✅ 修复后：曼哈顿距离≤2</h4>
+                    <p>• 包含13个地块</p>
+                    <p>• 基于曼哈顿距离计算</p>
+                    <p>• 真正的范围2效果</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <h3>🗺️ 农场范围预览（以中心地块为目标）</h3>
+            <p style="text-align: center; margin-bottom: 15px;">红色=中心地块，绿色=范围内，灰色=范围外</p>
+            <div class="farm-preview" id="farm-preview">
+                <!-- 将由JavaScript动态生成 -->
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <h3>🎮 游戏控制</h3>
+            <button class="btn" onclick="loadGame()">
+                <i data-feather="play"></i> 加载游戏
+            </button>
+            <button class="btn" onclick="initializeFarm()">
+                <i data-feather="seed"></i> 初始化农场
+            </button>
+            <button class="btn warning" onclick="testRangeCalculation()">
+                <i data-feather="target"></i> 测试范围计算
+            </button>
+            <button class="btn warning" onclick="testHealingRain()">
+                <i data-feather="cloud-rain"></i> 测试治疗大雨
+            </button>
+            <button class="btn danger" onclick="clearLog()">
+                <i data-feather="trash-2"></i> 清空日志
+            </button>
+        </div>
+        
+        <div class="test-section">
+            <h3>📊 详细日志</h3>
+            <div id="log" class="log"></div>
+        </div>
+        
+        <!-- 隐藏的游戏iframe -->
+        <iframe id="game-frame" class="game-frame" src="index.html"></iframe>
+    </div>
+
+    <script>
+        let gameWindow = null;
+        
+        function addStatus(message, type = 'warning') {
+            const container = document.getElementById('status-container');
+            container.innerHTML = `<span class="status ${type}">${message}</span>`;
+        }
+        
+        function log(message, type = 'info') {
+            const logElement = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.innerHTML = `[${timestamp}] ${message}`;
+            logElement.appendChild(entry);
+            logElement.scrollTop = logElement.scrollHeight;
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+        
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+            log('日志已清空', 'success');
+        }
+        
+        function generateFarmPreview() {
+            const farmPreview = document.getElementById('farm-preview');
+            const farmSize = { rows: 5, cols: 5 }; // 假设5x5农场
+            const centerIndex = Math.floor(farmSize.rows / 2) * farmSize.cols + Math.floor(farmSize.cols / 2); // 中心地块
+            
+            farmPreview.innerHTML = '';
+            
+            for (let i = 0; i < farmSize.rows * farmSize.cols; i++) {
+                const row = Math.floor(i / farmSize.cols);
+                const col = i % farmSize.cols;
+                const centerRow = Math.floor(centerIndex / farmSize.cols);
+                const centerCol = centerIndex % farmSize.cols;
+                
+                // 计算曼哈顿距离
+                const distance = Math.abs(row - centerRow) + Math.abs(col - centerCol);
+                
+                const tile = document.createElement('div');
+                tile.className = 'tile-preview';
+                tile.textContent = i;
+                
+                if (i === centerIndex) {
+                    tile.className += ' tile-center';
+                    tile.title = `中心地块 ${i} (距离: 0)`;
+                } else if (distance <= 2) {
+                    tile.className += ' tile-range';
+                    tile.title = `范围内地块 ${i} (距离: ${distance})`;
+                } else {
+                    tile.className += ' tile-outside';
+                    tile.title = `范围外地块 ${i} (距离: ${distance})`;
+                }
+                
+                farmPreview.appendChild(tile);
+            }
+            
+            log('农场范围预览已生成', 'success');
+        }
+        
+        function loadGame() {
+            log('加载游戏中...', 'info');
+            const gameFrame = document.getElementById('game-frame');
+            gameFrame.style.display = 'block';
+            
+            gameFrame.onload = function() {
+                gameWindow = gameFrame.contentWindow;
+                log('游戏加载完成', 'success');
+                addStatus('✅ 游戏已加载', 'success');
+                
+                setTimeout(() => {
+                    if (gameWindow && gameWindow.game) {
+                        log('游戏对象检测成功', 'success');
+                        addStatus('✅ 游戏已就绪', 'success');
+                    } else {
+                        log('游戏对象检测失败', 'error');
+                        addStatus('❌ 游戏未就绪', 'error');
+                    }
+                }, 2000);
+            };
+        }
+        
+        function initializeFarm() {
+            if (!gameWindow || !gameWindow.game) {
+                log('游戏未加载，请先加载游戏', 'error');
+                addStatus('❌ 游戏未加载', 'error');
+                return;
+            }
+            
+            log('初始化农场...', 'info');
+            
+            try {
+                const game = gameWindow.game;
+                const farmSystem = game.farmSystem;
+                
+                // 种植全部地块
+                const totalTiles = game.gameState.farmSize.rows * game.gameState.farmSize.cols;
+                let plantedCount = 0;
+                
+                for (let i = 0; i < totalTiles; i++) {
+                    try {
+                        farmSystem.plantCrop(i, 'tomato');
+                        plantedCount++;
+                        log(`在地块 ${i} 种植作物`, 'success');
+                    } catch (error) {
+                        log(`种植失败: 地块 ${i} - ${error.message}`, 'warning');
+                    }
+                }
+                
+                // 降低作物血量以便观察治疗效果
+                game.gameState.tiles.forEach((tile, index) => {
+                    if (tile && tile.crop) {
+                        tile.crop.stats.health = Math.floor(tile.crop.stats.maxHealth * 0.3);
+                        log(`设置地块 ${index} 作物血量为 ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`, 'info');
+                    }
+                });
+                
+                log(`农场初始化完成，共种植 ${plantedCount} 个作物`, 'success');
+                addStatus(`✅ 已种植 ${plantedCount} 个作物`, 'success');
+                
+            } catch (error) {
+                log(`农场初始化失败: ${error.message}`, 'error');
+                addStatus('❌ 初始化失败', 'error');
+            }
+        }
+        
+        function testRangeCalculation() {
+            if (!gameWindow || !gameWindow.game) {
+                log('游戏未加载，请先加载游戏', 'error');
+                addStatus('❌ 游戏未加载', 'error');
+                return;
+            }
+            
+            log('🎯 开始测试范围计算...', 'info');
+            
+            try {
+                const game = gameWindow.game;
+                const healingSystem = game.healingSystem;
+                const farmSize = game.gameState.farmSize;
+                
+                // 测试不同地块的范围计算
+                const testPositions = [
+                    0,  // 左上角
+                    Math.floor(farmSize.rows / 2) * farmSize.cols + Math.floor(farmSize.cols / 2), // 中心
+                    farmSize.rows * farmSize.cols - 1 // 右下角
+                ];
+                
+                testPositions.forEach(centerIndex => {
+                    // 模拟范围计算
+                    const centerRow = Math.floor(centerIndex / farmSize.cols);
+                    const centerCol = centerIndex % farmSize.cols;
+                    let rangeCount = 0;
+                    const rangeIndices = [];
+                    
+                    for (let row = 0; row < farmSize.rows; row++) {
+                        for (let col = 0; col < farmSize.cols; col++) {
+                            const distance = Math.abs(row - centerRow) + Math.abs(col - centerCol);
+                            if (distance <= 2) {
+                                const tileIndex = row * farmSize.cols + col;
+                                rangeIndices.push(tileIndex);
+                                rangeCount++;
+                            }
+                        }
+                    }
+                    
+                    log(`中心地块${centerIndex}(${centerRow},${centerCol}): 范围内${rangeCount}个地块`, 'success');
+                    log(`  范围内地块: [${rangeIndices.join(', ')}]`, 'info');
+                });
+                
+                addStatus('✅ 范围计算测试完成', 'success');
+                
+            } catch (error) {
+                log(`范围计算测试失败: ${error.message}`, 'error');
+                addStatus('❌ 测试失败', 'error');
+            }
+        }
+        
+        function testHealingRain() {
+            if (!gameWindow || !gameWindow.game) {
+                log('游戏未加载，请先加载游戏', 'error');
+                addStatus('❌ 游戏未加载', 'error');
+                return;
+            }
+            
+            log('🌧️ 开始测试治疗大雨范围...', 'info');
+            
+            try {
+                const game = gameWindow.game;
+                const healingSystem = game.healingSystem;
+                
+                // 记录测试前的作物状态
+                const beforeStates = [];
+                game.gameState.tiles.forEach((tile, index) => {
+                    if (tile && tile.crop) {
+                        beforeStates.push({
+                            index: index,
+                            health: tile.crop.stats.health,
+                            maxHealth: tile.crop.stats.maxHealth
+                        });
+                    }
+                });
+                
+                log(`测试前找到 ${beforeStates.length} 个作物`, 'info');
+                
+                // 使用治疗大雨技能
+                log('执行治疗大雨技能...', 'warning');
+                healingSystem.debugApplySkill('401', -1);
+                
+                // 等待一段时间观察效果
+                setTimeout(() => {
+                    log('检查治疗效果分布...', 'info');
+                    
+                    const afterStates = [];
+                    game.gameState.tiles.forEach((tile, index) => {
+                        if (tile && tile.crop) {
+                            afterStates.push({
+                                index: index,
+                                health: tile.crop.stats.health,
+                                maxHealth: tile.crop.stats.maxHealth
+                            });
+                        }
+                    });
+                    
+                    let healedCount = 0;
+                    let totalHealing = 0;
+                    const healedTiles = [];
+                    const unhealedTiles = [];
+                    
+                    afterStates.forEach(afterState => {
+                        const beforeState = beforeStates.find(b => b.index === afterState.index);
+                        if (beforeState) {
+                            const healing = afterState.health - beforeState.health;
+                            if (healing > 0) {
+                                healedCount++;
+                                totalHealing += healing;
+                                healedTiles.push(afterState.index);
+                                log(`  ✅ 地块 ${afterState.index}: ${beforeState.health} → ${afterState.health} (+${healing})`, 'success');
+                            } else {
+                                unhealedTiles.push(afterState.index);
+                                log(`  ⚪ 地块 ${afterState.index}: ${afterState.health}/${afterState.maxHealth} (无变化)`, 'warning');
+                            }
+                        }
+                    });
+                    
+                    log(`==================== 范围测试结果 ====================`, 'info');
+                    log(`受治疗地块数量: ${healedCount}`, healedCount <= 13 ? 'success' : 'error');
+                    log(`受治疗地块列表: [${healedTiles.join(', ')}]`, 'info');
+                    log(`未受治疗地块数量: ${unhealedTiles.length}`, 'info');
+                    log(`未受治疗地块列表: [${unhealedTiles.join(', ')}]`, 'info');
+                    
+                    // 验证范围是否正确
+                    const farmSize = game.gameState.farmSize;
+                    const centerIndex = Math.floor(farmSize.rows / 2) * farmSize.cols + Math.floor(farmSize.cols / 2);
+                    const centerRow = Math.floor(centerIndex / farmSize.cols);
+                    const centerCol = centerIndex % farmSize.cols;
+                    
+                    let correctRange = true;
+                    let expectedInRange = 0;
+                    
+                    // 计算预期的范围内地块
+                    for (let row = 0; row < farmSize.rows; row++) {
+                        for (let col = 0; col < farmSize.cols; col++) {
+                            const distance = Math.abs(row - centerRow) + Math.abs(col - centerCol);
+                            if (distance <= 2) {
+                                expectedInRange++;
+                                const tileIndex = row * farmSize.cols + col;
+                                const hasCrop = beforeStates.some(s => s.index === tileIndex);
+                                const wasHealed = healedTiles.includes(tileIndex);
+                                
+                                if (hasCrop && !wasHealed) {
+                                    correctRange = false;
+                                    log(`❌ 范围内地块${tileIndex}有作物但未受治疗`, 'error');
+                                }
+                            }
+                        }
+                    }
+                    
+                    log(`预期范围内地块数: ${expectedInRange}`, 'info');
+                    
+                    if (correctRange && healedCount <= expectedInRange) {
+                        log(`🎉 治疗大雨范围修复成功！`, 'success');
+                        log(`   ✅ 治疗范围正确限制在曼哈顿距离≤2`, 'success');
+                        log(`   ✅ 不再影响全局作物`, 'success');
+                        addStatus(`✅ 范围修复成功 - 治疗了 ${healedCount} 个作物`, 'success');
+                    } else {
+                        log(`❌ 治疗大雨范围仍有问题`, 'error');
+                        addStatus('❌ 范围仍有问题', 'error');
+                    }
+                    
+                }, 1000);
+                
+            } catch (error) {
+                log(`测试过程中发生错误: ${error.message}`, 'error');
+                addStatus('❌ 测试失败', 'error');
+                console.error('测试错误:', error);
+            }
+        }
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            feather.replace();
+            generateFarmPreview();
+            log('治疗大雨范围修复验证页面加载完成', 'success');
+            addStatus('📋 准备开始测试', 'warning');
+        });
+    </script>
+</body>
+</html>

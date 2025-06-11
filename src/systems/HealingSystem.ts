@@ -984,13 +984,21 @@ export class HealingSystem {
     const centerCol = centerTileIndex % farmSize.cols;
     const tilesInRange: number[] = [];
 
-    for (let row = Math.max(0, centerRow - range); row <= Math.min(farmSize.rows - 1, centerRow + range); row++) {
-      for (let col = Math.max(0, centerCol - range); col <= Math.min(farmSize.cols - 1, centerCol + range); col++) {
+    for (let row = 0; row < farmSize.rows; row++) {
+      for (let col = 0; col < farmSize.cols; col++) {
         const tileIndex = row * farmSize.cols + col;
-        tilesInRange.push(tileIndex);
+        
+        // 计算曼哈顿距离
+        const distance = Math.abs(row - centerRow) + Math.abs(col - centerCol);
+        
+        // 只包含距离小于等于range的地块
+        if (distance <= range) {
+          tilesInRange.push(tileIndex);
+        }
       }
     }
 
+    console.log(`范围计算: 中心地块${centerTileIndex}(${centerRow},${centerCol}), 范围${range}, 找到${tilesInRange.length}个地块`);
     return tilesInRange;
   }
 
@@ -1424,21 +1432,29 @@ export class HealingSystem {
     
     // 对于不需要目标的技能，使用-1作为目标
     let effectiveTargetIndex = targetTileIndex;
-    if (skill.targetType === 'random_crop' || skill.targetType === 'all_crops' || skill.targetType === 'any_tile') {
+    if (skill.targetType === 'random_crop' || skill.targetType === 'all_crops') {
       effectiveTargetIndex = -1;
     } else if (targetTileIndex === -1) {
-      // 对于需要目标的技能，随机选择一个有作物的地块
-      const cropsWithTiles = this.gameState.tiles
-        .map((tile, index) => ({ tile, index }))
-        .filter(({ tile }) => tile && tile.type === TileType.CROP && tile.crop);
-      
-      if (cropsWithTiles.length > 0) {
-        const randomCrop = cropsWithTiles[Math.floor(Math.random() * cropsWithTiles.length)];
-        effectiveTargetIndex = randomCrop.index;
-        console.log(`调试模式: 随机选择地块${effectiveTargetIndex}作为目标`);
+      // 对于any_tile类型的技能，需要选择一个具体的地块作为目标
+      if (skill.targetType === 'any_tile') {
+        // 使用农场中心作为默认目标
+        const farmSize = this.gameState.farmSize;
+        effectiveTargetIndex = Math.floor(farmSize.rows / 2) * farmSize.cols + Math.floor(farmSize.cols / 2);
+        console.log(`调试模式: ${skill.name}使用农场中心地块${effectiveTargetIndex}作为目标`);
       } else {
-        console.warn('调试模式: 没有可用的作物目标');
-        return;
+        // 对于需要目标的技能，随机选择一个有作物的地块
+        const cropsWithTiles = this.gameState.tiles
+          .map((tile, index) => ({ tile, index }))
+          .filter(({ tile }) => tile && tile.type === TileType.CROP && tile.crop);
+        
+        if (cropsWithTiles.length > 0) {
+          const randomCrop = cropsWithTiles[Math.floor(Math.random() * cropsWithTiles.length)];
+          effectiveTargetIndex = randomCrop.index;
+          console.log(`调试模式: 随机选择地块${effectiveTargetIndex}作为目标`);
+        } else {
+          console.warn('调试模式: 没有可用的作物目标');
+          return;
+        }
       }
     }
 
@@ -1494,5 +1510,77 @@ export class HealingSystem {
       isDebugMode: true,
       skillName: debugSkill.name
     });
+  }
+
+  // ==================== 公共调试接口 ====================
+  /**
+   * 公共调试方法：直接使用技能
+   * @param skillId 技能ID
+   * @param targetTileIndex 目标地块索引，-1表示不需要目标
+   */
+  public debugApplySkill(skillId: string, targetTileIndex: number = -1): void {
+    this.handleDebugSkillUse(skillId, targetTileIndex);
+  }
+
+  /**
+   * 调试方法：获取作物状态
+   */
+  public debugGetCropStatus(): { cropCount: number; crops: Array<{ index: number; health: number; maxHealth: number }> } {
+    const crops: Array<{ index: number; health: number; maxHealth: number }> = [];
+    
+    this.gameState.tiles.forEach((tile, index) => {
+      if (tile && tile.crop) {
+        crops.push({
+          index: index,
+          health: tile.crop.stats.health,
+          maxHealth: tile.crop.stats.maxHealth
+        });
+      }
+    });
+
+    return {
+      cropCount: crops.length,
+      crops: crops
+    };
+  }
+
+  /**
+   * 调试方法：基础治疗（调用实际技能效果）
+   */
+  public debugApplyHeal(tileIndex: number, healAmount: number = 25): void {
+    console.log(`调试基础治疗: 地块${tileIndex}, 治疗量${healAmount}`);
+    this.debugApplySkill('1', tileIndex); // 使用疗伤技能
+  }
+
+  /**
+   * 调试方法：治疗链（调用实际技能效果）
+   */
+  public debugApplyHealingChain(tileIndex: number, healAmount: number = 30, maxTargets: number = 4): void {
+    console.log(`调试治疗链: 地块${tileIndex}, 治疗量${healAmount}, 最大目标${maxTargets}`);
+    this.debugApplySkill('2', tileIndex); // 使用治疗链技能
+  }
+
+  /**
+   * 调试方法：自然之力（调用实际技能效果）
+   */
+  public debugApplyNatureForce(healPercent: number = 40, targetCount: number = 3): void {
+    console.log(`调试自然之力: 治疗百分比${healPercent}%, 目标数量${targetCount}`);
+    this.debugApplySkill('203', -1); // 使用自然之力技能
+  }
+
+  /**
+   * 调试方法：生命共享（调用实际技能效果）
+   */
+  public debugApplyLifeShare(): void {
+    console.log(`调试生命共享`);
+    this.debugApplySkill('201', -1); // 使用生命共享技能
+  }
+
+  /**
+   * 调试方法：治疗大雨（调用实际技能效果）
+   */
+  public debugApplyHealingRain(centerTileIndex: number = -1): void {
+    console.log(`调试治疗大雨: 中心地块${centerTileIndex}`);
+    this.debugApplySkill('401', centerTileIndex); // 使用治疗大雨技能
   }
 }
