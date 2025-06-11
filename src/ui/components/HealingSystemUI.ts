@@ -457,6 +457,12 @@ export class HealingSystemUI {
       const range = parts[2];
       return `消耗果实，范围${range}内恢复${amount}点生命值`;
     }
+    if (effect.startsWith('heal_gamble:')) {
+      const parts = effect.split(':');
+      const healAmount = parts[1];
+      const damageAmount = parts[2];
+      return `50%几率治疗${healAmount}点，50%几率治疗${damageAmount}点生命值`;
+    }
     if (effect.startsWith('chain_heal:')) {
       const parts = effect.split(':');
       const amount = parts[1];

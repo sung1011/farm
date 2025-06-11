@@ -69,6 +69,7 @@ export class HealingSystem {
       '101', // 紧急救治
       '102', // 生命汲取
       '103', // 果实治疗
+      '104', // 生命赌博
       '201', // 生命共享
       '202', // 连锁反应
       '203', // 自然之力
@@ -433,6 +434,9 @@ export class HealingSystem {
         // this.applyFruitHealEffect(targetTileIndex, 50, 1);
         console.log('果实治疗技能暂未实现');
         break;
+      case 104: // 生命赌博
+        this.applyLifeGambleEffect(targetTileIndex, 80, 20);
+        break;
       case 202: // 连锁反应
         // this.applyChainReactionBuff(targetTileIndex, 50, 10);
         console.log('连锁反应技能暂未实现');
@@ -638,6 +642,55 @@ export class HealingSystem {
     } else {
       console.log(`生命汲取失败: 范围${range}内没有足够生命值的作物`);
     }
+  }
+
+  /**
+   * 应用生命赌博效果
+   * 50%几率高治疗量，50%几率低治疗量
+   * @param tileIndex 目标地块索引
+   * @param highHealAmount 高治疗量
+   * @param lowHealAmount 低治疗量
+   */
+  private applyLifeGambleEffect(tileIndex: number, highHealAmount: number, lowHealAmount: number): void {
+    const tile = this.gameState.tiles[tileIndex];
+    if (!tile || !tile.crop) return;
+
+    const oldHealth = tile.crop.stats.health;
+    const wasFruit = tile.crop.isFruit();
+    
+    // 50%几率决定是高治疗量还是低治疗量
+    const isHighHeal = Math.random() < 0.5;
+    const healAmount = isHighHeal ? highHealAmount : lowHealAmount;
+    
+    // 治疗逻辑
+    tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + healAmount);
+    const actualHeal = tile.crop.stats.health - oldHealth;
+    const isFruitNow = tile.crop.isFruit();
+
+    console.log(`生命赌博 - ${isHighHeal ? '高' : '低'}治疗: 地块${tileIndex}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
+
+    // 显示绿色漂字特效
+    if (actualHeal > 0) {
+      const tileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
+      if (tileElement) {
+        this.effectsRenderer.showHealthRegenerationEffect(tileElement, actualHeal);
+      }
+    }
+
+    // 检查是否从作物变为果实
+    if (!wasFruit && isFruitNow) {
+      console.log(`生命赌博治疗后作物成熟: 地块${tileIndex} 变为果实状态`);
+    }
+
+    // 更新地块状态
+    this.gameState.updateTile(tileIndex, tile);
+
+    // 强制触发UI更新
+    this.eventSystem.emit(GameEvents.TILE_UPDATED, {
+      index: tileIndex,
+      type: tile.type,
+      health: tile.crop.stats.health
+    });
   }
 
   /**

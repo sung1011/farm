@@ -57,8 +57,8 @@ export const healingSkillsData: IHealingSkill[] = [
   {
     id: 104,
     name: '生命赌博',
-    description: '50%几率治疗100点，50%几率扣除20点生命值',
-    effect: 'heal_gamble:100:20',
+    description: '50%几率治疗80点，50%几率治疗20点生命值',
+    effect: 'heal_gamble:80:20',
     manaCost: 30,
     cooldown: 8,
     currentCooldown: 0,
