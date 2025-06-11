@@ -166,6 +166,19 @@ export class FarmRenderer {
       });
     }
 
+    // 保存现有的buff图标
+    const existingBuffIcons: { [index: number]: HTMLElement[] } = {};
+    if (this.tileElements.length > 0) {
+      this.tileElements.forEach((element, index) => {
+        if (element) {
+          const buffIcons = Array.from(element.querySelectorAll('.buff-icon')) as HTMLElement[];
+          if (buffIcons.length > 0) {
+            existingBuffIcons[index] = buffIcons.map(icon => icon.cloneNode(true) as HTMLElement);
+          }
+        }
+      });
+    }
+
     // 清空现有地块
     this.farmGridElement.innerHTML = '';
     this.tileElements = [];
@@ -290,6 +303,13 @@ export class FarmRenderer {
       // 添加到DOM
       this.farmGridElement?.appendChild(tileElement);
       this.tileElements[index] = tileElement;
+      
+      // 恢复buff图标
+      if (existingBuffIcons[index]) {
+        existingBuffIcons[index].forEach(buffIcon => {
+          tileElement.appendChild(buffIcon);
+        });
+      }
       
       // 恢复目标选择模式的CSS类
       if (targetSelectionState && targetSelectionClasses[index]) {

@@ -809,9 +809,16 @@ export class HealingSystem {
     const affectedTiles = this.getTilesInRange(centerTileIndex, range);
 
     console.log(`治疗大雨: 中心地块${centerTileIndex}, 影响${affectedTiles.length}个地块`);
+    console.log(`受影响地块: [${affectedTiles.join(', ')}]`);
 
     // 播放治疗大雨特效
     this.showHealingRainEffects(centerTileIndex, affectedTiles);
+
+    // 显示治疗大雨buff图标（在范围内的地块上）
+    console.log(`🌧️ 即将调用showHealingRainBuffIcons`);
+    this.effectsRenderer.showHealingRainBuffIcons(affectedTiles, duration);
+    console.log(`🌧️ showHealingRainBuffIcons调用完成，持续时间: ${duration}秒`);
+    console.log(`🌧️ 预计${duration}秒后(${new Date(Date.now() + duration * 1000).toLocaleTimeString()})图标将被清理`);
 
     const healInterval = setInterval(() => {
       affectedTiles.forEach(tileIndex => {

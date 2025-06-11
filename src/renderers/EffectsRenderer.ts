@@ -3,6 +3,12 @@
  * 负责处理游戏中各种视觉特效的渲染
  */
 export class EffectsRenderer {
+  private buffCleanupInterval: number | null = null;
+
+  constructor() {
+    // 启动buff清理器
+    this.startBuffCleanup();
+  }
   /**
    * 显示浇水特效
    * @param element 目标元素
@@ -331,6 +337,134 @@ export class EffectsRenderer {
 
     // 添加必要的CSS动画
     this.addRainAnimations();
+  }
+
+  /**
+   * 显示治疗大雨范围buff图标
+   * @param affectedTiles 受影响的地块索引数组
+   * @param duration 持续时间（秒）
+   */
+  public showHealingRainBuffIcons(affectedTiles: number[], duration: number): void {
+    console.log(`🌧️ 开始显示治疗大雨buff图标: ${affectedTiles.length}个地块, 持续${duration}秒`);
+    console.log(`受影响地块: [${affectedTiles.join(', ')}]`);
+    
+    let successCount = 0;
+    affectedTiles.forEach(tileIndex => {
+      const tileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
+      if (tileElement) {
+        console.log(`✅ 找到地块${tileIndex}的DOM元素，添加buff图标`);
+        this.addBuffIcon(tileElement, 'healing-rain', '🌧️', duration);
+        successCount++;
+      } else {
+        console.warn(`❌ 找不到地块${tileIndex}的DOM元素`);
+      }
+    });
+    
+    console.log(`🌧️ Buff图标显示完成: ${successCount}/${affectedTiles.length}个地块成功添加图标`);
+  }
+
+  /**
+   * 为地块添加buff图标
+   * @param tileElement 地块元素
+   * @param buffType buff类型
+   * @param icon 图标字符
+   * @param duration 持续时间（秒）
+   */
+  private addBuffIcon(tileElement: HTMLElement, buffType: string, icon: string, duration: number): void {
+    console.log(`📌 为地块添加buff图标: ${buffType}, 图标: ${icon}, 持续时间: ${duration}秒`);
+    
+    // 检查是否已存在相同类型的buff图标
+    const existingBuff = tileElement.querySelector(`.buff-icon[data-buff-type="${buffType}"]`);
+    if (existingBuff) {
+      console.log(`🔄 移除已存在的${buffType}类型buff图标`);
+      // 如果已存在，移除旧的重新创建
+      existingBuff.remove();
+    }
+
+    // 计算过期时间戳
+    const expirationTime = Date.now() + (duration * 1000);
+
+    // 创建buff图标元素
+    const buffIcon = document.createElement('div');
+    buffIcon.className = 'buff-icon';
+    buffIcon.setAttribute('data-buff-type', buffType);
+    buffIcon.setAttribute('data-expiration-time', expirationTime.toString());
+    buffIcon.style.cssText = `
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 18px;
+      height: 18px;
+      background: rgba(100, 149, 237, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      z-index: 15;
+      pointer-events: none;
+      animation: buffPulse 2s ease-in-out infinite;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    `;
+    buffIcon.textContent = icon;
+
+    // 添加到地块元素
+    tileElement.appendChild(buffIcon);
+    console.log(`✅ Buff图标已添加到DOM，过期时间: ${new Date(expirationTime).toLocaleTimeString()}`);
+
+    // 确保CSS动画已添加
+    this.addBuffAnimations();
+    console.log(`🎨 CSS动画样式已确保添加`);
+  }
+
+  /**
+   * 移除地块的buff图标（预留给未来功能）
+   * @param tileElement 地块元素
+   * @param buffType buff类型
+   */
+  public removeBuffIcon(tileElement: HTMLElement, buffType: string): void {
+    const buffIcon = tileElement.querySelector(`.buff-icon[data-buff-type="${buffType}"]`);
+    if (buffIcon) {
+      buffIcon.remove();
+    }
+  }
+
+  /**
+   * 添加buff图标的CSS动画
+   */
+  private addBuffAnimations(): void {
+    // 检查是否已经添加过动画样式
+    if (document.getElementById('buff-animations')) {
+      return;
+    }
+
+    const style = document.createElement('style');
+    style.id = 'buff-animations';
+    style.textContent = `
+      @keyframes buffPulse {
+        0%, 100% { 
+          transform: scale(1);
+          opacity: 0.9;
+        }
+        50% { 
+          transform: scale(1.1);
+          opacity: 1;
+        }
+      }
+      
+      @keyframes buffFadeOut {
+        0% { 
+          opacity: 1;
+          transform: scale(1);
+        }
+        100% { 
+          opacity: 0;
+          transform: scale(0.8);
+        }
+      }
+    `;
+    document.head.appendChild(style);
   }
 
   /**
@@ -709,5 +843,72 @@ export class EffectsRenderer {
       }
     `;
     document.head.appendChild(style);
+  }
+
+  /**
+   * 启动buff图标清理器
+   */
+  private startBuffCleanup(): void {
+    // 如果已经有清理器在运行，不要重复启动
+    if (this.buffCleanupInterval !== null) {
+      return;
+    }
+
+    console.log(`🧹 启动buff图标清理器，每5秒检查一次过期图标`);
+    this.buffCleanupInterval = window.setInterval(() => {
+      this.cleanupExpiredBuffs();
+    }, 5000); // 每5秒检查一次
+  }
+
+  /**
+   * 清理过期的buff图标
+   */
+  private cleanupExpiredBuffs(): void {
+    const currentTime = Date.now();
+    const allBuffIcons = document.querySelectorAll('.buff-icon[data-expiration-time]');
+    let removedCount = 0;
+
+    allBuffIcons.forEach(buffIcon => {
+      const expirationTime = parseInt(buffIcon.getAttribute('data-expiration-time') || '0');
+      const buffType = buffIcon.getAttribute('data-buff-type') || 'unknown';
+      
+      if (currentTime >= expirationTime) {
+        console.log(`🗑️ 清理过期的${buffType}buff图标，过期时间: ${new Date(expirationTime).toLocaleTimeString()}`);
+        
+        // 添加消失动画
+        (buffIcon as HTMLElement).style.animation = 'buffFadeOut 0.5s ease-out forwards';
+        
+        setTimeout(() => {
+          if (buffIcon.parentElement) {
+            buffIcon.parentElement.removeChild(buffIcon);
+            console.log(`✅ ${buffType}buff图标已被清理器移除`);
+          }
+        }, 500);
+        
+        removedCount++;
+      }
+    });
+
+    if (removedCount > 0) {
+      console.log(`🧹 清理器移除了 ${removedCount} 个过期buff图标`);
+    }
+  }
+
+  /**
+   * 停止buff图标清理器
+   */
+  public stopBuffCleanup(): void {
+    if (this.buffCleanupInterval !== null) {
+      window.clearInterval(this.buffCleanupInterval);
+      this.buffCleanupInterval = null;
+      console.log(`🛑 buff图标清理器已停止`);
+    }
+  }
+
+  /**
+   * 销毁渲染器，清理资源
+   */
+  public destroy(): void {
+    this.stopBuffCleanup();
   }
 }
