@@ -71,6 +71,7 @@ export class HealingSystem {
       '202', // 连锁反应
       '203', // 自然之力
       '401', // 治疗大雨
+      '402', // 护盾屏障
       // 可以根据游戏进度添加更多技能
     ];
 
@@ -89,7 +90,7 @@ export class HealingSystem {
     // 深拷贝技能数据以避免修改原始数据
     const allSkills = JSON.parse(JSON.stringify(healingSkillsData));
     
-    // 设置玩家初始拥有的技能ID（包括自然之力）
+    // 设置玩家初始拥有的技能ID（包括护盾屏障）
     const playerOwnedSkillIds = [
       1,   // 疗伤 (槽1初始技能)
       2,   // 治疗链 (槽2初始技能)
@@ -97,7 +98,8 @@ export class HealingSystem {
       4,   // 生命之泉 (槽4初始技能)
       201, // 生命共享
       202, // 连锁反应
-      203  // 自然之力
+      203, // 自然之力
+      402  // 护盾屏障
     ];
     
     // 设置初始装备的技能
@@ -357,6 +359,9 @@ export class HealingSystem {
         case 203: // 自然之力
           this.applyNatureForceEffect(40, 3); // 40% 血量恢复
           break;
+        case 402: // 护盾屏障
+          this.applyShieldBarrierEffect(20); // 持续20秒
+          break;
       }
       // 发送治疗效果应用事件
       this.eventSystem.emit(GameEvents.HEALING_EFFECT_APPLIED, {
@@ -382,7 +387,8 @@ export class HealingSystem {
         this.applyDebuffBeastEffect(targetTileIndex, 20, 10);
         break;
       case 4: // 生命之泉
-        this.applyLifeSpringEffect(targetTileIndex, '10%', 3, 30);
+        // this.applyLifeSpringEffect(targetTileIndex, '10%', 3, 30);
+        console.log('生命之泉技能暂未实现');
         break;
       case 101: // 紧急救治
         this.applyHealWithDebuffEffect(targetTileIndex, 80, 8);
@@ -391,10 +397,12 @@ export class HealingSystem {
         this.applyLifeDrainEffect(targetTileIndex, 20, 2);
         break;
       case 103: // 果实治疗
-        this.applyFruitHealEffect(targetTileIndex, 50, 1);
+        // this.applyFruitHealEffect(targetTileIndex, 50, 1);
+        console.log('果实治疗技能暂未实现');
         break;
       case 202: // 连锁反应
-        this.applyChainReactionBuff(targetTileIndex, 50, 10);
+        // this.applyChainReactionBuff(targetTileIndex, 50, 10);
+        console.log('连锁反应技能暂未实现');
         break;
       case 401: // 治疗大雨
         this.applyHealAreaOverTimeEffect(targetTileIndex, 20, 2, 15, 2);
@@ -425,9 +433,15 @@ export class HealingSystem {
 
     console.log(`治疗作物: 地块${tileIndex}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
 
-    // 触发连锁反应检查
+    // 显示绿色漂字特效
     if (actualHeal > 0) {
-      this.handleChainReactionHealing(tileIndex, actualHeal);
+      const tileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
+      if (tileElement) {
+        this.effectsRenderer.showHealthRegenerationEffect(tileElement, actualHeal);
+      } else {
+        console.error(`❌ 找不到地块${tileIndex}的DOM元素`);
+      }
+      // this.handleChainReactionHealing(tileIndex, actualHeal);
     }
 
     // 检查是否从作物变为果实
@@ -469,7 +483,7 @@ export class HealingSystem {
 
     // 触发连锁反应检查
     if (actualHeal > 0) {
-      this.handleChainReactionHealing(tileIndex, actualHeal);
+      // this.handleChainReactionHealing(tileIndex, actualHeal);
     }
 
     // 施加虚弱debuff（降低作物的攻击力）
@@ -567,9 +581,13 @@ export class HealingSystem {
       console.log(`生命汲取完成: 目标地块${targetTileIndex}获得${actualHeal}点生命值, 血量: ${targetTile.crop.stats.health}/${targetTile.crop.stats.maxHealth}`);
       console.log(`共从${drainedFromTiles.length}个作物汲取了${totalDrained}点生命值`);
 
-      // 触发连锁反应检查
+      // 显示绿色漂字特效
       if (actualHeal > 0) {
-        this.handleChainReactionHealing(targetTileIndex, actualHeal);
+        const tileElement = document.querySelector(`[data-index="${targetTileIndex}"]`) as HTMLElement;
+        if (tileElement) {
+          this.effectsRenderer.showHealthRegenerationEffect(tileElement, actualHeal);
+        }
+        // this.handleChainReactionHealing(targetTileIndex, actualHeal);
       }
 
       // 检查是否从作物变为果实
@@ -625,9 +643,21 @@ export class HealingSystem {
 
         console.log(`治疗链(${healedTiles.size + 1}/${maxTargets}): 地块${currentTileIndex}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
 
-        // 触发连锁反应检查
+        // 显示绿色漂字特效
+        console.log(`🔍 治疗链漂字检查: actualHeal=${actualHeal}, 地块${currentTileIndex}`);
         if (actualHeal > 0) {
-          this.handleChainReactionHealing(currentTileIndex, actualHeal);
+          const tileElement = document.querySelector(`[data-index="${currentTileIndex}"]`) as HTMLElement;
+          console.log(`🔍 治疗链DOM查询: 地块${currentTileIndex}, 元素=${!!tileElement}`);
+          if (tileElement) {
+            console.log(`🎯 治疗链漂字特效: +${actualHeal} 在地块${currentTileIndex}`);
+            this.effectsRenderer.showHealthRegenerationEffect(tileElement, actualHeal);
+            console.log(`✅ 治疗链漂字特效调用完成`);
+          } else {
+            console.error(`❌ 治疗链找不到地块${currentTileIndex}的DOM元素`);
+          }
+          // this.handleChainReactionHealing(currentTileIndex, actualHeal);
+        } else {
+          console.log(`⚠️ 治疗链没有实际治疗: actualHeal=${actualHeal}`);
         }
 
         // 检查是否从作物变为果实
@@ -711,8 +741,14 @@ export class HealingSystem {
           if (actualHeal > 0) {
             console.log(`治疗大雨: 地块${tileIndex}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
 
+            // 显示绿色漂字特效
+            const tileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
+            if (tileElement) {
+              this.effectsRenderer.showHealthRegenerationEffect(tileElement, actualHeal);
+            }
+
             // 触发连锁反应检查
-            this.handleChainReactionHealing(tileIndex, actualHeal);
+            // this.handleChainReactionHealing(tileIndex, actualHeal);
 
             // 检查是否从作物变为果实
             if (!wasFruit && isFruitNow) {
@@ -790,9 +826,13 @@ export class HealingSystem {
 
         console.log(`自然之力治疗: 地块${tileIndex}, 恢复${actualHeal}点生命值(${healPercentage}%), 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
 
-        // 触发连锁反应检查
+        // 显示绿色漂字特效
         if (actualHeal > 0) {
-          this.handleChainReactionHealing(tileIndex, actualHeal);
+          const tileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
+          if (tileElement) {
+            this.effectsRenderer.showHealthRegenerationEffect(tileElement, actualHeal);
+          }
+          // this.handleChainReactionHealing(tileIndex, actualHeal);
         }
 
         // 检查是否从作物变为果实
@@ -899,6 +939,9 @@ export class HealingSystem {
 
     // 清理过期的连锁反应buff
     this.cleanupExpiredChainReactionBuffs();
+    
+    // 清理过期的护盾状态
+    this.cleanupExpiredShields();
   }
 
   /**
@@ -972,6 +1015,7 @@ export class HealingSystem {
     return this.healingState.maxMana;
   }
 
+  // ==================== 调试专用公共方法 ====================
   /**
    * 发送初始技能槽位数据
    */
@@ -1090,7 +1134,7 @@ export class HealingSystem {
   private showHealingRainEffects(centerTileIndex: number, affectedTiles: number[]): void {
     try {
       // 获取中心地块的DOM元素
-      const centerElement = document.querySelector(`[data-tile-index="${centerTileIndex}"]`) as HTMLElement;
+      const centerElement = document.querySelector(`[data-index="${centerTileIndex}"]`) as HTMLElement;
       if (!centerElement) {
         console.warn(`治疗大雨特效: 找不到中心地块${centerTileIndex}的DOM元素`);
         return;
@@ -1099,7 +1143,7 @@ export class HealingSystem {
       // 获取所有受影响地块的DOM元素
       const affectedElements: HTMLElement[] = [];
       affectedTiles.forEach(tileIndex => {
-        const element = document.querySelector(`[data-tile-index="${tileIndex}"]`) as HTMLElement;
+        const element = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
         if (element) {
           affectedElements.push(element);
         }
@@ -1159,9 +1203,13 @@ export class HealingSystem {
 
       console.log(`生命共享: 地块${index}, 血量变化${healthChange > 0 ? '+' : ''}${healthChange}, 新血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
 
-      // 触发连锁反应检查（仅对血量增加的作物）
+      // 显示绿色漂字特效（仅对血量增加的作物）
       if (healthChange > 0) {
-        this.handleChainReactionHealing(index, healthChange);
+        const tileElement = document.querySelector(`[data-index="${index}"]`) as HTMLElement;
+        if (tileElement) {
+          this.effectsRenderer.showHealthRegenerationEffect(tileElement, healthChange);
+        }
+        // this.handleChainReactionHealing(index, healthChange);
       }
 
       // 检查是否从作物变为果实，或从果实变为作物
@@ -1186,189 +1234,49 @@ export class HealingSystem {
   }
 
   /**
-   * 应用果实治疗效果
-   * 消耗目标作物的一个果实，范围内所有作物回血
-   * @param targetTileIndex 目标地块索引（必须是果实）
-   * @param healAmount 治疗量
-   * @param range 治疗范围
+   * 应用护盾屏障效果
+   * 为所有作物添加护盾，抵挡下一次攻击
+   * @param duration 护盾持续时间（秒）
    */
-  private applyFruitHealEffect(targetTileIndex: number, healAmount: number, range: number): void {
-    const targetTile = this.gameState.tiles[targetTileIndex];
-    if (!targetTile || !targetTile.crop) {
-      console.log(`果实治疗失败: 目标地块${targetTileIndex}无作物`);
-      return;
-    }
-
-    // 检查目标是否为果实
-    if (!targetTile.crop.isFruit()) {
-      console.log(`果实治疗失败: 地块${targetTileIndex}不是果实状态`);
-      return;
-    }
-
-    // 消耗果实（减少血量，使其退回到作物状态）
-    const fruitThreshold = targetTile.crop.stats.maxHealth * 0.8; // 假设80%血量为果实阈值
-    targetTile.crop.stats.health = Math.max(1, fruitThreshold - 1); // 确保不死亡但退回作物状态
-    
-    console.log(`果实治疗: 消耗地块${targetTileIndex}的果实，范围${range}内作物回血${healAmount}点`);
-
-    // 获取目标地块的位置
-    const targetRow = Math.floor(targetTileIndex / this.gameState.farmSize.cols);
-    const targetCol = targetTileIndex % this.gameState.farmSize.cols;
-    
-    let healedCount = 0;
-    const healedTiles: number[] = [];
-
-    // 遍历所有地块，找到范围内的作物进行治疗
+  private applyShieldBarrierEffect(duration: number): void {
+    // 获取所有有作物的地块
+    const cropTiles: { index: number, tile: any }[] = [];
     this.gameState.tiles.forEach((tile, index) => {
-      if (!tile || !tile.crop) return;
-
-      const row = Math.floor(index / this.gameState.farmSize.cols);
-      const col = index % this.gameState.farmSize.cols;
-      const distance = Math.max(Math.abs(row - targetRow), Math.abs(col - targetCol));
-
-      // 在范围内的作物都进行治疗
-      if (distance <= range) {
-        const oldHealth = tile.crop.stats.health;
-        const wasFruit = tile.crop.isFruit();
-
-        tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + healAmount);
-        const actualHeal = tile.crop.stats.health - oldHealth;
-        const isFruitNow = tile.crop.isFruit();
-
-        if (actualHeal > 0) {
-          healedCount++;
-          healedTiles.push(index);
-          
-          console.log(`果实治疗: 地块${index}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
-
-          // 触发连锁反应检查
-          this.handleChainReactionHealing(index, actualHeal);
-
-          // 检查是否从作物变为果实
-          if (!wasFruit && isFruitNow) {
-            console.log(`果实治疗后作物成熟: 地块${index} 变为果实状态`);
-          }
-
-          // 更新地块状态
-          this.gameState.updateTile(index, tile);
-          this.eventSystem.emit(GameEvents.TILE_UPDATED, {
-            index: index,
-            type: tile.type,
-            health: tile.crop.stats.health
-          });
-        }
+      if (tile && tile.type === TileType.CROP && tile.crop) {
+        cropTiles.push({ index, tile });
       }
     });
 
-    // 更新目标地块状态（果实被消耗）
-    this.gameState.updateTile(targetTileIndex, targetTile);
-    this.eventSystem.emit(GameEvents.TILE_UPDATED, {
-      index: targetTileIndex,
-      type: targetTile.type,
-      health: targetTile.crop.stats.health
-    });
-
-    console.log(`果实治疗完成: 共治疗了${healedCount}个作物, 地块: [${healedTiles.join(', ')}]`);
-  }
-
-  /**
-   * 应用连锁反应buff效果
-   * 给目标作物添加连锁反应buff，使其在接受治疗时分配一部分治疗量给其他作物
-   * @param targetTileIndex 目标地块索引
-   * @param percentage 分配百分比
-   * @param duration 持续时间（秒）
-   */
-  private applyChainReactionBuff(targetTileIndex: number, percentage: number, duration: number): void {
-    const tile = this.gameState.tiles[targetTileIndex];
-    if (!tile || !tile.crop) {
-      console.log(`连锁反应失败: 目标地块${targetTileIndex}无作物`);
+    if (cropTiles.length === 0) {
+      console.log(`护盾屏障: 农场中没有作物可以获得护盾`);
       return;
     }
 
-    const expirationTime = Date.now() + (duration * 1000);
-    this.chainReactionBuffs.set(targetTileIndex, { percentage, expirationTime });
+    console.log(`护盾屏障: 为${cropTiles.length}个作物添加护盾，持续${duration}秒`);
 
-    console.log(`连锁反应buff: 地块${targetTileIndex}, 分配${percentage}%治疗量, 持续${duration}秒`);
-
-    // 设置定时器清除buff
-    setTimeout(() => {
-      this.chainReactionBuffs.delete(targetTileIndex);
-      console.log(`连锁反应buff过期: 地块${targetTileIndex}`);
-    }, duration * 1000);
-
-    // 更新地块状态
-    this.gameState.updateTile(targetTileIndex, tile);
-
-    // 触发UI更新
-    this.eventSystem.emit(GameEvents.TILE_UPDATED, {
-      index: targetTileIndex,
-      type: tile.type,
-      health: tile.crop.stats.health
-    });
-  }
-
-  /**
-   * 处理连锁反应治疗分配
-   * 当一个有连锁反应buff的作物接受治疗时，将一部分治疗量分配给随机的其他作物
-   * @param healedTileIndex 接受治疗的地块索引
-   * @param healAmount 原始治疗量
-   */
-  private handleChainReactionHealing(healedTileIndex: number, healAmount: number): void {
-    const buff = this.chainReactionBuffs.get(healedTileIndex);
-    if (!buff || Date.now() > buff.expirationTime) {
-      // buff已过期，清理
-      if (buff) {
-        this.chainReactionBuffs.delete(healedTileIndex);
-      }
-      return;
-    }
-
-    // 计算分配给其他作物的治疗量
-    const chainHealAmount = Math.floor(healAmount * (buff.percentage / 100));
-    if (chainHealAmount <= 0) return;
-
-    // 找到所有其他有作物的地块
-    const otherCropTiles: number[] = [];
-    this.gameState.tiles.forEach((tile, index) => {
-      if (index !== healedTileIndex && tile && tile.type === TileType.CROP && tile.crop) {
-        otherCropTiles.push(index);
-      }
-    });
-
-    if (otherCropTiles.length === 0) {
-      console.log(`连锁反应: 没有其他作物可以分配治疗`);
-      return;
-    }
-
-    // 随机选择一个其他作物进行治疗
-    const randomIndex = otherCropTiles[Math.floor(Math.random() * otherCropTiles.length)];
-    const targetTile = this.gameState.tiles[randomIndex];
-    
-    if (targetTile && targetTile.crop) {
-      const oldHealth = targetTile.crop.stats.health;
-      const wasFruit = targetTile.crop.isFruit();
-
-      targetTile.crop.stats.health = Math.min(targetTile.crop.stats.maxHealth, targetTile.crop.stats.health + chainHealAmount);
-      const actualHeal = targetTile.crop.stats.health - oldHealth;
-      const isFruitNow = targetTile.crop.isFruit();
-
-      console.log(`连锁反应治疗: 地块${healedTileIndex} -> 地块${randomIndex}, 分配${actualHeal}点生命值, 血量: ${targetTile.crop.stats.health}/${targetTile.crop.stats.maxHealth}`);
-
-      // 检查是否从作物变为果实
-      if (!wasFruit && isFruitNow) {
-        console.log(`连锁反应后作物成熟: 地块${randomIndex} 变为果实状态`);
-      }
+    // 为所有作物添加护盾
+    const shieldedTiles: number[] = [];
+    cropTiles.forEach(({ index, tile }) => {
+      // 给作物添加护盾
+      tile.crop.giveShield(duration);
+      
+      console.log(`护盾屏障: 地块${index}的作物获得护盾保护`);
 
       // 更新地块状态
-      this.gameState.updateTile(randomIndex, targetTile);
-
-      // 触发UI更新
+      this.gameState.updateTile(index, tile);
       this.eventSystem.emit(GameEvents.TILE_UPDATED, {
-        index: randomIndex,
-        type: targetTile.type,
-        health: targetTile.crop.stats.health
+        index: index,
+        type: tile.type,
+        hasShield: true
       });
-    }
+
+      shieldedTiles.push(index);
+
+      // 播放护盾效果
+      this.effectsRenderer.playShieldEffect(index);
+    });
+
+    console.log(`护盾屏障完成: 共为${shieldedTiles.length}个作物添加护盾, 地块: [${shieldedTiles.join(', ')}]`);
   }
 
   /**
@@ -1391,87 +1299,20 @@ export class HealingSystem {
   }
 
   /**
-   * 应用生命之泉效果
-   * 在指定空地上创建泉水，定时治疗随机作物
-   * @param tileIndex 目标地块索引 
-   * @param healAmount 每次治疗量（支持百分比如'10%'或固定数值）
-   * @param interval 治疗间隔（秒）
-   * @param duration 持续时间（秒）
+   * 清理过期的护盾状态
    */
-  private applyLifeSpringEffect(tileIndex: number, healAmount: string | number, interval: number, duration: number): void {
-    const tile = this.gameState.tiles[tileIndex];
-    if (!tile || tile.type !== TileType.EMPTY) {
-      console.log(`生命之泉只能施放在空地上: 地块${tileIndex}, 当前类型: ${tile?.type}`);
-      return;
-    }
-
-    console.log(`在地块${tileIndex}创建生命之泉, 治疗量: ${healAmount}, 间隔: ${interval}秒, 持续: ${duration}秒`);
-
-    // 添加泉水图标覆盖
-    console.log(`生命之泉: 发送farm:add_tile_overlay事件, 地块: ${tileIndex}, 类型: life_spring`);
-    this.eventSystem.emit('farm:add_tile_overlay', {
-      tileIndex: tileIndex,
-      overlayType: 'life_spring'
-    });
-
-    // 设置定时治疗
-    const intervalId = setInterval(() => {
-      this.performLifeSpringHealing(healAmount);
-    }, interval * 1000);
-
-    // 设置持续时间结束后的清理
-    setTimeout(() => {
-      clearInterval(intervalId);
-      
-      // 移除泉水图标覆盖
-      this.eventSystem.emit('farm:remove_tile_overlay', {
-        tileIndex: tileIndex,
-        overlayType: 'life_spring'
-      });
-
-      console.log(`生命之泉结束: 地块${tileIndex}`);
-    }, duration * 1000);
-  }
-
-  /**
-   * 执行生命之泉的治疗
-   */
-  private performLifeSpringHealing(healAmount: string | number): void {
-    // 找到所有有作物的地块
-    const cropTiles: number[] = [];
+  private cleanupExpiredShields(): void {
     this.gameState.tiles.forEach((tile, index) => {
-      if (tile.crop && tile.crop.stats.health < tile.crop.stats.maxHealth) {
-        cropTiles.push(index);
+      if (tile && tile.type === TileType.CROP && tile.crop) {
+        const hadShield = tile.crop.hasShield;
+        tile.crop.updateShieldStatus();
+        
+        // 如果护盾刚刚过期，移除视觉效果
+        if (hadShield && !tile.crop.hasShield) {
+          this.effectsRenderer.removeShieldEffect(index);
+          console.log(`护盾过期: 地块${index}的护盾已移除`);
+        }
       }
     });
-
-    if (cropTiles.length === 0) {
-      console.log('生命之泉: 没有需要治疗的作物');
-      return;
-    }
-
-    // 随机选择一个作物进行治疗
-    const randomIndex = Math.floor(Math.random() * cropTiles.length);
-    const targetTileIndex = cropTiles[randomIndex];
-    const targetTile = this.gameState.tiles[targetTileIndex];
-    
-    if (!targetTile || !targetTile.crop) {
-      console.log('生命之泉: 目标作物不存在');
-      return;
-    }
-
-    // 计算实际治疗量
-    let actualHealAmount: number;
-    if (typeof healAmount === 'string' && healAmount.endsWith('%')) {
-      // 百分比治疗
-      const percentage = parseFloat(healAmount.replace('%', ''));
-      actualHealAmount = Math.floor(targetTile.crop.stats.maxHealth * (percentage / 100));
-    } else {
-      // 固定数值治疗
-      actualHealAmount = typeof healAmount === 'number' ? healAmount : parseInt(healAmount.toString());
-    }
-    
-    this.applyHealEffect(targetTileIndex, actualHealAmount);
-    console.log(`生命之泉治疗: 地块${targetTileIndex} 恢复${actualHealAmount}点生命值 (${healAmount})`);
   }
 }

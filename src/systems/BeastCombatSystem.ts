@@ -463,10 +463,12 @@ export class BeastCombatSystem {
         return;
       }
 
-      targetTile.crop.takeDamage(attackResult.damage);
+      const actualDamage = targetTile.crop.takeDamage(attackResult.damage, beast.targetIndex);
 
-      // 增加野兽饱腹感
-      beast.increaseSatiety(attackResult.damage);
+      // 增加野兽饱腹感（只有实际造成伤害时才增加，护盾阻挡的不算）
+      if (actualDamage > 0) {
+        beast.increaseSatiety(actualDamage);
+      }
 
       // 增加野兽好感度（每次增加饱腹感，同时增加1%好感度）
       beast.increaseLikability(10);
@@ -548,10 +550,12 @@ export class BeastCombatSystem {
         return;
       }
 
-      targetTile.crop.takeDamage(skillDamage);
+      const actualDamage = targetTile.crop.takeDamage(skillDamage, targetTile.index);
 
-      // 增加野兽饱腹感
-      beast.increaseSatiety(skillDamage);
+      // 增加野兽饱腹感（只有实际造成伤害时才增加）
+      if (actualDamage > 0) {
+        beast.increaseSatiety(actualDamage);
+      }
 
       // 增加野兽好感度（每次增加饱腹感时，增加0.1%好感度）
       beast.increaseLikability(0.1);
@@ -638,10 +642,12 @@ export class BeastCombatSystem {
         return;
       }
 
-      targetTile.crop.takeDamage(skillDamage);
+      const actualDamage = targetTile.crop.takeDamage(skillDamage, targetTile.index);
 
-      // 增加野兽饱腹感
-      beast.increaseSatiety(skillDamage);
+      // 增加野兽饱腹感（只有实际造成伤害时才增加）
+      if (actualDamage > 0) {
+        beast.increaseSatiety(actualDamage);
+      }
 
       // 增加野兽好感度（每次增加饱腹感时，增加0.1%好感度）
       beast.increaseLikability(0.1);

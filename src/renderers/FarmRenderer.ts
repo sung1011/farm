@@ -176,6 +176,9 @@ export class FarmRenderer {
     // 创建并添加地块
     tiles.forEach((tile, index) => {
       const tileElement = document.createElement('div');
+      
+      // 添加地块索引数据属性，供特效系统使用
+      tileElement.setAttribute('data-index', index.toString());
 
       // 检查该地块是否有农民正在工作
       const state = this.store.getState();

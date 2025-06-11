@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>游戏中治疗漂字诊断</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f0f0f0;
+        }
+        
+        .diagnostic-panel {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        
+        .status.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .status.warning {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        
+        button:hover {
+            background-color: #0056b3;
+        }
+        
+        .log {
+            background-color: #333;
+            color: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <h1>游戏中治疗漂字诊断工具</h1>
+    
+    <div class="diagnostic-panel">
+        <h3>诊断步骤：</h3>
+        <p>这个工具将帮助诊断为什么治疗漂字不显示。请按顺序执行以下测试：</p>
+        
+        <button onclick="checkGameWindow()">1. 检查游戏窗口</button>
+        <button onclick="checkTileElements()">2. 检查地块元素</button>
+        <button onclick="testDirectHealingEffect()">3. 测试漂字特效</button>
+        <button onclick="simulateHealingSkill()">4. 模拟治疗技能</button>
+        <button onclick="clearLog()">清除日志</button>
+        
+        <div id="status-container"></div>
+    </div>
+    
+    <div class="log" id="log">诊断日志将在这里显示...\n</div>
+    
+    <script>
+        function log(message, type = 'info') {
+            const logElement = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const prefix = type === 'error' ? '❌' : type === 'success' ? '✅' : type === 'warning' ? '⚠️' : 'ℹ️';
+            logElement.textContent += `[${timestamp}] ${prefix} ${message}\n`;
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+        
+        function addStatus(message, type) {
+            const container = document.getElementById('status-container');
+            const status = document.createElement('div');
+            status.className = `status ${type}`;
+            status.textContent = message;
+            container.appendChild(status);
+        }
+        
+        function clearLog() {
+            document.getElementById('log').textContent = '诊断日志已清除...\n';
+            document.getElementById('status-container').innerHTML = '';
+        }
+        
+        function checkGameWindow() {
+            log('开始检查游戏窗口...');
+            
+            try {
+                // 尝试访问父窗口或游戏窗口
+                const gameWindow = window.parent !== window ? window.parent : window.opener || window;
+                
+                if (gameWindow) {
+                    log('找到游戏窗口', 'success');
+                    
+                    // 检查Game对象
+                    if (gameWindow.game) {
+                        log('找到Game对象', 'success');
+                        addStatus('✅ 游戏窗口和Game对象都正常', 'success');
+                        
+                        // 检查关键组件
+                        if (gameWindow.game.healingSystem) {
+                            log('找到HealingSystem', 'success');
+                        } else {
+                            log('未找到HealingSystem', 'error');
+                        }
+                        
+                        if (gameWindow.game.effectsRenderer) {
+                            log('找到EffectsRenderer', 'success');
+                        } else {
+                            log('未找到EffectsRenderer', 'error');
+                        }
+                    } else {
+                        log('未找到Game对象', 'error');
+                        addStatus('❌ 游戏未正确初始化', 'error');
+                    }
+                } else {
+                    log('无法访问游戏窗口', 'error');
+                    addStatus('❌ 无法访问游戏窗口，请在游戏页面中打开此工具', 'error');
+                }
+            } catch (error) {
+                log(`检查游戏窗口失败: ${error.message}`, 'error');
+                addStatus('❌ 跨窗口访问被阻止，请确保在同一页面中运行', 'error');
+            }
+        }
+        
+        function checkTileElements() {
+            log('开始检查地块元素...');
+            
+            try {
+                const gameWindow = window.parent !== window ? window.parent : window.opener || window;
+                const gameDocument = gameWindow.document;
+                
+                // 查找农场容器
+                const farmContainer = gameDocument.querySelector('.farm-container') || gameDocument.querySelector('#farm');
+                if (!farmContainer) {
+                    log('未找到农场容器', 'error');
+                    addStatus('❌ 未找到农场容器元素', 'error');
+                    return;
+                }
+                
+                log('找到农场容器', 'success');
+                
+                // 查找地块元素
+                const tileElements = gameDocument.querySelectorAll('[data-index]');
+                log(`找到 ${tileElements.length} 个带data-index属性的地块元素`, 'success');
+                
+                if (tileElements.length === 0) {
+                    log('未找到任何带data-index属性的地块', 'error');
+                    addStatus('❌ 地块元素缺少data-index属性', 'error');
+                    
+                    // 检查是否有其他地块元素
+                    const plotElements = gameDocument.querySelectorAll('.plot');
+                    log(`找到 ${plotElements.length} 个.plot元素`);
+                } else {
+                    addStatus(`✅ 找到 ${tileElements.length} 个正确的地块元素`, 'success');
+                    
+                    // 显示前几个地块的信息
+                    for (let i = 0; i < Math.min(3, tileElements.length); i++) {
+                        const tile = tileElements[i];
+                        const index = tile.getAttribute('data-index');
+                        const rect = tile.getBoundingClientRect();
+                        log(`地块${index}: 位置(${rect.left.toFixed(0)}, ${rect.top.toFixed(0)}), 大小(${rect.width.toFixed(0)}x${rect.height.toFixed(0)})`);
+                    }
+                }
+            } catch (error) {
+                log(`检查地块元素失败: ${error.message}`, 'error');
+                addStatus('❌ 检查地块元素时发生错误', 'error');
+            }
+        }
+        
+        function testDirectHealingEffect() {
+            log('开始测试漂字特效...');
+            
+            try {
+                const gameWindow = window.parent !== window ? window.parent : window.opener || window;
+                const gameDocument = gameWindow.document;
+                
+                // 获取第一个地块
+                const firstTile = gameDocument.querySelector('[data-index="0"]');
+                if (!firstTile) {
+                    log('未找到第一个地块元素', 'error');
+                    addStatus('❌ 无法找到测试地块', 'error');
+                    return;
+                }
+                
+                log('找到测试地块', 'success');
+                
+                // 直接创建漂字特效
+                const healEffect = gameDocument.createElement('div');
+                healEffect.className = 'health-regen-effect';
+                healEffect.textContent = '+25';
+                healEffect.style.cssText = `
+                    position: absolute;
+                    top: 50%;
+                    left: 50%;
+                    transform: translate(-50%, -50%);
+                    color: #22c55e;
+                    font-weight: bold;
+                    font-size: 16px;
+                    z-index: 15;
+                    pointer-events: none;
+                    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+                `;
+                
+                firstTile.appendChild(healEffect);
+                log('创建测试漂字元素', 'success');
+                
+                // 添加动画样式
+                if (!gameDocument.getElementById('test-health-regen-animations')) {
+                    const style = gameDocument.createElement('style');
+                    style.id = 'test-health-regen-animations';
+                    style.textContent = `
+                        @keyframes healthRegenFloat {
+                            0% { 
+                                opacity: 1;
+                                transform: translate(-50%, -50%) scale(1);
+                            }
+                            30% { 
+                                opacity: 1;
+                                transform: translate(-50%, -60%) scale(1.1);
+                            }
+                            100% { 
+                                opacity: 0;
+                                transform: translate(-50%, -80%) scale(0.8);
+                            }
+                        }
+                    `;
+                    gameDocument.head.appendChild(style);
+                    log('添加CSS动画样式', 'success');
+                }
+                
+                // 启动动画
+                healEffect.style.animation = 'healthRegenFloat 1.5s ease-out forwards';
+                log('启动漂字动画', 'success');
+                
+                addStatus('✅ 测试漂字特效已创建，应该能看到绿色+25向上浮动', 'success');
+                
+                // 1.5秒后移除
+                setTimeout(() => {
+                    if (firstTile.contains(healEffect)) {
+                        firstTile.removeChild(healEffect);
+                        log('移除测试漂字特效', 'success');
+                    }
+                }, 1500);
+                
+            } catch (error) {
+                log(`测试漂字特效失败: ${error.message}`, 'error');
+                addStatus('❌ 测试漂字特效时发生错误', 'error');
+            }
+        }
+        
+        function simulateHealingSkill() {
+            log('开始模拟治疗技能...');
+            
+            try {
+                const gameWindow = window.parent !== window ? window.parent : window.opener || window;
+                
+                if (!gameWindow.game || !gameWindow.game.effectsRenderer) {
+                    log('游戏对象或EffectsRenderer未找到', 'error');
+                    addStatus('❌ 无法访问游戏的EffectsRenderer', 'error');
+                    return;
+                }
+                
+                const gameDocument = gameWindow.document;
+                const firstTile = gameDocument.querySelector('[data-index="0"]');
+                
+                if (!firstTile) {
+                    log('未找到第一个地块', 'error');
+                    addStatus('❌ 无法找到测试地块', 'error');
+                    return;
+                }
+                
+                log('调用游戏的showHealthRegenerationEffect方法');
+                
+                // 直接调用游戏的特效方法
+                gameWindow.game.effectsRenderer.showHealthRegenerationEffect(firstTile, 30);
+                
+                log('成功调用游戏的漂字特效方法', 'success');
+                addStatus('✅ 模拟治疗技能调用成功，应该能看到绿色+30漂字', 'success');
+                
+            } catch (error) {
+                log(`模拟治疗技能失败: ${error.message}`, 'error');
+                addStatus('❌ 模拟治疗技能时发生错误', 'error');
+            }
+        }
+        
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            log('诊断工具加载完成');
+            log('请按顺序点击上方按钮进行诊断...');
+        });
+    </script>
+</body>
+</html>

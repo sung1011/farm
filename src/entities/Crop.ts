@@ -11,6 +11,10 @@ export class Crop {
   public isWatered: boolean;    // 作物是否已浇水
   public stats: IStats;          // 作物属性（生命值、防御等，生命值即为生长度）
   private lastHealthRegenTime: number; // 上次血量恢复的时间戳
+  
+  // 护盾相关属性
+  public hasShield: boolean;    // 是否拥有护盾
+  public shieldExpirationTime: number; // 护盾过期时间戳
 
   /**
    * 创建一个新的作物实例
@@ -32,6 +36,10 @@ export class Crop {
     };
 
     this.lastHealthRegenTime = Date.now();
+    
+    // 初始化护盾状态
+    this.hasShield = false;
+    this.shieldExpirationTime = 0;
   }
 
   /**
@@ -40,6 +48,9 @@ export class Crop {
    * @param healthRegenRate 生命值恢复速率（每秒）
    */
   update(deltaTime: number, healthRegenRate: number = 0): void {
+    // 更新护盾状态
+    this.updateShieldStatus();
+    
     // 处理生长度恢复
     if (this.isWatered && healthRegenRate > 0 && this.stats.health < this.stats.maxHealth) {
       // 计算恢复量
@@ -61,11 +72,11 @@ export class Crop {
   /**
    * 恢复作物生命值（生长度）
    * @param healthRegenRate 生命值恢复速率（每秒）
-   * @returns 是否发生了血量变化
+   * @returns 实际恢复的血量，如果没有恢复则返回0
    */
-  regenerateHealth(healthRegenRate: number): boolean {
+  regenerateHealth(healthRegenRate: number): number {
     if (healthRegenRate <= 0 || this.stats.health >= this.stats.maxHealth) {
-      return false;
+      return 0;
     }
 
     const currentTime = Date.now();
@@ -86,19 +97,37 @@ export class Crop {
       this.updateStats();
     }
 
-    // 返回是否有变化
-    return Math.abs(this.stats.health - healthBefore) > 0.01;
+    // 返回实际恢复的血量
+    const actualRegenAmount = this.stats.health - healthBefore;
+    return actualRegenAmount > 0.01 ? Math.round(actualRegenAmount) : 0;
   }
 
 
 
   /**
    * 使作物受到伤害（如野兽攻击）
-   * 伤害会受到作物防御值的减免
+   * 伤害会受到作物防御值的减免，护盾会完全阻挡下一次攻击
    * @param damage 原始伤害量
+   * @param tileIndex 可选的地块索引，用于护盾破碎特效
    * @returns 实际受到的伤害量
    */
-  takeDamage(damage: number): number {
+  takeDamage(damage: number, tileIndex?: number): number {
+    // 检查护盾状态
+    this.updateShieldStatus();
+    
+    // 如果有护盾，完全阻挡这次攻击
+    if (this.hasShield) {
+      this.hasShield = false;
+      this.shieldExpirationTime = 0;
+      
+      // 如果提供了地块索引，可以在这里触发护盾破碎特效
+      if (tileIndex !== undefined) {
+        console.log(`护盾被触发: 地块${tileIndex}的作物护盾阻挡了${damage}点伤害`);
+      }
+      
+      return 0; // 护盾完全阻挡伤害
+    }
+    
     // 应用防御减伤
     const reducedDamage = Math.max(1, damage - (this.stats.defense || 0));
     this.stats.health = Math.max(0, this.stats.health - reducedDamage);
@@ -148,5 +177,40 @@ export class Crop {
    */
   isFruit(): boolean {
     return this.stats.health >= this.stats.maxHealth;
+  }
+
+  /**
+   * 给作物添加护盾
+   * @param duration 护盾持续时间（秒）
+   */
+  giveShield(duration: number): void {
+    this.hasShield = true;
+    this.shieldExpirationTime = Date.now() + (duration * 1000);
+  }
+
+  /**
+   * 移除护盾
+   */
+  removeShield(): void {
+    this.hasShield = false;
+    this.shieldExpirationTime = 0;
+  }
+
+  /**
+   * 更新护盾状态，检查护盾是否过期
+   */
+  updateShieldStatus(): void {
+    if (this.hasShield && Date.now() > this.shieldExpirationTime) {
+      this.removeShield();
+    }
+  }
+
+  /**
+   * 检查是否有护盾保护
+   * @returns 是否有有效护盾
+   */
+  hasValidShield(): boolean {
+    this.updateShieldStatus();
+    return this.hasShield;
   }
 }

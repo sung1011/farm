@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>游戏内治疗调试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        
+        .debug-container {
+            display: flex;
+            gap: 20px;
+            height: 90vh;
+        }
+        
+        .game-frame {
+            flex: 1;
+            border: 2px solid #333;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .debug-panel {
+            width: 300px;
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow-y: auto;
+        }
+        
+        .debug-panel h3 {
+            margin-top: 0;
+            color: #333;
+            border-bottom: 2px solid #22c55e;
+            padding-bottom: 10px;
+        }
+        
+        .debug-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            border-left: 4px solid #22c55e;
+        }
+        
+        .debug-button {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            background: #22c55e;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+        
+        .debug-button:hover {
+            background: #16a34a;
+        }
+        
+        .debug-button.danger {
+            background: #ef4444;
+        }
+        
+        .debug-button.danger:hover {
+            background: #dc2626;
+        }
+        
+        .debug-button.info {
+            background: #3b82f6;
+        }
+        
+        .debug-button.info:hover {
+            background: #2563eb;
+        }
+        
+        .console-log {
+            background: #1a1a1a;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            padding: 10px;
+            border-radius: 4px;
+            height: 200px;
+            overflow-y: auto;
+            margin-top: 10px;
+            white-space: pre-wrap;
+        }
+        
+        .status {
+            padding: 8px;
+            margin: 5px 0;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        
+        .status.success {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+        
+        .status.error {
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+        
+        .status.warning {
+            background: #fffbeb;
+            color: #92400e;
+            border: 1px solid #fed7aa;
+        }
+    </style>
+</head>
+<body>
+    <h1>🏥 游戏内治疗系统调试面板</h1>
+    
+    <div class="debug-container">
+        <iframe 
+            src="http://localhost:3002" 
+            class="game-frame"
+            id="gameFrame">
+        </iframe>
+        
+        <div class="debug-panel">
+            <h3>🔧 调试工具</h3>
+            
+            <div class="debug-section">
+                <h4>📊 游戏状态检查</h4>
+                <button class="debug-button info" onclick="checkGameState()">检查游戏状态</button>
+                <button class="debug-button info" onclick="checkTileElements()">检查地块元素</button>
+                <button class="debug-button info" onclick="checkCrops()">检查作物状态</button>
+                <div id="gameStatus"></div>
+            </div>
+            
+            <div class="debug-section">
+                <h4>🌱 作物管理</h4>
+                <button class="debug-button" onclick="plantCrop()">种植作物</button>
+                <button class="debug-button danger" onclick="damageCrop()">损伤作物</button>
+                <button class="debug-button" onclick="setLowHealth()">设置低血量</button>
+                <div id="cropStatus"></div>
+            </div>
+            
+            <div class="debug-section">
+                <h4>💚 治疗技能测试</h4>
+                <button class="debug-button" onclick="testBasicHeal()">基础治疗</button>
+                <button class="debug-button" onclick="testHealingChain()">治疗链</button>
+                <button class="debug-button" onclick="testNatureForce()">自然之力</button>
+                <button class="debug-button" onclick="testLifeShare()">生命共享</button>
+                <div id="healStatus"></div>
+            </div>
+            
+            <div class="debug-section">
+                <h4>🎨 漂字特效测试</h4>
+                <button class="debug-button" onclick="testDirectFloat()">直接漂字测试</button>
+                <button class="debug-button" onclick="testMultipleFloats()">多个漂字</button>
+                <button class="debug-button info" onclick="clearEffects()">清除特效</button>
+                <div id="floatStatus"></div>
+            </div>
+            
+            <div class="console-log" id="consoleLog"></div>
+            
+            <button class="debug-button danger" onclick="clearLog()">清空日志</button>
+        </div>
+    </div>
+
+    <script>
+        let gameWindow = null;
+        
+        // 等待游戏iframe加载
+        document.getElementById('gameFrame').onload = function() {
+            gameWindow = this.contentWindow;
+            log('🎮 游戏iframe已加载');
+            
+            // 监听游戏窗口的控制台消息
+            if (gameWindow.console) {
+                const originalLog = gameWindow.console.log;
+                gameWindow.console.log = function(...args) {
+                    originalLog.apply(this, args);
+                    log('GAME: ' + args.join(' '));
+                };
+            }
+        };
+        
+        function log(message) {
+            const logElement = document.getElementById('consoleLog');
+            const timestamp = new Date().toLocaleTimeString();
+            logElement.textContent += `[${timestamp}] ${message}\n`;
+            logElement.scrollTop = logElement.scrollHeight;
+            console.log(message);
+        }
+        
+        function addStatus(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            const statusDiv = document.createElement('div');
+            statusDiv.className = `status ${type}`;
+            statusDiv.textContent = message;
+            element.appendChild(statusDiv);
+            
+            // 5秒后自动移除
+            setTimeout(() => {
+                if (statusDiv.parentNode) {
+                    statusDiv.parentNode.removeChild(statusDiv);
+                }
+            }, 5000);
+        }
+        
+        function checkGameState() {
+            log('🔍 检查游戏状态...');
+            
+            if (!gameWindow) {
+                addStatus('gameStatus', '游戏窗口未加载', 'error');
+                return;
+            }
+            
+            const game = gameWindow.game;
+            if (!game) {
+                addStatus('gameStatus', '游戏对象未找到', 'error');
+                return;
+            }
+            
+            log(`✅ 游戏对象存在: ${!!game}`);
+            log(`✅ 效果渲染器存在: ${!!game.effectsRenderer}`);
+            log(`✅ 治疗系统存在: ${!!game.healingSystem}`);
+            log(`✅ 游戏状态存在: ${!!game.gameState}`);
+            
+            addStatus('gameStatus', '游戏状态正常', 'success');
+        }
+        
+        function checkTileElements() {
+            log('🔍 检查地块元素...');
+            
+            if (!gameWindow) {
+                addStatus('gameStatus', '游戏窗口未加载', 'error');
+                return;
+            }
+            
+            const tiles = gameWindow.document.querySelectorAll('[data-index]');
+            log(`找到 ${tiles.length} 个地块元素`);
+            
+            if (tiles.length === 0) {
+                addStatus('gameStatus', '未找到地块元素', 'error');
+                return;
+            }
+            
+            // 显示前3个地块的信息
+            for (let i = 0; i < Math.min(3, tiles.length); i++) {
+                const tile = tiles[i];
+                const rect = tile.getBoundingClientRect();
+                log(`地块${i}: index=${tile.getAttribute('data-index')}, 位置=(${rect.left.toFixed(0)}, ${rect.top.toFixed(0)})`);
+            }
+            
+            addStatus('gameStatus', `找到 ${tiles.length} 个地块`, 'success');
+        }
+        
+        function checkCrops() {
+            log('🔍 检查作物状态...');
+            
+            if (!gameWindow || !gameWindow.game) {
+                addStatus('cropStatus', '游戏未加载', 'error');
+                return;
+            }
+            
+            const gameState = gameWindow.game.gameState;
+            if (!gameState || !gameState.tiles) {
+                addStatus('cropStatus', '游戏状态未找到', 'error');
+                return;
+            }
+            
+            let cropCount = 0;
+            gameState.tiles.forEach((tile, index) => {
+                if (tile && tile.crop) {
+                    cropCount++;
+                    log(`作物${index}: 血量=${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
+                }
+            });
+            
+            log(`总共找到 ${cropCount} 个作物`);
+            addStatus('cropStatus', `找到 ${cropCount} 个作物`, cropCount > 0 ? 'success' : 'warning');
+        }
+        
+        function plantCrop() {
+            log('🌱 尝试种植作物...');
+            
+            if (!gameWindow || !gameWindow.game) {
+                addStatus('cropStatus', '游戏未加载', 'error');
+                return;
+            }
+            
+            // 这里需要根据游戏的实际API来种植作物
+            // 暂时显示提示信息
+            addStatus('cropStatus', '请手动在游戏中种植作物', 'warning');
+            log('⚠️ 请在游戏中手动种植作物，然后点击"检查作物状态"');
+        }
+        
+        function damageCrop() {
+            log('💥 尝试损伤作物...');
+            
+            if (!gameWindow || !gameWindow.game) {
+                addStatus('cropStatus', '游戏未加载', 'error');
+                return;
+            }
+            
+            const gameState = gameWindow.game.gameState;
+            if (!gameState || !gameState.tiles) {
+                addStatus('cropStatus', '游戏状态未找到', 'error');
+                return;
+            }
+            
+            // 寻找第一个作物并减少其血量
+            for (let i = 0; i < gameState.tiles.length; i++) {
+                const tile = gameState.tiles[i];
+                if (tile && tile.crop && tile.crop.stats.health > 10) {
+                    const oldHealth = tile.crop.stats.health;
+                    tile.crop.stats.health = Math.max(10, tile.crop.stats.health - 30);
+                    log(`💥 作物${i}: 血量 ${oldHealth} -> ${tile.crop.stats.health}`);
+                    addStatus('cropStatus', `作物${i}已受损`, 'warning');
+                    return;
+                }
+            }
+            
+            addStatus('cropStatus', '未找到可损伤的作物', 'error');
+        }
+        
+        function setLowHealth() {
+            log('🩹 设置作物为低血量...');
+            
+            if (!gameWindow || !gameWindow.game) {
+                addStatus('cropStatus', '游戏未加载', 'error');
+                return;
+            }
+            
+            const healingSystem = gameWindow.game.healingSystem;
+            if (!healingSystem) {
+                addStatus('cropStatus', '治疗系统未找到', 'error');
+                return;
+            }
+            
+            healingSystem.debugSetLowHealth();
+            addStatus('cropStatus', '作物血量已设置为低血量', 'success');
+        }
+        
+        function testBasicHeal() {
+            log('💚 测试基础治疗技能...');
+            
+            if (!gameWindow || !gameWindow.game) {
+                addStatus('healStatus', '游戏未加载', 'error');
+                return;
+            }
+            
+            const healingSystem = gameWindow.game.healingSystem;
+            if (!healingSystem) {
+                addStatus('healStatus', '治疗系统未找到', 'error');
+                return;
+            }
+            
+            // 获取作物状态
+            const cropStatus = healingSystem.debugGetCropStatus();
+            if (cropStatus.cropCount === 0) {
+                addStatus('healStatus', '未找到作物，请先种植作物', 'error');
+                return;
+            }
+            
+            // 选择第一个作物进行治疗
+            const firstCrop = cropStatus.crops[0];
+            log(`💚 对地块${firstCrop.index}使用基础治疗（当前血量: ${firstCrop.health}/${firstCrop.maxHealth}）`);
+            healingSystem.debugApplyHeal(firstCrop.index, 25);
+            addStatus('healStatus', `对地块${firstCrop.index}使用基础治疗`, 'success');
+        }
+        
+        function testHealingChain() {
+            log('⛓️ 测试治疗链技能...');
+            
+            if (!gameWindow || !gameWindow.game) {
+                addStatus('healStatus', '游戏未加载', 'error');
+                return;
+            }
+            
+            const healingSystem = gameWindow.game.healingSystem;
+            if (!healingSystem) {
+                addStatus('healStatus', '治疗系统未找到', 'error');
+                return;
+            }
+            
+            // 获取作物状态
+            const cropStatus = healingSystem.debugGetCropStatus();
+            if (cropStatus.cropCount === 0) {
+                addStatus('healStatus', '未找到作物，请先种植作物', 'error');
+                return;
+            }
+            
+            // 从第一个作物开始治疗链
+            const firstCrop = cropStatus.crops[0];
+            log(`⛓️ 从地块${firstCrop.index}开始治疗链`);
+            healingSystem.debugApplyHealingChain(firstCrop.index, 30, 4);
+            addStatus('healStatus', `治疗链已从地块${firstCrop.index}开始`, 'success');
+        }
+        
+        function testNatureForce() {
+            log('🌿 测试自然之力技能...');
+            
+            if (!gameWindow || !gameWindow.game) {
+                addStatus('healStatus', '游戏未加载', 'error');
+                return;
+            }
+            
+            const healingSystem = gameWindow.game.healingSystem;
+            if (!healingSystem) {
+                addStatus('healStatus', '治疗系统未找到', 'error');
+                return;
+            }
+            
+            log('🌿 调用自然之力效果（40%血量恢复，3个目标）');
+            healingSystem.debugApplyNatureForce(40, 3);
+            addStatus('healStatus', '自然之力已使用', 'success');
+        }
+        
+        function testLifeShare() {
+            log('💫 测试生命共享技能...');
+            
+            if (!gameWindow || !gameWindow.game) {
+                addStatus('healStatus', '游戏未加载', 'error');
+                return;
+            }
+            
+            const healingSystem = gameWindow.game.healingSystem;
+            if (!healingSystem) {
+                addStatus('healStatus', '治疗系统未找到', 'error');
+                return;
+            }
+            
+            log('💫 调用生命共享效果');
+            healingSystem.debugApplyLifeShare();
+            addStatus('healStatus', '生命共享已使用', 'success');
+        }
+        
+        function testDirectFloat() {
+            log('🎨 直接测试漂字特效...');
+            
+            if (!gameWindow || !gameWindow.game) {
+                addStatus('floatStatus', '游戏未加载', 'error');
+                return;
+            }
+            
+            const firstTile = gameWindow.document.querySelector('[data-index="0"]');
+            if (!firstTile) {
+                addStatus('floatStatus', '未找到第一个地块', 'error');
+                return;
+            }
+            
+            const effectsRenderer = gameWindow.game.effectsRenderer;
+            if (!effectsRenderer) {
+                addStatus('floatStatus', '效果渲染器未找到', 'error');
+                return;
+            }
+            
+            log('🎨 直接调用漂字特效');
+            effectsRenderer.showHealthRegenerationEffect(firstTile, 42);
+            addStatus('floatStatus', '漂字特效已调用', 'success');
+        }
+        
+        function testMultipleFloats() {
+            log('🎨 测试多个漂字特效...');
+            
+            if (!gameWindow || !gameWindow.game) {
+                addStatus('floatStatus', '游戏未加载', 'error');
+                return;
+            }
+            
+            const tiles = gameWindow.document.querySelectorAll('[data-index]');
+            const effectsRenderer = gameWindow.game.effectsRenderer;
+            
+            if (tiles.length === 0 || !effectsRenderer) {
+                addStatus('floatStatus', '地块或渲染器未找到', 'error');
+                return;
+            }
+            
+            // 在前3个地块上显示漂字
+            for (let i = 0; i < Math.min(3, tiles.length); i++) {
+                setTimeout(() => {
+                    const healValue = 15 + i * 10;
+                    log(`🎨 地块${i}显示+${healValue}`);
+                    effectsRenderer.showHealthRegenerationEffect(tiles[i], healValue);
+                }, i * 500);
+            }
+            
+            addStatus('floatStatus', '多个漂字特效已调用', 'success');
+        }
+        
+        function clearEffects() {
+            log('🧹 清除特效...');
+            
+            if (!gameWindow) {
+                addStatus('floatStatus', '游戏窗口未加载', 'error');
+                return;
+            }
+            
+            // 移除所有漂字特效元素
+            const effects = gameWindow.document.querySelectorAll('.health-regen-effect');
+            effects.forEach(effect => effect.remove());
+            
+            log(`🧹 已清除 ${effects.length} 个特效元素`);
+            addStatus('floatStatus', `清除了${effects.length}个特效`, 'success');
+        }
+        
+        function clearLog() {
+            document.getElementById('consoleLog').textContent = '';
+            log('📝 日志已清空');
+        }
+    </script>
+</body>
+</html>

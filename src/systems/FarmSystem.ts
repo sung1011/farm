@@ -65,10 +65,11 @@ export class FarmSystem {
     cropTiles.forEach(tile => {
       if (tile.crop) {
         // 使用配置的恢复速率更新作物健康值
-        const healthChanged = tile.crop.regenerateHealth(this.gameConfig.cropHealthRegenRate);
-        if (healthChanged) {
+        const actualRegenAmount = tile.crop.regenerateHealth(this.gameConfig.cropHealthRegenRate);
+        if (actualRegenAmount > 0) {
           anyHealthChanged = true;
-          // 更新地块
+          
+          // 自然恢复不显示漂字，只更新地块
           this.gameState.updateTile(tile.index, tile);
         }
       }

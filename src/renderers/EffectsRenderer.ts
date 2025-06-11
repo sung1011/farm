@@ -563,4 +563,151 @@ export class EffectsRenderer {
         return '未知野兽';
     }
   }
+
+  /**
+   * 播放护盾特效
+   * @param tileIndex 地块索引
+   */
+  public playShieldEffect(tileIndex: number): void {
+    const tileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
+    if (!tileElement) return;
+
+    // 创建护盾特效元素
+    const shieldEffect = document.createElement('div');
+    shieldEffect.className = 'shield-effect';
+    shieldEffect.innerHTML = '🛡️';
+    shieldEffect.style.position = 'absolute';
+    shieldEffect.style.top = '50%';
+    shieldEffect.style.left = '50%';
+    shieldEffect.style.transform = 'translate(-50%, -50%)';
+    shieldEffect.style.fontSize = '24px';
+    shieldEffect.style.animation = 'shieldPulse 2s ease-in-out infinite';
+    shieldEffect.style.zIndex = '20';
+    shieldEffect.style.pointerEvents = 'none';
+
+    // 添加CSS动画样式（如果不存在）
+    if (!document.querySelector('#shield-animation-styles')) {
+      const style = document.createElement('style');
+      style.id = 'shield-animation-styles';
+      style.textContent = `
+        @keyframes shieldPulse {
+          0% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
+          50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+          100% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
+        }
+        .shield-effect {
+          filter: drop-shadow(0 0 6px #4CAF50);
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    tileElement.appendChild(shieldEffect);
+
+    // 3秒后移除特效，但保持护盾状态指示
+    setTimeout(() => {
+      if (tileElement.contains(shieldEffect)) {
+        shieldEffect.style.animation = 'none';
+        shieldEffect.style.opacity = '0.6';
+        shieldEffect.style.fontSize = '16px';
+      }
+    }, 3000);
+  }
+
+  /**
+   * 移除护盾特效
+   * @param tileIndex 地块索引
+   */
+  public removeShieldEffect(tileIndex: number): void {
+    const tileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
+    if (!tileElement) return;
+
+    const shieldEffect = tileElement.querySelector('.shield-effect');
+    if (shieldEffect) {
+      shieldEffect.remove();
+    }
+  }
+
+  /**
+   * 显示生命恢复特效（绿色漂字）
+   * @param element 目标元素（地块）
+   * @param healAmount 恢复的生命值
+   */
+  public showHealthRegenerationEffect(element: HTMLElement, healAmount: number): void {
+    if (healAmount <= 0) return;
+
+    // 获取地块的位置信息
+    const rect = element.getBoundingClientRect();
+    
+    // 寻找游戏容器，优先使用 main-content 或 farm-map 作为容器
+    let container = document.querySelector('.main-content') as HTMLElement;
+    if (!container) {
+      container = document.querySelector('.farm-map') as HTMLElement;
+    }
+    if (!container) {
+      container = document.querySelector('#farm-grid')?.parentElement as HTMLElement;
+    }
+    if (!container) {
+      container = document.body; // 最后的回退选项
+    }
+
+    const healEffect = document.createElement('div');
+    healEffect.className = 'health-regen-effect';
+    healEffect.textContent = `+${Math.round(healAmount)}`;
+    healEffect.style.cssText = `
+      position: fixed;
+      top: ${rect.top + rect.height / 2}px;
+      left: ${rect.left + rect.width / 2}px;
+      transform: translate(-50%, -50%);
+      color: #22c55e;
+      font-weight: bold;
+      font-size: 16px;
+      z-index: 15000;
+      pointer-events: none;
+      text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+      animation: healthRegenFloat 1.5s ease-out forwards;
+    `;
+
+    container.appendChild(healEffect);
+
+    // 添加必要的CSS动画（如果不存在）
+    this.addHealthRegenAnimations();
+
+    // 1.5秒后移除效果
+    setTimeout(() => {
+      if (container.contains(healEffect)) {
+        container.removeChild(healEffect);
+      }
+    }, 1500);
+  }
+
+  /**
+   * 添加生命恢复动画的CSS样式
+   */
+  private addHealthRegenAnimations(): void {
+    // 检查是否已经添加过动画样式
+    if (document.getElementById('health-regen-animations')) {
+      return;
+    }
+
+    const style = document.createElement('style');
+    style.id = 'health-regen-animations';
+    style.textContent = `
+      @keyframes healthRegenFloat {
+        0% { 
+          opacity: 1;
+          transform: translate(-50%, -50%) scale(1);
+        }
+        30% { 
+          opacity: 1;
+          transform: translate(-50%, -60%) scale(1.1);
+        }
+        100% { 
+          opacity: 0;
+          transform: translate(-50%, -80%) scale(0.8);
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
 }
