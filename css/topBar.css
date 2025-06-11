@@ -856,6 +856,20 @@
     margin-bottom: 12px;
 }
 
+/* 水平布局的技能槽位组 */
+.debug-skill-slot-group.horizontal {
+    margin-bottom: 0;
+    margin-right: 8px;
+    height: fit-content;
+}
+
+/* 2行布局的技能槽位组 */
+.debug-skill-slot-group.row-layout {
+    margin-bottom: 0;
+    margin-right: 8px;
+    height: fit-content;
+}
+
 .debug-skill-slot-group:hover {
     background: rgba(255, 255, 255, 0.9);
     border-color: #AEC3B0;
@@ -882,6 +896,18 @@
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: #AEC3B0 transparent;
+}
+
+/* 水平布局的技能列表 */
+.debug-skill-list.horizontal {
+    max-height: 180px;
+    gap: 4px;
+}
+
+/* 2行布局的技能列表 - 适度增加高度解决拥挤问题 */
+.debug-skill-list.row-layout {
+    max-height: 220px;
+    gap: 4px;
 }
 
 .debug-skill-list::-webkit-scrollbar {
@@ -917,6 +943,37 @@
     width: 100%;
     display: block;
     box-sizing: border-box;
+}
+
+/* 水平布局的技能按钮 - 统一高度 */
+.debug-skill-button.horizontal {
+    height: 36px !important;
+    padding: 4px 6px !important;
+    margin: 1px 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: center !important;
+    text-align: center !important;
+    font-size: 10px;
+    line-height: 1.1;
+}
+
+/* 2行布局的技能按钮 - 简化样式，只显示技能名 */
+.debug-skill-button.row-layout {
+    height: 36px !important;
+    padding: 0 8px !important;
+    margin: 2px 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
 }
 
 .debug-skill-button:hover {

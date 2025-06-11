@@ -508,23 +508,44 @@ export class TopBarRenderer {
   private createHealingDebugContent(): HTMLElement {
     const container = document.createElement('div');
     
-    // 技能分类容器 - 改为单列布局
+    // 技能分类容器 - 改为2行布局：槽12一行，槽34一行
     const skillContainer = document.createElement('div');
     skillContainer.style.cssText = `
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 8px;
       max-height: 300px;
       overflow-y: auto;
     `;
 
-    // 为每个槽位创建技能组
-    for (let slotIndex = 1; slotIndex <= 4; slotIndex++) {
+    // 第一行：槽位1和2
+    const firstRow = document.createElement('div');
+    firstRow.style.cssText = `
+      display: flex;
+      flex-direction: row;
+      gap: 8px;
+    `;
+    for (let slotIndex = 1; slotIndex <= 2; slotIndex++) {
       const slotSkills = getSkillsBySlot(slotIndex);
       const slotGroup = this.createCompactSkillSlotGroup(slotIndex, slotSkills);
-      skillContainer.appendChild(slotGroup);
+      firstRow.appendChild(slotGroup);
     }
 
+    // 第二行：槽位3和4
+    const secondRow = document.createElement('div');
+    secondRow.style.cssText = `
+      display: flex;
+      flex-direction: row;
+      gap: 8px;
+    `;
+    for (let slotIndex = 3; slotIndex <= 4; slotIndex++) {
+      const slotSkills = getSkillsBySlot(slotIndex);
+      const slotGroup = this.createCompactSkillSlotGroup(slotIndex, slotSkills);
+      secondRow.appendChild(slotGroup);
+    }
+
+    skillContainer.appendChild(firstRow);
+    skillContainer.appendChild(secondRow);
     container.appendChild(skillContainer);
     return container;
   }
@@ -536,33 +557,59 @@ export class TopBarRenderer {
     const slotNames = ['', '单体', '群体', '控制', '增益'];
     
     const group = document.createElement('div');
-    group.className = 'debug-skill-slot-group';
+    group.className = 'debug-skill-slot-group row-layout';
+    group.style.cssText = `
+      flex: 1;
+      min-width: 150px;
+    `;
 
     // 槽位标题
     const slotTitle = document.createElement('h4');
     slotTitle.textContent = `槽${slotIndex} ${slotNames[slotIndex]}`;
+    slotTitle.style.cssText = `
+      margin: 0 0 8px 0;
+      font-size: 12px;
+      text-align: center;
+    `;
 
-    // 技能列表
+    // 技能列表 - 垂直排列
     const skillList = document.createElement('div');
-    skillList.className = 'debug-skill-list';
+    skillList.className = 'debug-skill-list row-layout';
     skillList.style.cssText = `
       display: flex;
       flex-direction: column;
       gap: 3px;
-      max-height: 160px;
+      max-height: 320px;
       overflow-y: auto;
     `;
 
     // 添加技能按钮
     skills.forEach(skill => {
       const skillButton = document.createElement('button');
-      skillButton.className = `debug-skill-button ${skill.isEquipped ? 'equipped' : ''}`;
+      skillButton.className = `debug-skill-button row-layout ${skill.isEquipped ? 'equipped' : ''}`;
       
-      skillButton.innerHTML = `
-        <div style="font-weight: bold; margin-bottom: 1px; font-size: 11px;">${skill.name} ${skill.isEquipped ? '✓' : ''}</div>
-        <div style="font-size: 9px; opacity: 0.8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-          魔法${skill.manaCost}% | 冷却${skill.cooldown}s
-        </div>
+      // 只显示技能名，限制在4个字以内
+      const skillName = skill.name.length > 4 ? skill.name.substring(0, 4) : skill.name;
+      const displayName = skillName + (skill.isEquipped ? ' ✓' : '');
+      
+      skillButton.textContent = displayName;
+
+      // 设置统一的按钮样式
+      skillButton.style.cssText = `
+        height: 36px;
+        padding: 0 8px;
+        margin: 3px 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        box-sizing: border-box;
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       `;
 
       // 点击使用技能
