@@ -101,6 +101,68 @@ export class BeastSystem {
       console.log(`BeastSystem: 已保存野兽类型${data.beastType}的出场位置${data.positionIndex}`);
       console.log(`BeastSystem: 当前保存的所有出场位置:`, Array.from(this.selectedSpawnPositions.entries()));
     });
+
+    // 设置调试事件监听器
+    this.setupDebugEventListeners();
+  }
+
+  /**
+   * 设置调试事件监听器
+   */
+  private setupDebugEventListeners(): void {
+    // 生成野兽
+    this.eventSystem.on('debug:spawn_beast', () => {
+      this.eventSystem.emit(BattleEvents.BEAST_SPAWNED, {
+        beast: this.createRandomBeast()
+      });
+      console.log('Debug: 生成了一只野兽');
+    });
+
+    // 清除所有野兽
+    this.eventSystem.on('debug:clear_all_beasts', () => {
+      // 清除场内野兽
+      const insideBeasts = [...(this.gameState.insideBeasts || [])];
+      insideBeasts.forEach(beast => {
+        this.removeBeastFromFarm(beast);
+      });
+      
+      // 清除场外野兽
+      this.gameState.outsideBeasts = [];
+      
+      console.log('Debug: 清除了所有野兽');
+    });
+
+    // 所有野兽入场
+    this.eventSystem.on('debug:move_beasts_to_farm', () => {
+      const outsideBeasts = [...(this.gameState.outsideBeasts || [])];
+      outsideBeasts.forEach(beast => {
+        this.placeBeastOnFarm(beast);
+      });
+      console.log('Debug: 所有野兽已入场');
+    });
+
+    // 所有野兽离场
+    this.eventSystem.on('debug:move_beasts_out', () => {
+      const insideBeasts = [...(this.gameState.insideBeasts || [])];
+      insideBeasts.forEach(beast => {
+        this.removeBeastFromFarm(beast);
+      });
+      console.log('Debug: 所有野兽已离场');
+    });
+  }
+
+  /**
+   * 创建随机野兽用于调试
+   */
+  private createRandomBeast(): Beast {
+    const beastTypes = ['wolf', 'bear', 'tiger'] as BeastType[];
+    const randomType = beastTypes[Math.floor(Math.random() * beastTypes.length)];
+    
+    return new Beast(
+      randomType,
+      1, // level
+      { x: -1, y: -1 } // position will be set when placed
+    );
   }
 
   /**

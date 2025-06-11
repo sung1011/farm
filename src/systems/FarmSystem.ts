@@ -22,6 +22,50 @@ export class FarmSystem {
     this.eventSystem = eventSystem;
     this.gameState = gameState;
     this.gameConfig = gameState.getGameConfig() || new GameConfig();
+    
+    // 设置调试事件监听器
+    this.setupDebugEventListeners();
+  }
+
+  /**
+   * 设置调试事件监听器
+   */
+  private setupDebugEventListeners(): void {
+    // 添加金币
+    this.eventSystem.on('debug:add_coins', (data: any) => {
+      this.gameState.updateCoins(data.amount);
+      console.log(`Debug: 添加了 ${data.amount} 金币`);
+    });
+
+    // 添加种子
+    this.eventSystem.on('debug:add_seeds', (data: any) => {
+      this.gameState.updateSeeds(data.amount);
+      console.log(`Debug: 添加了 ${data.amount} 种子`);
+    });
+
+    // 清除所有杂草
+    this.eventSystem.on('debug:clear_all_weeds', () => {
+      this.gameState.tiles.forEach(tile => {
+        if (tile.type === TileType.WEED) {
+          tile.type = TileType.EMPTY;
+          this.gameState.updateTile(tile.index, tile);
+        }
+      });
+      this.forceUpdateTiles();
+      console.log('Debug: 清除了所有杂草');
+    });
+
+    // 成熟所有作物
+    this.eventSystem.on('debug:mature_all_crops', () => {
+      this.gameState.tiles.forEach(tile => {
+        if (tile.type === TileType.CROP && tile.crop) {
+          tile.crop.stats.health = tile.crop.stats.maxHealth;
+          this.gameState.updateTile(tile.index, tile);
+        }
+      });
+      this.forceUpdateTiles();
+      console.log('Debug: 所有作物已成熟');
+    });
   }
 
   /**

@@ -100,6 +100,8 @@ export interface IHealingSystemState {
   skillSlots: IHealingSkillSlot[]; // 技能槽位
   activeSlot: number | null; // 当前激活的槽位
   targetSelectionMode: boolean; // 是否处于目标选择模式
+  isDebugMode?: boolean;   // 是否处于调试模式
+  debugSkill?: any;        // 调试模式下的技能信息
 }
 
 // 野兽行为接口

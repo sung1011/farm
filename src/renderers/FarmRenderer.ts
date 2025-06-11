@@ -15,6 +15,7 @@ export class FarmRenderer {
   private farmGridElement: HTMLElement | null = null;
   private tileElements: HTMLElement[] = [];
   private isInTargetSelectionMode: boolean = false;
+  private globalClickListener: ((event: MouseEvent) => void) | null = null;
 
   /**
    * 构造函数
@@ -345,6 +346,9 @@ export class FarmRenderer {
     // 设置目标选择模式标志
     this.isInTargetSelectionMode = true;
 
+    // 添加全局点击监听器
+    this.addGlobalClickListener();
+
     // 遍历所有地块元素，设置可选择状态
     this.tileElements.forEach((tileElement, index) => {
       if (!tileElement) return;
@@ -378,6 +382,9 @@ export class FarmRenderer {
     // 清除目标选择模式标志
     this.isInTargetSelectionMode = false;
 
+    // 移除全局点击监听器
+    this.removeGlobalClickListener();
+
     // 移除所有目标选择相关的样式
     this.tileElements.forEach(tileElement => {
       if (tileElement) {
@@ -386,6 +393,75 @@ export class FarmRenderer {
     });
 
     console.log('FarmRenderer: 已退出目标选择模式');
+  }
+
+  /**
+   * 添加全局点击事件监听器
+   */
+  private addGlobalClickListener(): void {
+    if (this.globalClickListener) {
+      this.removeGlobalClickListener();
+    }
+
+    this.globalClickListener = (event: MouseEvent) => {
+      this.handleGlobalClick(event);
+    };
+
+    // 延迟添加监听器，避免立即触发
+    setTimeout(() => {
+      document.addEventListener('click', this.globalClickListener as EventListener, true);
+    }, 100);
+  }
+
+  /**
+   * 移除全局点击事件监听器
+   */
+  private removeGlobalClickListener(): void {
+    if (this.globalClickListener) {
+      document.removeEventListener('click', this.globalClickListener as EventListener, true);
+      this.globalClickListener = null;
+    }
+  }
+
+  /**
+   * 处理全局点击事件
+   * @param event 鼠标点击事件
+   */
+  private handleGlobalClick(event: MouseEvent): void {
+    if (!this.isInTargetSelectionMode) {
+      return;
+    }
+
+    const target = event.target as HTMLElement;
+    
+    // 检查点击是否在农场网格内
+    if (this.farmGridElement && this.farmGridElement.contains(target)) {
+      // 点击在农场内，不退出目标选择模式
+      return;
+    }
+
+    // 检查点击是否在地块元素内
+    const clickedOnTile = this.tileElements.some(tileElement => 
+      tileElement && tileElement.contains(target)
+    );
+
+    if (clickedOnTile) {
+      // 点击在地块内，不退出目标选择模式（由地块点击事件处理）
+      return;
+    }
+
+    // 检查点击是否在技能槽位或其他相关UI元素内
+    const clickedOnSkillSlot = target.closest('.skill-slot') !== null;
+    const clickedOnDebugPanel = target.closest('.debug-dropdown') !== null;
+    
+    if (clickedOnSkillSlot || clickedOnDebugPanel) {
+      // 点击在技能槽位或调试面板内，不退出目标选择模式
+      return;
+    }
+
+    // 点击在农场外，退出目标选择模式
+    console.log('FarmRenderer: 检测到农场外点击，退出目标选择模式');
+    this.eventSystem.emit('healing:exit_target_selection', {});
   }
 
   /**
@@ -636,5 +712,20 @@ export class FarmRenderer {
       overlayElement.remove();
       console.log(`从地块${tileIndex}移除${overlayType}覆盖层`);
     }
+  }
+
+  /**
+   * 销毁渲染器，清理事件监听器
+   */
+  public destroy(): void {
+    // 移除全局点击监听器
+    this.removeGlobalClickListener();
+    
+    // 重置状态
+    this.isInTargetSelectionMode = false;
+    this.farmGridElement = null;
+    this.tileElements = [];
+    
+    console.log('FarmRenderer: 渲染器已销毁，事件监听器已清理');
   }
 }

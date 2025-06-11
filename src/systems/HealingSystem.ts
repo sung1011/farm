@@ -51,7 +51,9 @@ export class HealingSystem {
       skills: initialSkills,
       skillSlots: skillSlots,
       activeSlot: null,
-      targetSelectionMode: false
+      targetSelectionMode: false,
+      isDebugMode: false,
+      debugSkill: null
     };
   }
 
@@ -149,8 +151,18 @@ export class HealingSystem {
     });
 
     // 监听技能槽位点击
-    this.eventSystem.on(GameEvents.HEALING_SKILL_ACTIVATED, (data: { slotIndex: number }) => {
-      this.activateSkillSlot(data.slotIndex);
+    this.eventSystem.on(GameEvents.HEALING_SKILL_ACTIVATED, (data: { 
+      slotIndex: number; 
+      isDebugMode?: boolean; 
+      debugSkill?: any 
+    }) => {
+      if (data.isDebugMode && data.debugSkill) {
+        // 调试模式：临时设置调试技能到对应槽位进行目标选择
+        this.handleDebugSkillActivation(data.slotIndex, data.debugSkill);
+      } else {
+        // 正常模式
+        this.activateSkillSlot(data.slotIndex);
+      }
     });
 
     // 监听目标选择
@@ -171,6 +183,11 @@ export class HealingSystem {
     // 监听玩家技能请求
     this.eventSystem.on('healing:request_player_skills', () => {
       this.setPlayerOwnedSkills();
+    });
+
+    // 监听调试技能使用
+    this.eventSystem.on('healing:debug_use_skill', (data: { skillId: string, skillName: string, targetTileIndex: number }) => {
+      this.handleDebugSkillUse(data.skillId, data.targetTileIndex);
     });
 
     // 设置快捷键监听
@@ -269,17 +286,33 @@ export class HealingSystem {
   private handleTargetSelection(tileIndex: number): void {
     if (!this.healingState.targetSelectionMode) return;
 
-    const activeSlot = this.getActiveSlot();
-    if (!activeSlot || !activeSlot.skill) return;
-
-    // 验证目标是否有效
-    if (this.isValidTarget(activeSlot.skill, tileIndex)) {
-      this.useSkill(activeSlot.skill, tileIndex);
-      this.exitTargetSelectionMode();
+    if (this.healingState.isDebugMode && this.healingState.debugSkill) {
+      // 调试模式：使用调试技能
+      const debugSkill = this.healingState.debugSkill;
+      
+      // 验证目标是否有效
+      if (this.isValidTarget(debugSkill, tileIndex)) {
+        this.handleDebugSkillUse(debugSkill.id.toString(), tileIndex);
+        this.exitTargetSelectionMode();
+      } else {
+        // 点击无效目标时，退出目标选择模式
+        console.log(`无效目标: 地块${tileIndex}不符合技能${debugSkill.name}的目标类型${debugSkill.targetType}`);
+        this.exitTargetSelectionMode();
+      }
     } else {
-      // 点击无效目标时，退出目标选择模式
-      console.log(`无效目标: 地块${tileIndex}不符合技能${activeSlot.skill.name}的目标类型${activeSlot.skill.targetType}`);
-      this.exitTargetSelectionMode();
+      // 正常模式
+      const activeSlot = this.getActiveSlot();
+      if (!activeSlot || !activeSlot.skill) return;
+
+      // 验证目标是否有效
+      if (this.isValidTarget(activeSlot.skill, tileIndex)) {
+        this.useSkill(activeSlot.skill, tileIndex);
+        this.exitTargetSelectionMode();
+      } else {
+        // 点击无效目标时，退出目标选择模式
+        console.log(`无效目标: 地块${tileIndex}不符合技能${activeSlot.skill.name}的目标类型${activeSlot.skill.targetType}`);
+        this.exitTargetSelectionMode();
+      }
     }
   }
 
@@ -915,6 +948,10 @@ export class HealingSystem {
     this.healingState.targetSelectionMode = false;
     this.healingState.activeSlot = null;
     this.healingState.skillSlots.forEach(slot => slot.isActive = false);
+    
+    // 清除调试模式状态
+    this.healingState.isDebugMode = false;
+    this.healingState.debugSkill = null;
 
     // 通知FarmRenderer退出目标选择模式
     this.eventSystem.emit('healing:exit_target_selection', {});
@@ -1313,6 +1350,96 @@ export class HealingSystem {
           console.log(`护盾过期: 地块${index}的护盾已移除`);
         }
       }
+    });
+  }
+
+  /**
+   * 处理调试技能使用
+   */
+  private handleDebugSkillUse(skillId: string, targetTileIndex: number): void {
+    console.log(`调试使用技能: ID=${skillId}, 目标地块=${targetTileIndex}`);
+    
+    // 查找技能
+    const skill = this.healingState.skills.find(s => s.id.toString() === skillId);
+    if (!skill) {
+      console.warn(`未找到技能: ${skillId}`);
+      return;
+    }
+
+    // 调试模式下跳过魔法值和冷却时间检查
+    console.log(`调试模式: 跳过魔法值和冷却时间检查，直接使用技能: ${skill.name}`);
+    
+    // 对于不需要目标的技能，使用-1作为目标
+    let effectiveTargetIndex = targetTileIndex;
+    if (skill.targetType === 'random_crop' || skill.targetType === 'all_crops' || skill.targetType === 'any_tile') {
+      effectiveTargetIndex = -1;
+    } else if (targetTileIndex === -1) {
+      // 对于需要目标的技能，随机选择一个有作物的地块
+      const cropsWithTiles = this.gameState.tiles
+        .map((tile, index) => ({ tile, index }))
+        .filter(({ tile }) => tile && tile.type === TileType.CROP && tile.crop);
+      
+      if (cropsWithTiles.length > 0) {
+        const randomCrop = cropsWithTiles[Math.floor(Math.random() * cropsWithTiles.length)];
+        effectiveTargetIndex = randomCrop.index;
+        console.log(`调试模式: 随机选择地块${effectiveTargetIndex}作为目标`);
+      } else {
+        console.warn('调试模式: 没有可用的作物目标');
+        return;
+      }
+    }
+
+    // 应用技能效果
+    this.applySkillEffect(skill, effectiveTargetIndex);
+
+    // 发送技能使用事件
+    this.eventSystem.emit(GameEvents.HEALING_SKILL_USED, {
+      skillId: skill.id,
+      targetTileIndex: effectiveTargetIndex,
+      manaCost: skill.manaCost,
+      isDebugMode: true
+    });
+
+    console.log(`调试技能使用完成: ${skill.name}`);
+  }
+
+  /**
+   * 处理调试技能激活
+   */
+  private handleDebugSkillActivation(slotIndex: number, debugSkill: any): void {
+    console.log(`调试模式激活技能: ${debugSkill.name} 槽位: ${slotIndex}`);
+    
+    // 临时存储调试技能信息
+    this.healingState.debugSkill = debugSkill;
+    
+    // 检查技能目标类型，如果是 random_crop 或 all_crops 类型则直接执行
+    if (debugSkill.targetType === 'random_crop' || debugSkill.targetType === 'all_crops') {
+      this.handleDebugSkillUse(debugSkill.id.toString(), -1);
+      return;
+    }
+
+    // 其他类型的技能进入目标选择模式
+    this.enterDebugTargetSelectionMode(slotIndex, debugSkill);
+  }
+
+  /**
+   * 进入调试目标选择模式
+   */
+  private enterDebugTargetSelectionMode(slotIndex: number, debugSkill: any): void {
+    // 取消之前的激活状态
+    this.healingState.skillSlots.forEach(slot => slot.isActive = false);
+
+    // 激活当前槽位（临时）
+    this.healingState.activeSlot = slotIndex;
+    this.healingState.targetSelectionMode = true;
+    this.healingState.isDebugMode = true;
+
+    // 发送目标选择模式事件
+    this.eventSystem.emit(GameEvents.TARGET_SELECTION_MODE, {
+      slotIndex,
+      targetType: debugSkill.targetType,
+      isDebugMode: true,
+      skillName: debugSkill.name
     });
   }
 }

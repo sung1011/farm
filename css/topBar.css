@@ -730,3 +730,260 @@
         border: 3px solid #000000;
     }
 }
+
+/* Debug按钮样式 */
+.debug-button-container {
+    display: flex;
+    align-items: center;
+}
+
+.debug-button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #594A41;
+    padding: 8px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+}
+
+.debug-button::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+    transition: left 0.6s ease;
+}
+
+.debug-button:hover::before {
+    left: 100%;
+}
+
+.debug-button:hover {
+    background: rgba(232, 192, 125, 0.3);
+    border-color: rgba(232, 192, 125, 0.5);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.debug-button:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.debug-button svg {
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
+    transition: transform 0.3s ease;
+}
+
+.debug-button:hover svg {
+    transform: rotate(90deg);
+}
+
+.debug-button span {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    letter-spacing: 0.5px;
+}
+
+/* Debug模态框样式 */
+.debug-modal {
+    backdrop-filter: blur(5px);
+}
+
+.debug-modal-content {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+}
+
+/* Debug下拉面板样式 */
+.debug-dropdown-panel {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    background: linear-gradient(135deg, #F6F2E9 0%, #E8C07D 20%, #AEC3B0 100%);
+    border: 2px solid #6A8D73;
+    box-shadow: 
+        0 12px 40px rgba(106, 141, 115, 0.3),
+        0 4px 20px rgba(0, 0, 0, 0.15),
+        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    color: #594A41;
+}
+
+.debug-dropdown-panel .tab-container button {
+    position: relative;
+    overflow: hidden;
+}
+
+.debug-dropdown-panel .tab-container button:hover {
+    background: linear-gradient(135deg, #AEC3B0 0%, #E8C07D 100%) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.debug-dropdown-panel .tab-container button::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+    transition: left 0.5s ease;
+}
+
+.debug-dropdown-panel .tab-container button:hover::before {
+    left: 100%;
+}
+
+/* 技能槽位组样式 */
+.debug-skill-slot-group {
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(174, 195, 176, 0.5);
+    border-radius: 8px;
+    padding: 12px;
+    backdrop-filter: blur(5px);
+    transition: all 0.3s ease;
+    margin-bottom: 12px;
+}
+
+.debug-skill-slot-group:hover {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: #AEC3B0;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.debug-skill-slot-group h4 {
+    margin: 0 0 8px 0;
+    color: #6A8D73;
+    font-size: 14px;
+    font-weight: bold;
+    text-align: center;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(174, 195, 176, 0.3);
+}
+
+/* 技能列表容器 */
+.debug-skill-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    max-height: 160px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #AEC3B0 transparent;
+}
+
+.debug-skill-list::-webkit-scrollbar {
+    width: 4px;
+}
+
+.debug-skill-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.debug-skill-list::-webkit-scrollbar-thumb {
+    background: #AEC3B0;
+    border-radius: 2px;
+}
+
+.debug-skill-list::-webkit-scrollbar-thumb:hover {
+    background: #6A8D73;
+}
+
+/* 技能按钮样式 */
+.debug-skill-button {
+    background: linear-gradient(135deg, #F6F2E9 0%, #E8C07D 100%);
+    border: 1px solid #AEC3B0;
+    border-radius: 6px;
+    padding: 6px 8px;
+    margin: 2px 0;
+    cursor: pointer;
+    font-size: 11px;
+    text-align: left;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    display: block;
+    box-sizing: border-box;
+}
+
+.debug-skill-button:hover {
+    background: linear-gradient(135deg, #E8C07D 0%, #D4A94E 100%);
+    border-color: #6A8D73;
+    transform: scale(1.02);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.debug-skill-button:active {
+    transform: scale(0.98);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+.debug-skill-button.equipped {
+    background: linear-gradient(135deg, #6A8D73 0%, #AEC3B0 100%);
+    color: #F6F2E9;
+    border-color: #594A41;
+    font-weight: bold;
+}
+
+.debug-skill-button.equipped:hover {
+    background: linear-gradient(135deg, #594A41 0%, #6A8D73 100%);
+}
+
+/* 开发中提示样式 */
+.debug-placeholder {
+    text-align: center;
+    padding: 40px 20px;
+    color: #6A8D73;
+    font-size: 16px;
+    opacity: 0.7;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 8px;
+    border: 2px dashed #AEC3B0;
+}
+
+/* 响应式适配 */
+@media (max-width: 768px) {
+    .debug-dropdown-panel {
+        width: 95vw !important;
+        right: 2.5vw !important;
+        left: 2.5vw !important;
+        max-height: 70vh !important;
+    }
+    
+    .debug-skill-slot-group {
+        padding: 8px;
+    }
+    
+    .debug-skill-slot-group h4 {
+        font-size: 12px;
+    }
+    
+    .debug-skill-button {
+        font-size: 10px;
+        padding: 4px 6px;
+    }
+}
+
+@media (max-width: 480px) {
+    .debug-dropdown-panel .tab-container button {
+        font-size: 12px;
+        padding: 8px 4px;
+    }
+    
+    .debug-dropdown-panel {
+        max-height: 60vh !important;
+    }
+}
