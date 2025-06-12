@@ -438,8 +438,7 @@ export class HealingSystem {
         this.applyLifeGambleEffect(targetTileIndex, 80, 20);
         break;
       case 202: // 连锁反应
-        // this.applyChainReactionBuff(targetTileIndex, 50, 10);
-        console.log('连锁反应技能暂未实现');
+        this.applyChainReactionBuff(targetTileIndex, 50, 20);
         break;
       case 401: // 治疗大雨
         this.applyHealAreaOverTimeEffect(targetTileIndex, 20, 2, 15, 2);
@@ -478,7 +477,9 @@ export class HealingSystem {
       } else {
         console.error(`❌ 找不到地块${tileIndex}的DOM元素`);
       }
-      // this.handleChainReactionHealing(tileIndex, actualHeal);
+      
+      // 触发连锁反应检查
+      this.handleChainReactionHealing(tileIndex, actualHeal);
     }
 
     // 检查是否从作物变为果实
@@ -520,7 +521,7 @@ export class HealingSystem {
 
     // 触发连锁反应检查
     if (actualHeal > 0) {
-      // this.handleChainReactionHealing(tileIndex, actualHeal);
+      this.handleChainReactionHealing(tileIndex, actualHeal);
     }
 
     // 施加虚弱debuff（降低作物的攻击力）
@@ -741,7 +742,9 @@ export class HealingSystem {
           } else {
             console.error(`❌ 治疗链找不到地块${currentTileIndex}的DOM元素`);
           }
-          // this.handleChainReactionHealing(currentTileIndex, actualHeal);
+          
+          // 触发连锁反应检查
+          this.handleChainReactionHealing(currentTileIndex, actualHeal);
         } else {
           console.log(`⚠️ 治疗链没有实际治疗: actualHeal=${actualHeal}`);
         }
@@ -841,7 +844,7 @@ export class HealingSystem {
             }
 
             // 触发连锁反应检查
-            // this.handleChainReactionHealing(tileIndex, actualHeal);
+            this.handleChainReactionHealing(tileIndex, actualHeal);
 
             // 检查是否从作物变为果实
             if (!wasFruit && isFruitNow) {
@@ -1314,7 +1317,8 @@ export class HealingSystem {
         if (tileElement) {
           this.effectsRenderer.showHealthRegenerationEffect(tileElement, healthChange);
         }
-        // this.handleChainReactionHealing(index, healthChange);
+        // 触发连锁反应检查
+        this.handleChainReactionHealing(index, healthChange);
       }
 
       // 检查是否从作物变为果实，或从果实变为作物
@@ -1382,6 +1386,126 @@ export class HealingSystem {
     });
 
     console.log(`护盾屏障完成: 共为${shieldedTiles.length}个作物添加护盾, 地块: [${shieldedTiles.join(', ')}]`);
+  }
+
+  /**
+   * 应用连锁反应buff
+   * 为目标作物添加连锁反应buff，使其在受到治疗时将部分治疗量分配给其他随机作物
+   * @param tileIndex 目标地块索引
+   * @param percentage 分配给其他作物的治疗百分比
+   * @param duration 持续时间（秒）
+   */
+  private applyChainReactionBuff(tileIndex: number, percentage: number, duration: number): void {
+    const tile = this.gameState.tiles[tileIndex];
+    if (!tile || !tile.crop) {
+      console.log(`连锁反应buff失败: 地块${tileIndex}没有作物`);
+      return;
+    }
+
+    const expirationTime = Date.now() + (duration * 1000);
+    this.chainReactionBuffs.set(tileIndex, {
+      percentage: percentage,
+      expirationTime: expirationTime
+    });
+
+    console.log(`连锁反应buff已应用: 地块${tileIndex}, 分配${percentage}%治疗量, 持续${duration}秒`);
+
+    // 显示buff图标
+    const tileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
+    if (tileElement) {
+      this.effectsRenderer.addChainReactionBuffIcon(tileElement, duration);
+    }
+
+    // 定时清理
+    setTimeout(() => {
+      if (this.chainReactionBuffs.has(tileIndex)) {
+        this.chainReactionBuffs.delete(tileIndex);
+        console.log(`连锁反应buff自动过期: 地块${tileIndex}`);
+        
+        // 移除buff图标
+        if (tileElement) {
+          this.effectsRenderer.removeBuffIcon(tileElement, 'chain-reaction');
+        }
+      }
+    }, duration * 1000);
+  }
+
+  /**
+   * 处理连锁反应治疗分配
+   * 当拥有连锁反应buff的作物受到治疗时，将部分治疗量分配给其他随机作物
+   * @param sourceTileIndex 受到治疗的源地块索引
+   * @param healAmount 原始治疗量
+   */
+  private handleChainReactionHealing(sourceTileIndex: number, healAmount: number): void {
+    // 清理过期的buff
+    this.cleanupExpiredChainReactionBuffs();
+    
+    // 检查源地块是否有连锁反应buff
+    const buff = this.chainReactionBuffs.get(sourceTileIndex);
+    if (!buff) {
+      return; // 没有buff，不处理
+    }
+
+    // 计算分配的治疗量
+    const chainHealAmount = Math.floor(healAmount * buff.percentage / 100);
+    if (chainHealAmount <= 0) {
+      return;
+    }
+
+    // 找到所有可以被治疗的作物（排除源地块）
+    const eligibleTiles: number[] = [];
+    this.gameState.tiles.forEach((tile, index) => {
+      if (index !== sourceTileIndex && 
+          tile && 
+          tile.type === TileType.CROP && 
+          tile.crop && 
+          tile.crop.stats.health < tile.crop.stats.maxHealth) {
+        eligibleTiles.push(index);
+      }
+    });
+
+    if (eligibleTiles.length === 0) {
+      console.log(`连锁反应无效果: 没有其他作物可以治疗`);
+      return;
+    }
+
+    // 随机选择一个目标作物
+    const targetTileIndex = eligibleTiles[Math.floor(Math.random() * eligibleTiles.length)];
+    const targetTile = this.gameState.tiles[targetTileIndex];
+    
+    if (targetTile && targetTile.crop) {
+      const oldHealth = targetTile.crop.stats.health;
+      const wasFruit = targetTile.crop.isFruit();
+
+      // 应用连锁治疗
+      targetTile.crop.stats.health = Math.min(targetTile.crop.stats.maxHealth, targetTile.crop.stats.health + chainHealAmount);
+      const actualHeal = targetTile.crop.stats.health - oldHealth;
+      const isFruitNow = targetTile.crop.isFruit();
+
+      console.log(`连锁反应治疗: 地块${sourceTileIndex} → 地块${targetTileIndex}, 治疗${actualHeal}点生命值`);
+
+      // 显示连锁治疗特效
+      const targetTileElement = document.querySelector(`[data-index="${targetTileIndex}"]`) as HTMLElement;
+      if (targetTileElement && actualHeal > 0) {
+        // 显示连锁特效（橙色漂字）
+        this.effectsRenderer.showChainReactionEffect(targetTileElement, actualHeal);
+      }
+
+      // 检查是否成熟
+      if (!wasFruit && isFruitNow) {
+        console.log(`连锁反应治疗导致作物成熟: 地块${targetTileIndex} 变为果实状态`);
+      }
+
+      // 更新地块状态
+      this.gameState.updateTile(targetTileIndex, targetTile);
+
+      // 触发UI更新
+      this.eventSystem.emit(GameEvents.TILE_UPDATED, {
+        index: targetTileIndex,
+        type: targetTile.type,
+        health: targetTile.crop.stats.health
+      });
+    }
   }
 
   /**

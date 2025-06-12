@@ -431,6 +431,86 @@ export class EffectsRenderer {
   }
 
   /**
+   * 为地块添加连锁反应buff图标
+   * @param tileElement 地块元素
+   * @param duration 持续时间（秒）
+   */
+  public addChainReactionBuffIcon(tileElement: HTMLElement, duration: number): void {
+    console.log(`🔗 为地块添加连锁反应buff图标，持续时间: ${duration}秒`);
+    this.addBuffIcon(tileElement, 'chain-reaction', '🔗', duration);
+  }
+
+  /**
+   * 显示连锁反应治疗特效
+   * @param tileElement 目标地块元素
+   * @param healAmount 治疗量
+   */
+  public showChainReactionEffect(tileElement: HTMLElement, healAmount: number): void {
+    // 创建连锁反应特效元素
+    const chainEffect = document.createElement('div');
+    chainEffect.className = 'chain-reaction-effect';
+    chainEffect.textContent = `+${healAmount}`;
+    chainEffect.style.cssText = `
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #FF8C00;
+      font-weight: bold;
+      font-size: 16px;
+      text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7);
+      pointer-events: none;
+      z-index: 20;
+      animation: chainReactionFloat 1.5s ease-out forwards;
+    `;
+
+    // 添加连锁反应动画样式
+    this.addChainReactionAnimations();
+
+    // 添加到地块元素
+    tileElement.appendChild(chainEffect);
+
+    // 1.5秒后移除特效
+    setTimeout(() => {
+      if (chainEffect.parentElement) {
+        chainEffect.parentElement.removeChild(chainEffect);
+      }
+    }, 1500);
+
+    console.log(`🔗 连锁反应治疗特效: +${healAmount}`);
+  }
+
+  /**
+   * 添加连锁反应特效的CSS动画
+   */
+  private addChainReactionAnimations(): void {
+    // 检查是否已经添加过动画样式
+    if (document.getElementById('chain-reaction-animations')) {
+      return;
+    }
+
+    const style = document.createElement('style');
+    style.id = 'chain-reaction-animations';
+    style.textContent = `
+      @keyframes chainReactionFloat {
+        0% { 
+          opacity: 1;
+          transform: translate(-50%, -50%) scale(1);
+        }
+        50% { 
+          opacity: 1;
+          transform: translate(-50%, -60%) scale(1.2);
+        }
+        100% { 
+          opacity: 0;
+          transform: translate(-50%, -70%) scale(0.8);
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  /**
    * 添加buff图标的CSS动画
    */
   private addBuffAnimations(): void {
