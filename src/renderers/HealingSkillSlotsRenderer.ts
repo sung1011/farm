@@ -100,6 +100,7 @@ export class HealingSkillSlotsRenderer {
         </div>
       </div>
       <div class="skill-slots-grid">
+        <div class="skill-slots-buffs"></div>
         ${Array.from({ length: 4 }, (_, i) => `
           <div class="healing-skill-slot" data-slot="${i + 1}">
             <div class="slot-number">${i + 1}</div>
@@ -148,6 +149,15 @@ export class HealingSkillSlotsRenderer {
     // 监听目标选择模式
     this.eventSystem.on(GameEvents.TARGET_SELECTION_MODE, (data: { slotIndex: number }) => {
       this.highlightActiveSlot(data.slotIndex);
+    });
+
+    // 监听节流施法buff事件
+    this.eventSystem.on('healing:mana_efficiency_buff_start', (data: { duration: number }) => {
+      this.showManaEfficiencyBuff(data.duration);
+    });
+
+    this.eventSystem.on('healing:mana_efficiency_buff_end', () => {
+      this.hideManaEfficiencyBuff();
     });
 
     // 监听技能槽位更新
@@ -348,5 +358,86 @@ export class HealingSkillSlotsRenderer {
    */
   public forceRender(): void {
     this.updateSkillSlots();
+  }
+
+  /**
+   * 显示节流施法buff图标
+   * @param duration 持续时间（秒）
+   */
+  public showManaEfficiencyBuff(duration: number): void {
+    const skillBuffsContainer = this.skillSlotsContainer?.querySelector('.skill-slots-buffs') as HTMLElement;
+    if (!skillBuffsContainer) return;
+
+    // 移除已存在的节流施法buff图标
+    const existingBuff = skillBuffsContainer.querySelector('.mana-efficiency-buff');
+    if (existingBuff) {
+      existingBuff.remove();
+    }
+
+    // 创建节流施法buff图标
+    const buffIcon = document.createElement('div');
+    buffIcon.className = 'mana-efficiency-buff';
+    buffIcon.innerHTML = '✨';
+    buffIcon.title = '节流施法：技能魔法消耗减少50%';
+    
+    // 确保CSS动画已添加
+    this.addManaBuffAnimations();
+
+    // 添加倒计时显示
+    const countdown = document.createElement('span');
+    countdown.className = 'buff-countdown';
+    countdown.textContent = duration.toString();
+    
+    buffIcon.appendChild(countdown);
+    skillBuffsContainer.appendChild(buffIcon);
+
+    // 更新倒计时
+    const startTime = Date.now();
+    const updateCountdown = () => {
+      const remaining = Math.max(0, Math.ceil(duration - (Date.now() - startTime) / 1000));
+      countdown.textContent = remaining > 0 ? remaining.toString() : '';
+      
+      if (remaining <= 0) {
+        buffIcon.remove();
+      } else {
+        requestAnimationFrame(updateCountdown);
+      }
+    };
+    
+    updateCountdown();
+
+    console.log(`✨ 技能槽位显示节流施法buff图标，持续${duration}秒`);
+  }
+
+  /**
+   * 隐藏节流施法buff图标
+   */
+  public hideManaEfficiencyBuff(): void {
+    const skillBuffsContainer = this.skillSlotsContainer?.querySelector('.skill-slots-buffs') as HTMLElement;
+    if (!skillBuffsContainer) return;
+
+    const buffIcon = skillBuffsContainer.querySelector('.mana-efficiency-buff');
+    if (buffIcon) {
+      buffIcon.remove();
+      console.log(`✨ 技能槽位隐藏节流施法buff图标`);
+    }
+  }
+
+  /**
+   * 添加魔法buff动画样式
+   */
+  private addManaBuffAnimations(): void {
+    // 检查是否已经添加过动画样式
+    if (document.getElementById('mana-buff-animations')) {
+      return;
+    }
+
+    // CSS文件中已经定义了样式，这里只是确保样式ID存在，避免重复添加
+    const style = document.createElement('style');
+    style.id = 'mana-buff-animations';
+    style.textContent = `
+      /* 样式已在CSS文件中定义 */
+    `;
+    document.head.appendChild(style);
   }
 }

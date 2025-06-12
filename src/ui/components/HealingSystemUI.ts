@@ -496,6 +496,12 @@ export class HealingSystemUI {
       const duration = parts[3];
       return `创造治疗泉水，每${interval}秒为随机作物恢复${percentage}最大生命值，持续${duration}秒`;
     }
+    if (effect.startsWith('mana_efficiency:')) {
+      const parts = effect.split(':');
+      const percentage = parts[1];
+      const duration = parts[2];
+      return `${duration}秒内使用任何技能只消耗其原本魔法消耗的${percentage}%`;
+    }
     return effect; // 如果没有匹配的格式，返回原始值
   }
 

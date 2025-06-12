@@ -370,7 +370,7 @@ export class EffectsRenderer {
    * @param icon 图标字符
    * @param duration 持续时间（秒）
    */
-  private addBuffIcon(tileElement: HTMLElement, buffType: string, icon: string, duration: number): void {
+  public addBuffIcon(tileElement: HTMLElement, buffType: string, icon: string, duration: number): void {
     console.log(`📌 为地块添加buff图标: ${buffType}, 图标: ${icon}, 持续时间: ${duration}秒`);
     
     // 检查是否已存在相同类型的buff图标
@@ -1063,5 +1063,77 @@ export class EffectsRenderer {
    */
   public destroy(): void {
     this.stopBuffCleanup();
+  }
+
+  /**
+   * 显示节流施法特效
+   * @param farmElement 农场容器元素
+   * @param duration 持续时间（秒）
+   */
+  public showManaEfficiencyEffect(farmElement: HTMLElement, duration: number): void {
+    console.log(`✨ 显示节流施法特效，持续时间: ${duration}秒`);
+
+    // 创建节流施法特效元素
+    const efficiencyEffect = document.createElement('div');
+    efficiencyEffect.className = 'mana-efficiency-effect';
+    efficiencyEffect.innerHTML = '✨';
+    efficiencyEffect.style.cssText = `
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 32px;
+      z-index: 20;
+      pointer-events: none;
+      animation: manaEfficiencyGlow 2s ease-in-out infinite;
+      filter: drop-shadow(0 0 10px #FFD700);
+    `;
+
+    // 添加节流施法动画样式
+    this.addManaEfficiencyAnimations();
+
+    // 添加到农场容器
+    farmElement.appendChild(efficiencyEffect);
+
+    // 持续时间结束后移除特效
+    setTimeout(() => {
+      if (farmElement.contains(efficiencyEffect)) {
+        farmElement.removeChild(efficiencyEffect);
+      }
+    }, duration * 1000);
+
+    console.log(`✨ 节流施法特效已创建，将在${duration}秒后移除`);
+  }
+
+  /**
+   * 添加节流施法特效的CSS动画
+   */
+  private addManaEfficiencyAnimations(): void {
+    // 检查是否已经添加过动画样式
+    if (document.getElementById('mana-efficiency-animations')) {
+      return;
+    }
+
+    const style = document.createElement('style');
+    style.id = 'mana-efficiency-animations';
+    style.textContent = `
+      @keyframes manaEfficiencyGlow {
+        0% { 
+          transform: scale(1);
+          opacity: 0.8;
+          filter: drop-shadow(0 0 10px #FFD700);
+        }
+        50% { 
+          transform: scale(1.3);
+          opacity: 1;
+          filter: drop-shadow(0 0 20px #FFD700);
+        }
+        100% { 
+          transform: scale(1);
+          opacity: 0.8;
+          filter: drop-shadow(0 0 10px #FFD700);
+        }
+      }
+    `;
+    document.head.appendChild(style);
   }
 }

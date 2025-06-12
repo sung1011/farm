@@ -18,6 +18,9 @@ export class HealingSystem {
   
   // 连锁反应buff跟踪 - Map<地块索引, {分配百分比, 过期时间}>
   private chainReactionBuffs: Map<number, { percentage: number, expirationTime: number }> = new Map();
+  
+  // 节流施法buff状态 - {减免百分比, 过期时间}
+  private manaEfficiencyBuff: { percentage: number, expirationTime: number } | null = null;
 
   constructor(eventSystem: EventSystem, gameState: GameState, effectsRenderer: EffectsRenderer) {
     this.eventSystem = eventSystem;
@@ -75,6 +78,7 @@ export class HealingSystem {
       '203', // 自然之力
       '401', // 治疗大雨
       '402', // 护盾屏障
+      '409', // 节流施法
       // 可以根据游戏进度添加更多技能
     ];
 
@@ -348,8 +352,16 @@ export class HealingSystem {
   private useSkill(skill: IHealingSkill, targetTileIndex: number): void {
     if (!this.canUseSkill(skill)) return;
 
+    // 计算实际魔法消耗（考虑节流施法buff）
+    let actualManaCost = skill.manaCost;
+    if (this.manaEfficiencyBuff && Date.now() < this.manaEfficiencyBuff.expirationTime) {
+      const reduction = actualManaCost * (this.manaEfficiencyBuff.percentage / 100);
+      actualManaCost = Math.max(1, actualManaCost - reduction); // 最少消耗1点魔法
+      console.log(`节流施法生效: 原本消耗${skill.manaCost}%，减免${reduction.toFixed(1)}%，实际消耗${actualManaCost.toFixed(1)}%`);
+    }
+
     // 消耗魔法值
-    this.healingState.mana -= skill.manaCost;
+    this.healingState.mana -= actualManaCost;
 
     // 设置冷却时间
     skill.currentCooldown = skill.cooldown;
@@ -361,7 +373,7 @@ export class HealingSystem {
     this.eventSystem.emit(GameEvents.HEALING_SKILL_USED, {
       skillId: skill.id,
       targetTileIndex,
-      manaCost: skill.manaCost
+      manaCost: actualManaCost
     });
 
     // 更新魔法值显示
@@ -395,6 +407,9 @@ export class HealingSystem {
           break;
         case 402: // 护盾屏障
           this.applyShieldBarrierEffect(20); // 持续20秒
+          break;
+        case 409: // 节流施法
+          this.applyManaEfficiencyBuff(50, 20); // 50%减免，持续20秒
           break;
       }
       // 发送治疗效果应用事件
@@ -1793,6 +1808,39 @@ export class HealingSystem {
     setTimeout(() => {
       clearInterval(healInterval);
       console.log(`生命之泉效果结束`);
+    }, duration * 1000);
+  }
+
+  /**
+   * 应用节流施法效果
+   * 为玩家添加魔法效率buff，在指定时间内使用技能的魔法消耗减少指定百分比
+   * @param reductionPercentage 魔法消耗减免百分比 (例如: 50 表示减少50%消耗)
+   * @param duration 持续时间（秒）
+   */
+  private applyManaEfficiencyBuff(reductionPercentage: number, duration: number): void {
+    console.log(`节流施法: 激活魔法效率buff，魔法消耗减少${reductionPercentage}%，持续${duration}秒`);
+
+    // 设置节流施法buff状态
+    const expirationTime = Date.now() + (duration * 1000);
+    this.manaEfficiencyBuff = {
+      percentage: reductionPercentage,
+      expirationTime: expirationTime
+    };
+
+    // 显示节流施法特效 - 在整个农场显示一个魔法效率图标
+    const farmElement = document.querySelector('.farm-container') as HTMLElement;
+    if (farmElement) {
+      this.effectsRenderer.showManaEfficiencyEffect(farmElement, duration);
+    }
+
+    // 在魔法条上显示buff图标
+    this.eventSystem.emit('healing:mana_efficiency_buff_start', { duration });
+
+    // 持续时间结束后清除buff
+    setTimeout(() => {
+      this.manaEfficiencyBuff = null;
+      this.eventSystem.emit('healing:mana_efficiency_buff_end', {});
+      console.log(`节流施法效果结束`);
     }, duration * 1000);
   }
 }

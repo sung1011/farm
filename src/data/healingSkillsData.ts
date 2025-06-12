@@ -458,13 +458,13 @@ export const healingSkillsData: IHealingSkill[] = [
   },
   {
     id: 409,
-    name: '魔法透支',
-    description: '立即恢复所有魔法值',
-    effect: 'mana_overdraft:100',
-    manaCost: 0,
+    name: '节流施法',
+    description: '20秒内使用任何技能只消耗其原本魔法消耗的50%',
+    effect: 'mana_efficiency:50:20',
+    manaCost: 30,
     cooldown: 60,
     currentCooldown: 0,
-    targetType: 'any_tile',
+    targetType: 'all_crops',
     slotIndex: 4,
     isEquipped: false
   },

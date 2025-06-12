@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>节流施法技能测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f0f8ff;
+        }
+        
+        .test-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .test-header {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+        
+        .test-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .test-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .test-btn.primary {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .test-btn.success {
+            background-color: #27ae60;
+            color: white;
+        }
+        
+        .test-btn.warning {
+            background-color: #f39c12;
+            color: white;
+        }
+        
+        .test-btn.danger {
+            background-color: #e74c3c;
+            color: white;
+        }
+        
+        .test-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .test-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .skill-info {
+            background: #ecf0f1;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .skill-info h3 {
+            margin: 0 0 10px 0;
+            color: #34495e;
+        }
+        
+        .skill-info div {
+            margin: 5px 0;
+        }
+        
+        .log-container {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 15px;
+            border-radius: 8px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+        
+        .log-entry {
+            margin: 3px 0;
+        }
+        
+        .log-entry.info {
+            color: #3498db;
+        }
+        
+        .log-entry.success {
+            color: #27ae60;
+        }
+        
+        .log-entry.warning {
+            color: #f39c12;
+        }
+        
+        .log-entry.error {
+            color: #e74c3c;
+        }
+        
+        .status-display {
+            background: #34495e;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .mana-display {
+            background: #9b59b6;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 10px;
+        }
+        
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .emoji {
+            font-size: 24px;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <div class="test-header">
+            <h1>✨ 节流施法技能测试</h1>
+            <p>测试节流施法技能：20秒内使用任何技能只消耗其原本魔法消耗的50%</p>
+        </div>
+
+        <div class="skill-info">
+            <h3>🎯 技能详情</h3>
+            <div><strong>技能名称:</strong> 节流施法</div>
+            <div><strong>技能ID:</strong> 409</div>
+            <div><strong>效果:</strong> mana_efficiency:50:20</div>
+            <div><strong>魔法消耗:</strong> 30%</div>
+            <div><strong>冷却时间:</strong> 60秒</div>
+            <div><strong>目标类型:</strong> 无需选择</div>
+            <div><strong>所属槽位:</strong> 槽4</div>
+        </div>
+
+        <div class="status-display" id="statusDisplay">
+            准备测试节流施法技能
+        </div>
+
+        <div class="mana-display" id="manaDisplay">
+            魔法值: 未连接
+        </div>
+
+        <div class="test-controls">
+            <button class="test-btn primary" onclick="setupTestEnvironment()">🎮 设置测试环境</button>
+            <button class="test-btn success" onclick="testManaEfficiency()">✨ 测试节流施法</button>
+            <button class="test-btn warning" onclick="testNormalSkill()">🔧 测试普通技能</button>
+            <button class="test-btn warning" onclick="testSkillWithBuff()">⚡ 测试buff下技能</button>
+            <button class="test-btn danger" onclick="clearLog()">🗑️ 清除日志</button>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h4>🎯 测试目标</h4>
+                <ul>
+                    <li>激活节流施法buff</li>
+                    <li>验证魔法消耗减免50%</li>
+                    <li>确认buff持续20秒</li>
+                    <li>检查特效显示</li>
+                    <li>验证魔法条buff图标</li>
+                </ul>
+            </div>
+            <div class="stat-card">
+                <h4>📊 预期效果</h4>
+                <ul>
+                    <li>技能消耗减半</li>
+                    <li>金色闪烁特效</li>
+                    <li>魔法条buff图标✨</li>
+                    <li>倒计时显示</li>
+                    <li>控制台日志输出</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="log-container" id="logContainer">
+            <div class="log-entry info">等待开始测试...</div>
+        </div>
+    </div>
+
+    <script>
+        let gameWindow = null;
+
+        function log(message, type = 'info') {
+            const logContainer = document.getElementById('logContainer');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.innerHTML = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logContainer.appendChild(entry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        function updateStatus(message, type = 'info') {
+            const statusDisplay = document.getElementById('statusDisplay');
+            statusDisplay.textContent = message;
+            statusDisplay.className = `status-display ${type}`;
+        }
+
+        function updateManaDisplay() {
+            if (!gameWindow || !gameWindow.game) return;
+            
+            const manaDisplay = document.getElementById('manaDisplay');
+            const healingSystem = gameWindow.game.healingSystem;
+            if (healingSystem && healingSystem.healingState) {
+                const mana = Math.round(healingSystem.healingState.mana);
+                const maxMana = healingSystem.healingState.maxMana;
+                manaDisplay.textContent = `魔法值: ${mana}% / ${maxMana}%`;
+                
+                // 检查节流施法buff状态
+                if (healingSystem.manaEfficiencyBuff) {
+                    const remaining = Math.max(0, Math.ceil((healingSystem.manaEfficiencyBuff.expirationTime - Date.now()) / 1000));
+                    manaDisplay.innerHTML += `<br>节流施法buff: ${remaining}秒剩余`;
+                }
+            }
+        }
+
+        function clearLog() {
+            const logContainer = document.getElementById('logContainer');
+            logContainer.innerHTML = '<div class="log-entry info">日志已清除</div>';
+        }
+
+        function setupTestEnvironment() {
+            log('🎮 开始设置测试环境...', 'info');
+            updateStatus('正在设置测试环境...', 'warning');
+
+            try {
+                // 连接到主游戏窗口
+                if (window.opener && window.opener.game) {
+                    gameWindow = window.opener;
+                    log('✅ 成功连接到主游戏窗口', 'success');
+                } else {
+                    // 尝试在新窗口中打开游戏
+                    gameWindow = window.open('/index.html', 'gameWindow');
+                    log('🔗 已打开新的游戏窗口，请等待加载完成', 'info');
+                    
+                    // 等待游戏加载
+                    const checkGame = setInterval(() => {
+                        if (gameWindow && gameWindow.game) {
+                            clearInterval(checkGame);
+                            log('✅ 游戏已加载完成', 'success');
+                            setupTestCrops();
+                        }
+                    }, 1000);
+                    return;
+                }
+
+                setupTestCrops();
+                
+            } catch (error) {
+                log(`❌ 设置测试环境失败: ${error.message}`, 'error');
+                updateStatus('测试环境设置失败', 'error');
+            }
+        }
+
+        function setupTestCrops() {
+            if (!gameWindow || !gameWindow.game) {
+                log('❌ 游戏实例未连接', 'error');
+                return;
+            }
+
+            try {
+                const game = gameWindow.game;
+                
+                // 设置一些测试作物
+                for (let i = 0; i < 5; i++) {
+                    if (game.gameState.tiles[i]) {
+                        game.gameState.tiles[i] = {
+                            type: 'crop',
+                            crop: {
+                                type: 'corn',
+                                stats: {
+                                    health: 50 + Math.floor(Math.random() * 30),
+                                    maxHealth: 100,
+                                    attack: 10
+                                },
+                                level: 1,
+                                growthStage: 2,
+                                isFruit: () => false
+                            }
+                        };
+                    }
+                }
+
+                // 刷新游戏显示
+                game.farmRenderer.render();
+                log('🌱 测试作物设置完成', 'success');
+
+                // 设置魔法值为满
+                if (game.healingSystem && game.healingSystem.healingState) {
+                    game.healingSystem.healingState.mana = 100;
+                    log('💫 魔法值已恢复到100%', 'info');
+                }
+
+                updateStatus('测试环境设置完成', 'success');
+                
+                // 启动魔法值显示更新
+                setInterval(updateManaDisplay, 500);
+
+            } catch (error) {
+                log(`❌ 设置测试作物失败: ${error.message}`, 'error');
+                updateStatus('测试环境设置失败', 'error');
+            }
+        }
+
+        async function testManaEfficiency() {
+            log('✨ 开始测试节流施法技能...', 'warning');
+            updateStatus('正在测试节流施法技能...', 'warning');
+
+            try {
+                if (!gameWindow || !gameWindow.game) {
+                    throw new Error('游戏实例未连接，请先设置测试环境');
+                }
+
+                const game = gameWindow.game;
+                const healingSystem = game.healingSystem;
+
+                if (!healingSystem) {
+                    throw new Error('治疗系统未找到');
+                }
+
+                // 记录使用前的魔法值
+                const beforeMana = healingSystem.healingState.mana;
+                log(`📊 使用前魔法值: ${beforeMana.toFixed(1)}%`, 'info');
+
+                // 使用节流施法技能（ID: 409）
+                log(`✨ 使用节流施法技能`, 'info');
+                healingSystem.debugApplySkill('409', -1);
+                
+                log('✅ 节流施法技能已激活', 'success');
+                
+                // 记录使用后的魔法值
+                const afterMana = healingSystem.healingState.mana;
+                const actualCost = beforeMana - afterMana;
+                log(`📊 使用后魔法值: ${afterMana.toFixed(1)}%`, 'info');
+                log(`📊 实际消耗: ${actualCost.toFixed(1)}%`, 'info');
+
+                // 检查buff状态
+                setTimeout(() => {
+                    if (healingSystem.manaEfficiencyBuff) {
+                        const remaining = Math.max(0, Math.ceil((healingSystem.manaEfficiencyBuff.expirationTime - Date.now()) / 1000));
+                        log(`⏰ 节流施法buff已激活，剩余${remaining}秒`, 'success');
+                        log(`💡 现在使用其他技能将只消耗50%魔法值`, 'info');
+                        
+                        // 检查魔法条上的buff图标
+                        const manaBuffs = document.querySelector('.mana-buffs');
+                        const buffIcon = manaBuffs?.querySelector('.mana-efficiency-buff');
+                        if (buffIcon) {
+                            log(`✅ 魔法条上显示了节流施法buff图标`, 'success');
+                        } else {
+                            log(`❌ 魔法条上未显示节流施法buff图标`, 'error');
+                        }
+                    } else {
+                        log(`❌ 节流施法buff未激活`, 'error');
+                    }
+                }, 100);
+
+                updateStatus('节流施法技能测试完成', 'success');
+
+            } catch (error) {
+                log(`❌ 节流施法技能测试失败: ${error.message}`, 'error');
+                updateStatus('节流施法技能测试失败', 'error');
+                console.error('测试错误:', error);
+            }
+        }
+
+        async function testNormalSkill() {
+            log('🔧 测试普通技能魔法消耗...', 'warning');
+
+            try {
+                if (!gameWindow || !gameWindow.game) {
+                    throw new Error('游戏实例未连接');
+                }
+
+                const game = gameWindow.game;
+                const healingSystem = game.healingSystem;
+
+                // 记录使用前的魔法值
+                const beforeMana = healingSystem.healingState.mana;
+                log(`📊 使用前魔法值: ${beforeMana.toFixed(1)}%`, 'info');
+
+                // 使用疗伤技能（ID: 1，消耗40%魔法）
+                log(`🔧 使用疗伤技能（正常消耗40%）`, 'info');
+                healingSystem.debugApplySkill('1', 0);
+                
+                // 记录使用后的魔法值
+                const afterMana = healingSystem.healingState.mana;
+                const actualCost = beforeMana - afterMana;
+                log(`📊 使用后魔法值: ${afterMana.toFixed(1)}%`, 'info');
+                log(`📊 实际消耗: ${actualCost.toFixed(1)}%`, 'info');
+                log(`📊 预期消耗: 40%`, 'info');
+
+                updateStatus('普通技能测试完成', 'success');
+
+            } catch (error) {
+                log(`❌ 普通技能测试失败: ${error.message}`, 'error');
+            }
+        }
+
+        async function testSkillWithBuff() {
+            log('⚡ 测试节流施法buff下的技能消耗...', 'warning');
+
+            try {
+                if (!gameWindow || !gameWindow.game) {
+                    throw new Error('游戏实例未连接');
+                }
+
+                const game = gameWindow.game;
+                const healingSystem = game.healingSystem;
+
+                // 检查是否有节流施法buff
+                if (!healingSystem.manaEfficiencyBuff || Date.now() >= healingSystem.manaEfficiencyBuff.expirationTime) {
+                    log(`❌ 没有节流施法buff，请先使用节流施法技能`, 'error');
+                    return;
+                }
+
+                // 记录使用前的魔法值
+                const beforeMana = healingSystem.healingState.mana;
+                log(`📊 使用前魔法值: ${beforeMana.toFixed(1)}%`, 'info');
+
+                // 使用疗伤技能（ID: 1，正常消耗40%，buff下应该消耗20%）
+                log(`⚡ 在节流施法buff下使用疗伤技能`, 'info');
+                healingSystem.debugApplySkill('1', 0);
+                
+                // 记录使用后的魔法值
+                const afterMana = healingSystem.healingState.mana;
+                const actualCost = beforeMana - afterMana;
+                log(`📊 使用后魔法值: ${afterMana.toFixed(1)}%`, 'info');
+                log(`📊 实际消耗: ${actualCost.toFixed(1)}%`, 'info');
+                log(`📊 预期消耗: 20%（50%减免）`, 'info');
+
+                if (Math.abs(actualCost - 20) < 1) {
+                    log(`✅ 节流施法效果正常！魔法消耗减少了50%`, 'success');
+                } else {
+                    log(`❌ 节流施法效果异常！预期消耗20%，实际消耗${actualCost.toFixed(1)}%`, 'error');
+                }
+
+                updateStatus('buff下技能测试完成', 'success');
+
+            } catch (error) {
+                log(`❌ buff下技能测试失败: ${error.message}`, 'error');
+            }
+        }
+
+        // 页面加载完成后自动设置测试环境
+        window.addEventListener('load', () => {
+            log('📄 页面加载完成，可以开始测试', 'info');
+        });
+    </script>
+</body>
+</html>
