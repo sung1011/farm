@@ -160,6 +160,12 @@ export class HealingSkillSlotsRenderer {
       this.hideManaEfficiencyBuff();
     });
 
+    // 监听急速冷却事件
+    this.eventSystem.on('healing:skills_cooldown_reset', (data: { excludeSkillId: number, resetCount: number }) => {
+      console.log(`急速冷却事件: 重置了${data.resetCount}个技能的冷却时间`);
+      this.updateSkillSlots(); // 刷新技能槽位显示
+    });
+
     // 监听技能槽位更新
     this.eventSystem.on('healing:slots_updated', (data: { skillSlots: IHealingSkillSlot[] }) => {
       console.log('HealingSkillSlotsRenderer: 收到技能槽位更新', data.skillSlots);

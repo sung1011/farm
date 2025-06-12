@@ -79,6 +79,7 @@ export class HealingSystem {
       '401', // 治疗大雨
       '402', // 护盾屏障
       '409', // 节流施法
+      '411', // 急速冷却
       // 可以根据游戏进度添加更多技能
     ];
 
@@ -410,6 +411,9 @@ export class HealingSystem {
           break;
         case 409: // 节流施法
           this.applyManaEfficiencyBuff(50, 20); // 50%减免，持续20秒
+          break;
+        case 411: // 急速冷却
+          this.applyRapidCooldownEffect();
           break;
       }
       // 发送治疗效果应用事件
@@ -1809,6 +1813,52 @@ export class HealingSystem {
       clearInterval(healInterval);
       console.log(`生命之泉效果结束`);
     }, duration * 1000);
+  }
+
+  /**
+   * 应用急速冷却效果
+   * 清空除自身外所有技能的冷却时间
+   */
+  private applyRapidCooldownEffect(): void {
+    console.log(`急速冷却: 清空所有其他技能的冷却时间`);
+
+    let resetCount = 0;
+
+    // 重置 healingState.skills 中装备技能的冷却时间
+    this.healingState.skills.forEach((skill: IHealingSkill) => {
+      // 不重置急速冷却技能自身
+      if (skill.id !== 411 && skill.isEquipped && skill.currentCooldown > 0) {
+        skill.currentCooldown = 0;
+        resetCount++;
+        console.log(`急速冷却: 重置技能 ${skill.name} 的冷却时间`);
+      }
+    });
+
+    // 同步重置 healingSkillsData 中对应技能的冷却时间
+    healingSkillsData.forEach((skill: IHealingSkill) => {
+      if (skill.id !== 411 && skill.isEquipped && skill.currentCooldown > 0) {
+        skill.currentCooldown = 0;
+      }
+    });
+
+    console.log(`急速冷却: 共重置了 ${resetCount} 个技能的冷却时间`);
+
+    // 发送冷却重置事件，更新UI显示
+    this.eventSystem.emit('healing:skills_cooldown_reset', {
+      excludeSkillId: 411,
+      resetCount: resetCount
+    });
+
+    // 发送技能冷却更新事件，强制刷新UI
+    this.eventSystem.emit(GameEvents.SKILL_COOLDOWN_UPDATED, {
+      skills: this.healingState.skills
+    });
+
+    // 显示急速冷却特效
+    const farmElement = document.querySelector('.farm-container') as HTMLElement;
+    if (farmElement) {
+      this.effectsRenderer.showRapidCooldownEffect(farmElement);
+    }
   }
 
   /**

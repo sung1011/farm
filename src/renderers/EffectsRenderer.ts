@@ -1136,4 +1136,77 @@ export class EffectsRenderer {
     `;
     document.head.appendChild(style);
   }
+
+  /**
+   * 显示急速冷却特效
+   * @param farmElement 农场元素
+   */
+  public showRapidCooldownEffect(farmElement: HTMLElement): void {
+    console.log(`✨ 显示急速冷却特效`);
+
+    // 创建急速冷却特效元素
+    const cooldownEffect = document.createElement('div');
+    cooldownEffect.className = 'rapid-cooldown-effect';
+    cooldownEffect.innerHTML = '⚡';
+    cooldownEffect.style.cssText = `
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 64px;
+      z-index: 25;
+      pointer-events: none;
+      animation: rapidCooldownPulse 1s ease-out;
+      filter: drop-shadow(0 0 15px #00FFFF);
+      color: #00FFFF;
+    `;
+
+    // 添加急速冷却动画样式
+    this.addRapidCooldownAnimations();
+
+    // 添加到农场容器
+    farmElement.appendChild(cooldownEffect);
+
+    // 1秒后移除特效
+    setTimeout(() => {
+      if (farmElement.contains(cooldownEffect)) {
+        farmElement.removeChild(cooldownEffect);
+      }
+    }, 1000);
+
+    console.log(`✨ 急速冷却特效已创建，将在1秒后移除`);
+  }
+
+  /**
+   * 添加急速冷却特效的CSS动画
+   */
+  private addRapidCooldownAnimations(): void {
+    // 检查是否已经添加过动画样式
+    if (document.getElementById('rapid-cooldown-animations')) {
+      return;
+    }
+
+    const style = document.createElement('style');
+    style.id = 'rapid-cooldown-animations';
+    style.textContent = `
+      @keyframes rapidCooldownPulse {
+        0% { 
+          transform: translate(-50%, -50%) scale(0.5);
+          opacity: 0;
+          filter: drop-shadow(0 0 5px #00FFFF);
+        }
+        50% { 
+          transform: translate(-50%, -50%) scale(2);
+          opacity: 1;
+          filter: drop-shadow(0 0 30px #00FFFF);
+        }
+        100% { 
+          transform: translate(-50%, -50%) scale(1);
+          opacity: 0;
+          filter: drop-shadow(0 0 15px #00FFFF);
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
 }
