@@ -926,6 +926,79 @@ export class EffectsRenderer {
   }
 
   /**
+   * 显示生命之泉特效
+   * @param springElement 生命之泉地块元素
+   * @param duration 持续时间（秒）
+   */
+  public showLifeSpringEffect(springElement: HTMLElement, duration: number): void {
+    console.log(`💧 在地块显示生命之泉特效，持续时间: ${duration}秒`);
+
+    // 创建生命之泉特效元素
+    const springEffect = document.createElement('div');
+    springEffect.className = 'life-spring-effect';
+    springEffect.innerHTML = '⛲';
+    springEffect.style.cssText = `
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 28px;
+      z-index: 15;
+      pointer-events: none;
+      animation: springPulse 2s ease-in-out infinite;
+      filter: drop-shadow(0 0 8px #4FC3F7);
+    `;
+
+    // 添加生命之泉动画样式
+    this.addLifeSpringAnimations();
+
+    // 添加到地块元素
+    springElement.appendChild(springEffect);
+
+    // 添加buff图标
+    this.addBuffIcon(springElement, 'life-spring', '💧', duration);
+
+    // 持续时间结束后移除特效
+    setTimeout(() => {
+      if (springElement.contains(springEffect)) {
+        springElement.removeChild(springEffect);
+      }
+    }, duration * 1000);
+
+    console.log(`💧 生命之泉特效已创建，将在${duration}秒后移除`);
+  }
+
+  /**
+   * 添加生命之泉特效的CSS动画
+   */
+  private addLifeSpringAnimations(): void {
+    // 检查是否已经添加过动画样式
+    if (document.getElementById('life-spring-animations')) {
+      return;
+    }
+
+    const style = document.createElement('style');
+    style.id = 'life-spring-animations';
+    style.textContent = `
+      @keyframes springPulse {
+        0% { 
+          transform: translate(-50%, -50%) scale(1);
+          opacity: 0.8;
+        }
+        50% { 
+          transform: translate(-50%, -50%) scale(1.2);
+          opacity: 1;
+        }
+        100% { 
+          transform: translate(-50%, -50%) scale(1);
+          opacity: 0.8;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  /**
    * 启动buff图标清理器
    */
   private startBuffCleanup(): void {

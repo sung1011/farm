@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生命之泉技能测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f0f8ff;
+        }
+        
+        .test-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .test-header {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+        
+        .test-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .test-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .test-btn.primary {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .test-btn.success {
+            background-color: #27ae60;
+            color: white;
+        }
+        
+        .test-btn.warning {
+            background-color: #f39c12;
+            color: white;
+        }
+        
+        .test-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        .status-panel {
+            background-color: #ecf0f1;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        
+        .log-container {
+            background-color: #2c3e50;
+            color: #ecf0f1;
+            padding: 15px;
+            border-radius: 5px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+        
+        .log-entry {
+            margin-bottom: 5px;
+        }
+        
+        .log-info { color: #3498db; }
+        .log-success { color: #27ae60; }
+        .log-warning { color: #f39c12; }
+        .log-error { color: #e74c3c; }
+        
+        .game-preview {
+            border: 2px solid #bdc3c7;
+            border-radius: 5px;
+            margin-top: 20px;
+            min-height: 200px;
+            background-color: #f8f9fa;
+        }
+        
+        .skill-info {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .skill-effect {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .emoji {
+            font-size: 24px;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <div class="test-header">
+            <h1>🌊 生命之泉技能测试</h1>
+            <p>测试生命之泉技能：在指定位置创造治疗泉水，每3秒为随机作物恢复10%最大生命值，持续30秒</p>
+        </div>
+
+        <div class="skill-info">
+            <h3>🎯 技能详情</h3>
+            <div><strong>技能名称:</strong> 生命之泉</div>
+            <div><strong>技能ID:</strong> 4</div>
+            <div><strong>效果:</strong> life_spring:10%:3:30</div>
+            <div><strong>魔法消耗:</strong> 70%</div>
+            <div><strong>冷却时间:</strong> 45秒</div>
+            <div><strong>目标类型:</strong> 指定空地块</div>
+            <div class="skill-effect">
+                <span class="emoji">⛲</span>
+                <span>每3秒为随机作物恢复10%最大生命值，持续30秒</span>
+            </div>
+        </div>
+
+        <div class="test-controls">
+            <button class="test-btn primary" onclick="setupTestEnvironment()">🌱 设置测试环境</button>
+            <button class="test-btn success" onclick="testLifeSpring()">💧 测试生命之泉</button>
+            <button class="test-btn warning" onclick="damageAllCrops()">💥 伤害所有作物</button>
+            <button class="test-btn primary" onclick="showGameState()">📊 显示游戏状态</button>
+            <button class="test-btn" onclick="clearLog()">🗑️ 清空日志</button>
+        </div>
+
+        <div class="status-panel">
+            <div id="status">等待开始测试...</div>
+        </div>
+
+        <div class="log-container" id="logContainer">
+            <div class="log-entry log-info">[系统] 生命之泉技能测试页面已加载</div>
+        </div>
+
+        <div class="game-preview" id="gamePreview">
+            <p style="text-align: center; color: #7f8c8d; margin-top: 50px;">
+                游戏预览区域<br>
+                <small>游戏加载后将在此显示农场状态</small>
+            </p>
+        </div>
+    </div>
+
+    <script type="module">
+        let gameWindow = null;
+        let logContainer = document.getElementById('logContainer');
+        let statusElement = document.getElementById('status');
+
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry log-${type}`;
+            logEntry.innerHTML = `[${timestamp}] ${message}`;
+            logContainer.appendChild(logEntry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+            console.log(`[生命之泉测试] ${message}`);
+        }
+
+        function updateStatus(message, type = 'info') {
+            statusElement.textContent = message;
+            statusElement.className = type;
+            log(message, type);
+        }
+
+        function clearLog() {
+            logContainer.innerHTML = '<div class="log-entry log-info">[系统] 日志已清空</div>';
+        }
+
+        async function setupTestEnvironment() {
+            log('🌱 开始设置测试环境...', 'info');
+            updateStatus('正在设置测试环境...', 'info');
+
+            try {
+                // 尝试获取游戏窗口
+                gameWindow = window.opener || window.parent;
+                if (!gameWindow || !gameWindow.game) {
+                    throw new Error('无法访问游戏实例，请确保从主游戏页面打开此测试页面');
+                }
+
+                const game = gameWindow.game;
+                log('✅ 成功连接到游戏实例', 'success');
+
+                // 清理农场
+                for (let i = 0; i < 9; i++) {
+                    game.gameState.tiles[i] = { type: 'empty' };
+                }
+                log('🧹 农场已清理', 'info');
+
+                // 种植测试作物
+                const testPositions = [0, 1, 2, 6, 7, 8]; // 上下两排
+                testPositions.forEach((index, i) => {
+                    const health = 30 + (i * 10); // 不同血量
+                    game.gameState.plantCrop(index, {
+                        stats: { health: health, maxHealth: 100, attack: 10 },
+                        growth: { stage: 2, timeToNextStage: 5000 }
+                    });
+                    log(`🌾 地块${index}种植作物，血量: ${health}/100`, 'info');
+                });
+
+                // 留空中间位置作为生命之泉位置
+                game.gameState.tiles[4] = { type: 'empty' };
+                log('⛲ 地块4预留为生命之泉位置', 'info');
+
+                // 刷新游戏显示
+                game.farmRenderer.render();
+                log('🎨 游戏显示已刷新', 'success');
+
+                updateStatus('测试环境设置完成', 'success');
+
+            } catch (error) {
+                log(`❌ 设置测试环境失败: ${error.message}`, 'error');
+                updateStatus('测试环境设置失败', 'error');
+            }
+        }
+
+        async function testLifeSpring() {
+            log('💧 开始测试生命之泉技能...', 'warning');
+            updateStatus('正在测试生命之泉技能...', 'warning');
+
+            try {
+                if (!gameWindow || !gameWindow.game) {
+                    throw new Error('游戏实例未连接，请先设置测试环境');
+                }
+
+                const game = gameWindow.game;
+                const healingSystem = game.healingSystem;
+
+                if (!healingSystem) {
+                    throw new Error('治疗系统未找到');
+                }
+
+                // 记录使用前的状态
+                const beforeStates = [];
+                game.gameState.tiles.forEach((tile, index) => {
+                    if (tile && tile.crop) {
+                        beforeStates.push({
+                            index: index,
+                            health: tile.crop.stats.health,
+                            maxHealth: tile.crop.stats.maxHealth
+                        });
+                    }
+                });
+
+                log(`📊 记录到${beforeStates.length}个作物的初始状态`, 'info');
+
+                // 使用生命之泉技能（地块4为空地块）
+                const springTileIndex = 4;
+                log(`⛲ 在地块${springTileIndex}使用生命之泉技能`, 'info');
+                
+                healingSystem.debugApplySkill('4', springTileIndex);
+                
+                log('✅ 生命之泉技能已激活', 'success');
+                log('⏰ 技能将持续30秒，每3秒治疗一次随机作物', 'info');
+
+                // 观察持续治疗效果
+                observeLifeSpringEffect(beforeStates, 10); // 观察10次（30秒）
+
+                updateStatus('生命之泉技能测试中，观察持续治疗效果...', 'success');
+
+            } catch (error) {
+                log(`❌ 生命之泉技能测试失败: ${error.message}`, 'error');
+                updateStatus('生命之泉技能测试失败', 'error');
+                console.error('测试错误:', error);
+            }
+        }
+
+        function observeLifeSpringEffect(originalStates, cycles) {
+            if (cycles <= 0 || !gameWindow || !gameWindow.game) return;
+
+            setTimeout(() => {
+                const game = gameWindow.game;
+                let totalHealing = 0;
+                const healedCrops = [];
+
+                game.gameState.tiles.forEach((tile, index) => {
+                    if (tile && tile.crop) {
+                        const beforeState = originalStates.find(s => s.index === index);
+                        if (beforeState) {
+                            const healing = tile.crop.stats.health - beforeState.health;
+                            if (healing > 0) {
+                                totalHealing += healing;
+                                healedCrops.push({
+                                    index: index,
+                                    healing: healing,
+                                    health: tile.crop.stats.health,
+                                    maxHealth: tile.crop.stats.maxHealth
+                                });
+                            }
+                        }
+                    }
+                });
+
+                if (totalHealing > 0) {
+                    log(`💚 检测到治疗效果: 总计${totalHealing}点治疗量`, 'success');
+                    healedCrops.forEach(crop => {
+                        log(`  - 地块${crop.index}: +${crop.healing}点 (${crop.health}/${crop.maxHealth})`, 'success');
+                    });
+                } else {
+                    log(`⏱️ 等待治疗效果... (剩余${cycles}次检查)`, 'info');
+                }
+
+                // 继续观察
+                if (cycles > 1) {
+                    observeLifeSpringEffect(originalStates, cycles - 1);
+                } else {
+                    log('📋 生命之泉效果观察完成', 'info');
+                    updateStatus('生命之泉效果观察完成', 'success');
+                }
+            }, 3000); // 每3秒检查一次
+        }
+
+        function damageAllCrops() {
+            log('💥 对所有作物造成伤害...', 'warning');
+
+            try {
+                if (!gameWindow || !gameWindow.game) {
+                    throw new Error('游戏实例未连接');
+                }
+
+                const game = gameWindow.game;
+                let damagedCount = 0;
+
+                game.gameState.tiles.forEach((tile, index) => {
+                    if (tile && tile.crop) {
+                        const damage = 15 + Math.floor(Math.random() * 20); // 15-35点伤害
+                        const oldHealth = tile.crop.stats.health;
+                        tile.crop.stats.health = Math.max(1, tile.crop.stats.health - damage);
+                        const actualDamage = oldHealth - tile.crop.stats.health;
+                        
+                        log(`💔 地块${index}: -${actualDamage}点伤害 (${tile.crop.stats.health}/${tile.crop.stats.maxHealth})`, 'warning');
+                        damagedCount++;
+                    }
+                });
+
+                game.farmRenderer.render();
+                log(`⚔️ 共对${damagedCount}个作物造成伤害`, 'warning');
+                updateStatus(`已对${damagedCount}个作物造成伤害`, 'warning');
+
+            } catch (error) {
+                log(`❌ 伤害作物失败: ${error.message}`, 'error');
+                updateStatus('伤害作物失败', 'error');
+            }
+        }
+
+        function showGameState() {
+            log('📊 显示当前游戏状态...', 'info');
+
+            try {
+                if (!gameWindow || !gameWindow.game) {
+                    throw new Error('游戏实例未连接');
+                }
+
+                const game = gameWindow.game;
+                let cropCount = 0;
+                let totalHealth = 0;
+                let maxTotalHealth = 0;
+
+                log('🎮 === 当前游戏状态 ===', 'info');
+                
+                game.gameState.tiles.forEach((tile, index) => {
+                    if (tile && tile.crop) {
+                        cropCount++;
+                        totalHealth += tile.crop.stats.health;
+                        maxTotalHealth += tile.crop.stats.maxHealth;
+                        log(`  地块${index}: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth} (${Math.round(tile.crop.stats.health/tile.crop.stats.maxHealth*100)}%)`, 'info');
+                    } else if (tile && tile.type === 'empty') {
+                        log(`  地块${index}: 空地`, 'info');
+                    }
+                });
+
+                const avgHealthPercent = cropCount > 0 ? Math.round(totalHealth/maxTotalHealth*100) : 0;
+                log(`📈 统计: ${cropCount}个作物，平均血量${avgHealthPercent}%`, 'info');
+                log('===================', 'info');
+
+                updateStatus(`游戏状态: ${cropCount}个作物，平均血量${avgHealthPercent}%`, 'info');
+
+            } catch (error) {
+                log(`❌ 显示游戏状态失败: ${error.message}`, 'error');
+                updateStatus('显示游戏状态失败', 'error');
+            }
+        }
+
+        // 页面加载完成后的初始化
+        window.addEventListener('load', () => {
+            log('🚀 生命之泉技能测试页面加载完成', 'success');
+            log('💡 使用说明:', 'info');
+            log('  1. 点击"设置测试环境"种植测试作物', 'info');
+            log('  2. 点击"测试生命之泉"激活技能', 'info');
+            log('  3. 观察30秒内每3秒的随机治疗效果', 'info');
+            log('  4. 可使用"伤害所有作物"降低血量再次测试', 'info');
+        });
+
+        // 全局函数暴露
+        window.setupTestEnvironment = setupTestEnvironment;
+        window.testLifeSpring = testLifeSpring;
+        window.damageAllCrops = damageAllCrops;
+        window.showGameState = showGameState;
+        window.clearLog = clearLog;
+    </script>
+</body>
+</html>

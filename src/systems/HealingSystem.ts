@@ -421,8 +421,7 @@ export class HealingSystem {
         this.applyDebuffBeastEffect(targetTileIndex, 20, 10);
         break;
       case 4: // 生命之泉
-        // this.applyLifeSpringEffect(targetTileIndex, '10%', 3, 30);
-        console.log('生命之泉技能暂未实现');
+        this.applyLifeSpringEffect(targetTileIndex, 10, 3, 30);
         break;
       case 101: // 紧急救治
         this.applyHealWithDebuffEffect(targetTileIndex, 80, 8);
@@ -1713,5 +1712,87 @@ export class HealingSystem {
   public debugApplyHealingRain(centerTileIndex: number = -1): void {
     console.log(`调试治疗大雨: 中心地块${centerTileIndex}`);
     this.debugApplySkill('401', centerTileIndex); // 使用治疗大雨技能
+  }
+
+  /**
+   * 应用生命之泉效果
+   * 在指定位置创造治疗泉水，每间隔时间为随机作物治疗指定百分比的最大生命值，持续指定时间
+   * @param springTileIndex 生命之泉放置的地块索引
+   * @param healPercentage 治疗百分比 (例如: 10 表示恢复10%最大血量)
+   * @param interval 治疗间隔（秒）
+   * @param duration 持续时间（秒）
+   */
+  private applyLifeSpringEffect(springTileIndex: number, healPercentage: number, interval: number, duration: number): void {
+    console.log(`生命之泉: 在地块${springTileIndex}创造治疗泉水，每${interval}秒治疗随机作物${healPercentage}%最大生命值，持续${duration}秒`);
+
+    // 在生命之泉位置显示特效
+    const springElement = document.querySelector(`[data-index="${springTileIndex}"]`) as HTMLElement;
+    if (springElement) {
+      this.effectsRenderer.showLifeSpringEffect(springElement, duration);
+    }
+
+    const healInterval = setInterval(() => {
+      // 获取所有有作物的地块
+      const cropTiles: number[] = [];
+      this.gameState.tiles.forEach((tile, index) => {
+        if (tile && tile.type === TileType.CROP && tile.crop) {
+          cropTiles.push(index);
+        }
+      });
+
+      if (cropTiles.length === 0) {
+        console.log(`生命之泉: 农场中没有作物可以治疗`);
+        return;
+      }
+
+      // 随机选择一个作物进行治疗
+      const randomTileIndex = cropTiles[Math.floor(Math.random() * cropTiles.length)];
+      const tile = this.gameState.tiles[randomTileIndex];
+      
+      if (tile && tile.crop) {
+        const oldHealth = tile.crop.stats.health;
+        const wasFruit = tile.crop.isFruit();
+
+        // 按百分比计算治疗量
+        const healAmount = Math.floor(tile.crop.stats.maxHealth * (healPercentage / 100));
+        tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + healAmount);
+        const actualHeal = tile.crop.stats.health - oldHealth;
+        const isFruitNow = tile.crop.isFruit();
+
+        if (actualHeal > 0) {
+          console.log(`生命之泉治疗: 地块${randomTileIndex}, 恢复${actualHeal}点生命值(${healPercentage}%), 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
+
+          // 显示绿色漂字特效
+          const tileElement = document.querySelector(`[data-index="${randomTileIndex}"]`) as HTMLElement;
+          if (tileElement) {
+            this.effectsRenderer.showHealthRegenerationEffect(tileElement, actualHeal);
+          }
+
+          // 触发连锁反应检查
+          this.handleChainReactionHealing(randomTileIndex, actualHeal);
+
+          // 检查是否从作物变为果实
+          if (!wasFruit && isFruitNow) {
+            console.log(`生命之泉作物成熟: 地块${randomTileIndex} 变为果实状态`);
+          }
+
+          // 更新地块状态
+          this.gameState.updateTile(randomTileIndex, tile);
+
+          // 强制触发UI更新
+          this.eventSystem.emit(GameEvents.TILE_UPDATED, {
+            index: randomTileIndex,
+            type: tile.type,
+            health: tile.crop.stats.health
+          });
+        }
+      }
+    }, interval * 1000);
+
+    // 设置定时器停止治疗
+    setTimeout(() => {
+      clearInterval(healInterval);
+      console.log(`生命之泉效果结束`);
+    }, duration * 1000);
   }
 }

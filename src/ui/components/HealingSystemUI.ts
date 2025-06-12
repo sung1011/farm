@@ -489,6 +489,13 @@ export class HealingSystemUI {
       const duration = parts[2];
       return `${duration}秒内受到治疗时，${percentage}%治疗量分配给随机作物`;
     }
+    if (effect.startsWith('life_spring:')) {
+      const parts = effect.split(':');
+      const percentage = parts[1];
+      const interval = parts[2];
+      const duration = parts[3];
+      return `创造治疗泉水，每${interval}秒为随机作物恢复${percentage}最大生命值，持续${duration}秒`;
+    }
     return effect; // 如果没有匹配的格式，返回原始值
   }
 
