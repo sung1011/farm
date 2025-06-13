@@ -337,14 +337,14 @@ export const healingSkillsData: IHealingSkill[] = [
   {
     id: 310,
     name: '薛定谔状态',
-    description: '指定作物每秒进行一次判定, 99%概率恢复5点生命值, 1%概率终止该效果, 持续60秒',
+    description: '指定作物每2秒进行一次判定, 99%概率恢复5点生命值, 1%概率终止该效果, 持续60秒',
     effect: 'schrodinger_state:5:60',
     manaCost: 70,
     cooldown: 45,
     currentCooldown: 0,
     targetType: 'specified_crop',
     slotIndex: 3,
-    isEquipped: false
+    isEquipped: true
   },
 
   // 槽4技能 - 增益减伤系列

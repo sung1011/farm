@@ -22,6 +22,9 @@ export class HealingSystem {
   // 节流施法buff状态 - {减免百分比, 过期时间}
   private manaEfficiencyBuff: { percentage: number, expirationTime: number } | null = null;
 
+  // 薛定谔状态跟踪 - Map<地块索引, {治疗量, 过期时间, 定时器ID}>
+  private schrodingerStates: Map<number, { healAmount: number, expirationTime: number, intervalId: NodeJS.Timeout }> = new Map();
+
   constructor(eventSystem: EventSystem, gameState: GameState, effectsRenderer: EffectsRenderer) {
     this.eventSystem = eventSystem;
     this.gameState = gameState;
@@ -457,6 +460,9 @@ export class HealingSystem {
         break;
       case 202: // 连锁反应
         this.applyChainReactionBuff(targetTileIndex, 50, 20);
+        break;
+      case 310: // 薛定谔状态
+        this.applySchrodingerStateEffect(targetTileIndex, 5, 60);
         break;
       case 401: // 治疗大雨
         this.applyHealAreaOverTimeEffect(targetTileIndex, 20, 2, 15, 2);
@@ -1068,6 +1074,9 @@ export class HealingSystem {
     
     // 清理过期的护盾状态
     this.cleanupExpiredShields();
+    
+    // 清理过期的薛定谔状态
+    this.cleanupExpiredSchrodingerStates();
   }
 
   /**
@@ -1847,6 +1856,7 @@ export class HealingSystem {
     this.eventSystem.emit('healing:skills_cooldown_reset', {
       excludeSkillId: 411,
       resetCount: resetCount
+
     });
 
     // 发送技能冷却更新事件，强制刷新UI
@@ -1892,5 +1902,161 @@ export class HealingSystem {
       this.eventSystem.emit('healing:mana_efficiency_buff_end', {});
       console.log(`节流施法效果结束`);
     }, duration * 1000);
+  }
+
+  /**
+   * 应用薛定谔状态效果
+   * 为目标作物添加薛定谔状态，每秒进行一次判定
+   * 99%概率恢复指定生命值，1%概率终止该效果
+   * @param tileIndex 目标地块索引
+   * @param healAmount 每次治疗量
+   * @param duration 持续时间（秒）
+   */
+  private applySchrodingerStateEffect(tileIndex: number, healAmount: number, duration: number): void {
+    const tile = this.gameState.tiles[tileIndex];
+    if (!tile || !tile.crop) {
+      console.log(`薛定谔状态失败: 地块${tileIndex}没有作物`);
+      return;
+    }
+
+    console.log(`薛定谔状态: 对地块${tileIndex}的作物施加薛定谔状态，每秒判定，持续${duration}秒`);
+
+    const expirationTime = Date.now() + (duration * 1000);
+    
+    // 显示薛定谔状态特效图标
+    const tileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
+    if (tileElement) {
+      this.effectsRenderer.addSchrodingerStateBuffIcon(tileElement, duration);
+    }
+
+    // 设置每秒判定的定时器
+    const intervalId = setInterval(() => {
+      const currentTime = Date.now();
+      
+      // 检查状态是否已过期
+      if (currentTime > expirationTime) {
+        clearInterval(intervalId);
+        this.schrodingerStates.delete(tileIndex);
+        console.log(`薛定谔状态自然结束: 地块${tileIndex}`);
+        
+        // 移除视觉效果
+        const expiredTileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
+        if (expiredTileElement) {
+          this.effectsRenderer.removeBuffIcon(expiredTileElement, 'schrodinger-state');
+        }
+        return;
+      }
+
+      // 检查作物是否还存在
+      const currentTile = this.gameState.tiles[tileIndex];
+      if (!currentTile || !currentTile.crop) {
+        clearInterval(intervalId);
+        this.schrodingerStates.delete(tileIndex);
+        console.log(`薛定谔状态中断: 地块${tileIndex}没有作物`);
+        
+        // 移除buff图标
+        const missingTileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
+        if (missingTileElement) {
+          this.effectsRenderer.removeBuffIcon(missingTileElement, 'schrodinger-state');
+        }
+        return;
+      }
+
+      // 进行概率判定：99%治疗，1%终止
+      const random = Math.random();
+      if (random <= 0.99) {
+        // 99%概率：治疗作物
+        const oldHealth = currentTile.crop.stats.health;
+        const wasFruit = currentTile.crop.isFruit();
+        
+        currentTile.crop.stats.health = Math.min(
+          currentTile.crop.stats.maxHealth, 
+          currentTile.crop.stats.health + healAmount
+        );
+        
+        const actualHeal = currentTile.crop.stats.health - oldHealth;
+        const isFruitNow = currentTile.crop.isFruit();
+
+        if (actualHeal > 0) {
+          console.log(`薛定谔状态治疗: 地块${tileIndex}, 恢复${actualHeal}点生命值, 血量: ${currentTile.crop.stats.health}/${currentTile.crop.stats.maxHealth}`);
+
+          // 显示绿色漂字特效（与其他治疗技能一致）
+          const currentTileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
+          if (currentTileElement) {
+            this.effectsRenderer.showHealthRegenerationEffect(currentTileElement, actualHeal);
+          }
+
+          // 触发连锁反应检查
+          this.handleChainReactionHealing(tileIndex, actualHeal);
+
+          // 检查是否成熟
+          if (!wasFruit && isFruitNow) {
+            console.log(`薛定谔状态导致作物成熟: 地块${tileIndex} 变为果实状态`);
+          }
+
+          // 更新地块状态
+          this.gameState.updateTile(tileIndex, currentTile);
+
+          // 触发UI更新
+          this.eventSystem.emit(GameEvents.TILE_UPDATED, {
+            index: tileIndex,
+            type: currentTile.type,
+            health: currentTile.crop.stats.health
+          });
+        }
+      } else {
+        // 1%概率：终止薛定谔状态
+        console.log(`薛定谔状态观测塌缩: 地块${tileIndex}的薛定谔状态提前终止`);
+        clearInterval(intervalId);
+        this.schrodingerStates.delete(tileIndex);
+        
+        // 移除视觉效果
+        const collapseTileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
+        if (collapseTileElement) {
+          this.effectsRenderer.removeBuffIcon(collapseTileElement, 'schrodinger-state');
+          // 显示塌缩特效
+          this.effectsRenderer.showSchrodingerCollapseEffect(collapseTileElement);
+        }
+      }
+    }, 2000); // 每2秒执行一次
+
+    // 存储薛定谔状态信息
+    this.schrodingerStates.set(tileIndex, {
+      healAmount: healAmount,
+      expirationTime: expirationTime,
+      intervalId: intervalId
+    });
+  }
+
+  /**
+   * 清理过期或无效的薛定谔状态
+   * 注意：正常的持续时间结束和概率终止已在定时器内处理
+   * 这里主要处理异常情况（如作物被移除等）
+   */
+  private cleanupExpiredSchrodingerStates(): void {
+    const expiredTiles: number[] = [];
+
+    this.schrodingerStates.forEach((_, tileIndex) => {
+      // 检查作物是否还存在（异常情况清理）
+      const tile = this.gameState.tiles[tileIndex];
+      if (!tile || !tile.crop) {
+        expiredTiles.push(tileIndex);
+      }
+    });
+
+    expiredTiles.forEach(tileIndex => {
+      const state = this.schrodingerStates.get(tileIndex);
+      if (state) {
+        clearInterval(state.intervalId);
+        this.schrodingerStates.delete(tileIndex);
+        console.log(`薛定谔状态异常清理: 地块${tileIndex}（作物不存在）`);
+        
+        // 移除视觉效果
+        const tileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
+        if (tileElement) {
+          this.effectsRenderer.removeBuffIcon(tileElement, 'schrodinger-state');
+        }
+      }
+    });
   }
 }

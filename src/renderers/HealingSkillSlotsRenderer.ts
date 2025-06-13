@@ -336,7 +336,8 @@ export class HealingSkillSlotsRenderer {
       '疗伤': '💚',
       '治疗链': '🔗',
       '安抚': '😌',
-      '治疗大雨': '🌧️'
+      '治疗大雨': '🌧️',
+      '薛定谔状态': '🔮'
     };
     return iconMap[skillName] || '✨';
   }

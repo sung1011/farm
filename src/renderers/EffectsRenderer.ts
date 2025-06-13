@@ -1209,4 +1209,146 @@ export class EffectsRenderer {
     `;
     document.head.appendChild(style);
   }
+
+  /**
+   * 为地块添加薛定谔状态buff图标
+   * @param tileElement 地块元素
+   * @param duration 持续时间（秒）
+   */
+  public addSchrodingerStateBuffIcon(tileElement: HTMLElement, duration: number): void {
+    console.log(`🔮 为地块添加薛定谔状态buff图标，持续时间: ${duration}秒`);
+    this.addBuffIcon(tileElement, 'schrodinger-state', '🔮', duration);
+  }
+
+  /**
+   * 显示薛定谔治疗特效（紫色漂字）
+   * @param element 目标元素（地块）
+   * @param healAmount 恢复的生命值
+   */
+  public showSchrodingerHealEffect(element: HTMLElement, healAmount: number): void {
+    if (healAmount <= 0) return;
+
+    // 获取地块的位置信息
+    const rect = element.getBoundingClientRect();
+    
+    // 寻找游戏容器
+    let container = document.querySelector('.main-content') as HTMLElement;
+    if (!container) {
+      container = document.querySelector('.farm-map') as HTMLElement;
+    }
+    if (!container) {
+      container = document.querySelector('#farm-grid')?.parentElement as HTMLElement;
+    }
+    if (!container) {
+      container = document.body;
+    }
+
+    const healEffect = document.createElement('div');
+    healEffect.className = 'schrodinger-heal-effect';
+    healEffect.textContent = `+${Math.round(healAmount)}`;
+    healEffect.style.cssText = `
+      position: fixed;
+      top: ${rect.top + rect.height / 2}px;
+      left: ${rect.left + rect.width / 2}px;
+      transform: translate(-50%, -50%);
+      color: #9b59b6;
+      font-weight: bold;
+      font-size: 16px;
+      z-index: 15000;
+      pointer-events: none;
+      text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+      animation: schrodingerHealFloat 1.5s ease-out forwards;
+    `;
+
+    container.appendChild(healEffect);
+    this.addSchrodingerAnimations();
+
+    // 1.5秒后移除特效
+    setTimeout(() => {
+      if (container.contains(healEffect)) {
+        container.removeChild(healEffect);
+      }
+    }, 1500);
+
+    console.log(`🔮 薛定谔治疗特效: +${healAmount} 紫色漂字`);
+  }
+
+  /**
+   * 显示薛定谔塌缩特效
+   * @param element 目标元素（地块）
+   */
+  public showSchrodingerCollapseEffect(element: HTMLElement): void {
+    const collapseEffect = document.createElement('div');
+    collapseEffect.className = 'schrodinger-collapse-effect';
+    collapseEffect.innerHTML = '💥';
+    collapseEffect.style.cssText = `
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 24px;
+      z-index: 20;
+      pointer-events: none;
+      animation: schrodingerCollapse 1s ease-out forwards;
+    `;
+
+    element.appendChild(collapseEffect);
+    this.addSchrodingerAnimations();
+
+    // 1秒后移除特效
+    setTimeout(() => {
+      if (element.contains(collapseEffect)) {
+        element.removeChild(collapseEffect);
+      }
+    }, 1000);
+
+    console.log(`🔮 薛定谔塌缩特效: 量子观测导致状态塌缩`);
+  }
+
+  /**
+   * 添加薛定谔状态特效的CSS动画
+   */
+  private addSchrodingerAnimations(): void {
+    // 检查是否已经添加过动画样式
+    if (document.getElementById('schrodinger-animations')) {
+      return;
+    }
+
+    const style = document.createElement('style');
+    style.id = 'schrodinger-animations';
+    style.textContent = `
+      @keyframes schrodingerHealFloat {
+        0% { 
+          opacity: 1;
+          transform: translate(-50%, -50%) scale(1);
+        }
+        30% { 
+          opacity: 1;
+          transform: translate(-50%, -60%) scale(1.1);
+          color: #9b59b6;
+        }
+        100% { 
+          opacity: 0;
+          transform: translate(-50%, -80%) scale(0.8);
+          color: #e74c3c;
+        }
+      }
+      
+      @keyframes schrodingerCollapse {
+        0% { 
+          transform: translate(-50%, -50%) scale(0.5);
+          opacity: 0;
+        }
+        50% { 
+          transform: translate(-50%, -50%) scale(2);
+          opacity: 1;
+        }
+        100% { 
+          transform: translate(-50%, -50%) scale(1);
+          opacity: 0;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
 }

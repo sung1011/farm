@@ -275,6 +275,7 @@ export class HealingSystemUI {
    */
   private getSkillIcon(skill: IHealingSkill): string {
     // 根据技能类型返回不同的图标
+    if (skill.name === '薛定谔状态') return 'hexagon'; // 量子状态的几何图标
     if (skill.name.includes('治疗')) return 'heart';
     if (skill.name.includes('护盾') || skill.name.includes('防护')) return 'shield';
     if (skill.name.includes('群体') || skill.name.includes('全体')) return 'users';
