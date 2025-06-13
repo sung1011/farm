@@ -635,7 +635,7 @@ export class TopBarRenderer {
     this.hideDebugPanel();
     
     // 根据技能目标类型决定处理方式
-    if (skill.targetType === 'random_crop' || skill.targetType === 'all_crops') {
+    if (skill.targetType === 'random_crop' || skill.targetType === 'all_crops' || skill.targetType === 'no_target') {
       // 不需要目标选择的技能，直接使用
       this.eventSystem.emit('healing:debug_use_skill', {
         skillId: skill.id.toString(),

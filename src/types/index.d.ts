@@ -69,7 +69,8 @@ export type HealingTargetType =
   | 'all_weeds'           // 所有杂草
   | 'all_empty'           // 所有空白
   | 'all_beasts'          // 所有野兽
-  | 'any_tile';           // 任意地块
+  | 'any_tile'            // 任意地块
+  | 'no_target';          // 无需目标
 
 // 治疗技能接口
 export interface IHealingSkill {

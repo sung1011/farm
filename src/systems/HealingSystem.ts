@@ -242,8 +242,8 @@ export class HealingSystem {
       return;
     }
 
-    // 检查技能目标类型，如果是 random_crop 或 all_crops 类型则直接执行
-    if (slot.skill.targetType === 'random_crop' || slot.skill.targetType === 'all_crops') {
+    // 检查技能目标类型，如果是 random_crop、all_crops 或 no_target 类型则直接执行
+    if (slot.skill.targetType === 'random_crop' || slot.skill.targetType === 'all_crops' || slot.skill.targetType === 'no_target') {
       this.useSkill(slot.skill, -1); // -1 表示不需要目标地块
       return;
     }
@@ -398,7 +398,7 @@ export class HealingSystem {
     console.log(`应用技能效果: ${skill.name} 在地块 ${targetTileIndex}`);
 
     // 对于不需要目标的技能，直接处理
-    if (skill.targetType === 'random_crop' || skill.targetType === 'all_crops') {
+    if (skill.targetType === 'random_crop' || skill.targetType === 'all_crops' || skill.targetType === 'no_target') {
       switch (skill.id) {
         case 201: // 生命共享
           this.applyLifeShareEffect();

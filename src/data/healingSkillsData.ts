@@ -464,7 +464,7 @@ export const healingSkillsData: IHealingSkill[] = [
     manaCost: 30,
     cooldown: 60,
     currentCooldown: 0,
-    targetType: 'all_crops',
+    targetType: 'no_target',
     slotIndex: 4,
     isEquipped: false
   },
@@ -488,7 +488,7 @@ export const healingSkillsData: IHealingSkill[] = [
     manaCost: 20,
     cooldown: 80,
     currentCooldown: 0,
-    targetType: 'all_crops',
+    targetType: 'no_target',
     slotIndex: 4,
     isEquipped: false
   },
