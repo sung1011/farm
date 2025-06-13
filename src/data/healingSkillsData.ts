@@ -344,7 +344,7 @@ export const healingSkillsData: IHealingSkill[] = [
     currentCooldown: 0,
     targetType: 'specified_crop',
     slotIndex: 3,
-    isEquipped: true
+    isEquipped: false
   },
 
   // 槽4技能 - 增益减伤系列
