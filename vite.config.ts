@@ -3,6 +3,7 @@ import { fileURLToPath, URL } from 'node:url';
 import { resolve } from 'path';
 
 export default defineConfig({
+  base: './',
   resolve: {
     alias: {
       '@': resolve(__dirname, './src')
@@ -17,8 +18,7 @@ export default defineConfig({
     assetsDir: 'assets',
     rollupOptions: {
       input: {
-        main: fileURLToPath(new URL('./index.html', import.meta.url)),
-        dev: fileURLToPath(new URL('./index.html', import.meta.url))
+        main: fileURLToPath(new URL('./index.html', import.meta.url))
       }
     }
   }
