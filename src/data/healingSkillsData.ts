@@ -153,18 +153,6 @@ export const healingSkillsData: IHealingSkill[] = [
     isEquipped: false
   },
   {
-    id: 205,
-    name: '生命献祭',
-    description: '将目标作物完全摧毁，为农场所有其他作物恢复等量生命值',
-    effect: 'life_sacrifice:all',
-    manaCost: 40,
-    cooldown: 20,
-    currentCooldown: 0,
-    targetType: 'specified_crop',
-    slotIndex: 2,
-    isEquipped: false
-  },
-  {
     id: 206,
     name: '元素融合',
     description: '选择两个相邻作物，合并为一个双倍生命值的超级作物',

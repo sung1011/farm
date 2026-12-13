@@ -25,6 +25,7 @@ export class TopBarRenderer {
   private resourcesElement: HTMLElement | null = null;
   private playerInfoElement: HTMLElement | null = null;
   private farmLevelUI: FarmLevelUI | null = null;
+  private debugOutsideClickHandler: ((e: Event) => void) | null = null;
 
   private get gameState() {
     return this.store.getState();
@@ -335,18 +336,29 @@ export class TopBarRenderer {
       panel.style.opacity = '1';
     });
 
+    if (this.debugOutsideClickHandler) {
+      document.removeEventListener('click', this.debugOutsideClickHandler);
+      this.debugOutsideClickHandler = null;
+    }
+
     const handleClickOutside = (e: Event) => {
       if (!panel.contains(e.target as Node) && !debugButton.contains(e.target as Node)) {
         this.hideDebugPanel();
-        document.removeEventListener('click', handleClickOutside);
       }
     };
+    this.debugOutsideClickHandler = handleClickOutside;
     setTimeout(() => {
-      document.addEventListener('click', handleClickOutside);
+      if (this.debugOutsideClickHandler === handleClickOutside && document.body.contains(panel)) {
+        document.addEventListener('click', handleClickOutside);
+      }
     }, 100);
   }
 
   private hideDebugPanel(): void {
+    if (this.debugOutsideClickHandler) {
+      document.removeEventListener('click', this.debugOutsideClickHandler);
+      this.debugOutsideClickHandler = null;
+    }
     const panel = document.querySelector('.debug-dropdown-panel') as HTMLElement;
     if (panel) {
       panel.style.transform = 'translateY(-8px)';
@@ -435,7 +447,7 @@ export class TopBarRenderer {
 
   private createHealingDebugContent(): HTMLElement {
     const container = document.createElement('div');
-    container.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-height: 300px; overflow-y: auto;';
+    container.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-height: 320px; overflow-y: auto;';
 
     for (let slotIndex = 1; slotIndex <= 4; slotIndex++) {
       const slotSkills = getSkillsBySlot(slotIndex);
@@ -455,13 +467,15 @@ export class TopBarRenderer {
     slotTitle.style.cssText = 'margin: 0 0 6px 0; font-size: 12px; color: #59351A; text-align: center; font-weight: 800;';
 
     const skillList = document.createElement('div');
-    skillList.style.cssText = 'display: flex; flex-direction: column; gap: 4px; max-height: 140px; overflow-y: auto;';
+    skillList.style.cssText = 'display: flex; flex-direction: column; gap: 5px; max-height: 156px; overflow-y: auto; padding-right: 2px;';
 
     skills.forEach(skill => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = skill.name + (skill.isEquipped ? ' ✓' : '');
       btn.style.cssText = `
+        flex-shrink: 0;
+        min-height: 28px;
         height: 28px;
         padding: 0 6px;
         border-radius: 6px;
@@ -513,7 +527,8 @@ export class TopBarRenderer {
 
   private useDebugSkill(skill: any): void {
     this.hideDebugPanel();
-    if (skill.targetType === 'random_crop' || skill.targetType === 'all_crops' || skill.targetType === 'no_target') {
+    const directCastTypes = ['random_crop', 'all_crops', 'no_target', 'random_beast', 'random_weed'];
+    if (directCastTypes.includes(skill.targetType)) {
       this.eventSystem.emit('healing:debug_use_skill', {
         skillId: skill.id.toString(),
         skillName: skill.name,

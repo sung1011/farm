@@ -15,6 +15,7 @@ export class HealingSkillSlotsRenderer {
   private skillSlots: IHealingSkillSlot[] = [];
   private mana: number = 100;
   private maxMana: number = 100;
+  private manaCostMultiplier: number = 1;
 
   constructor(eventSystem: EventSystem, gameState: GameState) {
     this.eventSystem = eventSystem;
@@ -86,6 +87,13 @@ export class HealingSkillSlotsRenderer {
     `;
   }
 
+  private getEffectiveManaCost(baseCost: number): number {
+    if (this.manaCostMultiplier < 1) {
+      return Math.max(1, Math.round(baseCost * this.manaCostMultiplier));
+    }
+    return baseCost;
+  }
+
   private setupEventListeners(): void {
     if (!this.skillSlotsContainer) return;
 
@@ -114,6 +122,7 @@ export class HealingSkillSlotsRenderer {
 
     this.eventSystem.on(GameEvents.MANA_UPDATED, (data: { mana: number; maxMana: number }) => {
       this.updateManaBar(data.mana, data.maxMana);
+      this.updateSkillSlots();
     });
 
     this.eventSystem.on(GameEvents.SKILL_COOLDOWN_UPDATED, () => {
@@ -129,12 +138,17 @@ export class HealingSkillSlotsRenderer {
       allSlots?.forEach(s => s.classList.remove('active'));
     });
 
-    this.eventSystem.on('healing:mana_efficiency_buff_start', (data: { duration: number }) => {
+    this.eventSystem.on('healing:mana_efficiency_buff_start', (data: { duration: number; percentage?: number }) => {
+      const pct = typeof data.percentage === 'number' ? data.percentage : 50;
+      this.manaCostMultiplier = Math.max(0.1, 1 - pct / 100);
       this.showManaEfficiencyBuff(data.duration);
+      this.updateSkillSlots();
     });
 
     this.eventSystem.on('healing:mana_efficiency_buff_end', () => {
+      this.manaCostMultiplier = 1;
       this.hideManaEfficiencyBuff();
+      this.updateSkillSlots();
     });
 
     this.eventSystem.on('healing:skills_cooldown_reset', () => {
@@ -150,7 +164,8 @@ export class HealingSkillSlotsRenderer {
     const slot = this.skillSlots.find(s => s.index === slotIndex);
     if (!slot || !slot.skill) return;
 
-    if (this.mana < slot.skill.manaCost) {
+    const effectiveCost = this.getEffectiveManaCost(slot.skill.manaCost);
+    if (this.mana < effectiveCost) {
       this.showInsufficientManaEffect(slotIndex);
       return;
     }
@@ -221,6 +236,8 @@ export class HealingSkillSlotsRenderer {
 
     if (!this.skillSlotsContainer) return;
 
+    const isDiscounted = this.manaCostMultiplier < 1;
+
     this.skillSlots.forEach(slot => {
       const slotElement = this.skillSlotsContainer!.querySelector(`[data-slot="${slot.index}"]`);
       const nameElement = this.skillSlotsContainer!.querySelector(`[data-slot-name="${slot.index}"]`);
@@ -230,9 +247,10 @@ export class HealingSkillSlotsRenderer {
       const cooldownOverlay = slotElement.querySelector('.slot-cooldown-overlay') as HTMLElement;
 
       if (slot.skill) {
+        const effectiveCost = this.getEffectiveManaCost(slot.skill.manaCost);
         slotContent.innerHTML = `
           <div class="skill-icon">${getHealingSkillSvg(slot.skill.name, slot.index)}</div>
-          <div class="skill-cost-pill"><span class="skill-cost-drop"></span>${slot.skill.manaCost}</div>
+          <div class="skill-cost-pill${isDiscounted ? ' discounted' : ''}"><span class="skill-cost-drop"></span>${effectiveCost}</div>
         `;
         if (nameElement) {
           nameElement.textContent = slot.skill.name;
@@ -240,14 +258,22 @@ export class HealingSkillSlotsRenderer {
 
         if (slot.skill.currentCooldown > 0) {
           slotElement.classList.add('on-cooldown');
-          cooldownOverlay.innerHTML = `<div class="cooldown-text">${Math.ceil(slot.skill.currentCooldown)}s</div>`;
+          const totalCd = Math.max(0.1, slot.skill.cooldown || slot.skill.currentCooldown);
+          const ratio = Math.max(0, Math.min(1, slot.skill.currentCooldown / totalCd));
+          const sweepDeg = Math.round(ratio * 360);
+          const cdText =
+            slot.skill.currentCooldown < 3
+              ? `${slot.skill.currentCooldown.toFixed(1)}s`
+              : `${Math.ceil(slot.skill.currentCooldown)}s`;
+          cooldownOverlay.style.background = `conic-gradient(rgba(22, 12, 5, 0.8) ${sweepDeg}deg, rgba(22, 12, 5, 0.18) ${sweepDeg}deg)`;
+          cooldownOverlay.innerHTML = `<div class="cooldown-text">${cdText}</div>`;
           cooldownOverlay.style.display = 'flex';
         } else {
           slotElement.classList.remove('on-cooldown');
           cooldownOverlay.style.display = 'none';
         }
 
-        slotElement.classList.toggle('insufficient-mana-state', this.mana < slot.skill.manaCost);
+        slotElement.classList.toggle('insufficient-mana-state', this.mana < effectiveCost);
       } else {
         slotContent.innerHTML = '<div class="empty-slot">未装配</div>';
         if (nameElement) {

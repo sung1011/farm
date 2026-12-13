@@ -391,6 +391,139 @@
     z-index: 10;
 }
 
+/* 沙盘顶框雕花木施法引导铭牌 */
+.casting-guide-banner {
+    position: absolute;
+    top: -11px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 55;
+    display: none;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 8px 4px 11px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #FDF2DC 0%, #E7CA9A 100%);
+    border: 2px solid #4A2A10;
+    box-shadow:
+        0 6px 14px rgba(18, 9, 3, 0.48),
+        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    color: #3D210A;
+    font-size: 11.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    max-width: calc(100% - 16px);
+}
+
+.casting-guide-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #C8FFD8 0%, #3ED968 70%, #1B873B 100%);
+    box-shadow: 0 0 6px rgba(72, 232, 120, 0.95);
+    flex-shrink: 0;
+}
+
+.casting-guide-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.casting-guide-text strong {
+    color: #1F6E2E;
+    font-weight: 900;
+}
+
+.casting-cancel-btn {
+    padding: 1.5px 8px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #8B5732 0%, #5E371B 100%);
+    border: 1.4px solid #381D0A;
+    color: #FFF7E8;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+    line-height: 1.3;
+    flex-shrink: 0;
+}
+
+.casting-cancel-btn:hover {
+    filter: brightness(1.12);
+}
+
+/* 实时战术范围溅射与治疗链弹射路径预览 */
+.plot.skill-preview-origin {
+    transform: translateY(-2.5px) scale(1.03) !important;
+    z-index: 18 !important;
+}
+
+.plot.skill-preview-aoe {
+    opacity: 1 !important;
+    filter: brightness(1.1) !important;
+    z-index: 14;
+}
+
+.plot.skill-preview-aoe.preview-aqua {
+    border-color: #A8F6FF !important;
+    box-shadow:
+        0 0 0 2.5px rgba(96, 224, 255, 0.95),
+        0 0 16px rgba(62, 198, 255, 0.85),
+        inset 0 0 12px rgba(142, 240, 255, 0.45) !important;
+}
+
+.plot.skill-preview-aoe.preview-gold {
+    border-color: #FFF2A6 !important;
+    box-shadow:
+        0 0 0 2.5px rgba(255, 218, 92, 0.95),
+        0 0 16px rgba(245, 182, 46, 0.85),
+        inset 0 0 12px rgba(255, 234, 138, 0.45) !important;
+}
+
+.plot.skill-preview-aoe.preview-siphon {
+    border-color: #FFB4A2 !important;
+    box-shadow:
+        0 0 0 2.5px rgba(255, 126, 102, 0.92),
+        0 0 14px rgba(232, 82, 62, 0.8),
+        inset 0 0 10px rgba(255, 146, 124, 0.38) !important;
+}
+
+.plot.skill-preview-aoe.preview-nova {
+    border-color: #FFD28A !important;
+    box-shadow:
+        0 0 0 2.5px rgba(255, 168, 72, 0.95),
+        0 0 16px rgba(255, 128, 42, 0.85),
+        inset 0 0 12px rgba(255, 196, 110, 0.45) !important;
+}
+
+.plot.skill-preview-aoe.preview-emerald {
+    border-color: #B4FFCA !important;
+    box-shadow:
+        0 0 0 2.5px rgba(114, 250, 162, 0.95),
+        0 0 16px rgba(84, 240, 146, 0.85) !important;
+}
+
+/* 治疗链弹射跳数水晶徽章 ① ② ③ ④ */
+.chain-step-badge {
+    position: absolute;
+    top: -6px;
+    right: -5px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #D8FBFF 0%, #30B5EE 65%, #12659C 100%);
+    border: 1.8px solid #FFF9E6;
+    box-shadow: 0 2px 6px rgba(8, 28, 48, 0.65);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 24;
+    pointer-events: none;
+    text-shadow: 0 1px 2px rgba(8, 34, 58, 0.95);
+}
+
 /* 地块覆盖特效（生命之泉等） */
 .tile-overlay {
     position: absolute;

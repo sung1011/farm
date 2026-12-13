@@ -608,11 +608,23 @@ export function getManaDropletSvg(): string {
 }
 
 /**
- * 治疗技能 4 槽位 3D 浮雕玩具图标（1:1 还原参考图：翡翠灵叶、甘霖水链、黄金圣盾、生命涌泉）
+ * 治疗技能 3D 浮雕玩具图标集
+ * - 默认四槽位初始技能（疗伤、治疗链、安抚、生命之泉）1:1 严格还原方案 A Demo 图浮雕；
+ * - 其余 30 项秘典灵术按流派配备专属 2.5D 黏土/木雕/水晶浮雕徽章，确保图鉴与法术台辨识度拉满。
  */
 export function getHealingSkillSvg(skillName: string, slotIndex: number = 1): string {
-  // 槽位 2 或水链/雨露类：3D 水晶锁链 + 水滴
-  if (slotIndex === 2 || skillName.includes('雨') || skillName.includes('链')) {
+  const name = (skillName || '').trim();
+
+  // 空槽位按槽位编号回退至四系标志浮雕
+  if (!name) {
+    if (slotIndex === 2) return getHealingSkillSvg('治疗链', 2);
+    if (slotIndex === 3) return getHealingSkillSvg('安抚', 3);
+    if (slotIndex === 4) return getHealingSkillSvg('生命之泉', 4);
+    return getHealingSkillSvg('疗伤', 1);
+  }
+
+  // 1. 方案 A Demo 默认槽位 2：3D 水晶锁链 + 水滴（治疗链、连锁反应）
+  if (name === '治疗链' || name === '连锁反应') {
     return `
       <svg class="skill-rune-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <defs>
@@ -622,11 +634,9 @@ export function getHealingSkillSvg(skillName: string, slotIndex: number = 1): st
             <stop offset="100%" stop-color="#1D7BB8"/>
           </linearGradient>
         </defs>
-        <!-- 悬浮水珠 -->
         <path d="M18 14 C18 14 12 21 12 25 C12 28.3 14.7 31 18 31 C21.3 31 24 28.3 24 25 C24 21 18 14 18 14 Z" fill="url(#skChain)" stroke="#17496E" stroke-width="1.8"/>
         <path d="M15.5 23.5 Q15 26 16.5 28" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
         <path d="M47 34 C47 34 42 40 42 43.5 C42 46.3 44.2 48.5 47 48.5 C49.8 48.5 52 46.3 52 43.5 C52 40 47 34 47 34 Z" fill="url(#skChain)" stroke="#17496E" stroke-width="1.8"/>
-        <!-- 双环立体水链 -->
         <rect x="15" y="33" width="22" height="12" rx="6" transform="rotate(-38 26 39)" fill="none" stroke="#17496E" stroke-width="6.8"/>
         <rect x="15" y="33" width="22" height="12" rx="6" transform="rotate(-38 26 39)" fill="none" stroke="url(#skChain)" stroke-width="4.2"/>
         <rect x="27" y="21" width="22" height="12" rx="6" transform="rotate(-38 38 27)" fill="none" stroke="#17496E" stroke-width="6.8"/>
@@ -635,8 +645,8 @@ export function getHealingSkillSvg(skillName: string, slotIndex: number = 1): st
     `;
   }
 
-  // 槽位 3 或护盾/安抚类：3D 黄金圣盾
-  if (slotIndex === 3 || skillName.includes('盾') || skillName.includes('安抚') || skillName.includes('护')) {
+  // 2. 方案 A Demo 默认槽位 3：3D 黄金圣盾（安抚）
+  if (name === '安抚') {
     return `
       <svg class="skill-rune-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <defs>
@@ -654,16 +664,14 @@ export function getHealingSkillSvg(skillName: string, slotIndex: number = 1): st
               fill="url(#skShieldOuter)" stroke="#6E3E08" stroke-width="2.4" stroke-linejoin="round"/>
         <path d="M32 15 L45 20 V30.2 C45 39.5 38.5 45.8 32 49.2 C25.5 45.8 19 39.5 19 30.2 V20 Z"
               fill="url(#skShieldFace)" stroke="#9C5B0E" stroke-width="1.5" stroke-linejoin="round"/>
-        <!-- 中轴高光棱线 -->
         <path d="M32 15 V49" stroke="#FFF9D2" stroke-width="2" opacity="0.8"/>
-        <!-- 星芒 -->
         <path d="M16 12 L17.2 15 L20.2 16.2 L17.2 17.4 L16 20.4 L14.8 17.4 L11.8 16.2 L14.8 15 Z" fill="#FFFBE0"/>
       </svg>
     `;
   }
 
-  // 槽位 4 或泉水/增益类：3D 翡翠涌泉
-  if (slotIndex === 4 || skillName.includes('泉') || skillName.includes('节流') || skillName.includes('薛定谔')) {
+  // 3. 方案 A Demo 默认槽位 4：3D 翡翠涌泉（生命之泉）
+  if (name === '生命之泉') {
     return `
       <svg class="skill-rune-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <defs>
@@ -673,10 +681,8 @@ export function getHealingSkillSvg(skillName: string, slotIndex: number = 1): st
             <stop offset="100%" stop-color="#1C8AB5"/>
           </linearGradient>
         </defs>
-        <!-- 底部双层水波盘 -->
         <ellipse cx="32" cy="46.5" rx="20" ry="6.2" fill="#2A95BD" stroke="#164E68" stroke-width="2"/>
         <ellipse cx="32" cy="45.8" rx="14" ry="3.8" fill="#8CEBFF"/>
-        <!-- 左右对称立体喷泉水柱 -->
         <path d="M31 44 C31 28 24 18 16 21 C12 22.5 12 28 16 29 C19 25 24 27 26 44 Z" fill="url(#skSpring)" stroke="#164E68" stroke-width="1.8" stroke-linejoin="round"/>
         <path d="M33 44 C33 28 40 18 48 21 C52 22.5 52 28 48 29 C45 25 40 27 38 44 Z" fill="url(#skSpring)" stroke="#164E68" stroke-width="1.8" stroke-linejoin="round"/>
         <path d="M32 43 C32 24 28 13 23 14 M32 43 C32 24 36 13 41 14" fill="none" stroke="#E8FDFF" stroke-width="2.4" stroke-linecap="round"/>
@@ -684,7 +690,266 @@ export function getHealingSkillSvg(skillName: string, slotIndex: number = 1): st
     `;
   }
 
-  // 槽位 1 默认：3D 高光翡翠灵叶
+  // 4. 治疗大雨：3D 软萌黏土云团 + 晶莹雨滴
+  if (name.includes('雨')) {
+    return `
+      <svg class="skill-rune-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="skCloudBody" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="65%" stop-color="#D4F1FF"/>
+            <stop offset="100%" stop-color="#8EC8EA"/>
+          </linearGradient>
+        </defs>
+        <path d="M19 37 C11 37 8 30 11 24 C13 19 18 17 22 19 C25 12 34 10 40 15 C46 13 53 17 53 25 C57 27 56 37 48 37 Z"
+              fill="url(#skCloudBody)" stroke="#1E5B85" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M20 42 C20 42 16 48 16 50.5 A4 4 0 0 0 24 50.5 C24 48 20 42 20 42 Z" fill="#52CCF8" stroke="#16527A" stroke-width="1.6"/>
+        <path d="M32 44 C32 44 28 50 28 52.5 A4 4 0 0 0 36 52.5 C36 50 32 44 32 44 Z" fill="#7CE0FF" stroke="#16527A" stroke-width="1.6"/>
+        <path d="M44 42 C44 42 40 48 40 50.5 A4 4 0 0 0 48 50.5 C48 48 44 42 44 42 Z" fill="#52CCF8" stroke="#16527A" stroke-width="1.6"/>
+      </svg>
+    `;
+  }
+
+  // 5. 紧急救治 / 生命共享：3D 翠玉生机之心 + 圣白十字
+  if (name === '紧急救治' || name === '生命共享') {
+    return `
+      <svg class="skill-rune-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="skHeartEmerald" x1="15%" y1="10%" x2="85%" y2="90%">
+            <stop offset="0%" stop-color="#B8FC88"/>
+            <stop offset="52%" stop-color="#4EC244"/>
+            <stop offset="100%" stop-color="#1E7824"/>
+          </linearGradient>
+        </defs>
+        <path d="M32 52 C32 52 11 39 11 24 C11 16.5 16.8 11.5 23.5 11.5 C27.8 11.5 30.5 13.8 32 16.8 C33.5 13.8 36.2 11.5 40.5 11.5 C47.2 11.5 53 16.5 53 24 C53 39 32 52 32 52 Z"
+              fill="url(#skHeartEmerald)" stroke="#1B4D18" stroke-width="2.4" stroke-linejoin="round"/>
+        <rect x="29" y="22" width="6" height="16" rx="2" fill="#FFFDF2" stroke="#1B4D18" stroke-width="1.2"/>
+        <rect x="24" y="27" width="16" height="6" rx="2" fill="#FFFDF2" stroke="#1B4D18" stroke-width="1.2"/>
+      </svg>
+    `;
+  }
+
+  // 6. 生命汲取 / 生命献祭：3D 绯红-翡翠双螺旋虹吸灵涡
+  if (name.includes('汲取') || name.includes('献祭')) {
+    return `
+      <svg class="skill-rune-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="skSiphonRuby" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFB4A2"/>
+            <stop offset="55%" stop-color="#E54F38"/>
+            <stop offset="100%" stop-color="#8F1E12"/>
+          </linearGradient>
+        </defs>
+        <path d="M15 44 C9 28 21 12 38 14 C48 15 53 23 49 31 C45 38 35 37 34 30" fill="none" stroke="url(#skSiphonRuby)" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M49 20 C55 36 43 52 26 50 C16 49 11 41 15 33 C19 26 29 27 30 34" fill="none" stroke="#64DB54" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="32" cy="32" r="7.5" fill="#FFE885" stroke="#4D260B" stroke-width="2.2"/>
+        <circle cx="30" cy="30" r="2.2" fill="#FFFFFF"/>
+      </svg>
+    `;
+  }
+
+  // 7. 果实治疗 / 魔法肥料：3D 黄金仙果 + 翡翠嫩叶与星芒
+  if (name.includes('果实') || name.includes('肥料')) {
+    return `
+      <svg class="skill-rune-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <radialGradient id="skGoldenFruit" cx="35%" cy="32%" r="68%">
+            <stop offset="0%" stop-color="#FFF8B8"/>
+            <stop offset="50%" stop-color="#F7B733"/>
+            <stop offset="100%" stop-color="#C46B14"/>
+          </radialGradient>
+        </defs>
+        <path d="M32 18 V11" stroke="#5C3614" stroke-width="3" stroke-linecap="round"/>
+        <path d="M32 15 C38 8 47 10 44 17 C41 20 36 18 32 15 Z" fill="#7ED952" stroke="#235416" stroke-width="1.8"/>
+        <circle cx="32" cy="35" r="17.5" fill="url(#skGoldenFruit)" stroke="#5C310A" stroke-width="2.4"/>
+        <path d="M22 26 A12 12 0 0 1 33 21" fill="none" stroke="#FFFDF0" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M48 16 L49.4 19.6 L53 21 L49.4 22.4 L48 26 L46.6 22.4 L43 21 L46.6 19.6 Z" fill="#FFFBE0"/>
+      </svg>
+    `;
+  }
+
+  // 8. 命运骰子 / 生命赌博 / 幸运扭转 / 混沌治疗：3D 象牙圆角幸运骰子
+  if (name.includes('赌博') || name.includes('骰子') || name.includes('幸运') || name.includes('混沌')) {
+    return `
+      <svg class="skill-rune-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="skIvoryDice" x1="10%" y1="10%" x2="90%" y2="90%">
+            <stop offset="0%" stop-color="#FFFDF7"/>
+            <stop offset="65%" stop-color="#F2DFBE"/>
+            <stop offset="100%" stop-color="#CFA972"/>
+          </linearGradient>
+        </defs>
+        <rect x="13" y="13" width="38" height="38" rx="10" transform="rotate(-8 32 32)"
+              fill="url(#skIvoryDice)" stroke="#4A2A10" stroke-width="2.5"/>
+        <circle cx="23" cy="24" r="3.2" fill="#4A2A10"/>
+        <circle cx="40" cy="22" r="3.2" fill="#D9412B"/>
+        <circle cx="32" cy="32" r="4" fill="#D9412B"/>
+        <circle cx="24" cy="42" r="3.2" fill="#D9412B"/>
+        <circle cx="41" cy="40" r="3.2" fill="#4A2A10"/>
+      </svg>
+    `;
+  }
+
+  // 9. 元素爆炸 / 元素融合 / 激怒：3D 炽金新星爆裂结晶
+  if (name.includes('爆炸') || name.includes('融合') || name === '激怒') {
+    return `
+      <svg class="skill-rune-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <radialGradient id="skNovaCore" cx="45%" cy="42%" r="60%">
+            <stop offset="0%" stop-color="#FFFBE4"/>
+            <stop offset="48%" stop-color="#FFAE38"/>
+            <stop offset="100%" stop-color="#C93B1E"/>
+          </radialGradient>
+        </defs>
+        <polygon points="32,8 38,21 53,16 44,29 56,38 41,41 45,55 32,46 19,55 23,41 8,38 20,29 11,16 26,21"
+                 fill="url(#skNovaCore)" stroke="#5E1D0A" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="32" cy="33" r="7.5" fill="#FFF7C8"/>
+      </svg>
+    `;
+  }
+
+  // 10. 护盾屏障：3D 琥珀金晶穹顶结界
+  if (name.includes('护盾')) {
+    return `
+      <svg class="skill-rune-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <radialGradient id="skCrystalDome" cx="35%" cy="28%" r="70%">
+            <stop offset="0%" stop-color="#FFFDF0"/>
+            <stop offset="48%" stop-color="#9BE8FF"/>
+            <stop offset="100%" stop-color="#2E8BC0"/>
+          </radialGradient>
+        </defs>
+        <path d="M12 45 C12 24 20 14 32 14 C44 14 52 24 52 45 Z" fill="url(#skCrystalDome)" stroke="#194B6E" stroke-width="2.4" stroke-linejoin="round"/>
+        <ellipse cx="32" cy="45" rx="21" ry="5.5" fill="#FAD878" stroke="#5C360B" stroke-width="2"/>
+        <path d="M20 27 A14 14 0 0 1 35 19" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>
+    `;
+  }
+
+  // 11. 反伤荆棘：3D 翡翠荆棘藤环
+  if (name.includes('荆棘')) {
+    return `
+      <svg class="skill-rune-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <circle cx="32" cy="32" r="17" fill="none" stroke="#215416" stroke-width="8.5"/>
+        <circle cx="32" cy="32" r="17" fill="none" stroke="#68C940" stroke-width="5.2"/>
+        <polygon points="32,7 36,15 28,15" fill="#C4FA78" stroke="#215416" stroke-width="1.6"/>
+        <polygon points="57,32 49,36 49,28" fill="#C4FA78" stroke="#215416" stroke-width="1.6"/>
+        <polygon points="32,57 28,49 36,49" fill="#C4FA78" stroke="#215416" stroke-width="1.6"/>
+        <polygon points="7,32 15,28 15,36" fill="#C4FA78" stroke="#215416" stroke-width="1.6"/>
+      </svg>
+    `;
+  }
+
+  // 12. 时空系（暂停时空、时间加速、时间胶囊、时光倒流）：3D 黄铜怀表时计
+  if (name.includes('时间') || name.includes('时空') || name.includes('时光')) {
+    return `
+      <svg class="skill-rune-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="skBrassClock" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFF0A6"/>
+            <stop offset="55%" stop-color="#E09E32"/>
+            <stop offset="100%" stop-color="#965A10"/>
+          </linearGradient>
+        </defs>
+        <rect x="27" y="8" width="10" height="5.5" rx="2" fill="#E6A83A" stroke="#4D2B0B" stroke-width="2"/>
+        <circle cx="32" cy="35" r="20" fill="url(#skBrassClock)" stroke="#4D2B0B" stroke-width="2.4"/>
+        <circle cx="32" cy="35" r="15" fill="#FFF9E6" stroke="#A66B1A" stroke-width="1.6"/>
+        <path d="M32 24 V35 L40 39" fill="none" stroke="#4D2B0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="32" cy="35" r="2.4" fill="#C9412B"/>
+      </svg>
+    `;
+  }
+
+  // 13. 杂草转化 / 物质重组 / 熵增逆转：3D 炼金转化嫩芽阵
+  if (name.includes('杂草') || name.includes('重组') || name.includes('熵增')) {
+    return `
+      <svg class="skill-rune-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <circle cx="32" cy="34" r="19" fill="none" stroke="#E5B248" stroke-width="2.6" stroke-dasharray="6 4"/>
+        <path d="M32 46 V24" stroke="#3F9E28" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M32 29 C23 20 14 23 18 31 C21 35 28 33 32 29 Z" fill="#7EE052" stroke="#215416" stroke-width="2"/>
+        <path d="M32 26 C41 17 50 20 46 28 C43 32 36 30 32 26 Z" fill="#A9F778" stroke="#215416" stroke-width="2"/>
+        <circle cx="32" cy="15" r="3.5" fill="#FFF39E" stroke="#5C380B" stroke-width="1.4"/>
+      </svg>
+    `;
+  }
+
+  // 14. 净化之光：3D 暖阳圣徽
+  if (name.includes('净化')) {
+    return `
+      <svg class="skill-rune-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <g stroke="#6E3E08" stroke-width="1.8" fill="#FFD966">
+          <polygon points="32,7 36,17 28,17"/>
+          <polygon points="32,57 36,47 28,47"/>
+          <polygon points="7,32 17,36 17,28"/>
+          <polygon points="57,32 47,36 47,28"/>
+          <polygon points="14,14 23,19 19,23"/>
+          <polygon points="50,50 41,45 45,41"/>
+          <polygon points="50,14 45,23 41,19"/>
+          <polygon points="14,50 19,41 23,45"/>
+        </g>
+        <circle cx="32" cy="32" r="13" fill="#FFF3A8" stroke="#6E3E08" stroke-width="2.4"/>
+        <circle cx="29" cy="29" r="4" fill="#FFFFFF" opacity="0.8"/>
+      </svg>
+    `;
+  }
+
+  // 15. 驯化：3D 暖粉契约兽爪心章
+  if (name === '驯化') {
+    return `
+      <svg class="skill-rune-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M32 52 C32 52 12 39 12 24.5 C12 17 17.5 12 24 12 C28 12 30.6 14 32 16.8 C33.4 14 36 12 40 12 C46.5 12 52 17 52 24.5 C52 39 32 52 32 52 Z"
+              fill="#FF9EB8" stroke="#5E2234" stroke-width="2.4"/>
+        <ellipse cx="32" cy="34" rx="6" ry="4.8" fill="#FFF7EC"/>
+        <circle cx="25" cy="27" r="2.4" fill="#FFF7EC"/>
+        <circle cx="32" cy="25" r="2.5" fill="#FFF7EC"/>
+        <circle cx="39" cy="27" r="2.4" fill="#FFF7EC"/>
+      </svg>
+    `;
+  }
+
+  // 16. 急速冷却：3D 冰蓝雷霆晶石
+  if (name.includes('冷却')) {
+    return `
+      <svg class="skill-rune-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <circle cx="32" cy="32" r="21" fill="rgba(86, 214, 255, 0.22)" stroke="#A6F4FF" stroke-width="2.2"/>
+        <polygon points="36,9 17,34 30,34 26,55 47,28 34,28"
+                 fill="#9CF6FF" stroke="#134E7A" stroke-width="2.4" stroke-linejoin="round"/>
+      </svg>
+    `;
+  }
+
+  // 17. 节流施法：3D 奥术灵露棱晶
+  if (name.includes('节流')) {
+    return `
+      <svg class="skill-rune-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <polygon points="32,8 50,25 43,53 21,53 14,25" fill="#52CCF8" stroke="#154C75" stroke-width="2.4" stroke-linejoin="round"/>
+        <polygon points="32,12 44,26 32,47 20,26" fill="#D8FBFF" opacity="0.82"/>
+        <path d="M32 12 V47" stroke="#FFFFFF" stroke-width="1.8"/>
+      </svg>
+    `;
+  }
+
+  // 18. 量子与法则奇术（墨菲定律、量子纠缠、量子跃迁、混乱诅咒、维度门、第四面墙、薛定谔状态）：3D 紫晶星轨宝珠
+  if (
+    name.includes('量子') ||
+    name.includes('薛定谔') ||
+    name.includes('墨菲') ||
+    name.includes('诅咒') ||
+    name.includes('维度') ||
+    name.includes('第四面墙')
+  ) {
+    return `
+      <svg class="skill-rune-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <ellipse cx="32" cy="32" rx="23" ry="9.5" transform="rotate(-28 32 32)" fill="none" stroke="#FFE082" stroke-width="2.2"/>
+        <ellipse cx="32" cy="32" rx="23" ry="9.5" transform="rotate(28 32 32)" fill="none" stroke="#8CEBFF" stroke-width="2.2"/>
+        <circle cx="32" cy="32" r="10.5" fill="#B56BFF" stroke="#3B1566" stroke-width="2.2"/>
+        <circle cx="29" cy="29" r="3" fill="#F7EBFF"/>
+      </svg>
+    `;
+  }
+
+  // 19. 自然之力 / 自然祝福 / 方案 A Demo 默认槽位 1（疗伤）：3D 高光翡翠灵叶
+  const hasCrownLeaf = name.includes('自然');
   return `
     <svg class="skill-rune-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
@@ -694,12 +959,10 @@ export function getHealingSkillSvg(skillName: string, slotIndex: number = 1): st
           <stop offset="100%" stop-color="#2E7D22"/>
         </linearGradient>
       </defs>
-      <!-- 叶片投影与饱满 3D 叶身 -->
+      ${hasCrownLeaf ? '<path d="M14 37 C11 23 19 13 33 13 C33 25 26 35 14 37 Z" fill="#8BE85E" stroke="#234F18" stroke-width="2" opacity="0.92"/>' : ''}
       <path d="M17 47 C15 27 28 14 48 14 C49 33 38 48 17 47 Z" fill="url(#skLeaf)" stroke="#234F18" stroke-width="2.4" stroke-linejoin="round"/>
-      <!-- 叶柄与叶脉 -->
       <path d="M14 50 C19 43 29 31 43 19" fill="none" stroke="#E8FFAD" stroke-width="2.4" stroke-linecap="round"/>
       <path d="M26 36 L24 27 M33 30 L32 22 M29 38 L38 37" fill="none" stroke="#D9FCA0" stroke-width="1.7" stroke-linecap="round"/>
-      <!-- 星芒高光 -->
       <path d="M18 16 L19.2 19.2 L22.4 20.4 L19.2 21.6 L18 24.8 L16.8 21.6 L13.6 20.4 L16.8 19.2 Z" fill="#FFFBE0"/>
     </svg>
   `;

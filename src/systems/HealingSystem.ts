@@ -5,54 +5,53 @@ import { IHealingSkill, IHealingSkillSlot, IHealingSystemState } from '../types/
 import { TileType } from '../constants/GameConstants';
 import { healingSkillsData } from '../data/healingSkillsData';
 import { EffectsRenderer } from '../renderers/EffectsRenderer';
+import { Crop } from '../entities/Crop';
 
 /**
- * 治疗系统
- * 负责管理治疗技能、魔法值、冷却时间等
+ * 方案 A 升级版：草本四象灵愈法术系统 (HealingSystem)
+ * - 完整实现全部 34 项单体/群体/控制/增益灵术机制（修复旧版 6×6 坐标错误与未实现技能）
+ * - 与 2.5D 箱庭特效引擎 EffectsRenderer 深度联动：逐跳水光治疗链、虹吸光束、涌泉抛物水滴、圣果甘霖、时空钟盘等
+ * - 提供目标悬停 AoE / 弹跳链范围预览数据与节流灵耗实时联动
  */
 export class HealingSystem {
   private eventSystem: EventSystem;
   private gameState: GameState;
   private healingState: IHealingSystemState;
   private effectsRenderer: EffectsRenderer;
-  
-  // 连锁反应buff跟踪 - Map<地块索引, {分配百分比, 过期时间}>
-  private chainReactionBuffs: Map<number, { percentage: number, expirationTime: number }> = new Map();
-  
-  // 节流施法buff状态 - {减免百分比, 过期时间}
-  private manaEfficiencyBuff: { percentage: number, expirationTime: number } | null = null;
 
-  // 薛定谔状态跟踪 - Map<地块索引, {治疗量, 过期时间, 定时器ID}>
-  private schrodingerStates: Map<number, { healAmount: number, expirationTime: number, intervalId: NodeJS.Timeout }> = new Map();
+  private chainReactionBuffs: Map<number, { percentage: number; expirationTime: number }> = new Map();
+  private quantumEntangledTile: { tileIndex: number; percentage: number; expirationTime: number } | null = null;
+  private manaEfficiencyBuff: { percentage: number; expirationTime: number } | null = null;
+  private luckTwistBuff: { bonusPercent: number; remainingCasts: number } | null = null;
+  private fertilizedTiles: Set<number> = new Set();
+  private schrodingerStates: Map<number, { healAmount: number; expirationTime: number; intervalId: ReturnType<typeof setInterval> }> = new Map();
 
   constructor(eventSystem: EventSystem, gameState: GameState, effectsRenderer: EffectsRenderer) {
     this.eventSystem = eventSystem;
     this.gameState = gameState;
     this.effectsRenderer = effectsRenderer;
 
-    // 初始化治疗系统状态
     this.healingState = this.initializeHealingState();
-
-    // 设置事件监听
     this.setupEventListeners();
   }
 
-  /**
-   * 初始化治疗系统状态
-   */
+  private isDirectCastTargetType(targetType: string): boolean {
+    return (
+      targetType === 'random_crop' ||
+      targetType === 'all_crops' ||
+      targetType === 'no_target' ||
+      targetType === 'random_beast' ||
+      targetType === 'random_weed'
+    );
+  }
+
   private initializeHealingState(): IHealingSystemState {
     const initialSkills = this.createInitialSkills();
     const skillSlots = this.createSkillSlots(initialSkills);
-
-    console.log('HealingSystem: 初始化治疗系统状态');
-    console.log('初始技能:', initialSkills);
-    console.log('技能槽位:', skillSlots);
-
-    // 设置玩家拥有的技能列表
     this.setPlayerOwnedSkills();
 
     return {
-      mana: 100, // 初始魔法值100%
+      mana: 100,
       maxMana: 100,
       skills: initialSkills,
       skillSlots: skillSlots,
@@ -64,75 +63,38 @@ export class HealingSystem {
   }
 
   /**
-   * 设置玩家拥有的技能列表
+   * 为全部 4 个槽位解锁丰富可玩的代表性灵术（解决旧版槽位 3 无法换技能的问题）
    */
   private setPlayerOwnedSkills(): void {
     const playerOwnedSkillIds = [
-      '1',   // 疗伤
-      '2',   // 治疗链  
-      '3',   // 安抚
-      '4',   // 生命之泉
-      '101', // 紧急救治
-      '102', // 生命汲取
-      '103', // 果实治疗
-      '104', // 生命赌博
-      '201', // 生命共享
-      '202', // 连锁反应
-      '203', // 自然之力
-      '401', // 治疗大雨
-      '402', // 护盾屏障
-      '409', // 节流施法
-      '411', // 急速冷却
-      // 可以根据游戏进度添加更多技能
+      // 槽 1 · 单体
+      '1', '101', '102', '103', '104', '105',
+      // 槽 2 · 群体
+      '2', '201', '202', '203', '204', '207', '401',
+      // 槽 3 · 控制
+      '3', '303', '304', '305', '306', '307', '310',
+      // 槽 4 · 增益
+      '4', '402', '403', '404', '405', '406', '409', '411'
     ];
 
-    // 发送玩家拥有技能事件给UI
     this.eventSystem.emit('healing:player_skills_updated', {
       ownedSkillIds: playerOwnedSkillIds
     });
-
-    console.log('HealingSystem: 设置玩家拥有技能', playerOwnedSkillIds);
   }
 
-  /**
-   * 创建初始技能
-   */
   private createInitialSkills(): IHealingSkill[] {
-    // 深拷贝技能数据以避免修改原始数据
-    const allSkills = JSON.parse(JSON.stringify(healingSkillsData));
-    
-    // 设置玩家初始拥有的技能ID（包括护盾屏障）
-    const playerOwnedSkillIds = [
-      1,   // 疗伤 (槽1初始技能)
-      2,   // 治疗链 (槽2初始技能)
-      3,   // 安抚 (槽3初始技能)
-      4,   // 生命之泉 (槽4初始技能)
-      201, // 生命共享
-      202, // 连锁反应
-      203, // 自然之力
-      402  // 护盾屏障
-    ];
-    
-    // 设置初始装备的技能
-    const equippedSkillIds = [1, 2, 3, 4]; // 槽1-4的初始装备技能
-    
-    // 更新技能装备状态
+    const allSkills: IHealingSkill[] = JSON.parse(JSON.stringify(healingSkillsData));
+    const equippedSkillIds = [1, 2, 3, 4];
+
     allSkills.forEach((skill: IHealingSkill) => {
       skill.isEquipped = equippedSkillIds.includes(skill.id);
     });
-    
-    console.log(`HealingSystem: 加载了${allSkills.length}个技能，玩家拥有${playerOwnedSkillIds.length}个技能`);
-    console.log('玩家拥有的技能ID:', playerOwnedSkillIds);
-    
+
     return allSkills;
   }
 
-  /**
-   * 创建技能槽位
-   */
   private createSkillSlots(skills: IHealingSkill[]): IHealingSkillSlot[] {
     const slots: IHealingSkillSlot[] = [];
-
     for (let i = 1; i <= 4; i++) {
       const equippedSkill = skills.find(skill => skill.slotIndex === i && skill.isEquipped);
       slots.push({
@@ -141,193 +103,147 @@ export class HealingSystem {
         isActive: false
       });
     }
-
     return slots;
   }
 
-  /**
-   * 设置事件监听
-   */
   private setupEventListeners(): void {
-    // 监听技能装备事件
-    this.eventSystem.on(GameEvents.HEALING_SKILL_EQUIPPED, (data: { slotIndex: number, skillId: string | null }) => {
+    this.eventSystem.on(GameEvents.HEALING_SKILL_EQUIPPED, (data: { slotIndex: number; skillId: string | null }) => {
       this.equipSkillToSlot(data.slotIndex, data.skillId);
     });
 
-    // 监听技能卸装事件
     this.eventSystem.on(GameEvents.HEALING_SKILL_UNEQUIPPED, (data: { slotIndex: number }) => {
       this.unequipSkillFromSlot(data.slotIndex);
     });
 
-    // 监听技能槽位点击
-    this.eventSystem.on(GameEvents.HEALING_SKILL_ACTIVATED, (data: { 
-      slotIndex: number; 
-      isDebugMode?: boolean; 
-      debugSkill?: any 
+    this.eventSystem.on(GameEvents.HEALING_SKILL_ACTIVATED, (data: {
+      slotIndex: number;
+      isDebugMode?: boolean;
+      debugSkill?: IHealingSkill;
     }) => {
       if (data.isDebugMode && data.debugSkill) {
-        // 调试模式：临时设置调试技能到对应槽位进行目标选择
         this.handleDebugSkillActivation(data.slotIndex, data.debugSkill);
       } else {
-        // 正常模式
         this.activateSkillSlot(data.slotIndex);
       }
     });
 
-    // 监听目标选择
     this.eventSystem.on(GameEvents.TARGET_SELECTED, (data: { tileIndex: number }) => {
       this.handleTargetSelection(data.tileIndex);
     });
 
-    // 监听地块点击（用于槽1技能的直接使用）
-    this.eventSystem.on(GameEvents.TILE_CLICKED, (data: { index: number }) => {
-      this.handleTileClick(data.index);
+    // 监听空地播种：若该地块曾施放「魔法肥料」，立即强化新作物上限与初始生机
+    this.eventSystem.on(GameEvents.TILE_UPDATED, (data?: { index?: number }) => {
+      if (typeof data?.index === 'number' && this.fertilizedTiles.has(data.index)) {
+        const tile = this.gameState.tiles[data.index];
+        if (tile && tile.type === TileType.CROP && tile.crop) {
+          this.fertilizedTiles.delete(data.index);
+          tile.crop.stats.maxHealth = Math.round(tile.crop.stats.maxHealth * 1.5);
+          tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + 45);
+          tile.crop.quality = Math.min(10, (tile.crop.quality || 1) + 1);
+          this.effectsRenderer.playSingleHealBurst(data.index, 45, 'gamble_jackpot');
+        }
+      }
     });
 
-    // 监听初始技能槽位请求
     this.eventSystem.on('healing:request_initial_slots', () => {
       this.sendInitialSlotsData();
     });
 
-    // 监听玩家技能请求
     this.eventSystem.on('healing:request_player_skills', () => {
       this.setPlayerOwnedSkills();
     });
 
-    // 监听调试技能使用
-    this.eventSystem.on('healing:debug_use_skill', (data: { skillId: string, skillName: string, targetTileIndex: number }) => {
+    this.eventSystem.on('healing:debug_use_skill', (data: { skillId: string; skillName: string; targetTileIndex: number }) => {
       this.handleDebugSkillUse(data.skillId, data.targetTileIndex);
     });
 
-    // 设置快捷键监听
-    this.setupKeyboardListeners();
-  }
-
-  /**
-   * 设置快捷键监听
-   */
-  private setupKeyboardListeners(): void {
-    document.addEventListener('keydown', (event: KeyboardEvent) => {
-      // 检查是否按下数字键1-4
-      if (event.key >= '1' && event.key <= '4') {
-        const slotIndex = parseInt(event.key);
-
-        // 防止在输入框中触发
-        const target = event.target as HTMLElement;
-        if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) {
-          return;
-        }
-
-        // 防止默认行为
-        event.preventDefault();
-
-        // 激活对应槽位
-        this.activateSkillSlot(slotIndex);
-
-        console.log(`快捷键激活技能槽位: ${slotIndex}`);
-      }
+    this.eventSystem.on('healing:cancel_target_selection', () => {
+      this.exitTargetSelectionMode();
     });
   }
 
-  /**
-   * 激活技能槽位
-   */
+  private getEffectiveManaCost(skill: IHealingSkill): number {
+    let cost = skill.manaCost;
+    if (this.manaEfficiencyBuff && Date.now() < this.manaEfficiencyBuff.expirationTime) {
+      const reduction = cost * (this.manaEfficiencyBuff.percentage / 100);
+      cost = Math.max(1, Math.round(cost - reduction));
+    }
+    return cost;
+  }
+
+  private consumeHealBonusMultiplier(baseAmount: number): number {
+    if (!this.luckTwistBuff || this.luckTwistBuff.remainingCasts <= 0) {
+      return baseAmount;
+    }
+    const boosted = Math.round(baseAmount * (1 + this.luckTwistBuff.bonusPercent / 100));
+    this.luckTwistBuff.remainingCasts -= 1;
+    if (this.luckTwistBuff.remainingCasts <= 0) {
+      this.luckTwistBuff = null;
+    }
+    return boosted;
+  }
+
   private activateSkillSlot(slotIndex: number): void {
     const slot = this.healingState.skillSlots.find(s => s.index === slotIndex);
     if (!slot || !slot.skill) return;
 
-    // 检查魔法值和冷却时间
     if (!this.canUseSkill(slot.skill)) return;
 
-    // 如果当前已经在目标选择模式，且点击的是同一个槽位，则退出目标选择模式
     if (this.healingState.targetSelectionMode && this.healingState.activeSlot === slotIndex) {
       this.exitTargetSelectionMode();
       return;
     }
 
-    // 检查技能目标类型，如果是 random_crop、all_crops 或 no_target 类型则直接执行
-    if (slot.skill.targetType === 'random_crop' || slot.skill.targetType === 'all_crops' || slot.skill.targetType === 'no_target') {
-      this.useSkill(slot.skill, -1); // -1 表示不需要目标地块
+    if (this.isDirectCastTargetType(slot.skill.targetType)) {
+      this.effectsRenderer.playSlotCastPulse(slotIndex);
+      this.useSkill(slot.skill, -1);
       return;
     }
 
-    // 其他类型的技能进入目标选择模式
     this.enterTargetSelectionMode(slotIndex);
   }
 
-  /**
-   * 处理地块点击（正常模式下的地块操作）
-   */
-  private handleTileClick(tileIndex: number): void {
-    // 如果在目标选择模式，不处理地块点击事件
-    if (this.healingState.targetSelectionMode) return;
-
-    // 现在所有技能都使用目标选择模式，这里不再处理技能使用
-    // 此方法保留用于未来可能的扩展
-    console.log(`HealingSystem: 正常模式下的地块点击，地块${tileIndex}`);
-  }
-
-  /**
-   * 进入目标选择模式
-   */
   private enterTargetSelectionMode(slotIndex: number): void {
-    // 取消之前的激活状态
-    this.healingState.skillSlots.forEach(slot => slot.isActive = false);
+    this.healingState.skillSlots.forEach(slot => (slot.isActive = false));
 
-    // 激活当前槽位
     const slot = this.healingState.skillSlots.find(s => s.index === slotIndex);
-    if (slot) {
+    if (slot && slot.skill) {
       slot.isActive = true;
       this.healingState.activeSlot = slotIndex;
       this.healingState.targetSelectionMode = true;
 
-      // 发送目标选择模式事件
       this.eventSystem.emit(GameEvents.TARGET_SELECTION_MODE, {
         slotIndex,
-        targetType: slot.skill!.targetType
+        targetType: slot.skill.targetType,
+        skillId: slot.skill.id,
+        skillName: slot.skill.name,
+        skillEffect: slot.skill.effect
       });
     }
   }
 
-  /**
-   * 处理目标选择
-   */
   private handleTargetSelection(tileIndex: number): void {
     if (!this.healingState.targetSelectionMode) return;
 
     if (this.healingState.isDebugMode && this.healingState.debugSkill) {
-      // 调试模式：使用调试技能
       const debugSkill = this.healingState.debugSkill;
-      
-      // 验证目标是否有效
       if (this.isValidTarget(debugSkill, tileIndex)) {
+        this.effectsRenderer.playSlotCastPulse(debugSkill.slotIndex);
         this.handleDebugSkillUse(debugSkill.id.toString(), tileIndex);
-        this.exitTargetSelectionMode();
-      } else {
-        // 点击无效目标时，退出目标选择模式
-        console.log(`无效目标: 地块${tileIndex}不符合技能${debugSkill.name}的目标类型${debugSkill.targetType}`);
-        this.exitTargetSelectionMode();
       }
+      this.exitTargetSelectionMode();
     } else {
-      // 正常模式
       const activeSlot = this.getActiveSlot();
       if (!activeSlot || !activeSlot.skill) return;
 
-      // 验证目标是否有效
       if (this.isValidTarget(activeSlot.skill, tileIndex)) {
+        this.effectsRenderer.playSlotCastPulse(activeSlot.index);
         this.useSkill(activeSlot.skill, tileIndex);
-        this.exitTargetSelectionMode();
-      } else {
-        // 点击无效目标时，退出目标选择模式
-        console.log(`无效目标: 地块${tileIndex}不符合技能${activeSlot.skill.name}的目标类型${activeSlot.skill.targetType}`);
-        this.exitTargetSelectionMode();
       }
+      this.exitTargetSelectionMode();
     }
   }
 
-  /**
-   * 验证目标是否有效
-   */
   private isValidTarget(skill: IHealingSkill, tileIndex: number): boolean {
     const tile = this.gameState.tiles[tileIndex];
     if (!tile) return false;
@@ -338,667 +254,1233 @@ export class HealingSystem {
       case 'specified_fruit':
         return tile.type === TileType.CROP && tile.crop !== null && tile.crop.isFruit();
       case 'specified_empty':
-        return tile.type === TileType.EMPTY;
+        return tile.type === TileType.EMPTY && !tile.beast;
       case 'specified_weed':
         return tile.type === TileType.WEED;
       case 'specified_beast':
         return tile.beast !== null;
       case 'any_tile':
-        return true; // 任意地块都可以选择
+        return true;
       default:
         return false;
     }
   }
 
-  /**
-   * 使用技能
-   */
   private useSkill(skill: IHealingSkill, targetTileIndex: number): void {
     if (!this.canUseSkill(skill)) return;
 
-    // 计算实际魔法消耗（考虑节流施法buff）
-    let actualManaCost = skill.manaCost;
-    if (this.manaEfficiencyBuff && Date.now() < this.manaEfficiencyBuff.expirationTime) {
-      const reduction = actualManaCost * (this.manaEfficiencyBuff.percentage / 100);
-      actualManaCost = Math.max(1, actualManaCost - reduction); // 最少消耗1点魔法
-      console.log(`节流施法生效: 原本消耗${skill.manaCost}%，减免${reduction.toFixed(1)}%，实际消耗${actualManaCost.toFixed(1)}%`);
-    }
-
-    // 消耗魔法值
-    this.healingState.mana -= actualManaCost;
-
-    // 设置冷却时间
+    const actualManaCost = this.getEffectiveManaCost(skill);
+    this.healingState.mana = Math.max(0, this.healingState.mana - actualManaCost);
     skill.currentCooldown = skill.cooldown;
 
-    // 应用技能效果
     this.applySkillEffect(skill, targetTileIndex);
 
-    // 发送技能使用事件
     this.eventSystem.emit(GameEvents.HEALING_SKILL_USED, {
       skillId: skill.id,
+      skillName: skill.name,
+      slotIndex: skill.slotIndex,
       targetTileIndex,
       manaCost: actualManaCost
     });
 
-    // 更新魔法值显示
     this.eventSystem.emit(GameEvents.MANA_UPDATED, {
       mana: this.healingState.mana,
       maxMana: this.healingState.maxMana
     });
   }
 
-  /**
-   * 检查是否可以使用技能
-   */
   private canUseSkill(skill: IHealingSkill): boolean {
-    return this.healingState.mana >= skill.manaCost && skill.currentCooldown <= 0;
+    return this.healingState.mana >= this.getEffectiveManaCost(skill) && skill.currentCooldown <= 0;
   }
 
   /**
-   * 应用技能效果
+   * 完整执行全部 34 项灵术效果并触发对应 2.5D 箱庭视觉演出
    */
   private applySkillEffect(skill: IHealingSkill, targetTileIndex: number): void {
-    console.log(`应用技能效果: ${skill.name} 在地块 ${targetTileIndex}`);
-
-    // 对于不需要目标的技能，直接处理
-    if (skill.targetType === 'random_crop' || skill.targetType === 'all_crops' || skill.targetType === 'no_target') {
+    // 1. 直接释放类技能（无需点击单个目标地块）
+    if (this.isDirectCastTargetType(skill.targetType)) {
       switch (skill.id) {
-        case 201: // 生命共享
+        case 201:
           this.applyLifeShareEffect();
           break;
-        case 203: // 自然之力
-          this.applyNatureForceEffect(40, 3); // 40% 血量恢复
+        case 203:
+          this.applyNatureForceEffect(40, 3);
           break;
-        case 402: // 护盾屏障
-          this.applyShieldBarrierEffect(20); // 持续20秒
+        case 302:
+          this.applyChaosCurseEffect(50, 8);
           break;
-        case 409: // 节流施法
-          this.applyManaEfficiencyBuff(50, 20); // 50%减免，持续20秒
+        case 309:
+          this.applyFourthWallEffect(10);
           break;
-        case 411: // 急速冷却
+        case 402:
+          this.applyShieldBarrierEffect(20);
+          break;
+        case 403:
+          this.applyTimeAccelerationEffect(10);
+          break;
+        case 405:
+          this.applyNatureBlessingEffect(3, 15);
+          break;
+        case 406:
+          this.applyThornsBarrierEffect(12);
+          break;
+        case 409:
+          this.applyManaEfficiencyBuff(50, 20);
+          break;
+        case 411:
           this.applyRapidCooldownEffect();
           break;
+        case 413:
+          this.applyEntropyReversalEffect(3);
+          break;
       }
-      // 发送治疗效果应用事件
+
       this.eventSystem.emit(GameEvents.HEALING_EFFECT_APPLIED, {
         skillId: skill.id,
+        skillName: skill.name,
         targetTileIndex: -1,
         success: true
       });
       return;
     }
 
-    // 对于需要目标的技能，检查目标地块
+    // 2. 指定地块类技能
     const tile = this.gameState.tiles[targetTileIndex];
     if (!tile) return;
 
+    const affectedIndices: number[] = [targetTileIndex];
+
     switch (skill.id) {
-      case 1: // 疗伤
-        this.applyHealEffect(targetTileIndex, 50);
+      case 1:
+        this.applyHealEffect(targetTileIndex, this.consumeHealBonusMultiplier(50));
         break;
-      case 2: // 治疗链
-        this.applyHealingChainEffect(targetTileIndex, 30, 4);
+      case 2: {
+        const chain = this.applyHealingChainEffect(targetTileIndex, this.consumeHealBonusMultiplier(30), 4);
+        affectedIndices.push(...chain);
         break;
-      case 3: // 安抚
+      }
+      case 3:
         this.applyDebuffBeastEffect(targetTileIndex, 20, 10);
         break;
-      case 4: // 生命之泉
+      case 4:
         this.applyLifeSpringEffect(targetTileIndex, 10, 3, 30);
         break;
-      case 101: // 紧急救治
-        this.applyHealWithDebuffEffect(targetTileIndex, 80, 8);
+      case 101:
+        this.applyHealWithDebuffEffect(targetTileIndex, this.consumeHealBonusMultiplier(80), 8);
         break;
-      case 102: // 生命汲取
+      case 102:
         this.applyLifeDrainEffect(targetTileIndex, 20, 2);
         break;
-      case 103: // 果实治疗
-        // this.applyFruitHealEffect(targetTileIndex, 50, 1);
-        console.log('果实治疗技能暂未实现');
+      case 103:
+        affectedIndices.push(...this.applyFruitHealEffect(targetTileIndex, this.consumeHealBonusMultiplier(50), 1));
         break;
-      case 104: // 生命赌博
+      case 104:
         this.applyLifeGambleEffect(targetTileIndex, 80, 20);
         break;
-      case 202: // 连锁反应
+      case 105:
+        this.applyMurphyLawEffect(targetTileIndex, 40, 10);
+        break;
+      case 202:
         this.applyChainReactionBuff(targetTileIndex, 50, 20);
         break;
-      case 310: // 薛定谔状态
+      case 204:
+        affectedIndices.push(...this.applyElementalExplosionEffect(targetTileIndex, 70, 2));
+        break;
+      case 205:
+        affectedIndices.push(...this.applyLifeSacrificeEffect(targetTileIndex));
+        break;
+      case 206:
+        this.applyElementalFusionEffect(targetTileIndex);
+        break;
+      case 207:
+        this.applyFateDiceEffect();
+        break;
+      case 208:
+        this.applyQuantumEntanglementEffect(targetTileIndex, 40, 25);
+        break;
+      case 209:
+        this.applyQuantumLeapEffect(targetTileIndex, 40);
+        break;
+      case 301:
+        this.applyEnrageBeastEffect(targetTileIndex, 30, 20);
+        break;
+      case 303:
+        this.applyTameAllyBeastEffect(targetTileIndex, 5);
+        break;
+      case 304:
+        this.applyPurifyRageEffect(targetTileIndex);
+        break;
+      case 305:
+        this.applyWeedTransformEffect(targetTileIndex);
+        break;
+      case 306:
+        affectedIndices.push(...this.applyMatterReconstructionEffect(targetTileIndex, 30, 1));
+        break;
+      case 307:
+        this.applyTimePauseEffect(5);
+        break;
+      case 308:
+        this.applyDimensionGateEffect(targetTileIndex);
+        break;
+      case 310:
         this.applySchrodingerStateEffect(targetTileIndex, 5, 60);
         break;
-      case 401: // 治疗大雨
-        this.applyHealAreaOverTimeEffect(targetTileIndex, 20, 2, 15, 2);
+      case 401:
+        affectedIndices.push(...this.applyHealAreaOverTimeEffect(targetTileIndex, 20, 2, 15, 2));
+        break;
+      case 404:
+        this.applyMagicFertilizerEffect(targetTileIndex);
+        break;
+      case 407:
+        this.applyTimeCapsuleEffect(targetTileIndex, 10);
+        break;
+      case 408:
+        this.applyTimeRewindEffect();
+        break;
+      case 410:
+        this.applyChaosHealEffect();
+        break;
+      case 412:
+        this.applyLuckTwistEffect();
         break;
     }
 
-    // 发送治疗效果应用事件
     this.eventSystem.emit(GameEvents.HEALING_EFFECT_APPLIED, {
       skillId: skill.id,
+      skillName: skill.name,
       targetTileIndex,
+      affectedTileIndices: Array.from(new Set(affectedIndices)),
       effect: skill.effect
     });
   }
 
-  /**
-   * 应用治疗效果
-   */
-  private applyHealEffect(tileIndex: number, healAmount: number): void {
+  // ==================== 辅助治疗结算（统一触发量子纠缠与连锁反应） ====================
+  private healCropOnTile(tileIndex: number, rawAmount: number, triggerPassives: boolean = true): number {
     const tile = this.gameState.tiles[tileIndex];
-    if (!tile || !tile.crop) return;
+    if (!tile || !tile.crop || rawAmount <= 0) return 0;
 
     const oldHealth = tile.crop.stats.health;
-    const wasFruit = tile.crop.isFruit();
+    tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + rawAmount);
+    const rawDiff = tile.crop.stats.health - oldHealth;
+    const actualHeal = rawDiff > 0 ? Math.max(1, Math.round(rawDiff)) : 0;
 
-    tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + healAmount);
-    const actualHeal = tile.crop.stats.health - oldHealth;
-    const isFruitNow = tile.crop.isFruit();
-
-    console.log(`治疗作物: 地块${tileIndex}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
-
-    // 显示绿色漂字特效
-    if (actualHeal > 0) {
-      const tileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
-      if (tileElement) {
-        this.effectsRenderer.showHealthRegenerationEffect(tileElement, actualHeal);
-      } else {
-        console.error(`❌ 找不到地块${tileIndex}的DOM元素`);
-      }
-      
-      // 触发连锁反应检查
-      this.handleChainReactionHealing(tileIndex, actualHeal);
-    }
-
-    // 检查是否从作物变为果实
-    if (!wasFruit && isFruitNow) {
-      console.log(`作物成熟: 地块${tileIndex} 变为果实状态`);
-    }
-
-    // 更新地块状态
     this.gameState.updateTile(tileIndex, tile);
-
-    // 强制触发UI更新
     this.eventSystem.emit(GameEvents.TILE_UPDATED, {
       index: tileIndex,
       type: tile.type,
       health: tile.crop.stats.health
     });
+
+    if (actualHeal > 0 && triggerPassives) {
+      this.handleChainReactionHealing(tileIndex, actualHeal);
+      this.handleQuantumEntanglementHealing(tileIndex, actualHeal);
+    }
+
+    return actualHeal;
   }
 
-  /**
-   * 应用紧急救治效果
-   * 立即治疗指定血量，但会给作物施加虚弱debuff
-   * @param tileIndex 目标地块索引
-   * @param healAmount 治疗量
-   * @param debuffDuration 虚弱效果持续时间（秒）
-   */
+  private handleQuantumEntanglementHealing(sourceTileIndex: number, healAmount: number): void {
+    if (!this.quantumEntangledTile) return;
+    if (Date.now() > this.quantumEntangledTile.expirationTime) {
+      this.quantumEntangledTile = null;
+      return;
+    }
+    const targetIdx = this.quantumEntangledTile.tileIndex;
+    if (targetIdx === sourceTileIndex) return;
+
+    const bonus = Math.max(1, Math.round(healAmount * (this.quantumEntangledTile.percentage / 100)));
+    const healed = this.healCropOnTile(targetIdx, bonus, false);
+    if (healed > 0) {
+      this.effectsRenderer.playArcBeamBetweenTiles(sourceTileIndex, targetIdx, 'aqua');
+      this.effectsRenderer.spawnFloatingBadge(targetIdx, `🔮 共振 +${healed}`, 'quantum', 110);
+    }
+  }
+
+  // ==================== 槽 1：单体系列 ====================
+
+  private applyHealEffect(tileIndex: number, healAmount: number): void {
+    const actualHeal = this.healCropOnTile(tileIndex, healAmount);
+    this.effectsRenderer.playSingleHealBurst(tileIndex, actualHeal > 0 ? actualHeal : healAmount, 'leaf');
+  }
+
   private applyHealWithDebuffEffect(tileIndex: number, healAmount: number, debuffDuration: number): void {
     const tile = this.gameState.tiles[tileIndex];
     if (!tile || !tile.crop) return;
 
-    const oldHealth = tile.crop.stats.health;
-    const wasFruit = tile.crop.isFruit();
+    const actualHeal = this.healCropOnTile(tileIndex, healAmount);
+    this.effectsRenderer.playSingleHealBurst(tileIndex, actualHeal > 0 ? actualHeal : healAmount, 'emergency');
 
-    // 立即治疗
-    tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + healAmount);
-    const actualHeal = tile.crop.stats.health - oldHealth;
-    const isFruitNow = tile.crop.isFruit();
-
-    console.log(`紧急救治: 地块${tileIndex}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}, 虚弱${debuffDuration}秒`);
-
-    // 触发连锁反应检查
-    if (actualHeal > 0) {
-      this.handleChainReactionHealing(tileIndex, actualHeal);
+    const tileEl = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement | null;
+    if (tileEl) {
+      this.effectsRenderer.addBuffIcon(tileEl, 'emergency-weak', 'weak', debuffDuration);
     }
-
-    // 施加虚弱debuff（降低作物的攻击力）
-    if (tile.crop.stats.attack) {
-      const originalAttack = tile.crop.stats.attack;
-      const debuffAmount = Math.floor(originalAttack * 0.5); // 攻击力减少50%
-      tile.crop.stats.attack = Math.max(1, originalAttack - debuffAmount);
-      
-      // 设置定时器恢复攻击力
-      setTimeout(() => {
-        if (tile.crop && tile.crop.stats.attack) {
-          tile.crop.stats.attack = originalAttack;
-          console.log(`虚弱效果结束: 地块${tileIndex}, 攻击力恢复`);
-        }
-      }, debuffDuration * 1000);
-    }
-
-    // 检查是否从作物变为果实
-    if (!wasFruit && isFruitNow) {
-      console.log(`紧急救治后作物成熟: 地块${tileIndex} 变为果实状态`);
-    }
-
-    // 更新地块状态
-    this.gameState.updateTile(tileIndex, tile);
-
-    // 强制触发UI更新
-    this.eventSystem.emit(GameEvents.TILE_UPDATED, {
-      index: tileIndex,
-      type: tile.type,
-      health: tile.crop.stats.health
-    });
   }
 
   /**
-   * 应用生命汲取效果
-   * 从范围内的其他作物汲取生命值转移给目标作物
-   * @param targetTileIndex 目标地块索引
-   * @param drainAmount 每个作物汲取的生命值
-   * @param range 汲取范围
+   * 生命汲取（修复 6×6 行列坐标计算 + 翠红虹吸光束动画）
    */
   private applyLifeDrainEffect(targetTileIndex: number, drainAmount: number, range: number): void {
     const targetTile = this.gameState.tiles[targetTileIndex];
     if (!targetTile || !targetTile.crop) return;
 
-    // 获取目标地块的位置
-    const targetRow = Math.floor(targetTileIndex / 3);
-    const targetCol = targetTileIndex % 3;
-    
+    const cols = this.gameState.farmSize.cols || 6;
+    const targetRow = Math.floor(targetTileIndex / cols);
+    const targetCol = targetTileIndex % cols;
+
     let totalDrained = 0;
-    const drainedFromTiles: number[] = [];
 
-    console.log(`生命汲取开始: 目标地块${targetTileIndex}, 汲取范围${range}, 每个目标汲取${drainAmount}点`);
-
-    // 遍历所有地块，找到范围内的作物
     this.gameState.tiles.forEach((tile, index) => {
       if (index === targetTileIndex || !tile || !tile.crop) return;
 
-      const tileRow = Math.floor(index / 3);
-      const tileCol = index % 3;
+      const tileRow = Math.floor(index / cols);
+      const tileCol = index % cols;
       const distance = Math.max(Math.abs(tileRow - targetRow), Math.abs(tileCol - targetCol));
 
-      // 检查是否在范围内
-      if (distance <= range && tile.crop.stats.health > drainAmount) {
-        // 从当前作物汲取生命值
-        const actualDrain = Math.min(drainAmount, tile.crop.stats.health - 1); // 保留至少1点生命值
-        tile.crop.stats.health -= actualDrain;
-        totalDrained += actualDrain;
-        drainedFromTiles.push(index);
+      if (distance <= range && tile.crop.stats.health > 5) {
+        const actualDrain = Math.min(drainAmount, Math.floor(tile.crop.stats.health - 5));
+        if (actualDrain > 0) {
+          tile.crop.stats.health -= actualDrain;
+          totalDrained += actualDrain;
+          this.gameState.updateTile(index, tile);
+          this.eventSystem.emit(GameEvents.TILE_UPDATED, {
+            index,
+            type: tile.type,
+            health: tile.crop.stats.health
+          });
 
-        console.log(`生命汲取: 从地块${index}汲取${actualDrain}点生命值, 剩余${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
-
-        // 更新被汲取的地块状态
-        this.gameState.updateTile(index, tile);
-        this.eventSystem.emit(GameEvents.TILE_UPDATED, {
-          index: index,
-          type: tile.type,
-          health: tile.crop.stats.health
-        });
+          this.effectsRenderer.playArcBeamBetweenTiles(index, targetTileIndex, 'siphon');
+          this.effectsRenderer.spawnFloatingBadge(index, `-${actualDrain}`, 'damage');
+        }
       }
     });
 
-    // 将汲取的生命值转移给目标作物
     if (totalDrained > 0) {
-      const oldHealth = targetTile.crop.stats.health;
-      const wasFruit = targetTile.crop.isFruit();
-      
-      targetTile.crop.stats.health = Math.min(
-        targetTile.crop.stats.maxHealth, 
-        targetTile.crop.stats.health + totalDrained
-      );
-      
-      const actualHeal = targetTile.crop.stats.health - oldHealth;
-      const isFruitNow = targetTile.crop.isFruit();
-
-      console.log(`生命汲取完成: 目标地块${targetTileIndex}获得${actualHeal}点生命值, 血量: ${targetTile.crop.stats.health}/${targetTile.crop.stats.maxHealth}`);
-      console.log(`共从${drainedFromTiles.length}个作物汲取了${totalDrained}点生命值`);
-
-      // 显示绿色漂字特效
-      if (actualHeal > 0) {
-        const tileElement = document.querySelector(`[data-index="${targetTileIndex}"]`) as HTMLElement;
-        if (tileElement) {
-          this.effectsRenderer.showHealthRegenerationEffect(tileElement, actualHeal);
-        }
-        // this.handleChainReactionHealing(targetTileIndex, actualHeal);
-      }
-
-      // 检查是否从作物变为果实
-      if (!wasFruit && isFruitNow) {
-        console.log(`生命汲取后作物成熟: 地块${targetTileIndex} 变为果实状态`);
-      }
-
-      // 更新目标地块状态
-      this.gameState.updateTile(targetTileIndex, targetTile);
-      this.eventSystem.emit(GameEvents.TILE_UPDATED, {
-        index: targetTileIndex,
-        type: targetTile.type,
-        health: targetTile.crop.stats.health
-      });
+      const healed = this.healCropOnTile(targetTileIndex, totalDrained);
+      setTimeout(() => {
+        this.effectsRenderer.playSingleHealBurst(targetTileIndex, healed > 0 ? healed : totalDrained, 'emergency');
+      }, 150);
     } else {
-      console.log(`生命汲取失败: 范围${range}内没有足够生命值的作物`);
+      this.effectsRenderer.spawnFloatingBadge(targetTileIndex, '周围无可汲取植株', 'control');
     }
   }
 
   /**
-   * 应用生命赌博效果
-   * 50%几率高治疗量，50%几率低治疗量
-   * @param tileIndex 目标地块索引
-   * @param highHealAmount 高治疗量
-   * @param lowHealAmount 低治疗量
+   * 果实治疗（补齐完整实现：消耗果实精华转化为新生植株，向周围 8 邻格喷涌圣果甘霖 +50）
    */
+  private applyFruitHealEffect(targetTileIndex: number, healAmount: number, range: number): number[] {
+    const centerTile = this.gameState.tiles[targetTileIndex];
+    if (!centerTile || !centerTile.crop || !centerTile.crop.isFruit()) return [];
+
+    // 消耗成熟仙果回退至抽枝生机态（45%），释放果核甘霖
+    centerTile.crop.stats.health = Math.round(centerTile.crop.stats.maxHealth * 0.45);
+    this.gameState.updateTile(targetTileIndex, centerTile);
+    this.eventSystem.emit(GameEvents.TILE_UPDATED, {
+      index: targetTileIndex,
+      type: centerTile.type,
+      health: centerTile.crop.stats.health
+    });
+
+    this.effectsRenderer.playAlchemyOrBurstVfx(targetTileIndex, 'fruit_burst', '🍯 圣果甘霖');
+
+    const cols = this.gameState.farmSize.cols || 6;
+    const cRow = Math.floor(targetTileIndex / cols);
+    const cCol = targetTileIndex % cols;
+    const healedNeighbors: number[] = [];
+
+    this.gameState.tiles.forEach((tile, idx) => {
+      if (idx === targetTileIndex || !tile || !tile.crop) return;
+      const r = Math.floor(idx / cols);
+      const c = idx % cols;
+      if (Math.max(Math.abs(r - cRow), Math.abs(c - cCol)) <= range) {
+        const actual = this.healCropOnTile(idx, healAmount);
+        healedNeighbors.push(idx);
+        this.effectsRenderer.playArcBeamBetweenTiles(targetTileIndex, idx, 'gold');
+        this.effectsRenderer.spawnFloatingBadge(idx, `🍯 +${actual > 0 ? actual : healAmount}`, 'crit', 130);
+      }
+    });
+
+    return healedNeighbors;
+  }
+
   private applyLifeGambleEffect(tileIndex: number, highHealAmount: number, lowHealAmount: number): void {
+    const isJackpot = Math.random() < 0.5;
+    const rawAmount = this.consumeHealBonusMultiplier(isJackpot ? highHealAmount : lowHealAmount);
+    const actualHeal = this.healCropOnTile(tileIndex, rawAmount);
+    this.effectsRenderer.playSingleHealBurst(
+      tileIndex,
+      actualHeal > 0 ? actualHeal : rawAmount,
+      isJackpot ? 'gamble_jackpot' : 'gamble_low'
+    );
+  }
+
+  private applyMurphyLawEffect(tileIndex: number, pct: number, durationSec: number): void {
     const tile = this.gameState.tiles[tileIndex];
     if (!tile || !tile.crop) return;
 
-    const oldHealth = tile.crop.stats.health;
-    const wasFruit = tile.crop.isFruit();
-    
-    // 50%几率决定是高治疗量还是低治疗量
-    const isHighHeal = Math.random() < 0.5;
-    const healAmount = isHighHeal ? highHealAmount : lowHealAmount;
-    
-    // 治疗逻辑
-    tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + healAmount);
-    const actualHeal = tile.crop.stats.health - oldHealth;
-    const isFruitNow = tile.crop.isFruit();
+    const initialHp = tile.crop.stats.health;
+    const tileEl = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement | null;
+    if (tileEl) {
+      this.effectsRenderer.addBuffIcon(tileEl, 'quantum-murphy', 'quantum', durationSec);
+    }
+    this.effectsRenderer.spawnFloatingBadge(tileIndex, `⚖ 墨菲印记 ${durationSec}s`, 'quantum');
 
-    console.log(`生命赌博 - ${isHighHeal ? '高' : '低'}治疗: 地块${tileIndex}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
+    setTimeout(() => {
+      const curTile = this.gameState.tiles[tileIndex];
+      if (!curTile || !curTile.crop) return;
+      const delta = Math.round(curTile.crop.stats.maxHealth * (pct / 100));
+      if (curTile.crop.stats.health < initialHp) {
+        const healed = this.healCropOnTile(tileIndex, delta);
+        this.effectsRenderer.playSingleHealBurst(tileIndex, healed > 0 ? healed : delta, 'gamble_jackpot');
+      } else {
+        curTile.crop.stats.health = Math.max(5, curTile.crop.stats.health - Math.round(delta * 0.5));
+        this.gameState.updateTile(tileIndex, curTile);
+        this.eventSystem.emit(GameEvents.TILE_UPDATED, { index: tileIndex, type: curTile.type, health: curTile.crop.stats.health });
+        this.effectsRenderer.spawnFloatingBadge(tileIndex, `⚖ 墨菲反噬`, 'damage');
+      }
+    }, durationSec * 1000);
+  }
 
-    // 显示绿色漂字特效
-    if (actualHeal > 0) {
-      const tileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
-      if (tileElement) {
-        this.effectsRenderer.showHealthRegenerationEffect(tileElement, actualHeal);
+  // ==================== 槽 2：群体系列 ====================
+
+  /**
+   * 治疗链（逐跳光弧弹射演出 + 完整返回所有命中地块供翡翠光涡点亮）
+   */
+  public computeHealingChainPath(startTileIndex: number, maxTargets: number = 4): number[] {
+    const visited = new Set<number>();
+    const path: number[] = [];
+    let current = startTileIndex;
+
+    const startTile = this.gameState.tiles[current];
+    if (!startTile || !startTile.crop) return path;
+
+    while (current !== -1 && path.length < maxTargets) {
+      visited.add(current);
+      path.push(current);
+      if (path.length < maxTargets) {
+        current = this.findNearestUntreatedCrop(current, visited, []);
       }
     }
+    return path;
+  }
 
-    // 检查是否从作物变为果实
-    if (!wasFruit && isFruitNow) {
-      console.log(`生命赌博治疗后作物成熟: 地块${tileIndex} 变为果实状态`);
-    }
+  private applyHealingChainEffect(startTileIndex: number, healAmount: number, maxTargets: number): number[] {
+    const path = this.computeHealingChainPath(startTileIndex, maxTargets);
+    const steps: Array<{ tileIndex: number; heal: number }> = [];
 
-    // 更新地块状态
-    this.gameState.updateTile(tileIndex, tile);
+    path.forEach(tileIdx => {
+      const actualHeal = this.healCropOnTile(tileIdx, healAmount);
+      steps.push({ tileIndex: tileIdx, heal: actualHeal > 0 ? actualHeal : healAmount });
+    });
 
-    // 强制触发UI更新
-    this.eventSystem.emit(GameEvents.TILE_UPDATED, {
-      index: tileIndex,
-      type: tile.type,
-      health: tile.crop.stats.health
+    this.effectsRenderer.playHealingChainSequence(steps);
+    return path;
+  }
+
+  private applyLifeShareEffect(): void {
+    const cropTiles: { index: number; tile: any }[] = [];
+    this.gameState.tiles.forEach((tile, index) => {
+      if (tile && tile.type === TileType.CROP && tile.crop) {
+        cropTiles.push({ index, tile });
+      }
+    });
+
+    if (cropTiles.length === 0) return;
+
+    const totalHealth = cropTiles.reduce((sum, item) => sum + item.tile.crop.stats.health, 0);
+    const averageHealth = Math.min(100, Math.max(10, Math.round(totalHealth / cropTiles.length) + 8));
+
+    this.effectsRenderer.playCenterShowcaseBanner('life_share', `💚 生命共享 · 均衡至 ${averageHealth}`);
+
+    const hubIndex = cropTiles[Math.floor(cropTiles.length / 2)].index;
+    cropTiles.forEach(({ index, tile }, i) => {
+      const oldHp = tile.crop.stats.health;
+      tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, averageHealth);
+      const diff = Math.round(tile.crop.stats.health - oldHp);
+      this.gameState.updateTile(index, tile);
+      this.eventSystem.emit(GameEvents.TILE_UPDATED, { index, type: tile.type, health: tile.crop.stats.health });
+
+      if (index !== hubIndex) {
+        this.effectsRenderer.playArcBeamBetweenTiles(hubIndex, index, 'emerald', i * 45);
+      }
+      if (diff !== 0) {
+        this.effectsRenderer.spawnFloatingBadge(index, diff > 0 ? `+${diff}` : `${diff}`, diff > 0 ? 'heal' : 'control', 120 + i * 35);
+      }
     });
   }
 
-  /**
-   * 应用治疗链效果
-   * 从目标开始，链式治疗最多maxTargets个作物，确保目标不重复
-   */
-  private applyHealingChainEffect(startTileIndex: number, healAmount: number, maxTargets: number): void {
-    const healedTiles = new Set<number>(); // 已治疗的地块索引
-    const targetsToHeal: number[] = []; // 待治疗的目标队列
-    
-    // 检查起始地块是否有作物
-    const startTile = this.gameState.tiles[startTileIndex];
-    if (startTile && startTile.crop) {
-      targetsToHeal.push(startTileIndex);
-    }
-
-    console.log(`治疗链开始: 起始地块${startTileIndex}, 最大治疗目标数${maxTargets}`);
-
-    while (targetsToHeal.length > 0 && healedTiles.size < maxTargets) {
-      const currentTileIndex = targetsToHeal.shift()!;
-      
-      // 如果已经治疗过，跳过
-      if (healedTiles.has(currentTileIndex)) {
-        continue;
-      }
-
-      // 治疗当前地块
-      const tile = this.gameState.tiles[currentTileIndex];
-      if (tile && tile.crop) {
-        const oldHealth = tile.crop.stats.health;
-        const wasFruit = tile.crop.isFruit();
-
-        tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + healAmount);
-        const actualHeal = tile.crop.stats.health - oldHealth;
-        const isFruitNow = tile.crop.isFruit();
-
-        console.log(`治疗链(${healedTiles.size + 1}/${maxTargets}): 地块${currentTileIndex}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
-
-        // 显示绿色漂字特效
-        console.log(`🔍 治疗链漂字检查: actualHeal=${actualHeal}, 地块${currentTileIndex}`);
-        if (actualHeal > 0) {
-          const tileElement = document.querySelector(`[data-index="${currentTileIndex}"]`) as HTMLElement;
-          console.log(`🔍 治疗链DOM查询: 地块${currentTileIndex}, 元素=${!!tileElement}`);
-          if (tileElement) {
-            console.log(`🎯 治疗链漂字特效: +${actualHeal} 在地块${currentTileIndex}`);
-            this.effectsRenderer.showHealthRegenerationEffect(tileElement, actualHeal);
-            console.log(`✅ 治疗链漂字特效调用完成`);
-          } else {
-            console.error(`❌ 治疗链找不到地块${currentTileIndex}的DOM元素`);
-          }
-          
-          // 触发连锁反应检查
-          this.handleChainReactionHealing(currentTileIndex, actualHeal);
-        } else {
-          console.log(`⚠️ 治疗链没有实际治疗: actualHeal=${actualHeal}`);
-        }
-
-        // 检查是否从作物变为果实
-        if (!wasFruit && isFruitNow) {
-          console.log(`治疗链作物成熟: 地块${currentTileIndex} 变为果实状态`);
-        }
-
-        // 更新地块状态
-        this.gameState.updateTile(currentTileIndex, tile);
-
-        // 强制触发UI更新
-        this.eventSystem.emit(GameEvents.TILE_UPDATED, {
-          index: currentTileIndex,
-          type: tile.type,
-          health: tile.crop.stats.health
-        });
-
-        healedTiles.add(currentTileIndex);
-
-        // 如果还没达到最大目标数，寻找最近的未治疗作物
-        if (healedTiles.size < maxTargets) {
-          const nearestCropIndex = this.findNearestUntreatedCrop(currentTileIndex, healedTiles, targetsToHeal);
-          if (nearestCropIndex !== -1) {
-            targetsToHeal.push(nearestCropIndex);
-          }
-        }
-      }
-    }
-
-    console.log(`治疗链结束: 共治疗了${healedTiles.size}个作物`);
-  }
-
-  /**
-   * 应用野兽减益效果
-   */
-  private applyDebuffBeastEffect(tileIndex: number, debuffPercent: number, duration: number): void {
+  private applyChainReactionBuff(tileIndex: number, percentage: number, duration: number): void {
     const tile = this.gameState.tiles[tileIndex];
-    if (!tile || !tile.beast) return;
+    if (!tile || !tile.crop) return;
 
-    // 减少野兽攻击力
-    const originalAttack = tile.beast.stats.attack || 0;
-    const debuffAmount = Math.floor(originalAttack * (debuffPercent / 100));
-    tile.beast.stats.attack = Math.max(1, originalAttack - debuffAmount);
+    this.chainReactionBuffs.set(tileIndex, {
+      percentage,
+      expirationTime: Date.now() + duration * 1000
+    });
 
-    console.log(`安抚野兽: 地块${tileIndex}, 攻击力降低${debuffAmount}点, 持续${duration}秒`);
+    const tileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement | null;
+    if (tileElement) {
+      this.effectsRenderer.addChainReactionBuffIcon(tileElement, duration);
+    }
+    this.effectsRenderer.spawnFloatingBadge(tileIndex, `🔗 连锁共鸣 ${duration}s`, 'crit');
+  }
 
-    // 设置定时器恢复攻击力
-    setTimeout(() => {
-      if (tile.beast) {
-        tile.beast.stats.attack = originalAttack;
-        console.log(`安抚效果结束: 地块${tileIndex}, 攻击力恢复`);
+  private handleChainReactionHealing(sourceTileIndex: number, healAmount: number): void {
+    this.cleanupExpiredChainReactionBuffs();
+    const buff = this.chainReactionBuffs.get(sourceTileIndex);
+    if (!buff) return;
+
+    const chainHealAmount = Math.floor((healAmount * buff.percentage) / 100);
+    if (chainHealAmount <= 0) return;
+
+    const eligibleTiles: number[] = [];
+    this.gameState.tiles.forEach((tile, index) => {
+      if (
+        index !== sourceTileIndex &&
+        tile &&
+        tile.type === TileType.CROP &&
+        tile.crop &&
+        tile.crop.stats.health < tile.crop.stats.maxHealth
+      ) {
+        eligibleTiles.push(index);
       }
-    }, duration * 1000);
+    });
 
-    // 更新地块状态
-    this.gameState.updateTile(tileIndex, tile);
+    if (eligibleTiles.length === 0) return;
+
+    const targetTileIndex = eligibleTiles[Math.floor(Math.random() * eligibleTiles.length)];
+    const actualHeal = this.healCropOnTile(targetTileIndex, chainHealAmount, false);
+    const targetTileElement = document.querySelector(`[data-index="${targetTileIndex}"]`) as HTMLElement | null;
+    if (targetTileElement && actualHeal > 0) {
+      this.effectsRenderer.showChainReactionEffect(targetTileElement, actualHeal, sourceTileIndex);
+    }
   }
 
-  /**
-   * 应用范围持续治疗效果
-   */
-  private applyHealAreaOverTimeEffect(centerTileIndex: number, healAmount: number, interval: number, duration: number, range: number): void {
-    const affectedTiles = this.getTilesInRange(centerTileIndex, range);
-
-    console.log(`治疗大雨: 中心地块${centerTileIndex}, 影响${affectedTiles.length}个地块`);
-    console.log(`受影响地块: [${affectedTiles.join(', ')}]`);
-
-    // 播放治疗大雨特效
-    this.showHealingRainEffects(centerTileIndex, affectedTiles);
-
-    // 显示治疗大雨buff图标（在范围内的地块上）
-    console.log(`🌧️ 即将调用showHealingRainBuffIcons`);
-    this.effectsRenderer.showHealingRainBuffIcons(affectedTiles, duration);
-    console.log(`🌧️ showHealingRainBuffIcons调用完成，持续时间: ${duration}秒`);
-    console.log(`🌧️ 预计${duration}秒后(${new Date(Date.now() + duration * 1000).toLocaleTimeString()})图标将被清理`);
-
-    const healInterval = setInterval(() => {
-      affectedTiles.forEach(tileIndex => {
-        const tile = this.gameState.tiles[tileIndex];
-        if (tile && tile.crop) {
-          const oldHealth = tile.crop.stats.health;
-          const wasFruit = tile.crop.isFruit();
-
-          tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + healAmount);
-          const actualHeal = tile.crop.stats.health - oldHealth;
-          const isFruitNow = tile.crop.isFruit();
-
-          if (actualHeal > 0) {
-            console.log(`治疗大雨: 地块${tileIndex}, 恢复${actualHeal}点生命值, 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
-
-            // 显示绿色漂字特效
-            const tileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
-            if (tileElement) {
-              this.effectsRenderer.showHealthRegenerationEffect(tileElement, actualHeal);
-            }
-
-            // 触发连锁反应检查
-            this.handleChainReactionHealing(tileIndex, actualHeal);
-
-            // 检查是否从作物变为果实
-            if (!wasFruit && isFruitNow) {
-              console.log(`治疗大雨作物成熟: 地块${tileIndex} 变为果实状态`);
-            }
-
-            this.gameState.updateTile(tileIndex, tile);
-
-            // 强制触发UI更新
-            this.eventSystem.emit(GameEvents.TILE_UPDATED, {
-              index: tileIndex,
-              type: tile.type,
-              health: tile.crop.stats.health
-            });
-          }
-        }
-      });
-    }, interval * 1000);
-
-    // 设置定时器停止治疗
-    setTimeout(() => {
-      clearInterval(healInterval);
-      console.log(`治疗大雨效果结束`);
-    }, duration * 1000);
-  }
-
-  /**
-   * 应用自然之力效果
-   * 随机选择指定数量的作物进行治疗
-   * @param healPercentage 治疗百分比 (例如: 40 表示恢复40%最大血量)
-   * @param targetCount 目标数量
-   */
   private applyNatureForceEffect(healPercentage: number, targetCount: number): void {
-    // 获取所有有作物的地块
     const cropTiles: number[] = [];
     this.gameState.tiles.forEach((tile, index) => {
       if (tile && tile.type === TileType.CROP && tile.crop) {
         cropTiles.push(index);
       }
     });
+    if (cropTiles.length === 0) return;
 
-    if (cropTiles.length === 0) {
-      console.log(`自然之力: 农场中没有作物可以治疗`);
+    const shuffled = [...cropTiles].sort(() => Math.random() - 0.5).slice(0, Math.min(targetCount, cropTiles.length));
+    shuffled.forEach((tileIndex, idx) => {
+      const tile = this.gameState.tiles[tileIndex];
+      if (!tile || !tile.crop) return;
+      const healAmount = this.consumeHealBonusMultiplier(Math.floor(tile.crop.stats.maxHealth * (healPercentage / 100)));
+      setTimeout(() => {
+        const actual = this.healCropOnTile(tileIndex, healAmount);
+        this.effectsRenderer.playSingleHealBurst(tileIndex, actual > 0 ? actual : healAmount, 'leaf');
+      }, idx * 130);
+    });
+  }
+
+  private applyElementalExplosionEffect(centerTileIndex: number, power: number, range: number): number[] {
+    this.effectsRenderer.playAlchemyOrBurstVfx(centerTileIndex, 'nova', '💥 元素新星');
+    const inRange = this.getTilesInRange(centerTileIndex, range);
+
+    inRange.forEach((idx, i) => {
+      const tile = this.gameState.tiles[idx];
+      if (!tile) return;
+
+      if (tile.beast) {
+        tile.beast.stats.health = Math.max(10, (tile.beast.stats.health || 100) - power);
+        tile.beast.isSlowed = true;
+        this.gameState.updateTile(idx, tile);
+        this.eventSystem.emit(GameEvents.TILE_UPDATED, { index: idx, type: tile.type });
+        this.effectsRenderer.spawnFloatingBadge(idx, `💥 -${power}`, 'damage', i * 30);
+      } else if (tile.crop) {
+        const actual = this.healCropOnTile(idx, power);
+        this.effectsRenderer.spawnFloatingBadge(idx, `✦ +${actual > 0 ? actual : power}`, 'heal', i * 30);
+      }
+    });
+
+    return inRange;
+  }
+
+  private applyLifeSacrificeEffect(targetTileIndex: number): number[] {
+    const sacrificeTile = this.gameState.tiles[targetTileIndex];
+    if (!sacrificeTile || !sacrificeTile.crop) return [];
+
+    const giftHp = Math.max(25, Math.round(sacrificeTile.crop.stats.health));
+    sacrificeTile.clear();
+    this.gameState.updateTile(targetTileIndex, sacrificeTile);
+    this.eventSystem.emit(GameEvents.TILE_UPDATED, { index: targetTileIndex, type: TileType.EMPTY });
+
+    this.effectsRenderer.playAlchemyOrBurstVfx(targetTileIndex, 'sacrifice', `🔥 献祭转化 +${giftHp}`);
+
+    const recipients: number[] = [];
+    this.gameState.tiles.forEach((tile, idx) => {
+      if (idx !== targetTileIndex && tile && tile.crop) {
+        recipients.push(idx);
+        const actual = this.healCropOnTile(idx, giftHp);
+        this.effectsRenderer.playArcBeamBetweenTiles(targetTileIndex, idx, 'emerald');
+        this.effectsRenderer.spawnFloatingBadge(idx, `+${actual > 0 ? actual : giftHp}`, 'heal', 140);
+      }
+    });
+
+    return recipients;
+  }
+
+  private applyElementalFusionEffect(targetTileIndex: number): void {
+    const targetTile = this.gameState.tiles[targetTileIndex];
+    if (!targetTile || !targetTile.crop) return;
+
+    const neighbors = this.getTilesInRange(targetTileIndex, 1).filter(
+      idx => idx !== targetTileIndex && this.gameState.tiles[idx]?.crop
+    );
+
+    if (neighbors.length === 0) {
+      const actual = this.healCropOnTile(targetTileIndex, 50);
+      this.effectsRenderer.playSingleHealBurst(targetTileIndex, actual > 0 ? actual : 50, 'gamble_jackpot');
       return;
     }
 
-    // 随机选择作物进行治疗
-    const actualTargetCount = Math.min(targetCount, cropTiles.length);
-    const selectedTiles: number[] = [];
+    const donorIdx = neighbors[0];
+    const donorTile = this.gameState.tiles[donorIdx];
+    const donorHp = donorTile.crop ? donorTile.crop.stats.health : 40;
+    donorTile.clear();
+    this.gameState.updateTile(donorIdx, donorTile);
 
-    // 随机选择不重复的作物
-    for (let i = 0; i < actualTargetCount; i++) {
-      let randomIndex: number;
-      do {
-        randomIndex = cropTiles[Math.floor(Math.random() * cropTiles.length)];
-      } while (selectedTiles.includes(randomIndex));
-      
-      selectedTiles.push(randomIndex);
+    targetTile.crop.stats.maxHealth = 180;
+    targetTile.crop.stats.health = Math.min(180, targetTile.crop.stats.health + donorHp + 40);
+    targetTile.crop.quality = Math.min(10, (targetTile.crop.quality || 1) + 2);
+    this.gameState.updateTile(targetTileIndex, targetTile);
+
+    this.effectsRenderer.playArcBeamBetweenTiles(donorIdx, targetTileIndex, 'gold');
+    this.effectsRenderer.playAlchemyOrBurstVfx(targetTileIndex, 'fusion', '🌟 超阶融合');
+    this.eventSystem.emit(GameEvents.TILE_UPDATED, { index: targetTileIndex, type: targetTile.type });
+  }
+
+  private applyFateDiceEffect(): void {
+    const roll = Math.floor(Math.random() * 5) + 1;
+    const labels: Record<number, string> = {
+      1: '🎲 命运点数 1 · 全场甘霖 +35',
+      2: '🎲 命运点数 2 · 生长爆发 +45',
+      3: '🎲 命运点数 3 · 万兽震慑 6s',
+      4: '🎲 命运点数 4 · 全体金晶圣盾',
+      5: '🎲 命运点数 5 · 丰收神迹直熟'
+    };
+    this.effectsRenderer.playCenterShowcaseBanner('dice', labels[roll]);
+
+    if (roll === 1 || roll === 2) {
+      const amt = roll === 1 ? 35 : 45;
+      this.gameState.tiles.forEach((t, idx) => {
+        if (t?.crop) {
+          this.healCropOnTile(idx, amt);
+        }
+      });
+    } else if (roll === 3) {
+      this.applyTimePauseEffect(6);
+    } else if (roll === 4) {
+      this.applyShieldBarrierEffect(18);
+    } else {
+      const crops = this.gameState.tiles
+        .map((t, idx) => ({ t, idx }))
+        .filter(({ t }) => t?.crop && !t.crop.isFruit())
+        .slice(0, 2);
+      crops.forEach(({ t, idx }) => {
+        if (t.crop) {
+          this.healCropOnTile(idx, t.crop.stats.maxHealth);
+          this.effectsRenderer.playSingleHealBurst(idx, 100, 'gamble_jackpot');
+        }
+      });
     }
+  }
 
-    console.log(`自然之力: 随机选择了${selectedTiles.length}个作物进行治疗`);
+  private applyQuantumEntanglementEffect(tileIndex: number, percentage: number, durationSec: number): void {
+    this.quantumEntangledTile = {
+      tileIndex,
+      percentage,
+      expirationTime: Date.now() + durationSec * 1000
+    };
+    const el = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement | null;
+    if (el) {
+      this.effectsRenderer.addBuffIcon(el, 'quantum-entangle', 'quantum', durationSec);
+    }
+    this.effectsRenderer.spawnFloatingBadge(tileIndex, `🔮 量子纠缠 ${durationSec}s`, 'quantum');
+  }
 
-    // 治疗选中的作物
-    selectedTiles.forEach(tileIndex => {
-      const tile = this.gameState.tiles[tileIndex];
-      if (tile && tile.crop) {
-        const oldHealth = tile.crop.stats.health;
-        const wasFruit = tile.crop.isFruit();
+  private applyQuantumLeapEffect(tileIndex: number, pct: number): void {
+    const tile = this.gameState.tiles[tileIndex];
+    if (!tile || !tile.crop) return;
 
-        // 按百分比计算治疗量
-        const healAmount = Math.floor(tile.crop.stats.maxHealth * (healPercentage / 100));
-        tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + healAmount);
-        const actualHeal = tile.crop.stats.health - oldHealth;
-        const isFruitNow = tile.crop.isFruit();
+    const ratio = tile.crop.stats.health / tile.crop.stats.maxHealth;
+    const delta = Math.round(tile.crop.stats.maxHealth * (pct / 100));
+    if (ratio < 0.5) {
+      const actual = this.healCropOnTile(tileIndex, delta * 1.5);
+      this.effectsRenderer.playSingleHealBurst(tileIndex, actual > 0 ? actual : delta, 'gamble_jackpot');
+    } else {
+      const actual = this.healCropOnTile(tileIndex, Math.round(delta * 0.5));
+      this.effectsRenderer.spawnFloatingBadge(tileIndex, `🔮 跃迁稳态 +${actual}`, 'quantum');
+    }
+  }
 
-        console.log(`自然之力治疗: 地块${tileIndex}, 恢复${actualHeal}点生命值(${healPercentage}%), 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
+  private applyHealAreaOverTimeEffect(
+    centerTileIndex: number,
+    healAmount: number,
+    interval: number,
+    duration: number,
+    range: number
+  ): number[] {
+    const affectedTiles = this.getTilesInRange(centerTileIndex, range);
+    this.showHealingRainEffects(centerTileIndex, affectedTiles);
+    this.effectsRenderer.showHealingRainBuffIcons(affectedTiles, duration);
 
-        // 显示绿色漂字特效
-        if (actualHeal > 0) {
-          const tileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
-          if (tileElement) {
-            this.effectsRenderer.showHealthRegenerationEffect(tileElement, actualHeal);
+    const healInterval = setInterval(() => {
+      affectedTiles.forEach(tileIndex => {
+        const tile = this.gameState.tiles[tileIndex];
+        if (tile && tile.crop) {
+          const actual = this.healCropOnTile(tileIndex, healAmount);
+          if (actual > 0) {
+            this.effectsRenderer.spawnFloatingBadge(tileIndex, `💧 +${actual}`, 'mana');
           }
-          // this.handleChainReactionHealing(tileIndex, actualHeal);
         }
+      });
+    }, interval * 1000);
 
-        // 检查是否从作物变为果实
-        if (!wasFruit && isFruitNow) {
-          console.log(`自然之力作物成熟: 地块${tileIndex} 变为果实状态`);
-        }
+    setTimeout(() => {
+      clearInterval(healInterval);
+    }, duration * 1000);
 
-        // 更新地块状态
-        this.gameState.updateTile(tileIndex, tile);
+    return affectedTiles;
+  }
 
-        // 强制触发UI更新
-        this.eventSystem.emit(GameEvents.TILE_UPDATED, {
-          index: tileIndex,
-          type: tile.type,
-          health: tile.crop.stats.health
-        });
+  // ==================== 槽 3：控制与转化系列 ====================
+
+  private applyDebuffBeastEffect(tileIndex: number, debuffPercent: number, duration: number): void {
+    const tile = this.gameState.tiles[tileIndex];
+    if (!tile || !tile.beast) return;
+
+    const originalAttack = tile.beast.stats.attack || 10;
+    const debuffAmount = Math.max(1, Math.floor(originalAttack * (debuffPercent / 100)));
+    tile.beast.stats.attack = Math.max(1, originalAttack - debuffAmount);
+    tile.beast.rage = Math.max(0, (tile.beast.rage || 0) - 15);
+    tile.beast.likability = Math.min(100, (tile.beast.likability || 0) + 10);
+
+    this.effectsRenderer.playBeastControlVfx(tileIndex, 'pacify', `🛡️ 安抚 攻-${debuffPercent}%`, duration);
+
+    setTimeout(() => {
+      if (tile.beast) {
+        tile.beast.stats.attack = originalAttack;
+      }
+    }, duration * 1000);
+
+    this.gameState.updateTile(tileIndex, tile);
+    this.eventSystem.emit(GameEvents.TILE_UPDATED, { index: tileIndex, type: tile.type });
+  }
+
+  private applyEnrageBeastEffect(tileIndex: number, buffPercent: number, duration: number): void {
+    const tile = this.gameState.tiles[tileIndex];
+    if (!tile || !tile.beast) return;
+
+    const originalAttack = tile.beast.stats.attack || 10;
+    tile.beast.stats.attack = Math.round(originalAttack * (1 + buffPercent / 100));
+    this.effectsRenderer.playBeastControlVfx(tileIndex, 'enrage', `🔥 激怒 攻+${buffPercent}%`, duration);
+
+    setTimeout(() => {
+      if (tile.beast) {
+        tile.beast.stats.attack = originalAttack;
+      }
+    }, duration * 1000);
+
+    this.gameState.updateTile(tileIndex, tile);
+  }
+
+  private applyChaosCurseEffect(debuffPercent: number, duration: number): void {
+    const beastTiles = this.gameState.tiles
+      .map((t, idx) => ({ t, idx }))
+      .filter(({ t }) => t?.beast !== null);
+
+    if (beastTiles.length === 0) return;
+
+    const pick = beastTiles[Math.floor(Math.random() * beastTiles.length)];
+    const beast = pick.t.beast!;
+    const orig = beast.stats.attack || 10;
+    beast.stats.attack = Math.max(1, Math.round(orig * (1 - debuffPercent / 100)));
+    this.effectsRenderer.playBeastControlVfx(pick.idx, 'curse', `💫 混乱诅咒 -${debuffPercent}%`, duration);
+
+    setTimeout(() => {
+      beast.stats.attack = orig;
+    }, duration * 1000);
+  }
+
+  private applyTameAllyBeastEffect(tileIndex: number, durationSec: number): void {
+    const tile = this.gameState.tiles[tileIndex];
+    if (!tile || !tile.beast) return;
+
+    const beast = tile.beast;
+    beast.isTrapped = true;
+    beast.likability = Math.min(100, (beast.likability || 0) + 25);
+    this.effectsRenderer.playBeastControlVfx(tileIndex, 'tame_ally', `💗 感化助战 +25好感`, durationSec);
+
+    // 感化期间立即帮忙清理周围至多 2 处杂草
+    const weeds = this.gameState.tiles
+      .map((t, idx) => ({ t, idx }))
+      .filter(({ t }) => t?.type === TileType.WEED)
+      .slice(0, 2);
+
+    weeds.forEach(({ t, idx }, i) => {
+      setTimeout(() => {
+        t.clear();
+        this.gameState.updateTile(idx, t);
+        this.eventSystem.emit(GameEvents.TILE_UPDATED, { index: idx, type: TileType.EMPTY });
+        this.effectsRenderer.playArcBeamBetweenTiles(tileIndex, idx, 'gold');
+        this.effectsRenderer.spawnFloatingBadge(idx, '🐾 助战除草', 'nature');
+      }, 220 + i * 240);
+    });
+
+    setTimeout(() => {
+      beast.isTrapped = false;
+    }, durationSec * 1000);
+  }
+
+  private applyPurifyRageEffect(tileIndex: number): void {
+    const tile = this.gameState.tiles[tileIndex];
+    if (!tile || !tile.beast) return;
+
+    tile.beast.rage = 0;
+    tile.beast.likability = Math.min(100, (tile.beast.likability || 0) + 18);
+    this.gameState.updateTile(tileIndex, tile);
+    this.eventSystem.emit(GameEvents.TILE_UPDATED, { index: tileIndex, type: tile.type });
+    this.effectsRenderer.playBeastControlVfx(tileIndex, 'purify', '✨ 怒气清零 · 好感+18');
+  }
+
+  private applyWeedTransformEffect(tileIndex: number): void {
+    const tile = this.gameState.tiles[tileIndex];
+    if (!tile || tile.type !== TileType.WEED) return;
+
+    tile.clear();
+    const newCrop = new Crop(Math.min(5, (this.gameState.farmLevel || 1) + 1), 36);
+    newCrop.isWatered = true;
+    tile.plantCrop(newCrop);
+    this.gameState.updateTile(tileIndex, tile);
+    this.eventSystem.emit(GameEvents.TILE_UPDATED, { index: tileIndex, type: TileType.CROP, health: 36 });
+
+    this.effectsRenderer.playAlchemyOrBurstVfx(tileIndex, 'weed_sprout', '🌱 化草为苗');
+  }
+
+  private applyMatterReconstructionEffect(tileIndex: number, healAmount: number, range: number): number[] {
+    const tile = this.gameState.tiles[tileIndex];
+    if (!tile || tile.type !== TileType.WEED) return [];
+
+    tile.clear();
+    this.gameState.updateTile(tileIndex, tile);
+    this.eventSystem.emit(GameEvents.TILE_UPDATED, { index: tileIndex, type: TileType.EMPTY });
+    this.effectsRenderer.playAlchemyOrBurstVfx(tileIndex, 'weed_sprout', '♻️ 物质重组');
+
+    const cols = this.gameState.farmSize.cols || 6;
+    const r0 = Math.floor(tileIndex / cols);
+    const c0 = tileIndex % cols;
+    const healedList: number[] = [];
+
+    this.gameState.tiles.forEach((t, idx) => {
+      if (idx === tileIndex || !t?.crop) return;
+      const r = Math.floor(idx / cols);
+      const c = idx % cols;
+      if (Math.max(Math.abs(r - r0), Math.abs(c - c0)) <= range) {
+        const actual = this.healCropOnTile(idx, healAmount);
+        healedList.push(idx);
+        this.effectsRenderer.playArcBeamBetweenTiles(tileIndex, idx, 'emerald');
+        this.effectsRenderer.spawnFloatingBadge(idx, `+${actual > 0 ? actual : healAmount}`, 'heal', 120);
+      }
+    });
+
+    return healedList;
+  }
+
+  private applyTimePauseEffect(durationSec: number): void {
+    this.effectsRenderer.playCenterShowcaseBanner('clock', `⏳ 暂停时空 · 万兽定格 ${durationSec}s`);
+    this.gameState.tiles.forEach((t, idx) => {
+      if (t?.beast) {
+        t.beast.isTrapped = true;
+        this.effectsRenderer.playBeastControlVfx(idx, 'portal', `⏳ 定格 ${durationSec}s`, durationSec);
+        setTimeout(() => {
+          if (t.beast) t.beast.isTrapped = false;
+        }, durationSec * 1000);
       }
     });
   }
 
-  /**
-   * 寻找距离当前地块最近的未治疗作物
-   * @param currentTileIndex 当前地块索引
-   * @param healedTiles 已治疗的地块集合
-   * @param targetsToHeal 待治疗队列
-   * @returns 最近的未治疗作物地块索引，如果没有找到返回-1
-   */
+  private applyDimensionGateEffect(tileIndex: number): void {
+    const originTile = this.gameState.tiles[tileIndex];
+    if (!originTile || !originTile.beast) return;
+
+    const emptySlots = this.gameState.tiles
+      .map((t, idx) => ({ t, idx }))
+      .filter(({ t, idx }) => idx !== tileIndex && t?.type === TileType.EMPTY && !t.beast);
+
+    if (emptySlots.length === 0) {
+      originTile.beast.isTrapped = true;
+      this.effectsRenderer.playBeastControlVfx(tileIndex, 'portal', '🌀 空间禁锢', 4);
+      setTimeout(() => {
+        if (originTile.beast) originTile.beast.isTrapped = false;
+      }, 4000);
+      return;
+    }
+
+    const dest = emptySlots[Math.floor(Math.random() * emptySlots.length)];
+    const movingBeast = originTile.beast;
+    const cols = this.gameState.farmSize.cols || 6;
+    movingBeast.position = { x: dest.idx % cols, y: Math.floor(dest.idx / cols) };
+
+    originTile.beast = null;
+    dest.t.beast = movingBeast;
+    this.gameState.updateTile(tileIndex, originTile);
+    this.gameState.updateTile(dest.idx, dest.t);
+    this.eventSystem.emit(GameEvents.TILE_UPDATED, { index: tileIndex, type: originTile.type });
+    this.eventSystem.emit(GameEvents.TILE_UPDATED, { index: dest.idx, type: dest.t.type });
+
+    this.effectsRenderer.playArcBeamBetweenTiles(tileIndex, dest.idx, 'aqua');
+    this.effectsRenderer.playBeastControlVfx(dest.idx, 'portal', '🌀 维度跃迁');
+  }
+
+  private applyFourthWallEffect(durationSec: number): void {
+    const crops = this.gameState.tiles.map((t, idx) => ({ t, idx })).filter(({ t }) => t?.crop);
+    if (crops.length === 0) return;
+
+    const pick = crops[Math.floor(Math.random() * crops.length)];
+    pick.t.crop!.giveShield(durationSec);
+    this.effectsRenderer.playShieldEffect(pick.idx);
+    this.effectsRenderer.spawnFloatingBadge(pick.idx, `👁 觉醒闪避 ${durationSec}s`, 'quantum');
+  }
+
+  // ==================== 槽 4：增益与法则系列 ====================
+
+  private applyLifeSpringEffect(springTileIndex: number, healPercentage: number, interval: number, duration: number): void {
+    const springElement = document.querySelector(`[data-index="${springTileIndex}"]`) as HTMLElement | null;
+    if (springElement) {
+      this.effectsRenderer.showLifeSpringEffect(springElement, duration);
+    }
+
+    const healInterval = setInterval(() => {
+      const cropTiles: number[] = [];
+      this.gameState.tiles.forEach((tile, index) => {
+        if (tile && tile.type === TileType.CROP && tile.crop) {
+          cropTiles.push(index);
+        }
+      });
+
+      if (cropTiles.length === 0) return;
+
+      // 优先挑选尚未满血的作物
+      const injuredCrops = cropTiles.filter(idx => {
+        const c = this.gameState.tiles[idx]?.crop;
+        return c && c.stats.health < c.stats.maxHealth;
+      });
+      const pool = injuredCrops.length > 0 ? injuredCrops : cropTiles;
+      const randomTileIndex = pool[Math.floor(Math.random() * pool.length)];
+      const tile = this.gameState.tiles[randomTileIndex];
+
+      if (tile && tile.crop) {
+        const healAmount = Math.max(8, Math.floor(tile.crop.stats.maxHealth * (healPercentage / 100)));
+        const actualHeal = this.healCropOnTile(randomTileIndex, healAmount);
+        // 涌泉向目标作物发射高抛晶莹水珠光弧！
+        this.effectsRenderer.playArcBeamBetweenTiles(springTileIndex, randomTileIndex, 'aqua');
+        this.effectsRenderer.spawnFloatingBadge(
+          randomTileIndex,
+          `💧 +${actualHeal > 0 ? actualHeal : healAmount}`,
+          'mana',
+          140
+        );
+      }
+    }, interval * 1000);
+
+    setTimeout(() => {
+      clearInterval(healInterval);
+    }, duration * 1000);
+  }
+
+  private applyShieldBarrierEffect(duration: number): void {
+    const cropTiles: { index: number; tile: any }[] = [];
+    this.gameState.tiles.forEach((tile, index) => {
+      if (tile && tile.type === TileType.CROP && tile.crop) {
+        cropTiles.push({ index, tile });
+      }
+    });
+
+    this.effectsRenderer.playCenterShowcaseBanner('shield_all', `🛡️ 黄金圣盾屏障 (${duration}s)`);
+
+    cropTiles.forEach(({ index, tile }, i) => {
+      tile.crop.giveShield(duration);
+      this.gameState.updateTile(index, tile);
+      this.eventSystem.emit(GameEvents.TILE_UPDATED, {
+        index,
+        type: tile.type,
+        hasShield: true
+      });
+      setTimeout(() => {
+        this.effectsRenderer.playShieldEffect(index);
+      }, i * 30);
+    });
+  }
+
+  private applyTimeAccelerationEffect(durationSec: number): void {
+    this.effectsRenderer.playCenterShowcaseBanner('clock', `⏩ 时间加速 · 生长倍增 (${durationSec}s)`);
+    let ticks = 0;
+    const timer = setInterval(() => {
+      ticks += 1;
+      this.gameState.tiles.forEach((tile, idx) => {
+        if (tile?.crop && !tile.crop.isFruit()) {
+          const actual = this.healCropOnTile(idx, 10, false);
+          if (actual > 0 && ticks % 2 === 1) {
+            this.effectsRenderer.spawnFloatingBadge(idx, `⏩ +${actual}`, 'nature');
+          }
+        }
+      });
+      if (ticks >= durationSec) {
+        clearInterval(timer);
+      }
+    }, 1000);
+  }
+
+  private applyMagicFertilizerEffect(tileIndex: number): void {
+    this.fertilizedTiles.add(tileIndex);
+    this.effectsRenderer.playAlchemyOrBurstVfx(tileIndex, 'fertilizer', '✨ 黄金沃土 · 上限+50%');
+  }
+
+  private applyNatureBlessingEffect(count: number, durationSec: number): void {
+    const cropTiles = this.gameState.tiles
+      .map((t, idx) => ({ t, idx }))
+      .filter(({ t }) => t?.crop)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, count);
+
+    cropTiles.forEach(({ t, idx }, i) => {
+      setTimeout(() => {
+        t.crop!.giveShield(durationSec);
+        const actual = this.healCropOnTile(idx, 35);
+        this.effectsRenderer.playShieldEffect(idx);
+        this.effectsRenderer.playSingleHealBurst(idx, actual > 0 ? actual : 35, 'gamble_jackpot');
+      }, i * 140);
+    });
+  }
+
+  private applyThornsBarrierEffect(durationSec: number): void {
+    this.effectsRenderer.playCenterShowcaseBanner('thorns_all', `🌿 反伤荆棘护甲 (${durationSec}s)`);
+    this.gameState.tiles.forEach((t, idx) => {
+      if (t?.crop) {
+        const el = document.querySelector(`[data-index="${idx}"]`) as HTMLElement | null;
+        if (el) {
+          this.effectsRenderer.attachThornsProp(el, durationSec);
+        }
+      }
+    });
+  }
+
+  private applyTimeCapsuleEffect(tileIndex: number, delaySec: number): void {
+    const tile = this.gameState.tiles[tileIndex];
+    if (!tile || !tile.crop) return;
+
+    const savedHp = Math.max(tile.crop.stats.health, 60);
+    const savedQuality = tile.crop.quality;
+    const el = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement | null;
+    if (el) {
+      this.effectsRenderer.addBuffIcon(el, 'shield-capsule', 'shield', delaySec);
+    }
+    this.effectsRenderer.spawnFloatingBadge(tileIndex, `⏳ 时间胶囊已铭刻`, 'shield');
+
+    setTimeout(() => {
+      const curTile = this.gameState.tiles[tileIndex];
+      if (!curTile) return;
+      if (!curTile.crop) {
+        const restored = new Crop(savedQuality, savedHp);
+        restored.isWatered = true;
+        curTile.clear();
+        curTile.plantCrop(restored);
+      } else {
+        curTile.crop.stats.health = Math.min(curTile.crop.stats.maxHealth, Math.max(curTile.crop.stats.health + 25, savedHp));
+      }
+      this.gameState.updateTile(tileIndex, curTile);
+      this.eventSystem.emit(GameEvents.TILE_UPDATED, { index: tileIndex, type: curTile.type });
+      this.effectsRenderer.playSingleHealBurst(tileIndex, 25, 'gamble_jackpot');
+    }, delaySec * 1000);
+  }
+
+  private applyTimeRewindEffect(): void {
+    this.effectsRenderer.playCenterShowcaseBanner('clock', '⏪ 时光倒流 · 农场生机回溯');
+    this.gameState.tiles.forEach((tile, idx) => {
+      if (tile?.crop) {
+        const actual = this.healCropOnTile(idx, 35, false);
+        if (actual > 0) {
+          this.effectsRenderer.spawnFloatingBadge(idx, `⏪ +${actual}`, 'mana', (idx % 6) * 45);
+        }
+      }
+    });
+  }
+
+  private applyChaosHealEffect(): void {
+    this.effectsRenderer.playCenterShowcaseBanner('dice', '🌀 混沌洪流 · 随机洗礼');
+    this.gameState.tiles.forEach((tile, idx) => {
+      if (tile?.crop) {
+        const lucky = Math.random() < 0.72;
+        if (lucky) {
+          const actual = this.healCropOnTile(idx, 40, false);
+          this.effectsRenderer.spawnFloatingBadge(idx, `+${actual > 0 ? actual : 40}`, 'heal');
+        } else {
+          tile.crop.stats.health = Math.max(10, tile.crop.stats.health - 15);
+          this.gameState.updateTile(idx, tile);
+          this.eventSystem.emit(GameEvents.TILE_UPDATED, { index: idx, type: tile.type });
+          this.effectsRenderer.spawnFloatingBadge(idx, `-15`, 'damage');
+        }
+      } else if (tile?.beast) {
+        tile.beast.stats.health = Math.max(10, (tile.beast.stats.health || 100) - 35);
+        this.effectsRenderer.spawnFloatingBadge(idx, `⚡ -35`, 'damage');
+      }
+    });
+  }
+
+  private applyLuckTwistEffect(): void {
+    const highRoll = Math.random() < 0.5;
+    this.luckTwistBuff = highRoll
+      ? { bonusPercent: 80, remainingCasts: 2 }
+      : { bonusPercent: 20, remainingCasts: 8 };
+    this.effectsRenderer.playCenterShowcaseBanner(
+      'dice',
+      highRoll ? '🍀 幸运扭转 · 下2次治疗+80%' : '🍀 幸运绵延 · 下8次治疗+20%'
+    );
+  }
+
+  private applyEntropyReversalEffect(weedCount: number): void {
+    const weeds = this.gameState.tiles
+      .map((t, idx) => ({ t, idx }))
+      .filter(({ t }) => t?.type === TileType.WEED)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, weedCount);
+
+    this.effectsRenderer.playCenterShowcaseBanner('mana_prism', `✨ 熵增逆转 · 净化 ${weeds.length} 处杂草`);
+    weeds.forEach(({ t, idx }, i) => {
+      setTimeout(() => {
+        t.clear();
+        this.gameState.updateTile(idx, t);
+        this.gameState.updateSeeds(1);
+        this.eventSystem.emit(GameEvents.TILE_UPDATED, { index: idx, type: TileType.EMPTY });
+        this.effectsRenderer.playAlchemyOrBurstVfx(idx, 'weed_sprout', '✨ 净土 +1良种');
+      }, i * 150);
+    });
+  }
+
+  private applyRapidCooldownEffect(): void {
+    let resetCount = 0;
+
+    this.healingState.skills.forEach((skill: IHealingSkill) => {
+      if (skill.id !== 411 && skill.currentCooldown > 0) {
+        skill.currentCooldown = 0;
+        resetCount++;
+      }
+    });
+
+    healingSkillsData.forEach((skill: IHealingSkill) => {
+      if (skill.id !== 411 && skill.currentCooldown > 0) {
+        skill.currentCooldown = 0;
+      }
+    });
+
+    this.eventSystem.emit('healing:skills_cooldown_reset', {
+      excludeSkillId: 411,
+      resetCount
+    });
+
+    this.eventSystem.emit(GameEvents.SKILL_COOLDOWN_UPDATED, {
+      skills: this.healingState.skills
+    });
+
+    this.effectsRenderer.showRapidCooldownEffect(null);
+  }
+
+  private applyManaEfficiencyBuff(reductionPercentage: number, duration: number): void {
+    this.manaEfficiencyBuff = {
+      percentage: reductionPercentage,
+      expirationTime: Date.now() + duration * 1000
+    };
+
+    this.effectsRenderer.showManaEfficiencyEffect(null, duration);
+    this.eventSystem.emit('healing:mana_efficiency_buff_start', {
+      duration,
+      percentage: reductionPercentage
+    });
+
+    setTimeout(() => {
+      this.manaEfficiencyBuff = null;
+      this.eventSystem.emit('healing:mana_efficiency_buff_end', {});
+    }, duration * 1000);
+  }
+
+  private applySchrodingerStateEffect(tileIndex: number, healAmount: number, duration: number): void {
+    const tile = this.gameState.tiles[tileIndex];
+    if (!tile || !tile.crop) return;
+
+    const existing = this.schrodingerStates.get(tileIndex);
+    if (existing) {
+      clearInterval(existing.intervalId);
+    }
+
+    const expirationTime = Date.now() + duration * 1000;
+    const tileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement | null;
+    if (tileElement) {
+      this.effectsRenderer.addSchrodingerStateBuffIcon(tileElement, duration);
+    }
+    this.effectsRenderer.spawnFloatingBadge(tileIndex, `🔮 薛定谔叠加态`, 'quantum');
+
+    const intervalId = setInterval(() => {
+      if (Date.now() > expirationTime) {
+        clearInterval(intervalId);
+        this.schrodingerStates.delete(tileIndex);
+        const el = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement | null;
+        if (el) this.effectsRenderer.removeBuffIcon(el, 'schrodinger-state');
+        return;
+      }
+
+      const currentTile = this.gameState.tiles[tileIndex];
+      if (!currentTile || !currentTile.crop) {
+        clearInterval(intervalId);
+        this.schrodingerStates.delete(tileIndex);
+        return;
+      }
+
+      if (Math.random() <= 0.99) {
+        const actualHeal = this.healCropOnTile(tileIndex, healAmount);
+        if (actualHeal > 0) {
+          const curEl = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement | null;
+          if (curEl) {
+            this.effectsRenderer.showSchrodingerHealEffect(curEl, actualHeal);
+          }
+        }
+      } else {
+        clearInterval(intervalId);
+        this.schrodingerStates.delete(tileIndex);
+        const collapseEl = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement | null;
+        if (collapseEl) {
+          this.effectsRenderer.removeBuffIcon(collapseEl, 'schrodinger-state');
+          this.effectsRenderer.showSchrodingerCollapseEffect(collapseEl);
+        }
+      }
+    }, 2000);
+
+    this.schrodingerStates.set(tileIndex, {
+      healAmount,
+      expirationTime,
+      intervalId
+    });
+  }
+
+  // ==================== 几何与生命周期辅助 ====================
+
   private findNearestUntreatedCrop(currentTileIndex: number, healedTiles: Set<number>, targetsToHeal: number[]): number {
     const farmSize = this.gameState.farmSize;
     const currentRow = Math.floor(currentTileIndex / farmSize.cols);
     const currentCol = currentTileIndex % farmSize.cols;
-    
+
     let nearestIndex = -1;
     let nearestDistance = Infinity;
 
-    // 遍历所有地块，寻找最近的未治疗作物
     for (let i = 0; i < this.gameState.tiles.length; i++) {
       const tile = this.gameState.tiles[i];
-      
-      // 检查是否是作物且未被治疗过且不在待治疗队列中
       if (tile && tile.crop && !healedTiles.has(i) && !targetsToHeal.includes(i)) {
         const tileRow = Math.floor(i / farmSize.cols);
         const tileCol = i % farmSize.cols;
-        // 计算曼哈顿距离
         const distance = Math.abs(tileRow - currentRow) + Math.abs(tileCol - currentCol);
-        
         if (distance < nearestDistance) {
           nearestDistance = distance;
           nearestIndex = i;
@@ -1009,10 +1491,7 @@ export class HealingSystem {
     return nearestIndex;
   }
 
-  /**
-   * 获取指定范围内的地块索引
-   */
-  private getTilesInRange(centerTileIndex: number, range: number): number[] {
+  public getTilesInRange(centerTileIndex: number, range: number): number[] {
     const farmSize = this.gameState.farmSize;
     const centerRow = Math.floor(centerTileIndex / farmSize.cols);
     const centerCol = centerTileIndex % farmSize.cols;
@@ -1021,70 +1500,39 @@ export class HealingSystem {
     for (let row = 0; row < farmSize.rows; row++) {
       for (let col = 0; col < farmSize.cols; col++) {
         const tileIndex = row * farmSize.cols + col;
-        
-        // 计算曼哈顿距离
         const distance = Math.abs(row - centerRow) + Math.abs(col - centerCol);
-        
-        // 只包含距离小于等于range的地块
         if (distance <= range) {
           tilesInRange.push(tileIndex);
         }
       }
     }
 
-    console.log(`范围计算: 中心地块${centerTileIndex}(${centerRow},${centerCol}), 范围${range}, 找到${tilesInRange.length}个地块`);
     return tilesInRange;
   }
 
-  /**
-   * 退出目标选择模式
-   */
   private exitTargetSelectionMode(): void {
     this.healingState.targetSelectionMode = false;
     this.healingState.activeSlot = null;
-    this.healingState.skillSlots.forEach(slot => slot.isActive = false);
-    
-    // 清除调试模式状态
+    this.healingState.skillSlots.forEach(slot => (slot.isActive = false));
     this.healingState.isDebugMode = false;
     this.healingState.debugSkill = null;
-
-    // 通知FarmRenderer退出目标选择模式
     this.eventSystem.emit('healing:exit_target_selection', {});
   }
 
-  /**
-   * 获取当前激活的槽位
-   */
   private getActiveSlot(): IHealingSkillSlot | null {
     return this.healingState.skillSlots.find(slot => slot.isActive) || null;
   }
 
-  /**
-   * 更新系统状态（每帧调用）
-   */
   public update(deltaTime: number): void {
-    // 更新技能冷却时间
     this.updateSkillCooldowns(deltaTime);
-
-    // 恢复魔法值
     this.regenerateMana(deltaTime);
-
-    // 清理过期的连锁反应buff
     this.cleanupExpiredChainReactionBuffs();
-    
-    // 清理过期的护盾状态
     this.cleanupExpiredShields();
-    
-    // 清理过期的薛定谔状态
     this.cleanupExpiredSchrodingerStates();
   }
 
-  /**
-   * 更新技能冷却时间
-   */
   private updateSkillCooldowns(deltaTime: number): void {
     let cooldownUpdated = false;
-
     this.healingState.skills.forEach(skill => {
       if (skill.currentCooldown > 0) {
         skill.currentCooldown = Math.max(0, skill.currentCooldown - deltaTime);
@@ -1099,20 +1547,15 @@ export class HealingSystem {
     }
   }
 
-  /**
-   * 恢复魔法值
-   */
   private regenerateMana(deltaTime: number): void {
     if (this.healingState.mana < this.healingState.maxMana) {
-      // 每秒恢复20%魔法值，提高恢复速度以便更好观察渲染频率
-      const regenRate = 5; // 每秒5%
+      const regenRate = 5;
       const oldMana = this.healingState.mana;
       this.healingState.mana = Math.min(
         this.healingState.maxMana,
-        this.healingState.mana + (regenRate * deltaTime)
+        this.healingState.mana + regenRate * deltaTime
       );
 
-      // 降低触发阈值，使魔法条更新更频繁
       if (Math.abs(this.healingState.mana - oldMana) > 0.1) {
         this.eventSystem.emit(GameEvents.MANA_UPDATED, {
           mana: this.healingState.mana,
@@ -1122,941 +1565,222 @@ export class HealingSystem {
     }
   }
 
-  /**
-   * 获取治疗系统状态
-   */
   public getState(): IHealingSystemState {
     return { ...this.healingState };
   }
 
-  /**
-   * 获取技能槽位
-   */
   public getSkillSlots(): IHealingSkillSlot[] {
     return [...this.healingState.skillSlots];
   }
 
-  /**
-   * 获取当前魔法值
-   */
   public getMana(): number {
     return this.healingState.mana;
   }
 
-  /**
-   * 获取最大魔法值
-   */
   public getMaxMana(): number {
     return this.healingState.maxMana;
   }
 
-  // ==================== 调试专用公共方法 ====================
-  /**
-   * 发送初始技能槽位数据
-   */
   private sendInitialSlotsData(): void {
-    console.log('HealingSystem: 发送初始技能槽位数据');
-
-    // 发送技能槽位更新事件
     this.eventSystem.emit('healing:slots_updated', {
       skillSlots: this.healingState.skillSlots
     });
-
-    // 发送魔法值更新事件
     this.eventSystem.emit(GameEvents.MANA_UPDATED, {
       mana: this.healingState.mana,
       maxMana: this.healingState.maxMana
     });
   }
 
-  /**
-   * 为指定槽位装备技能
-   */
   private equipSkillToSlot(slotIndex: number, skillId: string | null): void {
-    console.log(`HealingSystem: 装备技能 ${skillId} 到槽位 ${slotIndex}`);
-    
-    // 如果skillId为null，则清空槽位
     if (!skillId) {
       this.unequipSkillFromSlot(slotIndex);
       return;
     }
-    
-    // 查找要装备的技能
+
     const skillToEquip = this.healingState.skills.find(skill => skill.id.toString() === skillId);
-    if (!skillToEquip) {
-      console.warn(`HealingSystem: 未找到技能 ${skillId}`);
-      return;
-    }
-    
-    // 检查技能是否适用于该槽位
-    if (skillToEquip.slotIndex !== slotIndex) {
-      console.warn(`HealingSystem: 技能 ${skillId} 不适用于槽位 ${slotIndex}`);
-      return;
-    }
-    
-    // 如果该技能已经装备在其他槽位，先卸装
+    if (!skillToEquip || skillToEquip.slotIndex !== slotIndex) return;
+
     const currentSlot = this.healingState.skillSlots.find(slot => slot.skill?.id === skillToEquip.id);
     if (currentSlot && currentSlot.skill) {
-      // 同步更新原始数据
-      const originalCurrentSkill = healingSkillsData.find(skill => skill.id === currentSlot.skill!.id);
-      if (originalCurrentSkill) {
-        originalCurrentSkill.isEquipped = false;
-      }
+      const orig = healingSkillsData.find(skill => skill.id === currentSlot.skill!.id);
+      if (orig) orig.isEquipped = false;
       currentSlot.skill.isEquipped = false;
       currentSlot.skill = null;
     }
-    
-    // 如果目标槽位已有技能，先卸装
+
     const targetSlot = this.healingState.skillSlots.find(slot => slot.index === slotIndex);
     if (targetSlot?.skill) {
-      // 同步更新原始数据
-      const originalTargetSkill = healingSkillsData.find(skill => skill.id === targetSlot.skill!.id);
-      if (originalTargetSkill) {
-        originalTargetSkill.isEquipped = false;
-      }
+      const orig = healingSkillsData.find(skill => skill.id === targetSlot.skill!.id);
+      if (orig) orig.isEquipped = false;
       targetSlot.skill.isEquipped = false;
     }
-    
-    // 装备新技能
+
     if (targetSlot) {
       skillToEquip.isEquipped = true;
       targetSlot.skill = skillToEquip;
-      
-      // 同步更新原始数据
-      const originalSkill = healingSkillsData.find(skill => skill.id === skillToEquip.id);
-      if (originalSkill) {
-        originalSkill.isEquipped = true;
-      }
-      
-      // 发送更新事件
+      const orig = healingSkillsData.find(skill => skill.id === skillToEquip.id);
+      if (orig) orig.isEquipped = true;
+
       this.eventSystem.emit('healing:slots_updated', {
         skillSlots: this.healingState.skillSlots
       });
-      
-      console.log(`HealingSystem: 技能 ${skillToEquip.name} 已装备到槽位 ${slotIndex}`);
     }
   }
-  
-  /**
-   * 从指定槽位卸装技能
-   */
+
   private unequipSkillFromSlot(slotIndex: number): void {
-    console.log(`HealingSystem: 从槽位 ${slotIndex} 卸装技能`);
-    
-    const slot = this.healingState.skillSlots.find(slot => slot.index === slotIndex);
+    const slot = this.healingState.skillSlots.find(s => s.index === slotIndex);
     if (slot?.skill) {
-      // 同步更新原始数据
-      const originalSkill = healingSkillsData.find(skill => skill.id === slot.skill!.id);
-      if (originalSkill) {
-        originalSkill.isEquipped = false;
-      }
-      
+      const orig = healingSkillsData.find(skill => skill.id === slot.skill!.id);
+      if (orig) orig.isEquipped = false;
       slot.skill.isEquipped = false;
       slot.skill = null;
-      
-      // 发送更新事件
       this.eventSystem.emit('healing:slots_updated', {
         skillSlots: this.healingState.skillSlots
       });
-      
-      console.log(`HealingSystem: 槽位 ${slotIndex} 已清空`);
     }
   }
 
-  /**
-   * 显示治疗大雨特效
-   */
   private showHealingRainEffects(centerTileIndex: number, affectedTiles: number[]): void {
-    try {
-      // 获取中心地块的DOM元素
-      const centerElement = document.querySelector(`[data-index="${centerTileIndex}"]`) as HTMLElement;
-      if (!centerElement) {
-        console.warn(`治疗大雨特效: 找不到中心地块${centerTileIndex}的DOM元素`);
-        return;
-      }
+    const centerElement = document.querySelector(`[data-index="${centerTileIndex}"]`) as HTMLElement | null;
+    if (!centerElement) return;
 
-      // 获取所有受影响地块的DOM元素
-      const affectedElements: HTMLElement[] = [];
-      affectedTiles.forEach(tileIndex => {
-        const element = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
-        if (element) {
-          affectedElements.push(element);
-        }
-      });
+    const affectedElements: HTMLElement[] = [];
+    affectedTiles.forEach(tileIndex => {
+      const element = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement | null;
+      if (element) affectedElements.push(element);
+    });
 
-      // 调用特效渲染器显示治疗大雨特效
-      this.effectsRenderer.showHealingRainEffect(centerElement, affectedElements);
-      
-      console.log(`治疗大雨特效: 在中心地块${centerTileIndex}和${affectedElements.length}个受影响地块显示特效`);
-    } catch (error) {
-      console.error('治疗大雨特效显示失败:', error);
-    }
+    this.effectsRenderer.showHealingRainEffect(centerElement, affectedElements);
   }
 
-  /**
-   * 应用生命共享效果
-   * 计算所有作物的平均血量，并将每个作物的血量调整为平均值
-   */
-  private applyLifeShareEffect(): void {
-    // 获取所有有作物的地块
-    const cropTiles: { index: number, tile: any }[] = [];
-    this.gameState.tiles.forEach((tile, index) => {
-      if (tile && tile.type === TileType.CROP && tile.crop) {
-        cropTiles.push({ index, tile });
-      }
-    });
-
-    if (cropTiles.length === 0) {
-      console.log(`生命共享: 农场中没有作物可以共享生命`);
-      return;
-    }
-
-    if (cropTiles.length === 1) {
-      console.log(`生命共享: 只有一个作物，无需共享生命`);
-      return;
-    }
-
-    // 计算总血量和平均血量
-    let totalHealth = 0;
-    cropTiles.forEach(({ tile }) => {
-      totalHealth += tile.crop.stats.health;
-    });
-
-    const averageHealth = Math.floor(totalHealth / cropTiles.length);
-    console.log(`生命共享: ${cropTiles.length}个作物，总血量${totalHealth}，平均血量${averageHealth}`);
-
-    // 将所有作物的血量设置为平均值
-    const updatedTiles: number[] = [];
-    cropTiles.forEach(({ index, tile }) => {
-      const oldHealth = tile.crop.stats.health;
-      const wasFruit = tile.crop.isFruit();
-
-      // 确保血量不超过最大血量且不低于1
-      tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, Math.max(1, averageHealth));
-      const healthChange = tile.crop.stats.health - oldHealth;
-      const isFruitNow = tile.crop.isFruit();
-
-      console.log(`生命共享: 地块${index}, 血量变化${healthChange > 0 ? '+' : ''}${healthChange}, 新血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
-
-      // 显示绿色漂字特效（仅对血量增加的作物）
-      if (healthChange > 0) {
-        const tileElement = document.querySelector(`[data-index="${index}"]`) as HTMLElement;
-        if (tileElement) {
-          this.effectsRenderer.showHealthRegenerationEffect(tileElement, healthChange);
-        }
-        // 触发连锁反应检查
-        this.handleChainReactionHealing(index, healthChange);
-      }
-
-      // 检查是否从作物变为果实，或从果实变为作物
-      if (!wasFruit && isFruitNow) {
-        console.log(`生命共享后作物成熟: 地块${index} 变为果实状态`);
-      } else if (wasFruit && !isFruitNow) {
-        console.log(`生命共享后果实退化: 地块${index} 变为作物状态`);
-      }
-
-      // 更新地块状态
-      this.gameState.updateTile(index, tile);
-      this.eventSystem.emit(GameEvents.TILE_UPDATED, {
-        index: index,
-        type: tile.type,
-        health: tile.crop.stats.health
-      });
-
-      updatedTiles.push(index);
-    });
-
-    console.log(`生命共享完成: 共更新了${updatedTiles.length}个作物, 地块: [${updatedTiles.join(', ')}]`);
-  }
-
-  /**
-   * 应用护盾屏障效果
-   * 为所有作物添加护盾，抵挡下一次攻击
-   * @param duration 护盾持续时间（秒）
-   */
-  private applyShieldBarrierEffect(duration: number): void {
-    // 获取所有有作物的地块
-    const cropTiles: { index: number, tile: any }[] = [];
-    this.gameState.tiles.forEach((tile, index) => {
-      if (tile && tile.type === TileType.CROP && tile.crop) {
-        cropTiles.push({ index, tile });
-      }
-    });
-
-    if (cropTiles.length === 0) {
-      console.log(`护盾屏障: 农场中没有作物可以获得护盾`);
-      return;
-    }
-
-    console.log(`护盾屏障: 为${cropTiles.length}个作物添加护盾，持续${duration}秒`);
-
-    // 为所有作物添加护盾
-    const shieldedTiles: number[] = [];
-    cropTiles.forEach(({ index, tile }) => {
-      // 给作物添加护盾
-      tile.crop.giveShield(duration);
-      
-      console.log(`护盾屏障: 地块${index}的作物获得护盾保护`);
-
-      // 更新地块状态
-      this.gameState.updateTile(index, tile);
-      this.eventSystem.emit(GameEvents.TILE_UPDATED, {
-        index: index,
-        type: tile.type,
-        hasShield: true
-      });
-
-      shieldedTiles.push(index);
-
-      // 播放护盾效果
-      this.effectsRenderer.playShieldEffect(index);
-    });
-
-    console.log(`护盾屏障完成: 共为${shieldedTiles.length}个作物添加护盾, 地块: [${shieldedTiles.join(', ')}]`);
-  }
-
-  /**
-   * 应用连锁反应buff
-   * 为目标作物添加连锁反应buff，使其在受到治疗时将部分治疗量分配给其他随机作物
-   * @param tileIndex 目标地块索引
-   * @param percentage 分配给其他作物的治疗百分比
-   * @param duration 持续时间（秒）
-   */
-  private applyChainReactionBuff(tileIndex: number, percentage: number, duration: number): void {
-    const tile = this.gameState.tiles[tileIndex];
-    if (!tile || !tile.crop) {
-      console.log(`连锁反应buff失败: 地块${tileIndex}没有作物`);
-      return;
-    }
-
-    const expirationTime = Date.now() + (duration * 1000);
-    this.chainReactionBuffs.set(tileIndex, {
-      percentage: percentage,
-      expirationTime: expirationTime
-    });
-
-    console.log(`连锁反应buff已应用: 地块${tileIndex}, 分配${percentage}%治疗量, 持续${duration}秒`);
-
-    // 显示buff图标
-    const tileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
-    if (tileElement) {
-      this.effectsRenderer.addChainReactionBuffIcon(tileElement, duration);
-    }
-
-    // 定时清理
-    setTimeout(() => {
-      if (this.chainReactionBuffs.has(tileIndex)) {
-        this.chainReactionBuffs.delete(tileIndex);
-        console.log(`连锁反应buff自动过期: 地块${tileIndex}`);
-        
-        // 移除buff图标
-        if (tileElement) {
-          this.effectsRenderer.removeBuffIcon(tileElement, 'chain-reaction');
-        }
-      }
-    }, duration * 1000);
-  }
-
-  /**
-   * 处理连锁反应治疗分配
-   * 当拥有连锁反应buff的作物受到治疗时，将部分治疗量分配给其他随机作物
-   * @param sourceTileIndex 受到治疗的源地块索引
-   * @param healAmount 原始治疗量
-   */
-  private handleChainReactionHealing(sourceTileIndex: number, healAmount: number): void {
-    // 清理过期的buff
-    this.cleanupExpiredChainReactionBuffs();
-    
-    // 检查源地块是否有连锁反应buff
-    const buff = this.chainReactionBuffs.get(sourceTileIndex);
-    if (!buff) {
-      return; // 没有buff，不处理
-    }
-
-    // 计算分配的治疗量
-    const chainHealAmount = Math.floor(healAmount * buff.percentage / 100);
-    if (chainHealAmount <= 0) {
-      return;
-    }
-
-    // 找到所有可以被治疗的作物（排除源地块）
-    const eligibleTiles: number[] = [];
-    this.gameState.tiles.forEach((tile, index) => {
-      if (index !== sourceTileIndex && 
-          tile && 
-          tile.type === TileType.CROP && 
-          tile.crop && 
-          tile.crop.stats.health < tile.crop.stats.maxHealth) {
-        eligibleTiles.push(index);
-      }
-    });
-
-    if (eligibleTiles.length === 0) {
-      console.log(`连锁反应无效果: 没有其他作物可以治疗`);
-      return;
-    }
-
-    // 随机选择一个目标作物
-    const targetTileIndex = eligibleTiles[Math.floor(Math.random() * eligibleTiles.length)];
-    const targetTile = this.gameState.tiles[targetTileIndex];
-    
-    if (targetTile && targetTile.crop) {
-      const oldHealth = targetTile.crop.stats.health;
-      const wasFruit = targetTile.crop.isFruit();
-
-      // 应用连锁治疗
-      targetTile.crop.stats.health = Math.min(targetTile.crop.stats.maxHealth, targetTile.crop.stats.health + chainHealAmount);
-      const actualHeal = targetTile.crop.stats.health - oldHealth;
-      const isFruitNow = targetTile.crop.isFruit();
-
-      console.log(`连锁反应治疗: 地块${sourceTileIndex} → 地块${targetTileIndex}, 治疗${actualHeal}点生命值`);
-
-      // 显示连锁治疗特效
-      const targetTileElement = document.querySelector(`[data-index="${targetTileIndex}"]`) as HTMLElement;
-      if (targetTileElement && actualHeal > 0) {
-        // 显示连锁特效（橙色漂字）
-        this.effectsRenderer.showChainReactionEffect(targetTileElement, actualHeal);
-      }
-
-      // 检查是否成熟
-      if (!wasFruit && isFruitNow) {
-        console.log(`连锁反应治疗导致作物成熟: 地块${targetTileIndex} 变为果实状态`);
-      }
-
-      // 更新地块状态
-      this.gameState.updateTile(targetTileIndex, targetTile);
-
-      // 触发UI更新
-      this.eventSystem.emit(GameEvents.TILE_UPDATED, {
-        index: targetTileIndex,
-        type: targetTile.type,
-        health: targetTile.crop.stats.health
-      });
-    }
-  }
-
-  /**
-   * 清理过期的连锁反应buff
-   */
   private cleanupExpiredChainReactionBuffs(): void {
-    const currentTime = Date.now();
-    const expiredTiles: number[] = [];
-
+    const now = Date.now();
     this.chainReactionBuffs.forEach((buff, tileIndex) => {
-      if (currentTime > buff.expirationTime) {
-        expiredTiles.push(tileIndex);
+      if (now > buff.expirationTime) {
+        this.chainReactionBuffs.delete(tileIndex);
       }
-    });
-
-    expiredTiles.forEach(tileIndex => {
-      this.chainReactionBuffs.delete(tileIndex);
-      console.log(`连锁反应buff自动清理: 地块${tileIndex}`);
     });
   }
 
-  /**
-   * 清理过期的护盾状态
-   */
   private cleanupExpiredShields(): void {
     this.gameState.tiles.forEach((tile, index) => {
       if (tile && tile.type === TileType.CROP && tile.crop) {
         const hadShield = tile.crop.hasShield;
         tile.crop.updateShieldStatus();
-        
-        // 如果护盾刚刚过期，移除视觉效果
         if (hadShield && !tile.crop.hasShield) {
           this.effectsRenderer.removeShieldEffect(index);
-          console.log(`护盾过期: 地块${index}的护盾已移除`);
         }
       }
     });
   }
 
-  /**
-   * 处理调试技能使用
-   */
-  private handleDebugSkillUse(skillId: string, targetTileIndex: number): void {
-    console.log(`调试使用技能: ID=${skillId}, 目标地块=${targetTileIndex}`);
-    
-    // 查找技能
-    const skill = this.healingState.skills.find(s => s.id.toString() === skillId);
-    if (!skill) {
-      console.warn(`未找到技能: ${skillId}`);
-      return;
-    }
+  private cleanupExpiredSchrodingerStates(): void {
+    this.schrodingerStates.forEach((state, tileIndex) => {
+      const tile = this.gameState.tiles[tileIndex];
+      if (!tile || !tile.crop) {
+        clearInterval(state.intervalId);
+        this.schrodingerStates.delete(tileIndex);
+        const el = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement | null;
+        if (el) this.effectsRenderer.removeBuffIcon(el, 'schrodinger-state');
+      }
+    });
+  }
 
-    // 调试模式下跳过魔法值和冷却时间检查
-    console.log(`调试模式: 跳过魔法值和冷却时间检查，直接使用技能: ${skill.name}`);
-    
-    // 对于不需要目标的技能，使用-1作为目标
+  private handleDebugSkillUse(skillId: string, targetTileIndex: number): void {
+    const skill = this.healingState.skills.find(s => s.id.toString() === skillId);
+    if (!skill) return;
+
     let effectiveTargetIndex = targetTileIndex;
-    if (skill.targetType === 'random_crop' || skill.targetType === 'all_crops') {
+    if (this.isDirectCastTargetType(skill.targetType)) {
       effectiveTargetIndex = -1;
     } else if (targetTileIndex === -1) {
-      // 对于any_tile类型的技能，需要选择一个具体的地块作为目标
       if (skill.targetType === 'any_tile') {
-        // 使用农场中心作为默认目标
         const farmSize = this.gameState.farmSize;
         effectiveTargetIndex = Math.floor(farmSize.rows / 2) * farmSize.cols + Math.floor(farmSize.cols / 2);
-        console.log(`调试模式: ${skill.name}使用农场中心地块${effectiveTargetIndex}作为目标`);
       } else {
-        // 对于需要目标的技能，随机选择一个有作物的地块
-        const cropsWithTiles = this.gameState.tiles
-          .map((tile, index) => ({ tile, index }))
-          .filter(({ tile }) => tile && tile.type === TileType.CROP && tile.crop);
-        
-        if (cropsWithTiles.length > 0) {
-          const randomCrop = cropsWithTiles[Math.floor(Math.random() * cropsWithTiles.length)];
-          effectiveTargetIndex = randomCrop.index;
-          console.log(`调试模式: 随机选择地块${effectiveTargetIndex}作为目标`);
+        const matching = this.gameState.tiles
+          .map((_, idx) => idx)
+          .filter(idx => this.isValidTarget(skill, idx));
+        if (matching.length > 0) {
+          effectiveTargetIndex = matching[Math.floor(Math.random() * matching.length)];
         } else {
-          console.warn('调试模式: 没有可用的作物目标');
           return;
         }
       }
     }
 
-    // 应用技能效果
     this.applySkillEffect(skill, effectiveTargetIndex);
 
-    // 发送技能使用事件
     this.eventSystem.emit(GameEvents.HEALING_SKILL_USED, {
       skillId: skill.id,
+      skillName: skill.name,
+      slotIndex: skill.slotIndex,
       targetTileIndex: effectiveTargetIndex,
       manaCost: skill.manaCost,
       isDebugMode: true
     });
-
-    console.log(`调试技能使用完成: ${skill.name}`);
   }
 
-  /**
-   * 处理调试技能激活
-   */
-  private handleDebugSkillActivation(slotIndex: number, debugSkill: any): void {
-    console.log(`调试模式激活技能: ${debugSkill.name} 槽位: ${slotIndex}`);
-    
-    // 临时存储调试技能信息
+  private handleDebugSkillActivation(slotIndex: number, debugSkill: IHealingSkill): void {
     this.healingState.debugSkill = debugSkill;
-    
-    // 检查技能目标类型，如果是 random_crop 或 all_crops 类型则直接执行
-    if (debugSkill.targetType === 'random_crop' || debugSkill.targetType === 'all_crops') {
+
+    if (this.isDirectCastTargetType(debugSkill.targetType)) {
+      this.effectsRenderer.playSlotCastPulse(slotIndex);
       this.handleDebugSkillUse(debugSkill.id.toString(), -1);
       return;
     }
 
-    // 其他类型的技能进入目标选择模式
-    this.enterDebugTargetSelectionMode(slotIndex, debugSkill);
-  }
-
-  /**
-   * 进入调试目标选择模式
-   */
-  private enterDebugTargetSelectionMode(slotIndex: number, debugSkill: any): void {
-    // 取消之前的激活状态
-    this.healingState.skillSlots.forEach(slot => slot.isActive = false);
-
-    // 激活当前槽位（临时）
+    this.healingState.skillSlots.forEach(slot => (slot.isActive = false));
     this.healingState.activeSlot = slotIndex;
     this.healingState.targetSelectionMode = true;
     this.healingState.isDebugMode = true;
 
-    // 发送目标选择模式事件
     this.eventSystem.emit(GameEvents.TARGET_SELECTION_MODE, {
       slotIndex,
       targetType: debugSkill.targetType,
       isDebugMode: true,
-      skillName: debugSkill.name
+      skillId: debugSkill.id,
+      skillName: debugSkill.name,
+      skillEffect: debugSkill.effect
     });
   }
 
-  // ==================== 公共调试接口 ====================
-  /**
-   * 公共调试方法：直接使用技能
-   * @param skillId 技能ID
-   * @param targetTileIndex 目标地块索引，-1表示不需要目标
-   */
+  // ==================== 公共调试接口（保持 100% 向后兼容） ====================
   public debugApplySkill(skillId: string, targetTileIndex: number = -1): void {
     this.handleDebugSkillUse(skillId, targetTileIndex);
   }
 
-  /**
-   * 调试方法：获取作物状态
-   */
   public debugGetCropStatus(): { cropCount: number; crops: Array<{ index: number; health: number; maxHealth: number }> } {
     const crops: Array<{ index: number; health: number; maxHealth: number }> = [];
-    
     this.gameState.tiles.forEach((tile, index) => {
       if (tile && tile.crop) {
         crops.push({
-          index: index,
+          index,
           health: tile.crop.stats.health,
           maxHealth: tile.crop.stats.maxHealth
         });
       }
     });
-
-    return {
-      cropCount: crops.length,
-      crops: crops
-    };
+    return { cropCount: crops.length, crops };
   }
 
-  /**
-   * 调试方法：基础治疗（调用实际技能效果）
-   */
-  public debugApplyHeal(tileIndex: number, healAmount: number = 25): void {
-    console.log(`调试基础治疗: 地块${tileIndex}, 治疗量${healAmount}`);
-    this.debugApplySkill('1', tileIndex); // 使用疗伤技能
+  public debugApplyHeal(tileIndex: number): void {
+    this.debugApplySkill('1', tileIndex);
   }
 
-  /**
-   * 调试方法：治疗链（调用实际技能效果）
-   */
-  public debugApplyHealingChain(tileIndex: number, healAmount: number = 30, maxTargets: number = 4): void {
-    console.log(`调试治疗链: 地块${tileIndex}, 治疗量${healAmount}, 最大目标${maxTargets}`);
-    this.debugApplySkill('2', tileIndex); // 使用治疗链技能
+  public debugApplyHealingChain(tileIndex: number): void {
+    this.debugApplySkill('2', tileIndex);
   }
 
-  /**
-   * 调试方法：自然之力（调用实际技能效果）
-   */
-  public debugApplyNatureForce(healPercent: number = 40, targetCount: number = 3): void {
-    console.log(`调试自然之力: 治疗百分比${healPercent}%, 目标数量${targetCount}`);
-    this.debugApplySkill('203', -1); // 使用自然之力技能
+  public debugApplyNatureForce(): void {
+    this.debugApplySkill('203', -1);
   }
 
-  /**
-   * 调试方法：生命共享（调用实际技能效果）
-   */
   public debugApplyLifeShare(): void {
-    console.log(`调试生命共享`);
-    this.debugApplySkill('201', -1); // 使用生命共享技能
+    this.debugApplySkill('201', -1);
   }
 
-  /**
-   * 调试方法：治疗大雨（调用实际技能效果）
-   */
   public debugApplyHealingRain(centerTileIndex: number = -1): void {
-    console.log(`调试治疗大雨: 中心地块${centerTileIndex}`);
-    this.debugApplySkill('401', centerTileIndex); // 使用治疗大雨技能
-  }
-
-  /**
-   * 应用生命之泉效果
-   * 在指定位置创造治疗泉水，每间隔时间为随机作物治疗指定百分比的最大生命值，持续指定时间
-   * @param springTileIndex 生命之泉放置的地块索引
-   * @param healPercentage 治疗百分比 (例如: 10 表示恢复10%最大血量)
-   * @param interval 治疗间隔（秒）
-   * @param duration 持续时间（秒）
-   */
-  private applyLifeSpringEffect(springTileIndex: number, healPercentage: number, interval: number, duration: number): void {
-    console.log(`生命之泉: 在地块${springTileIndex}创造治疗泉水，每${interval}秒治疗随机作物${healPercentage}%最大生命值，持续${duration}秒`);
-
-    // 在生命之泉位置显示特效
-    const springElement = document.querySelector(`[data-index="${springTileIndex}"]`) as HTMLElement;
-    if (springElement) {
-      this.effectsRenderer.showLifeSpringEffect(springElement, duration);
-    }
-
-    const healInterval = setInterval(() => {
-      // 获取所有有作物的地块
-      const cropTiles: number[] = [];
-      this.gameState.tiles.forEach((tile, index) => {
-        if (tile && tile.type === TileType.CROP && tile.crop) {
-          cropTiles.push(index);
-        }
-      });
-
-      if (cropTiles.length === 0) {
-        console.log(`生命之泉: 农场中没有作物可以治疗`);
-        return;
-      }
-
-      // 随机选择一个作物进行治疗
-      const randomTileIndex = cropTiles[Math.floor(Math.random() * cropTiles.length)];
-      const tile = this.gameState.tiles[randomTileIndex];
-      
-      if (tile && tile.crop) {
-        const oldHealth = tile.crop.stats.health;
-        const wasFruit = tile.crop.isFruit();
-
-        // 按百分比计算治疗量
-        const healAmount = Math.floor(tile.crop.stats.maxHealth * (healPercentage / 100));
-        tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + healAmount);
-        const actualHeal = tile.crop.stats.health - oldHealth;
-        const isFruitNow = tile.crop.isFruit();
-
-        if (actualHeal > 0) {
-          console.log(`生命之泉治疗: 地块${randomTileIndex}, 恢复${actualHeal}点生命值(${healPercentage}%), 血量: ${tile.crop.stats.health}/${tile.crop.stats.maxHealth}`);
-
-          // 显示绿色漂字特效
-          const tileElement = document.querySelector(`[data-index="${randomTileIndex}"]`) as HTMLElement;
-          if (tileElement) {
-            this.effectsRenderer.showHealthRegenerationEffect(tileElement, actualHeal);
-          }
-
-          // 触发连锁反应检查
-          this.handleChainReactionHealing(randomTileIndex, actualHeal);
-
-          // 检查是否从作物变为果实
-          if (!wasFruit && isFruitNow) {
-            console.log(`生命之泉作物成熟: 地块${randomTileIndex} 变为果实状态`);
-          }
-
-          // 更新地块状态
-          this.gameState.updateTile(randomTileIndex, tile);
-
-          // 强制触发UI更新
-          this.eventSystem.emit(GameEvents.TILE_UPDATED, {
-            index: randomTileIndex,
-            type: tile.type,
-            health: tile.crop.stats.health
-          });
-        }
-      }
-    }, interval * 1000);
-
-    // 设置定时器停止治疗
-    setTimeout(() => {
-      clearInterval(healInterval);
-      console.log(`生命之泉效果结束`);
-    }, duration * 1000);
-  }
-
-  /**
-   * 应用急速冷却效果
-   * 清空除自身外所有技能的冷却时间
-   */
-  private applyRapidCooldownEffect(): void {
-    console.log(`急速冷却: 清空所有其他技能的冷却时间`);
-
-    let resetCount = 0;
-
-    // 重置 healingState.skills 中装备技能的冷却时间
-    this.healingState.skills.forEach((skill: IHealingSkill) => {
-      // 不重置急速冷却技能自身
-      if (skill.id !== 411 && skill.isEquipped && skill.currentCooldown > 0) {
-        skill.currentCooldown = 0;
-        resetCount++;
-        console.log(`急速冷却: 重置技能 ${skill.name} 的冷却时间`);
-      }
-    });
-
-    // 同步重置 healingSkillsData 中对应技能的冷却时间
-    healingSkillsData.forEach((skill: IHealingSkill) => {
-      if (skill.id !== 411 && skill.isEquipped && skill.currentCooldown > 0) {
-        skill.currentCooldown = 0;
-      }
-    });
-
-    console.log(`急速冷却: 共重置了 ${resetCount} 个技能的冷却时间`);
-
-    // 发送冷却重置事件，更新UI显示
-    this.eventSystem.emit('healing:skills_cooldown_reset', {
-      excludeSkillId: 411,
-      resetCount: resetCount
-
-    });
-
-    // 发送技能冷却更新事件，强制刷新UI
-    this.eventSystem.emit(GameEvents.SKILL_COOLDOWN_UPDATED, {
-      skills: this.healingState.skills
-    });
-
-    // 显示急速冷却特效
-    const farmElement = document.querySelector('.farm-container') as HTMLElement;
-    if (farmElement) {
-      this.effectsRenderer.showRapidCooldownEffect(farmElement);
-    }
-  }
-
-  /**
-   * 应用节流施法效果
-   * 为玩家添加魔法效率buff，在指定时间内使用技能的魔法消耗减少指定百分比
-   * @param reductionPercentage 魔法消耗减免百分比 (例如: 50 表示减少50%消耗)
-   * @param duration 持续时间（秒）
-   */
-  private applyManaEfficiencyBuff(reductionPercentage: number, duration: number): void {
-    console.log(`节流施法: 激活魔法效率buff，魔法消耗减少${reductionPercentage}%，持续${duration}秒`);
-
-    // 设置节流施法buff状态
-    const expirationTime = Date.now() + (duration * 1000);
-    this.manaEfficiencyBuff = {
-      percentage: reductionPercentage,
-      expirationTime: expirationTime
-    };
-
-    // 显示节流施法特效 - 在整个农场显示一个魔法效率图标
-    const farmElement = document.querySelector('.farm-container') as HTMLElement;
-    if (farmElement) {
-      this.effectsRenderer.showManaEfficiencyEffect(farmElement, duration);
-    }
-
-    // 在魔法条上显示buff图标
-    this.eventSystem.emit('healing:mana_efficiency_buff_start', { duration });
-
-    // 持续时间结束后清除buff
-    setTimeout(() => {
-      this.manaEfficiencyBuff = null;
-      this.eventSystem.emit('healing:mana_efficiency_buff_end', {});
-      console.log(`节流施法效果结束`);
-    }, duration * 1000);
-  }
-
-  /**
-   * 应用薛定谔状态效果
-   * 为目标作物添加薛定谔状态，每秒进行一次判定
-   * 99%概率恢复指定生命值，1%概率终止该效果
-   * @param tileIndex 目标地块索引
-   * @param healAmount 每次治疗量
-   * @param duration 持续时间（秒）
-   */
-  private applySchrodingerStateEffect(tileIndex: number, healAmount: number, duration: number): void {
-    const tile = this.gameState.tiles[tileIndex];
-    if (!tile || !tile.crop) {
-      console.log(`薛定谔状态失败: 地块${tileIndex}没有作物`);
-      return;
-    }
-
-    console.log(`薛定谔状态: 对地块${tileIndex}的作物施加薛定谔状态，每秒判定，持续${duration}秒`);
-
-    const expirationTime = Date.now() + (duration * 1000);
-    
-    // 显示薛定谔状态特效图标
-    const tileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
-    if (tileElement) {
-      this.effectsRenderer.addSchrodingerStateBuffIcon(tileElement, duration);
-    }
-
-    // 设置每秒判定的定时器
-    const intervalId = setInterval(() => {
-      const currentTime = Date.now();
-      
-      // 检查状态是否已过期
-      if (currentTime > expirationTime) {
-        clearInterval(intervalId);
-        this.schrodingerStates.delete(tileIndex);
-        console.log(`薛定谔状态自然结束: 地块${tileIndex}`);
-        
-        // 移除视觉效果
-        const expiredTileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
-        if (expiredTileElement) {
-          this.effectsRenderer.removeBuffIcon(expiredTileElement, 'schrodinger-state');
-        }
-        return;
-      }
-
-      // 检查作物是否还存在
-      const currentTile = this.gameState.tiles[tileIndex];
-      if (!currentTile || !currentTile.crop) {
-        clearInterval(intervalId);
-        this.schrodingerStates.delete(tileIndex);
-        console.log(`薛定谔状态中断: 地块${tileIndex}没有作物`);
-        
-        // 移除buff图标
-        const missingTileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
-        if (missingTileElement) {
-          this.effectsRenderer.removeBuffIcon(missingTileElement, 'schrodinger-state');
-        }
-        return;
-      }
-
-      // 进行概率判定：99%治疗，1%终止
-      const random = Math.random();
-      if (random <= 0.99) {
-        // 99%概率：治疗作物
-        const oldHealth = currentTile.crop.stats.health;
-        const wasFruit = currentTile.crop.isFruit();
-        
-        currentTile.crop.stats.health = Math.min(
-          currentTile.crop.stats.maxHealth, 
-          currentTile.crop.stats.health + healAmount
-        );
-        
-        const actualHeal = currentTile.crop.stats.health - oldHealth;
-        const isFruitNow = currentTile.crop.isFruit();
-
-        if (actualHeal > 0) {
-          console.log(`薛定谔状态治疗: 地块${tileIndex}, 恢复${actualHeal}点生命值, 血量: ${currentTile.crop.stats.health}/${currentTile.crop.stats.maxHealth}`);
-
-          // 显示绿色漂字特效（与其他治疗技能一致）
-          const currentTileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
-          if (currentTileElement) {
-            this.effectsRenderer.showHealthRegenerationEffect(currentTileElement, actualHeal);
-          }
-
-          // 触发连锁反应检查
-          this.handleChainReactionHealing(tileIndex, actualHeal);
-
-          // 检查是否成熟
-          if (!wasFruit && isFruitNow) {
-            console.log(`薛定谔状态导致作物成熟: 地块${tileIndex} 变为果实状态`);
-          }
-
-          // 更新地块状态
-          this.gameState.updateTile(tileIndex, currentTile);
-
-          // 触发UI更新
-          this.eventSystem.emit(GameEvents.TILE_UPDATED, {
-            index: tileIndex,
-            type: currentTile.type,
-            health: currentTile.crop.stats.health
-          });
-        }
-      } else {
-        // 1%概率：终止薛定谔状态
-        console.log(`薛定谔状态观测塌缩: 地块${tileIndex}的薛定谔状态提前终止`);
-        clearInterval(intervalId);
-        this.schrodingerStates.delete(tileIndex);
-        
-        // 移除视觉效果
-        const collapseTileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
-        if (collapseTileElement) {
-          this.effectsRenderer.removeBuffIcon(collapseTileElement, 'schrodinger-state');
-          // 显示塌缩特效
-          this.effectsRenderer.showSchrodingerCollapseEffect(collapseTileElement);
-        }
-      }
-    }, 2000); // 每2秒执行一次
-
-    // 存储薛定谔状态信息
-    this.schrodingerStates.set(tileIndex, {
-      healAmount: healAmount,
-      expirationTime: expirationTime,
-      intervalId: intervalId
-    });
-  }
-
-  /**
-   * 清理过期或无效的薛定谔状态
-   * 注意：正常的持续时间结束和概率终止已在定时器内处理
-   * 这里主要处理异常情况（如作物被移除等）
-   */
-  private cleanupExpiredSchrodingerStates(): void {
-    const expiredTiles: number[] = [];
-
-    this.schrodingerStates.forEach((_, tileIndex) => {
-      // 检查作物是否还存在（异常情况清理）
-      const tile = this.gameState.tiles[tileIndex];
-      if (!tile || !tile.crop) {
-        expiredTiles.push(tileIndex);
-      }
-    });
-
-    expiredTiles.forEach(tileIndex => {
-      const state = this.schrodingerStates.get(tileIndex);
-      if (state) {
-        clearInterval(state.intervalId);
-        this.schrodingerStates.delete(tileIndex);
-        console.log(`薛定谔状态异常清理: 地块${tileIndex}（作物不存在）`);
-        
-        // 移除视觉效果
-        const tileElement = document.querySelector(`[data-index="${tileIndex}"]`) as HTMLElement;
-        if (tileElement) {
-          this.effectsRenderer.removeBuffIcon(tileElement, 'schrodinger-state');
-        }
-      }
-    });
+    this.debugApplySkill('401', centerTileIndex);
   }
 }
