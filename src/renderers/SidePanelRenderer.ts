@@ -5,24 +5,19 @@ import { DOMElementId } from '../constants/UIConstants';
 import { TileType } from '../constants/GameConstants';
 
 /**
- * 侧滑面板渲染器
- * 负责渲染游戏侧滑面板，包括作物生长进度等信息
+ * 田间作物生长日志渲染器
+ * 在农田舞台右上角提供轻量级“田况”徽章与绘本风弹出浮窗，修复旧版越界隐藏问题
  */
 export class SidePanelRenderer {
   private store: GameStore;
   private eventSystem: EventSystem;
   private cropPanelElement: HTMLElement | null = null;
+  private triggerButton: HTMLButtonElement | null = null;
 
-  /**
-   * 构造函数
-   * @param store 游戏状态存储
-   * @param eventSystem 事件系统
-   */
   constructor(store: GameStore, eventSystem: EventSystem) {
     this.store = store;
     this.eventSystem = eventSystem;
 
-    // 在document加载完成后初始化DOM
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => {
         this.initializeDOM();
@@ -31,157 +26,146 @@ export class SidePanelRenderer {
       this.initializeDOM();
     }
 
-    // 设置事件监听器
     this.setupEventListeners();
   }
 
-  /**
-   * 初始化DOM元素
-   */
   private initializeDOM(): void {
-    // 创建侧滑面板
-    this.cropPanelElement = document.createElement('div');
-    this.cropPanelElement.className = 'side-panel';
+    // 在农田舞台顶部铭牌右侧挂载“田况”胶囊按钮
+    const summarySlot = document.getElementById('stage-crop-summary');
+    if (summarySlot) {
+      this.triggerButton = document.createElement('button');
+      this.triggerButton.type = 'button';
+      this.triggerButton.className = 'crop-summary-pill';
+      this.triggerButton.style.cssText = `
+        padding: 2px 9px;
+        border-radius: 999px;
+        border: 1px solid rgba(94, 140, 106, 0.45);
+        background: rgba(255, 253, 248, 0.9);
+        color: #436E4E;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+      `;
+      this.triggerButton.textContent = '田况 0';
+      this.triggerButton.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.togglePanel();
+      });
+      summarySlot.innerHTML = '';
+      summarySlot.appendChild(this.triggerButton);
+    }
+
+    this.cropPanelElement = document.createElement('aside');
+    this.cropPanelElement.className = 'crop-drawer-popover';
     this.cropPanelElement.id = DOMElementId.CROP_PANEL;
-
-    // 构建侧滑面板内容
     this.cropPanelElement.innerHTML = `
-      <div class="panel-title">作物生长进度</div>
-      <div class="crop-progress">
-        <!-- 生长进度内容会在update方法中更新 -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-bottom:6px;border-bottom:1px dashed #CBBBA0;">
+        <strong style="font-size:13px;color:#4A3C33;">田间生长日志</strong>
+        <span style="font-size:11px;color:#7D6C5E;">实时监测</span>
       </div>
+      <div class="crop-progress" style="display:flex;flex-direction:column;gap:6px;"></div>
     `;
-
-    // 将侧滑面板添加到文档中
     document.body.appendChild(this.cropPanelElement);
 
-    // 添加面板切换按钮（可选）
-    const panelToggleBtn = document.createElement('div');
-    panelToggleBtn.className = 'panel-toggle-btn';
-    panelToggleBtn.textContent = '>';
-    panelToggleBtn.addEventListener('click', () => {
-      this.togglePanel();
+    document.addEventListener('click', (e) => {
+      if (
+        this.cropPanelElement?.classList.contains('visible') &&
+        !this.cropPanelElement.contains(e.target as Node) &&
+        e.target !== this.triggerButton
+      ) {
+        this.cropPanelElement.classList.remove('visible');
+      }
     });
-    this.cropPanelElement.appendChild(panelToggleBtn);
 
-    // 初始渲染
     this.update();
   }
 
-  /**
-   * 设置事件监听器
-   */
   private setupEventListeners(): void {
-    // 监听地块更新事件
-    this.eventSystem.on(GameEvents.TILE_UPDATED, () => {
-      this.update();
-    });
-
-    // 监听作物操作事件
-    this.eventSystem.on(GameEvents.CROP_ACTION, () => {
-      this.update();
-    });
-
-    // 监听状态更新事件
-    this.eventSystem.on(GameEvents.STATE_UPDATED, () => {
-      this.update();
+    this.eventSystem.on(GameEvents.TILE_UPDATED, () => this.update());
+    this.eventSystem.on(GameEvents.CROP_ACTION, () => this.update());
+    this.eventSystem.on(GameEvents.STATE_UPDATED, () => this.update());
+    this.eventSystem.on(GameEvents.GAME_MODE_CHANGED, (data: { mode?: string } | string) => {
+      const mode = typeof data === 'string' ? data : data?.mode;
+      if (mode && mode !== 'farm') {
+        this.cropPanelElement?.classList.remove('visible');
+      }
     });
   }
 
-  /**
-   * 切换面板显示/隐藏
-   */
   private togglePanel(): void {
     if (!this.cropPanelElement) return;
-
+    this.cropPanelElement.classList.toggle('visible');
     if (this.cropPanelElement.classList.contains('visible')) {
-      this.cropPanelElement.classList.remove('visible');
-    } else {
-      this.cropPanelElement.classList.add('visible');
-      this.update(); // 显示时更新内容
+      this.update();
     }
   }
 
-  /**
-   * 更新侧滑面板内容
-   */
   public update(): void {
-    if (!this.cropPanelElement) return;
-
-    const cropProgressElement = this.cropPanelElement.querySelector('.crop-progress');
-    if (!cropProgressElement) return;
-
-    // 获取当前游戏状态
     const state = this.store.getState();
     if (!state) return;
 
-    // 清空现有内容
-    cropProgressElement.innerHTML = '';
-
-    // 获取所有正在生长的作物
     const growingCrops = state.tiles.filter(
       tile => tile.type === TileType.CROP && tile.crop
     );
+    const ripeCount = growingCrops.filter(t => t.crop?.isFruit()).length;
+
+    if (this.triggerButton) {
+      this.triggerButton.textContent =
+        ripeCount > 0
+          ? `可收获 ${ripeCount} · 在长 ${growingCrops.length}`
+          : `田况 · 作物 ${growingCrops.length}`;
+    }
+
+    if (!this.cropPanelElement) return;
+    const cropProgressElement = this.cropPanelElement.querySelector('.crop-progress');
+    if (!cropProgressElement) return;
+
+    cropProgressElement.innerHTML = '';
 
     if (growingCrops.length === 0) {
-      // 没有正在生长的作物
-      cropProgressElement.innerHTML = '<div class="no-crops">没有正在生长的作物</div>';
+      cropProgressElement.innerHTML =
+        '<div style="font-size:12px;color:#7D6C5E;text-align:center;padding:12px 4px;">田垄静谧，点击空白地块播撒种子吧</div>';
       return;
     }
 
-    // 为每个正在生长的作物创建进度元素
     growingCrops.forEach((tile) => {
-      // 计算x,y坐标
-      const cols = state.farmSize.cols;
+      const cols = state.farmSize.cols || 6;
       const tileIndex = state.tiles.indexOf(tile);
       const x = tileIndex % cols;
       const y = Math.floor(tileIndex / cols);
+      const healthPercent = tile.crop ? Math.round((tile.crop.stats.health / tile.crop.stats.maxHealth) * 100) : 0;
 
-      // 创建作物进度元素
       const cropElement = document.createElement('div');
-      cropElement.className = 'crop-item';
-
-      // 获取健康值百分比作为生长进度
-      const healthPercent = tile.crop ? (tile.crop.stats.health / tile.crop.stats.maxHealth) * 100 : 0;
-
-      // 设置作物内容
-      cropElement.innerHTML = `
-        <div class="crop-location">位置: (${x+1}, ${y+1})</div>
-        <div class="crop-health">生长度: ${tile.crop?.stats.health || 0}</div>
-        <div class="crop-progress-bar">
-          <div class="progress-fill" style="width: ${healthPercent}%"></div>
-        </div>
-        <div class="crop-stage">阶段: ${this.getCropStageName(healthPercent)}</div>
+      cropElement.style.cssText = `
+        padding: 7px 9px;
+        border-radius: 9px;
+        background: #FFFDF8;
+        border: 1px solid #DFD3BE;
+        font-size: 11px;
       `;
-
-      // 添加到面板
+      cropElement.innerHTML = `
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-weight:700;color:#4A3C33;">
+          <span>田垄 (${x + 1}, ${y + 1})</span>
+          <span style="color:${healthPercent >= 100 ? '#C68B2C' : '#5E8C6A'};">${this.getCropStageName(healthPercent)} · ${healthPercent}%</span>
+        </div>
+        <div style="height:5px;background:#EAE2D1;border-radius:999px;overflow:hidden;">
+          <div style="height:100%;width:${healthPercent}%;background:${healthPercent >= 100 ? '#E5B869' : '#68A375'};border-radius:999px;"></div>
+        </div>
+      `;
       cropProgressElement.appendChild(cropElement);
     });
   }
 
-  /**
-   * 获取作物生长阶段名称
-   * @param progress 生长进度百分比
-   * @returns 生长阶段名称
-   */
   private getCropStageName(progress: number): string {
-    if (progress < 25) {
-      return '发芽期';
-    } else if (progress < 50) {
-      return '幼苗期';
-    } else if (progress < 75) {
-      return '生长期';
-    } else if (progress < 100) {
-      return '成熟期';
-    } else {
-      return '完全成熟';
-    }
+    if (progress < 25) return '萌芽期';
+    if (progress < 55) return '幼苗期';
+    if (progress < 85) return '抽枝期';
+    if (progress < 100) return '结蕾期';
+    return '可采摘';
   }
 
-  /**
-   * 强制重新渲染
-   */
   public forceRender(): void {
     this.update();
   }
-} 
+}

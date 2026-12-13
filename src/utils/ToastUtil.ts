@@ -44,9 +44,10 @@ export class ToastUtil {
     // 获取全局game对象
     const game = (window as any).game;
 
-    if (game && game.eventSystem) {
+    const bus = game && (game.events || game.eventSystem);
+    if (bus) {
       // 通过事件系统发送消息
-      game.eventSystem.emit('message:show', {
+      bus.emit('message:show', {
         type,
         content: message
       });

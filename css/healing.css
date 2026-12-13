@@ -1,1220 +1,769 @@
-/* 治疗系统样式 */
+/* 草药灵愈技能槽位与灵愈所界面 - 吉卜力草本魔导书风格 */
 
-/* 技能槽位容器 */
+/* ==================== 1. 农场底部灵愈技能停靠栏 ==================== */
 .healing-skill-slots {
-  position: fixed;
-  bottom: 80px; /* 移动到野兽数据栏下方 */
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100%;
-  max-width: 500px; /* 与农场宽度对齐 */
-  border-radius: var(--border-radius);
-  padding: 8px 15px;
-  z-index: 999;
-  display: none; /* 默认隐藏，只在农场页面显示 */
+    width: 100%;
+    background: rgba(252, 249, 242, 0.92);
+    backdrop-filter: blur(8px);
+    border: 1.5px solid rgba(154, 134, 108, 0.48);
+    border-radius: 16px;
+    padding: 7px 10px 8px;
+    box-shadow: 0 5px 16px rgba(74, 60, 51, 0.12);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
 }
 
-/* 技能槽位头部 */
+/* 顶部灵力泉流条（常驻清晰显示） */
 .skill-slots-header {
-  margin-bottom: 8px;
-  display: flex; /* 修改为flex布局，当有buff时显示 */
-  opacity: 0; /* 默认透明 */
-  transition: opacity 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    opacity: 1;
 }
 
-/* 当有buff时显示魔法条头部 */
-.skill-slots-header.has-buffs {
-  opacity: 1;
-}
-
-/* 魔法值条容器 */
 .mana-bar-container {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .mana-label {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-color);
-  min-width: 40px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #3E6678;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
 }
 
 .mana-bar {
-  flex: 1;
-  height: 16px;
-  background-color: rgba(255, 255, 255, 0.3);
-  border-radius: 8px;
-  border: 1px solid var(--dark-color);
-  position: relative;
-  overflow: visible; /* 允许buff图标超出边界 */
+    flex: 1;
+    height: 14px;
+    background: #E5E0D2;
+    border-radius: 999px;
+    border: 1px solid rgba(94, 128, 145, 0.45);
+    position: relative;
+    overflow: hidden;
 }
 
 .mana-bar-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #4A90E2, #7BB3F0);
-  transition: width 0.3s ease;
-  border-radius: 7px;
+    height: 100%;
+    background: linear-gradient(90deg, #589BB8 0%, #83C3DC 100%);
+    border-radius: 999px;
+    transition: width 0.3s ease;
 }
 
 .mana-bar-fill.medium {
-  background: linear-gradient(90deg, #F5A623, #F8C471);
+    background: linear-gradient(90deg, #D99B43 0%, #F0BE6D 100%);
 }
 
 .mana-bar-fill.low {
-  background: linear-gradient(90deg, #D0021B, #E74C3C);
+    background: linear-gradient(90deg, #C95B49 0%, #E38170 100%);
 }
 
 .mana-text {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 10px;
-  font-weight: bold;
-  color: var(--text-color);
-  text-shadow: 1px 1px 1px rgba(255, 255, 255, 0.8);
-}
-
-/* 技能槽位网格 */
-.skill-slots-grid {
-  display: flex;
-  justify-content: space-around;
-  gap: 8px;
-  position: relative;
-  background: linear-gradient(90deg, 
-    #4A90E2 0%, 
-    #5BA3F5 var(--mana-percentage, 100%), 
-    rgba(200, 200, 200, 0.3) var(--mana-percentage, 100%), 
-    rgba(200, 200, 200, 0.3) 100%
-  );
-  border-radius: var(--border-radius);
-  padding: 8px;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-/* 单个技能槽位 */
-.healing-skill-slot {
-  flex: 1;
-  max-width: 70px;
-  aspect-ratio: 1;
-  background-color: rgba(255, 255, 255, 0.9);
-  border: 2px solid var(--dark-color);
-  border-radius: var(--border-radius);
-  position: relative;
-  cursor: pointer;
-  transition: all 0.2s var(--animation-timing);
-  overflow: hidden;
-  backdrop-filter: blur(2px);
-}
-
-.healing-skill-slot:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px var(--shadow-color);
-}
-
-.healing-skill-slot:active {
-  transform: translateY(0);
-}
-
-/* 槽位编号 */
-.slot-number {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 16px;
-  height: 16px;
-  background-color: var(--accent-color);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  font-weight: bold;
-  color: var(--text-color);
-  z-index: 2;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-}
-
-/* 快捷键提示 */
-.slot-hotkey {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 14px;
-  height: 14px;
-  background-color: rgba(0, 0, 0, 0.7);
-  border-radius: 3px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 8px;
-  font-weight: bold;
-  color: white;
-  z-index: 2;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-}
-
-/* 槽位内容 */
-.slot-content {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 4px;
-  z-index: 1;
-}
-
-.skill-info {
-  text-align: center;
-  width: 100%;
-}
-
-.skill-icon {
-  font-size: 20px;
-  margin-bottom: 2px;
-}
-
-.skill-name {
-  font-size: 8px;
-  font-weight: 500;
-  color: var(--text-color);
-  margin-bottom: 1px;
-  line-height: 1;
-}
-
-.skill-mana {
-  font-size: 7px;
-  color: var(--primary-color);
-  font-weight: bold;
-}
-
-.empty-slot {
-  font-size: 10px;
-  color: var(--text-color);
-  opacity: 0.5;
-}
-
-/* 冷却覆盖层 */
-.slot-cooldown-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.7);
-  display: none;
-  align-items: center;
-  justify-content: center;
-  z-index: 3;
-}
-
-.cooldown-text {
-  color: white;
-  font-size: 12px;
-  font-weight: bold;
-  text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.8);
-}
-
-/* 技能槽位状态 */
-.healing-skill-slot.active {
-  border-color: var(--accent-color);
-  box-shadow: 0 0 12px rgba(232, 192, 125, 0.6);
-  background-color: rgba(232, 192, 125, 0.1);
-}
-
-.healing-skill-slot.on-cooldown {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.healing-skill-slot.insufficient-mana-state {
-  border-color: #D0021B;
-  background-color: rgba(208, 2, 27, 0.1);
-}
-
-/* 动画效果 */
-.healing-skill-slot.insufficient-mana {
-  animation: shake 0.5s ease-in-out;
-}
-
-.healing-skill-slot.on-cooldown-click {
-  animation: pulse-red 0.3s ease-in-out;
-}
-
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-3px); }
-  75% { transform: translateX(3px); }
-}
-
-@keyframes pulse-red {
-  0%, 100% { background-color: var(--light-color); }
-  50% { background-color: rgba(208, 2, 27, 0.3); }
-}
-
-/* 治疗系统主界面 */
-.healing-system-ui {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-/* 标签栏 */
-.healing-tabs {
-  display: flex;
-  border-bottom: 2px solid var(--dark-color);
-  background-color: var(--secondary-color);
-}
-
-.healing-tab {
-  flex: 1;
-  padding: 12px;
-  background-color: transparent;
-  border: none;
-  color: var(--text-color);
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s var(--animation-timing);
-  border-bottom: 3px solid transparent;
-}
-
-.healing-tab:hover {
-  background-color: rgba(255, 255, 255, 0.1);
-}
-
-.healing-tab.active {
-  background-color: var(--light-color);
-  border-bottom-color: var(--accent-color);
-}
-
-/* 标签内容 */
-.healing-content {
-  flex: 1;
-  overflow-y: auto;
-  padding: 15px;
-}
-
-.healing-tab-content {
-  display: none;
-}
-
-.healing-tab-content.active {
-  display: block;
-}
-
-/* 已装备技能区域 */
-.equipped-skills-section {
-  margin-bottom: 20px;
-}
-
-.equipped-skills-section h3 {
-  margin-bottom: 10px;
-  color: var(--text-color);
-  font-size: 16px;
-}
-
-.equipped-skills-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-}
-
-.skill-slot {
-  aspect-ratio: 1;
-  background-color: var(--light-color);
-  border: 2px solid var(--dark-color);
-  border-radius: var(--border-radius);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  cursor: pointer;
-  transition: all 0.2s var(--animation-timing);
-}
-
-.skill-slot:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px var(--shadow-color);
-}
-
-.skill-slot .slot-number {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  width: 20px;
-  height: 20px;
-  background-color: var(--accent-color);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: bold;
-  color: var(--text-color);
-}
-
-.skill-slot .slot-content {
-  text-align: center;
-  padding: 8px;
-}
-
-.skill-slot .slot-label {
-  position: absolute;
-  bottom: 4px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 10px;
-  color: var(--text-color);
-  opacity: 0.7;
-}
-
-/* 拥有的技能区域 */
-.owned-skills-section h3 {
-  margin-bottom: 10px;
-  color: var(--text-color);
-  font-size: 16px;
-}
-
-.owned-skills-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.owned-skill-item {
-  background-color: var(--light-color);
-  border: 2px solid var(--dark-color);
-  border-radius: var(--border-radius);
-  padding: 12px;
-  transition: all 0.2s var(--animation-timing);
-}
-
-.owned-skill-item:hover {
-  box-shadow: 0 2px 8px var(--shadow-color);
-}
-
-.owned-skill-item.equipped {
-  border-color: var(--accent-color);
-  background-color: rgba(232, 192, 125, 0.1);
-}
-
-.skill-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 4px;
-}
-
-.skill-header .skill-name {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-color);
-}
-
-.skill-slot-indicator {
-  background-color: var(--accent-color);
-  color: var(--text-color);
-  padding: 2px 6px;
-  border-radius: 10px;
-  font-size: 10px;
-  font-weight: bold;
-}
-
-.skill-description {
-  font-size: 12px;
-  color: var(--text-color);
-  opacity: 0.8;
-  margin-bottom: 6px;
-}
-
-.skill-stats {
-  display: flex;
-  gap: 12px;
-  font-size: 11px;
-  color: var(--primary-color);
-  font-weight: 500;
-}
-
-.skill-effect {
-  font-size: 10px;
-  color: var(--text-color);
-  opacity: 0.6;
-  margin-top: 4px;
-}
-
-/* 研制页面占位符 */
-.research-placeholder {
-  text-align: center;
-  padding: 40px;
-  color: var(--text-color);
-  opacity: 0.6;
-}
-
-/* ==================== 新技能界面样式 ==================== */
-
-/* 治疗系统主容器 - 嵌入式界面 */
-.healing-system-container {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(240, 248, 255, 0.95));
-  border-radius: 12px;
-  border: 1px solid var(--primary-color);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-/* 移除弹框动画效果 */
-
-/* 已装备技能区域 */
-.equipped-skills-section {
-  padding: 20px;
-  background: linear-gradient(90deg, rgba(74, 144, 226, 0.1), rgba(123, 179, 240, 0.1));
-  border-bottom: 2px solid var(--primary-color);
-}
-
-.equipped-skills-title {
-  font-size: 18px;
-  font-weight: bold;
-  color: var(--dark-color);
-  margin-bottom: 15px;
-  text-align: center;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.equipped-skills-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 15px;
-  max-width: 400px;
-  margin: 0 auto;
-}
-
-.equipped-skill-slot {
-  width: 80px;
-  height: 80px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(240, 248, 255, 0.9));
-  border: 2px solid var(--primary-color);
-  border-radius: 15px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  position: relative;
-  overflow: hidden;
-}
-
-.equipped-skill-slot:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 25px rgba(74, 144, 226, 0.4);
-  border-color: var(--accent-color);
-}
-
-.equipped-skill-slot:active {
-  transform: translateY(-1px);
-}
-
-.equipped-skill-slot .slot-number {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  width: 18px;
-  height: 18px;
-  background: var(--accent-color);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: bold;
-  color: white;
-  z-index: 2;
-}
-
-.equipped-skill-slot .skill-icon {
-  font-size: 24px;
-  margin-bottom: 4px;
-}
-
-.equipped-skill-slot .skill-name {
-  font-size: 9px;
-  font-weight: 500;
-  color: var(--dark-color);
-  text-align: center;
-  line-height: 1.2;
-}
-
-.equipped-skill-slot.empty {
-  background: rgba(200, 200, 200, 0.3);
-  border-style: dashed;
-  color: var(--text-color);
-  opacity: 0.7;
-}
-
-.equipped-skill-slot.empty:hover {
-  background: rgba(74, 144, 226, 0.1);
-  opacity: 1;
-}
-
-/* 技能选择区域 */
-.skill-selection-section {
-  padding: 20px;
-  background: rgba(255, 255, 255, 0.8);
-  border-bottom: 1px solid var(--border-color);
-  display: none;
-}
-
-.skill-selection-section.active {
-  display: block;
-  animation: slideDown 0.3s ease-out;
-}
-
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.skill-selection-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 15px;
-}
-
-.selection-title {
-  font-size: 16px;
-  font-weight: bold;
-  color: var(--dark-color);
-}
-
-.close-selection-btn {
-  background: var(--danger-color);
-  color: white;
-  border: none;
-  border-radius: 8px;
-  padding: 8px 15px;
-  font-size: 12px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.close-selection-btn:hover {
-  background: #c0392b;
-  transform: scale(1.05);
-}
-
-.selection-skills-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-  gap: 10px;
-  max-height: 150px;
-  overflow-y: auto;
-}
-
-/* 所有技能区域 */
-.all-skills-section {
-  flex: 1;
-  padding: 20px;
-  overflow-y: auto;
-}
-
-.all-skills-title {
-  font-size: 18px;
-  font-weight: bold;
-  color: var(--dark-color);
-  margin-bottom: 20px;
-  text-align: center;
-}
-
-.skill-slot-category {
-  margin-bottom: 25px;
-}
-
-.category-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 15px;
-  padding-bottom: 8px;
-  border-bottom: 2px solid var(--primary-color);
-}
-
-.category-title {
-  font-size: 16px;
-  font-weight: bold;
-  color: var(--primary-color);
-}
-
-.category-count {
-  background: var(--primary-color);
-  color: white;
-  border-radius: 12px;
-  padding: 2px 8px;
-  font-size: 12px;
-  font-weight: bold;
-}
-
-.category-skills-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 12px;
-}
-
-/* 技能卡片 */
-.skill-card {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(248, 250, 252, 0.9));
-  border: 2px solid var(--border-color);
-  border-radius: 12px;
-  padding: 12px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  position: relative;
-  overflow: hidden;
-}
-
-.skill-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(74, 144, 226, 0.3);
-  border-color: var(--primary-color);
-}
-
-.skill-card:active {
-  transform: translateY(0);
-}
-
-.skill-card.disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-  background: rgba(200, 200, 200, 0.3);
-}
-
-.skill-card.disabled:hover {
-  transform: none;
-  box-shadow: none;
-  border-color: var(--border-color);
-}
-
-.skill-card.equipped {
-  background: linear-gradient(135deg, rgba(74, 144, 226, 0.2), rgba(123, 179, 240, 0.2));
-  border-color: var(--accent-color);
-}
-
-.skill-card.equipped::after {
-  content: "已装备";
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  background: var(--accent-color);
-  color: white;
-  font-size: 8px;
-  font-weight: bold;
-  padding: 2px 6px;
-  border-radius: 6px;
-}
-
-.skill-card-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.skill-card .skill-icon {
-  font-size: 20px;
-  width: 24px;
-  text-align: center;
-}
-
-.skill-card .skill-name {
-  font-size: 12px;
-  font-weight: bold;
-  color: var(--dark-color);
-  flex: 1;
-}
-
-.skill-mana-cost {
-  background: var(--primary-color);
-  color: white;
-  border-radius: 8px;
-  padding: 2px 6px;
-  font-size: 10px;
-  font-weight: bold;
-}
-
-.skill-description {
-  font-size: 10px;
-  color: var(--text-color);
-  line-height: 1.3;
-  margin-top: 4px;
-}
-
-/* 简化技能卡片样式 */
-.skill-card-simple {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 12px 8px;
-  background: var(--card-bg, rgba(255, 255, 255, 0.95));
-  border: 2px solid var(--border-color, #e0e0e0);
-  border-radius: var(--border-radius, 8px);
-  cursor: pointer;
-  transition: all 0.3s ease;
-  position: relative;
-  min-height: 80px;
-  text-align: center;
-}
-
-.skill-card-simple:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  border-color: var(--primary-color, #007bff);
-}
-
-.skill-card-simple.disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  background: rgba(200, 200, 200, 0.3);
-}
-
-.skill-card-simple.disabled:hover {
-  transform: none;
-  box-shadow: none;
-  border-color: var(--border-color, #e0e0e0);
-}
-
-.skill-card-simple.equipped {
-  border-color: var(--success-color, #28a745);
-  background: rgba(40, 167, 69, 0.1);
-}
-
-.skill-icon-wrapper {
-  position: relative;
-  margin-bottom: 8px;
-}
-
-.skill-icon.clickable {
-  width: 32px;
-  height: 32px;
-  background: var(--primary-color, #007bff);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-size: 16px;
-  transition: all 0.2s ease;
-  cursor: pointer;
-}
-
-.skill-icon.clickable:hover {
-  background: var(--primary-dark, #0056b3);
-  transform: scale(1.1);
-}
-
-.skill-card-simple .skill-name {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-color, #333);
-  line-height: 1.2;
-  word-break: break-word;
-}
-
-.skill-locked-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  font-weight: bold;
-  border-radius: var(--border-radius, 8px);
-}
-
-/* 技能详情弹框样式 */
-.skill-detail-modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10000;
-  padding: 20px;
-  animation: fadeIn 0.3s ease;
-}
-
-.skill-detail-modal {
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-  max-width: 400px;
-  width: 100%;
-  max-height: 80vh;
-  overflow-y: auto;
-  animation: slideUp 0.3s ease;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.skill-detail-header {
-  display: flex;
-  align-items: center;
-  padding: 20px 20px 15px;
-  border-bottom: 2px solid #f0f0f0;
-  position: relative;
-}
-
-.skill-detail-icon {
-  width: 48px;
-  height: 48px;
-  background: var(--primary-color, #007bff);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-size: 24px;
-  margin-right: 15px;
-}
-
-.skill-detail-title {
-  flex: 1;
-}
-
-.skill-detail-title h3 {
-  margin: 0 0 5px 0;
-  font-size: 18px;
-  font-weight: bold;
-  color: var(--text-color, #333);
-}
-
-.skill-detail-type {
-  font-size: 12px;
-  color: var(--text-muted, #666);
-  background: var(--light-bg, #f8f9fa);
-  padding: 4px 8px;
-  border-radius: 12px;
-  display: inline-block;
-}
-
-.skill-detail-close {
-  position: absolute;
-  top: 15px;
-  right: 15px;
-  background: none;
-  border: none;
-  font-size: 20px;
-  color: var(--text-muted, #666);
-  cursor: pointer;
-  padding: 5px;
-  border-radius: 50%;
-  width: 30px;
-  height: 30px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-}
-
-.skill-detail-close:hover {
-  background: rgba(0, 0, 0, 0.1);
-  color: var(--text-color, #333);
-}
-
-.skill-detail-content {
-  padding: 20px;
-}
-
-.skill-detail-description {
-  margin-bottom: 20px;
-}
-
-.skill-detail-description h4 {
-  margin: 0 0 10px 0;
-  font-size: 14px;
-  font-weight: bold;
-  color: var(--text-color, #333);
-}
-
-.skill-detail-description p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--text-muted, #666);
-}
-
-.skill-detail-stats {
-  display: grid;
-  gap: 12px;
-}
-
-.skill-stat {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 12px;
-  background: var(--light-bg, #f8f9fa);
-  border-radius: 6px;
-  border-left: 3px solid var(--primary-color, #007bff);
-}
-
-.stat-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-color, #333);
-}
-
-.stat-value {
-  font-size: 13px;
-  font-weight: bold;
-  color: var(--primary-color, #007bff);
-}
-
-/* 技能槽位间buff图标样式 */
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    color: #2E3C43;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85);
+}
+
+/* 节流施法等状态 Buff 容器 */
 .skill-slots-buffs {
-  position: absolute;
-  top: -30px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 15;
-  pointer-events: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
 }
 
 .mana-efficiency-buff {
-  position: relative;
-  z-index: 16;
-  display: inline-block;
-  font-size: 20px;
-  animation: manaBuffPulse 1.5s ease-in-out infinite;
-  filter: drop-shadow(0 0 8px #FFD700);
-  cursor: help;
-  transition: transform 0.2s ease;
-  background: rgba(255, 215, 0, 0.95);
-  border-radius: 50%;
-  padding: 4px 6px;
-  border: 2px solid #FFD700;
-  box-shadow: 0 0 12px rgba(255, 215, 0, 0.6);
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #FFF6DC;
+    border: 1px solid #D9A13B;
+    font-size: 10px;
+    font-weight: 700;
+    color: #8A5D14;
 }
 
-.mana-efficiency-buff:hover {
-  transform: scale(1.3);
-}
-
-.buff-countdown {
-  position: absolute;
-  bottom: -8px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 10px;
-  color: #333;
-  font-weight: bold;
-  text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.8);
-  background: rgba(255, 215, 0, 0.9);
-  border-radius: 8px;
-  padding: 1px 4px;
-  border: 1px solid #FFD700;
-}
-
-@keyframes manaBuffPulse {
-  0% { 
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% { 
-    transform: scale(1.1);
-    opacity: 0.9;
-  }
-  100% { 
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-/* 魔法条布局调整 */
-.mana-bar {
-  display: flex;
-  align-items: center;
-  position: relative;
-}
-
-.mana-text {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 11px;
-  font-weight: 600;
-  color: white;
-  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7);
-  z-index: 2;
-}
-
-/* 响应式设计 */
-@media (max-width: 768px) {
-  .healing-system-container {
-    width: 95%;
-    height: 85%;
-  }
-
-  .equipped-skills-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-  }
-
-  .equipped-skill-slot {
-    width: 70px;
-    height: 70px;
-  }
-
-  .category-skills-grid {
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+/* 四槽位横向对称网格 */
+.skill-slots-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
     gap: 8px;
-  }
+    width: 100%;
+}
 
-  .skill-card {
-    padding: 8px;
-  }
-  
-  .skill-detail-modal {
-    margin: 10px;
-    max-height: 85vh;
-  }
-  
-  .skill-detail-header {
-    padding: 15px 15px 10px;
-  }
-  
-  .skill-detail-content {
-    padding: 15px;
-  }
-  
-  .skill-detail-icon {
+.healing-skill-slot {
+    height: 62px;
+    background: linear-gradient(180deg, #FFFDF9 0%, #F3ECDC 100%);
+    border: 1.5px solid #B7A58C;
+    border-radius: 12px;
+    position: relative;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.healing-skill-slot:hover {
+    transform: translateY(-2px);
+    border-color: #5E8C6A;
+    box-shadow: 0 4px 10px rgba(74, 60, 51, 0.14);
+}
+
+.healing-skill-slot:active {
+    transform: scale(0.97);
+}
+
+/* 单一精致槽位角标（移除重复双角标） */
+.healing-skill-slot .slot-number {
+    position: absolute;
+    top: 3px;
+    left: 4px;
+    width: 15px;
+    height: 15px;
+    background: #EFE4CC;
+    border: 1px solid #B8A384;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 700;
+    color: #594A41;
+    z-index: 2;
+}
+
+.healing-skill-slot .slot-content {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 6px;
+}
+
+.healing-skill-slot .skill-info {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    justify-content: center;
+}
+
+.healing-skill-slot .skill-icon {
+    width: 30px;
+    height: 30px;
+    margin: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.healing-skill-slot .skill-icon svg {
+    width: 100%;
+    height: 100%;
+}
+
+.healing-skill-slot .skill-meta-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    line-height: 1.2;
+}
+
+.healing-skill-slot .skill-name {
+    font-size: 11px;
+    font-weight: 700;
+    color: #4A3C33;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+.healing-skill-slot .skill-mana {
+    font-size: 10px;
+    color: #46788E;
+    font-weight: 700;
+}
+
+.healing-skill-slot .empty-slot {
+    font-size: 11px;
+    color: #9A8B7A;
+    font-weight: 600;
+}
+
+.slot-cooldown-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(54, 44, 36, 0.68);
+    backdrop-filter: blur(1px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 3;
+}
+
+.cooldown-text {
+    color: #FFFDF8;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.healing-skill-slot.active {
+    border-color: #4E9A5E;
+    background: linear-gradient(180deg, #F4FBF2 0%, #E1F1DD 100%);
+    box-shadow: 0 0 0 2px rgba(78, 154, 94, 0.35);
+}
+
+.healing-skill-slot.on-cooldown {
+    cursor: not-allowed;
+}
+
+.healing-skill-slot.insufficient-mana-state {
+    border-color: #D4796A;
+    opacity: 0.78;
+}
+
+.healing-skill-slot.insufficient-mana {
+    animation: shake 0.4s ease-in-out;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+}
+
+/* ==================== 2. 治疗副面板（森之草药灵愈所） ==================== */
+.rescue-panel {
+    padding: 14px 16px 20px;
+}
+
+.rescue-panel .skill-list {
+    display: block;
+}
+
+.healing-system-container {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* 已装备四象灵术祭坛 */
+.equipped-skills-section {
+    padding: 16px;
+    background: var(--surface-card);
+    border: 1.5px solid var(--border-warm);
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(74, 60, 51, 0.06);
+}
+
+.equipped-skills-title {
+    font-family: var(--serif-font);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-color);
+    margin: 0 0 12px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.equipped-skills-hint {
+    font-family: var(--sans-font);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+.equipped-skills-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    width: 100%;
+}
+
+.equipped-skill-slot {
+    min-height: 94px;
+    padding: 10px 6px 8px;
+    background: linear-gradient(180deg, #FFFDF8 0%, #F3EBDA 100%);
+    border: 1.5px solid #B7A489;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+}
+
+.equipped-skill-slot:hover {
+    transform: translateY(-2px);
+    border-color: var(--primary-color);
+    box-shadow: 0 6px 16px rgba(94, 140, 106, 0.18);
+}
+
+.equipped-skill-slot.selected-slot {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(94, 140, 106, 0.3);
+    background: linear-gradient(180deg, #F6FCF5 0%, #E4F2E2 100%);
+}
+
+.equipped-skill-slot .slot-number {
+    position: absolute;
+    top: 5px;
+    left: 6px;
+    width: 18px;
+    height: 18px;
+    background: var(--accent-color);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    color: #4A3825;
+}
+
+.equipped-skill-slot .skill-icon {
     width: 40px;
     height: 40px;
-    font-size: 20px;
-    margin-right: 12px;
-  }
-  
-  .skill-detail-title h3 {
+    margin: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.equipped-skill-slot .skill-icon svg {
+    width: 100%;
+    height: 100%;
+}
+
+.equipped-skill-slot .skill-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-color);
+    text-align: center;
+    margin: 0;
+    line-height: 1.2;
+}
+
+.equipped-skill-slot .slot-role-tag {
+    font-size: 10px;
+    color: var(--text-muted);
+}
+
+.equipped-skill-slot.empty {
+    background: rgba(239, 231, 212, 0.5);
+    border-style: dashed;
+}
+
+/* 槽位技能替换抽屉 */
+.skill-selection-section {
+    padding: 14px 16px;
+    background: linear-gradient(135deg, #F5FAF4 0%, #EBF4EA 100%);
+    border: 1.5px solid #88AF8E;
+    border-radius: 16px;
+    display: none;
+}
+
+.skill-selection-section.active {
+    display: block;
+    animation: fadeLift 0.2s ease-out;
+}
+
+.skill-selection-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.selection-title {
+    font-family: var(--serif-font);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--primary-deep);
+}
+
+.close-selection-btn {
+    background: #FFFDF8;
+    color: var(--text-color);
+    border: 1.5px solid var(--border-warm);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.selection-skills-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 10px;
+}
+
+/* 全部草药灵术秘典列表 */
+.all-skills-section {
+    background: var(--surface-card);
+    border: 1.5px solid var(--border-warm);
+    border-radius: 16px;
+    padding: 16px;
+}
+
+.all-skills-title {
+    font-family: var(--serif-font);
     font-size: 16px;
-  }
-}
-
-@media (max-width: 480px) {
-  .healing-system-container {
-    width: 98%;
-    height: 90%;
-  }
-
-  .equipped-skills-section,
-  .all-skills-section {
-    padding: 15px;
-  }
-
-  .equipped-skills-grid {
+    font-weight: 700;
+    color: var(--text-color);
+    margin: 0 0 14px 0;
+    display: flex;
+    align-items: center;
     gap: 8px;
-  }
+}
 
-  .equipped-skill-slot {
-    width: 60px;
-    height: 60px;
-  }
+.skill-slot-category {
+    margin-bottom: 18px;
+}
 
-  .category-skills-grid {
-    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
-  }
-  
-  .skill-card-simple {
-    padding: 8px 6px;
-    min-height: 70px;
-  }
-  
-  .skill-icon.clickable {
-    width: 28px;
-    height: 28px;
+.skill-slot-category:last-child {
+    margin-bottom: 0;
+}
+
+.category-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px dashed var(--border-warm);
+}
+
+.category-title {
     font-size: 14px;
-  }
-  
-  .skill-card-simple .skill-name {
+    font-weight: 700;
+    color: var(--primary-deep);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.category-count {
+    background: rgba(94, 140, 106, 0.16);
+    color: var(--primary-deep);
+    border-radius: 999px;
+    padding: 1px 9px;
     font-size: 11px;
-  }
-  
-  .skill-detail-modal-overlay {
-    padding: 10px;
-  }
-  
-  .skill-detail-modal {
-    max-height: 90vh;
-  }
+    font-weight: 700;
 }
 
-/* 治疗特效样式 */
-.healing-effect {
-  pointer-events: none;
-  z-index: 15000;
-  font-size: 14px;
-  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
-  animation: floatUp 1s forwards;
+.category-skills-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+    gap: 10px;
 }
 
-.global-healing-effect {
-  pointer-events: none;
-  position: fixed !important;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 15000;
-  font-size: 18px;
-  font-weight: bold;
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
-  background: linear-gradient(45deg, #4CAF50, #8BC34A);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  animation: pulse 1s forwards;
+/* 单张技能符文卡（彻底消除图标左偏与遮罩错位） */
+.skill-card-simple {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px 8px 10px;
+    background: linear-gradient(180deg, #FFFDF9 0%, #F5EFE1 100%);
+    border: 1.5px solid #D3C3AA;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    text-align: center;
+}
+
+.skill-card-simple:hover {
+    transform: translateY(-2px);
+    border-color: var(--primary-color);
+    box-shadow: 0 4px 12px rgba(74, 60, 51, 0.12);
+}
+
+.skill-card-simple.equipped {
+    background: linear-gradient(180deg, #F5FBF4 0%, #E3F0E1 100%);
+    border-color: var(--primary-color);
+}
+
+.skill-card-simple.equipped::after {
+    content: '已装配';
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    background: var(--primary-color);
+    color: #FFFDF8;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 6px;
+}
+
+.skill-card-simple.disabled {
+    opacity: 0.62;
+    background: #EFEAE0;
+}
+
+.skill-card-simple .skill-icon-wrapper {
+    position: relative;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+}
+
+.skill-card-simple .skill-icon {
+    width: 42px;
+    height: 42px;
+    margin: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.skill-card-simple .skill-icon svg {
+    width: 100%;
+    height: 100%;
+}
+
+.skill-card-simple .skill-locked-overlay {
+    position: absolute;
+    bottom: -3px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(74, 60, 51, 0.85);
+    color: #FFFDF8;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.skill-card-simple .skill-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-color);
+    margin: 0;
+    line-height: 1.25;
+}
+
+.skill-card-simple .skill-mini-cost {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+/* ==================== 3. 技能详情弹窗 ==================== */
+.skill-detail-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(40, 32, 26, 0.56);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2200;
+    padding: 16px;
+}
+
+.skill-detail-modal {
+    width: 100%;
+    max-width: 400px;
+    background: var(--light-color);
+    background-image: var(--paper-texture);
+    border: 2px solid var(--border-warm);
+    border-radius: 20px;
+    box-shadow: 0 20px 48px rgba(38, 29, 21, 0.35);
+    overflow: hidden;
+    animation: fadeLift 0.22s ease-out;
+}
+
+.skill-detail-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 18px;
+    background: linear-gradient(135deg, #EFE6D2 0%, #DCE8D8 100%);
+    border-bottom: 1.5px solid var(--border-warm);
+}
+
+.skill-detail-icon {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.skill-detail-icon svg {
+    width: 100%;
+    height: 100%;
+}
+
+.skill-detail-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.skill-detail-title h3 {
+    font-family: var(--serif-font);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-color);
+    margin: 0 0 3px 0;
+}
+
+.skill-detail-type {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--primary-deep);
+}
+
+.skill-detail-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(89, 74, 65, 0.25);
+    background: rgba(255, 253, 248, 0.8);
+    color: var(--text-color);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.skill-detail-content {
+    padding: 16px 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.skill-detail-description {
+    background: var(--surface-card);
+    border: 1px solid var(--border-warm);
+    border-radius: 12px;
+    padding: 12px 14px;
+}
+
+.skill-detail-description h4 {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin: 0 0 6px 0;
+}
+
+.skill-detail-description p {
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--text-color);
+    margin: 0;
+}
+
+.skill-detail-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.skill-stat {
+    background: var(--surface-card);
+    border: 1px solid var(--border-warm);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.skill-stat .stat-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    min-width: 0;
+}
+
+.skill-stat .stat-value {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary-deep);
+}
+
+@media (max-width: 520px) {
+    .healing-skill-slots {
+        padding: 6px 8px 7px;
+        gap: 5px;
+    }
+
+    .skill-slots-grid {
+        gap: 6px;
+    }
+
+    .healing-skill-slot {
+        height: 56px;
+    }
+
+    .healing-skill-slot .skill-info {
+        flex-direction: column;
+        gap: 1px;
+    }
+
+    .healing-skill-slot .skill-icon {
+        width: 24px;
+        height: 24px;
+    }
+
+    .healing-skill-slot .skill-meta-col {
+        align-items: center;
+    }
+
+    .healing-skill-slot .skill-name {
+        font-size: 10px;
+    }
+
+    .healing-skill-slot .skill-mana {
+        font-size: 9px;
+    }
+
+    .equipped-skills-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
 }

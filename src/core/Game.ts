@@ -23,6 +23,8 @@ import { HealingPanelRenderer } from '../renderers/HealingPanelRenderer';
 import { EffectsRenderer } from '../renderers/EffectsRenderer';
 import { BeastBarRenderer } from '../renderers/BeastBarRenderer';
 import { PetRenderer } from '../renderers/PetRenderer';
+import { SeedRenderer } from '../renderers/SeedRenderer';
+import { TalentRenderer } from '../renderers/TalentRenderer';
 import { AttackRangeRenderer } from '../renderers/AttackRangeRenderer';
 import { GameConfig } from './GameConfig';
 import { BattleEvents } from '../constants/EventConstants';
@@ -56,10 +58,11 @@ export class Game {
   private topBarRenderer: TopBarRenderer;
   private bottomNavRenderer: BottomNavRenderer;
   private sidePanelRenderer: SidePanelRenderer;
-  // private tooltipRenderer: TooltipRenderer; // 暂时注释未使用的渲染器
   private effectsRenderer: EffectsRenderer;
   private beastBarRenderer: BeastBarRenderer;
   private petRenderer: PetRenderer;
+  private seedRenderer: SeedRenderer;
+  private talentRenderer: TalentRenderer;
   private attackRangeRenderer: AttackRangeRenderer;
   private healingSkillSlotsRenderer: HealingSkillSlotsRenderer;
   private healingPanelRenderer: HealingPanelRenderer;
@@ -82,10 +85,11 @@ export class Game {
     this.topBarRenderer = new TopBarRenderer(this.gameStore, this.eventSystem);
     this.bottomNavRenderer = new BottomNavRenderer(this.gameStore, this.eventSystem);
     this.sidePanelRenderer = new SidePanelRenderer(this.gameStore, this.eventSystem);
-    // this.tooltipRenderer = new TooltipRenderer(); // 暂时注释未使用的渲染器
     this.effectsRenderer = new EffectsRenderer();
     this.beastBarRenderer = new BeastBarRenderer(this.gameState, this.eventSystem);
     this.petRenderer = new PetRenderer(this.gameStore, this.eventSystem);
+    this.seedRenderer = new SeedRenderer(this.gameStore, this.eventSystem);
+    this.talentRenderer = new TalentRenderer(this.gameStore, this.eventSystem);
     this.attackRangeRenderer = new AttackRangeRenderer(this.gameState, this.eventSystem);
     this.healingSkillSlotsRenderer = new HealingSkillSlotsRenderer(this.eventSystem, this.gameState);
     this.healingPanelRenderer = new HealingPanelRenderer(this.eventSystem);
@@ -116,16 +120,11 @@ export class Game {
     console.log('启动游戏...');
 
     // 设置魔力恢复定时器
-    // 根据配置的每秒恢复速率计算恢复间隔
-    // 公式: 1000毫秒 / (每秒恢复值 / 每次恢复的量)
-    // 这里每次恢复1点，所以直接用1000除以每秒恢复率即可
     const manaRegenInterval = 1000 / (this.gameConfig.magicRegenRate / 60);
     setInterval(() => {
       if (this.gameState.mana < this.gameState.maxMana) {
         this.gameState.updateMana(1);
-        // 通知状态已更改
         this.gameState.notifyStateChanged();
-
         this.uiManager.updateUI();
       }
     }, manaRegenInterval);
@@ -156,6 +155,8 @@ export class Game {
         sidePanel: this.sidePanelRenderer,
         beastBar: this.beastBarRenderer,
         pet: this.petRenderer,
+        seed: this.seedRenderer,
+        talent: this.talentRenderer,
         attackRange: this.attackRangeRenderer,
         healingSlots: this.healingSkillSlotsRenderer,
         healingPanel: this.healingPanelRenderer
@@ -165,21 +166,16 @@ export class Game {
     // 启动游戏主循环
     this.startGameLoop();
 
-    // 确保所有UI渲染器强制渲染一次
-    console.log('强制渲染所有UI组件...');
+    // 确保所有UI渲染器立即渲染
     this.farmRenderer.forceRender();
     this.topBarRenderer.forceRender();
     this.bottomNavRenderer.forceRender();
     this.sidePanelRenderer.forceRender();
     this.petRenderer.forceRender();
+    this.seedRenderer.forceRender();
+    this.talentRenderer.forceRender();
     this.healingSkillSlotsRenderer.forceRender();
-
-    // 确保野兽数据栏被渲染，并且添加了延迟执行，确保在DOM完全加载后渲染
-    console.log('强制渲染野兽数据栏...');
-    setTimeout(() => {
-      console.log('延迟执行野兽数据栏渲染...');
-      this.beastBarRenderer.render();
-    }, 1000);
+    this.beastBarRenderer.render();
 
     // 发送游戏初始化完成事件
     this.eventSystem.emit(GameEvents.GAME_INITIALIZED, null);

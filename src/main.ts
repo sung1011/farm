@@ -1,4 +1,5 @@
 import { Game } from './core/Game';
+import { ILLUSTRATION_ASSETS } from './ui/ArtAssets';
 import './styles/animations.css';
 
 console.log('游戏正在初始化...');
@@ -6,6 +7,11 @@ console.log('游戏正在初始化...');
 // 在DOM加载完成后初始化游戏
 document.addEventListener('DOMContentLoaded', () => {
   console.log('DOM加载完成');
+
+  const backdrop = document.querySelector('.pastoral-backdrop') as HTMLElement | null;
+  if (backdrop) {
+    backdrop.style.backgroundImage = `linear-gradient(180deg, rgba(247, 243, 232, 0.36) 0%, rgba(247, 243, 232, 0.2) 45%, rgba(236, 228, 208, 0.52) 100%), url('${ILLUSTRATION_ASSETS.pastoralValleyBg}')`;
+  }
 
   // 创建动画样式
   createAnimationStyles();
