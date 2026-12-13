@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调试功能2行布局测试 - 15个技能容量</title>
+    <link rel="stylesheet" href="css/topBar.css">
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+        }
+        
+        .test-container {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+        
+        .test-title {
+            text-align: center;
+            color: #6A8D73;
+            margin-bottom: 20px;
+        }
+        
+        .layout-demo {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: linear-gradient(135deg, #F6F2E9 0%, #E8C07D 20%, #AEC3B0 100%);
+            border: 2px solid #6A8D73;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        
+        .row {
+            display: flex;
+            gap: 12px;
+        }
+        
+        .slot-info {
+            font-size: 12px;
+            color: #6A8D73;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        .test-btn {
+            background: var(--primary-color, #007bff);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 8px 16px;
+            cursor: pointer;
+            margin: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1 class="test-title">调试功能2行布局测试 - 15个技能容量</h1>
+        
+        <div class="slot-info">测试布局：槽1-2在第一行，槽3-4在第二行，每个槽位可容纳15个技能</div>
+        
+        <div class="layout-demo">
+            <!-- 第一行：槽1和槽2 -->
+            <div class="row">
+                <div class="debug-skill-slot-group row-layout">
+                    <h4>槽1 单体</h4>
+                    <div class="debug-skill-list row-layout" id="slot1-list">
+                        <!-- 槽1的技能按钮将通过JavaScript添加 -->
+                    </div>
+                </div>
+                
+                <div class="debug-skill-slot-group row-layout">
+                    <h4>槽2 群体</h4>
+                    <div class="debug-skill-list row-layout" id="slot2-list">
+                        <!-- 槽2的技能按钮将通过JavaScript添加 -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 第二行：槽3和槽4 -->
+            <div class="row">
+                <div class="debug-skill-slot-group row-layout">
+                    <h4>槽3 控制</h4>
+                    <div class="debug-skill-list row-layout" id="slot3-list">
+                        <!-- 槽3的技能按钮将通过JavaScript添加 -->
+                    </div>
+                </div>
+                
+                <div class="debug-skill-slot-group row-layout">
+                    <h4>槽4 增益</h4>
+                    <div class="debug-skill-list row-layout" id="slot4-list">
+                        <!-- 槽4的技能按钮将通过JavaScript添加 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div style="text-align: center; margin-top: 20px;">
+            <button class="test-btn" onclick="addTestSkills()">添加15个测试技能到每个槽位</button>
+            <button class="test-btn" onclick="clearSkills()">清空所有技能</button>
+        </div>
+        
+        <div style="margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px;">
+            <h3>测试说明：</h3>
+            <ul>
+                <li>每个槽位最多显示15个技能按钮</li>
+                <li>按钮高度统一为28px</li>
+                <li>只显示技能名称，简化布局</li>
+                <li>支持滚动查看所有技能</li>
+                <li>技能名超过4个字会被截断</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // 测试技能数据
+        const testSkills = [
+            { name: '疗伤', equipped: false },
+            { name: '治疗链', equipped: true },
+            { name: '快速治疗', equipped: false },
+            { name: '强化治疗', equipped: false },
+            { name: '生命恢复', equipped: false },
+            { name: '急救', equipped: false },
+            { name: '回春', equipped: false },
+            { name: '治愈', equipped: false },
+            { name: '神圣治疗', equipped: false },
+            { name: '生命之光', equipped: false },
+            { name: '恢复术', equipped: false },
+            { name: '治疗波', equipped: false },
+            { name: '生命源泉', equipped: false },
+            { name: '治疗光环', equipped: false },
+            { name: '生命祝福', equipped: false }
+        ];
+        
+        function addTestSkills() {
+            for (let slotIndex = 1; slotIndex <= 4; slotIndex++) {
+                const container = document.getElementById(`slot${slotIndex}-list`);
+                container.innerHTML = '';
+                
+                testSkills.forEach((skill, index) => {
+                    const skillButton = document.createElement('button');
+                    skillButton.className = `debug-skill-button row-layout ${skill.equipped ? 'equipped' : ''}`;
+                    
+                    // 限制技能名长度不超过4个字
+                    const skillName = skill.name.length > 4 ? skill.name.substring(0, 4) : skill.name;
+                    skillButton.textContent = `${skillName} ${skill.equipped ? '✓' : ''}`;
+                    
+                    skillButton.addEventListener('click', () => {
+                        alert(`使用技能: ${skill.name} (槽位${slotIndex})`);
+                    });
+                    
+                    container.appendChild(skillButton);
+                });
+            }
+        }
+        
+        function clearSkills() {
+            for (let slotIndex = 1; slotIndex <= 4; slotIndex++) {
+                const container = document.getElementById(`slot${slotIndex}-list`);
+                container.innerHTML = '';
+            }
+        }
+        
+        // 初始化图标
+        feather.replace();
+    </script>
+</body>
+</html>

@@ -2,267 +2,138 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Farm</title>
-    <link rel="stylesheet" href="/css/style.css">
-    <link rel="stylesheet" href="/css/override.css">
-    <link rel="stylesheet" href="/css/talent.css">
-    <link rel="stylesheet" href="/css/season.css">
-    <link rel="stylesheet" href="/css/tutorial.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>农场游戏</title>
+    
+    <!-- Favicon 配置 -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/svg+xml" sizes="16x16" href="/favicon-16x16.svg">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.svg">
+    
+    <!-- SEO Meta 标签 -->
+    <meta name="description" content="一款有趣的农场经营游戏，种植作物，驯服野兽，管理农场">
+    <meta name="keywords" content="农场游戏,种植,野兽,经营,农场管理">
+    <meta name="author" content="农场游戏开发团队">
+    <meta name="theme-color" content="#4CAF50">
+    
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/tileStyles.css">
+    <link rel="stylesheet" href="css/bottomNav.css">
+    <link rel="stylesheet" href="css/topBar.css">
+    <link rel="stylesheet" href="css/override.css">
+    <link rel="stylesheet" href="css/healing.css">
+    <link rel="stylesheet" href="css/beastBar.css">
+    <link rel="stylesheet" href="src/styles/animations.css">
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- 第三方库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+    <script src="https://unpkg.com/feather-icons"></script>
 </head>
-<body>
-    <div id="game-container">
-        <div id="header">
-            <div id="player-info">
-                <div class="player-avatar">👨‍🌾</div>
-                <div class="player-details">
-                    <span id="player-name">农场主</span>
-                    <span id="player-level">Lv.1</span>
-                </div>
-            </div>
-            <div id="resources">
-                <div id="stamina" class="resource-item">
-                    <div class="resource-icon">👷</div>
-                    <div class="resource-details">
-                        <span class="resource-label">工人</span>
-                        <div class="progress-bar">
-                            <div class="progress" id="stamina-bar"></div>
-                        </div>
-                        <span id="stamina-value">100000/100000</span>
-                    </div>
-                </div>
-                <div id="gold" class="resource-item">
-                    <div class="resource-icon">💰</div>
-                    <div class="resource-details">
-                        <span class="resource-label">金币</span>
-                        <span id="gold-value">0</span>
-                    </div>
-                </div>
-                <div id="score" class="resource-item">
-                    <div class="resource-icon">🏆</div>
-                    <div class="resource-details">
-                        <span class="resource-label">积分</span>
-                        <span id="score-value">0</span>
-                    </div>
-                </div>
-                <div id="crops" class="resource-item">
-                    <div class="resource-icon">🌱</div>
-                    <div class="resource-details">
-                        <span class="resource-label">种植</span>
-                        <span id="crop-count">0/10</span>
-                    </div>
-                </div>
-                <div id="help-icon" class="resource-item">
-                    <div class="resource-icon">❓</div>
-                </div>
-            </div>
+<body class="cloud-bg">
+    <!-- 顶部信息栏将由TopBarRenderer动态渲染 -->
+
+    <!-- 中央内容区域 -->
+    <div class="main-content">        
+        <!-- 农场地图 -->
+        <div class="farm-map" id="farm-grid">
+            <!-- 地块将由FarmRenderer动态渲染 -->
         </div>
-        
-        <div id="help-panel" class="panel">
-            <h3>帮助</h3>
-            <div class="help-tabs">
-                <div class="help-tab active" data-tab="intro">简介</div>
-                <div class="help-tab" data-tab="items">物品图鉴</div>
-                <div class="help-tab" data-tab="beasts">野兽图鉴</div>
+    </div>
+
+    <!-- 底部导航栏将由BottomNavRenderer动态渲染 -->
+    <div class="bottom-nav" id="bottom-nav">
+        <button class="nav-btn" data-page="seed">
+            <div class="nav-icon">
+                <i data-feather="aperture"></i>
             </div>
-            <div class="help-content">
-                <div id="help-intro" class="help-tab-content active"></div>
-                <div id="help-items" class="help-tab-content"></div>
-                <div id="help-beasts" class="help-tab-content"></div>
+            <span>种子</span>
+        </button>
+        <button class="nav-btn" data-page="pet">
+            <div class="nav-icon">
+                <i data-feather="heart"></i>
             </div>
+            <span>宠物</span>
+        </button>
+        <button class="nav-btn nav-btn-farm ghibli-shadow active" data-page="farm">
+            <div class="nav-icon">
+                <i data-feather="home"></i>
+            </div>
+            <span>农场</span>
+        </button>
+        <button class="nav-btn" data-page="rescue">
+            <div class="nav-icon">
+                <i data-feather="plus-circle"></i>
+            </div>
+            <span>治疗</span>
+        </button>
+        <button class="nav-btn" data-page="talent">
+            <div class="nav-icon">
+                <i data-feather="star"></i>
+            </div>
+            <span>天赋</span>
+        </button>
+    </div>
+
+    <!-- 消息容器 -->
+    <div class="messages-container" id="messagesContainer">
+        <div class="message-item message-info">
+            <div class="message-content">欢迎来到你的农场！点击地块开始种植吧。</div>
+            <div class="timestamp">刚刚</div>
         </div>
-        
-        <div id="farm-container">
-            <div id="farm-grid"></div>
-            <div id="crop-progress-container"></div>
+    </div>
+
+    <!-- 各种面板容器 (初始隐藏) -->
+    <div class="side-panel" id="seedPanel">
+        <h2 class="panel-title">种子</h2>
+        <div class="seed-panel">
+            <!-- 种子将由SeedRenderer动态渲染 -->
         </div>
-        
-        <div id="status-bar">
-            <div id="scene-status">
-                <span class="status-label">场景:</span>
-                <span id="current-status" class="status-value">种植模式</span>
-            </div>
-            <div id="tile-stats">
-                <span class="status-label">地块统计:</span>
-                <span class="tile-stat" id="growing-crop-count">作物:0</span>
-                <span class="tile-stat" id="mature-crop-count">果实:0</span>
-                <span class="tile-stat" id="item-count">物品:0</span>
-            </div>
+    </div>
+
+    <div class="side-panel" id="petPanel">
+        <h2 class="panel-title">宠物</h2>
+        <div class="pet-panel">
+            <!-- 宠物将由PetRenderer动态渲染 -->
         </div>
-        
-        <div id="toolbar">
-            <button id="water-btn"><span class="tool-icon">🚰</span>水壶</button>
-            <button id="seed-btn"><span class="tool-icon">🌰</span>种子</button>
-            <button id="pet-btn"><span class="tool-icon">🐰</span>宠物</button>
-            <button id="potion-btn"><span class="tool-icon">🧪</span>急救</button>
-            <button id="talent-btn"><span class="tool-icon">🌟</span>天赋</button>
-            <button id="season-btn"><span class="tool-icon">🏅</span>赛季</button>
-        </div>
-
-        <button id="dev-btn" class="dev-btn-corner">GM</button>
-
-        <div id="message-container"></div>
     </div>
 
-    <div id="inventory-panel" class="panel">
-        <h3>道具栏</h3>
-        <div id="inventory-items"></div>
-    </div>
-
-    <div id="market-panel" class="panel">
-        <h3>黑市</h3>
-        <div id="market-items"></div>
-    </div>
-
-    <div id="seed-panel" class="panel">
-        <h3>选择种子</h3>
-        <div id="seed-items"></div>
-    </div>
-
-    <div id="water-panel" class="panel">
-        <h3>选择水壶</h3>
-        <div id="water-items"></div>
-    </div>
-
-    <div id="pet-panel" class="panel">
-        <h3>选择宠物</h3>
-        <div id="pet-items"></div>
-    </div>
-
-    <div id="backpack-panel" class="panel">
-        <h3>背包</h3>
-        <div id="backpack-items"></div>
-    </div>
-
-    <!-- 赛季面板 -->
-    <div id="season-panel" class="panel">
-        <div class="panel-header">
-            <h3>赛季排行榜</h3>
-            <div class="countdown">
-                <span class="countdown-icon">⏱️</span>
-                <span class="countdown-text" id="season-countdown">21:30:45</span>
-            </div>
-            <button class="close-btn">×</button>
-        </div>
-        <div class="panel-content">
-            <div class="season-info">
-                <div class="season-title">当前赛季：重生挑战</div>
-                <div class="season-description">以历史最高重生层级为排名依据，每天22:00结算并重新分组，按照排名发放奖励。</div>
-            </div>
-            
-            <div class="rankings">
-                <div class="rankings-header">
-                    <div>排名</div>
-                    <div>玩家</div>
-                    <div>最高层级</div>
-                    <div>预计奖励</div>
-                </div>
-                <div class="rankings-list" id="rankings-list">
-                    <!-- 排名列表将通过JavaScript动态生成 -->
-                </div>
-            </div>
-            
-            <div class="rewards-section">
-                <div class="rewards-title">奖励预览</div>
-                <div class="rewards-list">
-                    <div class="reward-item">
-                        <div class="reward-rank">第1名</div>
-                        <div class="reward-icon">💰</div>
-                        <div class="reward-value">10000金币</div>
-                    </div>
-                    <div class="reward-item">
-                        <div class="reward-rank">第2名</div>
-                        <div class="reward-icon">💰</div>
-                        <div class="reward-value">5000金币</div>
-                    </div>
-                    <div class="reward-item">
-                        <div class="reward-rank">第3名</div>
-                        <div class="reward-icon">💰</div>
-                        <div class="reward-value">3000金币</div>
-                    </div>
-                    <div class="reward-item">
-                        <div class="reward-rank">第4-10名</div>
-                        <div class="reward-icon">💰</div>
-                        <div class="reward-value">1000金币</div>
-                    </div>
-                    <div class="reward-item">
-                        <div class="reward-rank">第11-20名</div>
-                        <div class="reward-icon">💰</div>
-                        <div class="reward-value">500金币</div>
-                    </div>
-                    <div class="reward-item">
-                        <div class="reward-rank">第21-50名</div>
-                        <div class="reward-icon">💰</div>
-                        <div class="reward-value">200金币</div>
-                    </div>
-                </div>
+    <div class="side-panel" id="rescuePanel">
+        <h2 class="panel-title">治疗技能</h2>
+        <div class="rescue-panel">
+            <div class="skill-list">
+                <!-- 技能将由SkillRenderer动态渲染 -->
             </div>
         </div>
     </div>
 
-    <!-- 开发者面板 -->
-    <div id="dev-panel" class="panel">
-        <h3>开发者工具</h3>
-        <div id="dev-functions">
-            <div class="dev-category">
-                <h4>种植功能</h4>
-                <div class="dev-item">
-                    <span class="dev-item-name">清理所有地块</span>
-                    <button class="dev-function" data-function="clearAllWeeds">执行</button>
-                </div>
-                <div class="dev-item">
-                    <span class="dev-item-name">添加资源(种子/水壶/金币)</span>
-                    <button class="dev-function" data-function="addResources">执行</button>
-                </div>
-                <div class="dev-item">
-                    <span class="dev-item-name">作物立即成熟</span>
-                    <button class="dev-function" data-function="maxCrops">执行</button>
-                </div>
-            </div>
-            <div class="dev-category">
-                <h4>守卫功能</h4>
-                <div class="dev-item">
-                    <span class="dev-item-name">提升遗物层级</span>
-                    <button class="dev-function" data-function="nextLevel">执行</button>
-                </div>
-                <div class="dev-item">
-                    <span class="dev-item-name">直接胜利</span>
-                    <button class="dev-function" data-function="winGuarding">执行</button>
-                </div>
-                <div class="dev-item">
-                    <span class="dev-item-name">直接失败</span>
-                    <button class="dev-function" data-function="loseGuarding">执行</button>
-                </div>
-            </div>
-            <div class="dev-category">
-                <h4>其他功能</h4>
-                <div class="dev-item">
-                    <span class="dev-item-name">解锁所有动物</span>
-                    <button class="dev-function" data-function="unlockAllPets">执行</button>
-                </div>
-                <div class="dev-item">
-                    <span class="dev-item-name">重置游戏</span>
-                    <button class="dev-function" data-function="resetGame">执行</button>
-                </div>
+    <div class="side-panel" id="talentPanel">
+        <h2 class="panel-title">天赋</h2>
+        <div class="talent-panel">
+            <div class="talent-points">可用天赋点: <span id="availableTalentPoints">3</span></div>
+            <div class="talent-grid">
+                <!-- 天赋网格将由TalentRenderer动态渲染 -->
             </div>
         </div>
     </div>
 
-    <script type="module" src="/src/farmSystem.js"></script>
-    <script type="module" src="/src/inventorySystem.js"></script>
-    <script type="module" src="/src/battleSystem.js"></script>
-    <script type="module" src="/src/beastSystem.js"></script>
-    <script type="module" src="/src/skillSystem.js"></script>
-    <script type="module" src="/src/petSystem.js"></script>
-    <script type="module" src="/src/workerSystem.js"></script>
-    <script type="module" src="/src/animationSystem.js"></script>
-    <script type="module" src="/src/uiSystem.js"></script>
-    <script type="module" src="/src/helpSystem.js"></script>
-    <script type="module" src="/src/farm.js"></script>
-    <script type="module" src="/src/talent.js"></script>
-    <script type="module" src="/src/tutorial.js"></script>
-    <script type="module" src="/src/gameCore.js"></script>
-    <script type="module" src="/src/season.js"></script>
-    <script type="module" src="/src/closeModalOnOutsideClick.js"></script>
+    <!-- 脚本 -->
+    <script>
+        // 初始化Feather图标
+        document.addEventListener('DOMContentLoaded', function() {
+            // 确保Feather已加载
+            function initFeather() {
+                if (typeof feather !== 'undefined') {
+                    feather.replace();
+                } else {
+                    setTimeout(initFeather, 50);
+                }
+            }
+            initFeather();
+        });
+    </script>
+    <script src="/src/ui/bottomNavEnhancer.js"></script>
+    <script src="/src/ui/topBarEnhancer.js"></script>
+    <script type="module" src="/src/main.ts"></script>
 </body>
-</html> 
+</html>

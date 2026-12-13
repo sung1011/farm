@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>治疗漂字特效测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f0f0f0;
+        }
+        
+        .test-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .test-tile {
+            width: 100px;
+            height: 100px;
+            background-color: #8bc34a;
+            border: 2px solid #4caf50;
+            border-radius: 8px;
+            position: relative;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        
+        .test-tile:hover {
+            background-color: #7cb342;
+        }
+        
+        /* 治疗漂字动画 */
+        @keyframes healthRegenFloat {
+            0% { 
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+            30% { 
+                opacity: 1;
+                transform: translate(-50%, -60%) scale(1.1);
+            }
+            100% { 
+                opacity: 0;
+                transform: translate(-50%, -80%) scale(0.8);
+            }
+        }
+        
+        .health-regen-effect {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #22c55e;
+            font-weight: bold;
+            font-size: 16px;
+            z-index: 15000;
+            pointer-events: none;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+            animation: healthRegenFloat 1.5s ease-out forwards;
+        }
+        
+        .instruction {
+            background-color: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .log {
+            background-color: #333;
+            color: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-family: monospace;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>治疗漂字特效测试</h1>
+    
+    <div class="instruction">
+        <h3>测试说明：</h3>
+        <p>点击下面的绿色方块来测试治疗漂字特效。每次点击应该显示绿色的 "+治疗量" 文字并向上浮动。</p>
+    </div>
+    
+    <div class="test-container">
+        <div class="test-tile" data-index="0" onclick="testHealingEffect(this, 0)">🌱</div>
+        <div class="test-tile" data-index="1" onclick="testHealingEffect(this, 1)">🌿</div>
+        <div class="test-tile" data-index="2" onclick="testHealingEffect(this, 2)">🍎</div>
+        <div class="test-tile" data-index="3" onclick="testHealingEffect(this, 3)">🌾</div>
+        <div class="test-tile" data-index="4" onclick="testHealingEffect(this, 4)">🥕</div>
+        <div class="test-tile" data-index="5" onclick="testHealingEffect(this, 5)">🌽</div>
+    </div>
+    
+    <div class="log" id="log">
+        测试日志将在这里显示...
+    </div>
+    
+    <script>
+        let testCounter = 0;
+        
+        function log(message) {
+            const logElement = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            logElement.innerHTML += `[${timestamp}] ${message}<br>`;
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+        
+        function showHealthRegenerationEffect(element, healAmount) {
+            if (healAmount <= 0) return;
+
+            const healEffect = document.createElement('div');
+            healEffect.className = 'health-regen-effect';
+            healEffect.textContent = `+${Math.round(healAmount)}`;
+            
+            element.appendChild(healEffect);
+            
+            log(`创建治疗特效: +${healAmount} 在地块 ${element.getAttribute('data-index')}`);
+
+            // 1.5秒后移除效果
+            setTimeout(() => {
+                if (element.contains(healEffect)) {
+                    element.removeChild(healEffect);
+                    log(`移除治疗特效: 地块 ${element.getAttribute('data-index')}`);
+                }
+            }, 1500);
+        }
+        
+        function testHealingEffect(element, tileIndex) {
+            testCounter++;
+            const healAmount = Math.floor(Math.random() * 50) + 10; // 10-59的随机治疗量
+            
+            log(`点击测试 #${testCounter}: 地块${tileIndex}, 治疗量${healAmount}`);
+            
+            // 测试DOM查询
+            const foundElement = document.querySelector(`[data-index="${tileIndex}"]`);
+            if (foundElement) {
+                log(`✅ DOM查询成功: 找到地块${tileIndex}`);
+                showHealthRegenerationEffect(foundElement, healAmount);
+            } else {
+                log(`❌ DOM查询失败: 找不到地块${tileIndex}`);
+            }
+        }
+        
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            log('页面加载完成，治疗漂字特效测试准备就绪');
+            log('点击任意绿色方块开始测试...');
+        });
+    </script>
+</body>
+</html>

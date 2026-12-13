@@ -12,7 +12,7 @@ fi
 
 # 创建目录结构
 echo "创建目录结构..."
-mkdir -p dist/src
+mkdir -p dist/js
 
 # 确保复制_routes.json到dist目录
 echo "复制配置文件到dist目录..."
@@ -22,13 +22,13 @@ else
   echo "警告：未找到_routes.json文件"
 fi
 
-# 复制src目录下的文件
-echo "复制src文件到dist目录..."
-if [ -d "src" ]; then
-  cp -r src/* dist/src/
-  echo "已复制src文件"
+# 复制js目录下的文件
+echo "复制js文件到dist目录..."
+if [ -d "js" ]; then
+  cp -r js/* dist/js/
+  echo "已复制js文件"
 else
-  echo "警告：未找到src目录"
+  echo "警告：未找到js目录"
 fi
 
 # 复制css目录下的文件（如果存在）

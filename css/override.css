@@ -21,14 +21,6 @@
     cursor: pointer;
 }
 
-/* 水壶按钮灰色样式 */
-#water-btn.no-waterpots {
-    opacity: 0.7;
-    background-color: #f0f0f0;
-    color: #888;
-    cursor: pointer;
-}
-
 /* 种子按钮灰色样式 */
 #seed-btn.no-seeds {
     opacity: 0.7;
@@ -55,4 +47,6 @@
 .pet-item.empty .pet-info {
     color: #999;
     font-style: italic;
-} 
+}
+
+ 

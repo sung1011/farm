@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调试面板2行布局测试</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/topBar.css">
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        .test-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        
+        .test-title {
+            color: white;
+            text-align: center;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        .test-debug-panel {
+            background: linear-gradient(135deg, #F6F2E9 0%, #E8C07D 20%, #AEC3B0 100%);
+            border: 2px solid #6A8D73;
+            box-shadow: 
+                0 12px 40px rgba(106, 141, 115, 0.3),
+                0 4px 20px rgba(0, 0, 0, 0.15);
+            border-radius: 16px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        /* 模拟2行布局 */
+        .two-row-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .skill-row {
+            display: flex;
+            flex-direction: row;
+            gap: 8px;
+        }
+        
+        .slot-group {
+            flex: 1;
+            min-width: 150px;
+            background: rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(174, 195, 176, 0.5);
+            border-radius: 8px;
+            padding: 12px;
+            backdrop-filter: blur(5px);
+        }
+        
+        .slot-title {
+            margin: 0 0 8px 0;
+            color: #6A8D73;
+            font-size: 12px;
+            font-weight: bold;
+            text-align: center;
+            padding-bottom: 6px;
+            border-bottom: 1px solid rgba(174, 195, 176, 0.3);
+        }
+        
+        .skill-list {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+        
+        .skill-button {
+            background: linear-gradient(135deg, #F6F2E9 0%, #E8C07D 100%);
+            border: 1px solid #AEC3B0;
+            border-radius: 6px;
+            height: 28px;
+            padding: 0 8px;
+            margin: 1px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            box-sizing: border-box;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 11px;
+            font-weight: 500;
+            line-height: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .skill-button:hover {
+            background: linear-gradient(135deg, #E8C07D 0%, #D4A94E 100%);
+            border-color: #6A8D73;
+            transform: scale(1.02);
+        }
+        
+        .skill-button.equipped {
+            background: linear-gradient(135deg, #6A8D73 0%, #AEC3B0 100%);
+            color: #F6F2E9;
+            border-color: #594A41;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1 class="test-title">调试面板2行布局测试</h1>
+        
+        <div class="test-debug-panel">
+            <h3 style="text-align: center; margin-bottom: 20px; color: #6A8D73;">治疗技能调试 - 2行布局</h3>
+            
+            <div class="two-row-container">
+                <!-- 第一行：槽位1和2 -->
+                <div class="skill-row">
+                    <!-- 槽位1 - 单体 -->
+                    <div class="slot-group">
+                        <div class="slot-title">槽1 单体</div>
+                        <div class="skill-list">
+                            <button class="skill-button equipped">疗伤 ✓</button>
+                            <button class="skill-button">强化疗</button>
+                            <button class="skill-button">快速治</button>
+                            <button class="skill-button">深度疗</button>
+                            <button class="skill-button">精准治</button>
+                        </div>
+                    </div>
+                    
+                    <!-- 槽位2 - 群体 -->
+                    <div class="slot-group">
+                        <div class="slot-title">槽2 群体</div>
+                        <div class="skill-list">
+                            <button class="skill-button">治疗链</button>
+                            <button class="skill-button equipped">治疗雨 ✓</button>
+                            <button class="skill-button">生命共</button>
+                            <button class="skill-button">范围疗</button>
+                            <button class="skill-button">群体愈</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 第二行：槽位3和4 -->
+                <div class="skill-row">
+                    <!-- 槽位3 - 控制 -->
+                    <div class="slot-group">
+                        <div class="slot-title">槽3 控制</div>
+                        <div class="skill-list">
+                            <button class="skill-button">安抚</button>
+                            <button class="skill-button">净化</button>
+                            <button class="skill-button equipped">护盾 ✓</button>
+                            <button class="skill-button">驱散</button>
+                            <button class="skill-button">控制术</button>
+                        </div>
+                    </div>
+                    
+                    <!-- 槽位4 - 增益 -->
+                    <div class="slot-group">
+                        <div class="slot-title">槽4 增益</div>
+                        <div class="skill-list">
+                            <button class="skill-button">增强</button>
+                            <button class="skill-button">回复</button>
+                            <button class="skill-button equipped">祝福 ✓</button>
+                            <button class="skill-button">强化</button>
+                            <button class="skill-button">加速</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div style="color: white; text-align: center; margin-top: 20px;">
+            <p>✅ 槽12在第一行，槽34在第二行</p>
+            <p>✅ 所有技能按钮高度统一为28px</p>
+            <p>✅ 技能按钮只显示技能名称</p>
+            <p>✅ 技能名称限制在4个字以内</p>
+            <p>✅ 装备状态清晰标识</p>
+        </div>
+    </div>
+    
+    <script>
+        // 初始化图标
+        feather.replace();
+        
+        // 添加点击交互
+        document.querySelectorAll('.skill-button').forEach(button => {
+            button.addEventListener('click', function() {
+                const skillName = this.textContent;
+                alert(`调试使用技能: ${skillName}`);
+            });
+        });
+    </script>
+</body>
+</html>

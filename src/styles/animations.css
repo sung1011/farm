@@ -1,0 +1,412 @@
+/* 弹跳动画 */
+@keyframes bounce {
+  0% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+/* 淡出动画 */
+@keyframes fadeOut {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 上浮动画 */
+@keyframes floatUp {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-50px);
+  }
+}
+
+/* 脉冲动画 */
+@keyframes pulse {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* 震动动画 */
+@keyframes shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  10%, 30%, 50%, 70%, 90% {
+    transform: translateX(-5px);
+  }
+  20%, 40%, 60%, 80% {
+    transform: translateX(5px);
+  }
+}
+
+/* 应用到body上的震动效果 */
+body.shake {
+  animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+  transform-origin: center center;
+}
+
+/* 添加消息系统动画样式 */
+@keyframes messageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes messageExit {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+}
+
+/* 吉卜力风格的动画 */
+
+/* 自然呼吸动画 - 用于活跃元素 */
+@keyframes breathing {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+    100% { transform: scale(1); }
+}
+
+/* 云朵飘动效果 - 用于背景云朵 */
+@keyframes cloud-float {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(10%); }
+}
+
+/* 水彩过渡效果 - 用于颜色变化 */
+@keyframes watercolor-transition {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* 温和摇晃 - 用于植物元素 */
+@keyframes gentle-sway {
+    0% { transform: rotate(-3deg); }
+    50% { transform: rotate(3deg); }
+    100% { transform: rotate(-3deg); }
+}
+
+/* 浮动效果 - 用于魔法物品 */
+@keyframes magical-float {
+    0% { transform: translateY(0) rotate(-1deg); }
+    50% { transform: translateY(-5px) rotate(1deg); }
+    100% { transform: translateY(0) rotate(-1deg); }
+}
+
+/* 星星闪烁 - 用于特殊状态 */
+@keyframes twinkle {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.7; transform: scale(0.95); }
+}
+
+/* 纸张移动动画 - 用于页面切换 */
+@keyframes paper-slide-in {
+    0% { transform: translateX(100%); opacity: 0; }
+    100% { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes paper-slide-out {
+    0% { transform: translateX(0); opacity: 1; }
+    100% { transform: translateX(-100%); opacity: 0; }
+}
+
+/* 魔法出现效果 - 用于新元素 */
+@keyframes magic-appear {
+    0% { transform: scale(0.5); opacity: 0; filter: blur(10px); }
+    60% { transform: scale(1.1); filter: blur(0); }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+/* 柔和旋转 - 用于加载指示器 */
+@keyframes soft-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* 纸飞机飞行 - 用于发送动作 */
+@keyframes paper-flight {
+    0% { transform: translateX(0) translateY(0) rotate(0); opacity: 1; }
+    60% { transform: translateX(50px) translateY(-40px) rotate(15deg); opacity: 0.8; }
+    100% { transform: translateX(100px) translateY(-20px) rotate(5deg); opacity: 0; }
+}
+
+/* 雨滴落下 - 用于水元素 */
+@keyframes raindrop-fall {
+    0% { transform: translateY(-10px); opacity: 0; }
+    50% { opacity: 1; }
+    100% { transform: translateY(10px); opacity: 0; }
+}
+
+/* 阳光穿透 - 用于光效元素 */
+@keyframes sunbeam {
+    0% { transform: scale(0.9); opacity: 0.5; }
+    50% { transform: scale(1); opacity: 0.8; }
+    100% { transform: scale(0.9); opacity: 0.5; }
+}
+
+/* 叶子飘落 - 用于季节变化 */
+@keyframes leaf-fall {
+    0% { transform: translateY(-20px) translateX(0) rotate(0); opacity: 0; }
+    10% { opacity: 1; }
+    100% { transform: translateY(100px) translateX(30px) rotate(90deg); opacity: 0; }
+}
+
+/* 图标弹出动画 */
+@keyframes icon-pop {
+    0% { transform: scale(0); }
+    60% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+
+/* 纸张褶皱效果 - 用于点击反馈 */
+@keyframes paper-crinkle {
+    0% { transform: scale(1); }
+    30% { transform: scale(0.97); }
+    60% { transform: scale(0.99); }
+    100% { transform: scale(1); }
+}
+
+/* 页面淡入动画 */
+.fade-in {
+    animation: fade-in 0.5s ease-out forwards;
+}
+
+/* 背景云朵效果 */
+.cloud-bg {
+    position: relative;
+    overflow: hidden;
+}
+
+.cloud-bg::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 300%;
+    height: 100%;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='200' viewBox='0 0 400 200'%3E%3Cpath d='M50,100 Q75,80 100,100 T150,100 T200,100 T250,100 T300,100' fill='white' fill-opacity='0.05'/%3E%3Cpath d='M0,150 Q40,130 80,150 T160,150 T240,150 T320,150 T400,150' fill='white' fill-opacity='0.05'/%3E%3C/svg%3E");
+    animation: cloud-float 60s linear infinite;
+    z-index: -1;
+}
+
+/* 呼吸效果类 */
+.breathing {
+    animation: breathing 3s ease-in-out infinite;
+}
+
+/* 亮光扫过效果 */
+.shine-effect {
+    position: relative;
+    overflow: hidden;
+}
+
+.shine-effect::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -60%;
+    width: 20%;
+    height: 200%;
+    background: rgba(255, 255, 255, 0.2);
+    transform: rotate(30deg);
+    animation: shine-sweep 6s ease-in-out infinite;
+}
+
+@keyframes shine-sweep {
+    0% { left: -60%; }
+    100% { left: 150%; }
+}
+
+/* 边框闪烁效果 */
+.border-glow {
+    position: relative;
+}
+
+.border-glow::before {
+    content: '';
+    position: absolute;
+    top: -3px;
+    left: -3px;
+    right: -3px;
+    bottom: -3px;
+    border-radius: inherit;
+    background: linear-gradient(45deg, var(--accent-color), var(--secondary-color), var(--primary-color), var(--accent-color));
+    background-size: 400% 400%;
+    z-index: -1;
+    filter: blur(5px);
+    animation: watercolor-transition 15s ease infinite;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.border-glow:hover::before {
+    opacity: 0.7;
+}
+
+/* 页面切换动画 */
+.page-enter {
+    animation: paper-slide-in 0.5s var(--animation-timing) forwards;
+}
+
+.page-exit {
+    animation: paper-slide-out 0.5s var(--animation-timing) forwards;
+}
+
+/* 魔法出现效果 */
+.magic-appear {
+    animation: magic-appear 0.6s var(--animation-timing) forwards;
+}
+
+/* 水波纹点击效果 */
+.ripple {
+    position: absolute;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.4);
+    transform: scale(0);
+    animation: ripple-effect 0.6s linear;
+}
+
+@keyframes ripple-effect {
+    to {
+        transform: scale(4);
+        opacity: 0;
+    }
+}
+
+/* 季节视觉效果 */
+.season-spring {
+    position: relative;
+}
+
+.season-spring::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Ccircle cx='20' cy='20' r='2' fill='%23FFB7C5' fill-opacity='0.5'/%3E%3Ccircle cx='50' cy='10' r='1.5' fill='%23FFB7C5' fill-opacity='0.3'/%3E%3Ccircle cx='70' cy='30' r='2' fill='%23FFB7C5' fill-opacity='0.4'/%3E%3Ccircle cx='90' cy='60' r='1.5' fill='%23FFB7C5' fill-opacity='0.5'/%3E%3Ccircle cx='30' cy='70' r='2' fill='%23FFB7C5' fill-opacity='0.4'/%3E%3Ccircle cx='10' cy='90' r='1.5' fill='%23FFB7C5' fill-opacity='0.3'/%3E%3C/svg%3E");
+    z-index: -1;
+    opacity: 0.3;
+}
+
+.season-autumn {
+    position: relative;
+}
+
+.season-autumn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cpath d='M20,20 L23,25 L20,30 L17,25 Z' fill='%23E8C07D' fill-opacity='0.3'/%3E%3Cpath d='M50,10 L53,15 L50,20 L47,15 Z' fill='%23E8C07D' fill-opacity='0.4'/%3E%3Cpath d='M80,30 L83,35 L80,40 L77,35 Z' fill='%23E8C07D' fill-opacity='0.3'/%3E%3Cpath d='M70,60 L73,65 L70,70 L67,65 Z' fill='%23E8C07D' fill-opacity='0.5'/%3E%3Cpath d='M30,70 L33,75 L30,80 L27,75 Z' fill='%23E8C07D' fill-opacity='0.4'/%3E%3Cpath d='M10,50 L13,55 L10,60 L7,55 Z' fill='%23E8C07D' fill-opacity='0.3'/%3E%3C/svg%3E");
+    z-index: -1;
+    opacity: 0.3;
+}
+
+/* 纸张样式页面动画 */
+.paper-page {
+    position: relative;
+    background-color: var(--light-color);
+    box-shadow: 2px 2px 5px var(--shadow-color);
+    border-radius: var(--border-radius);
+    padding: 15px;
+}
+
+.paper-page::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: var(--paper-texture);
+    opacity: 0.8;
+    z-index: -1;
+    border-radius: inherit;
+}
+
+/* 自定义动画辅助类 */
+.sway {
+    animation: gentle-sway 5s ease-in-out infinite;
+    transform-origin: center bottom;
+}
+
+.float {
+    animation: magical-float 4s ease-in-out infinite;
+}
+
+.twinkle {
+    animation: twinkle 2s ease-in-out infinite;
+}
+
+/* 加载指示器 */
+.loading-indicator {
+    width: 40px;
+    height: 40px;
+    position: relative;
+}
+
+.loading-indicator::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    border-top-color: var(--accent-color);
+    border-bottom-color: var(--primary-color);
+    animation: soft-spin 1.5s linear infinite;
+}
+
+.loading-indicator::after {
+    content: '';
+    position: absolute;
+    top: 10%;
+    left: 10%;
+    width: 80%;
+    height: 80%;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    border-left-color: var(--secondary-color);
+    border-right-color: var(--dark-color);
+    animation: soft-spin 2s linear infinite reverse;
+}

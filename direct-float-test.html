@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>漂字特效直接测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f0f0f0;
+        }
+        
+        .test-container {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+        
+        .test-tile {
+            width: 80px;
+            height: 80px;
+            background: #8b5a2b;
+            border: 2px solid #5d3a1a;
+            border-radius: 8px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 20px;
+        }
+        
+        .test-tile:hover {
+            background: #a06633;
+        }
+        
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            min-width: 200px;
+        }
+        
+        .controls h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        
+        .controls button {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            background: #22c55e;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .controls button:hover {
+            background: #16a34a;
+        }
+        
+        .log {
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 10px;
+            height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+        
+        /* 治疗漂字动画 */
+        @keyframes healthRegenFloat {
+            0% { 
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+            30% { 
+                opacity: 1;
+                transform: translate(-50%, -60%) scale(1.1);
+            }
+            100% { 
+                opacity: 0;
+                transform: translate(-50%, -80%) scale(0.8);
+            }
+        }
+        
+        .health-regen-effect {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #22c55e;
+            font-weight: bold;
+            font-size: 16px;
+            z-index: 15000;
+            pointer-events: none;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+            animation: healthRegenFloat 1.5s ease-out forwards;
+        }
+        
+        .info {
+            background: #e7f3ff;
+            border: 1px solid #b3d9ff;
+            border-radius: 4px;
+            padding: 10px;
+            margin: 10px 0;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <h1>治疗漂字特效直接测试</h1>
+    
+    <div class="info">
+        点击"测试漂字"按钮或直接点击地块来测试绿色漂字特效。每次点击都会显示不同的治疗数值。
+    </div>
+    
+    <div class="test-container">
+        <div class="controls">
+            <h3>测试控制</h3>
+            <button onclick="testFloatingText()">测试漂字 (+25)</button>
+            <button onclick="testMultipleFloats()">连续测试</button>
+            <button onclick="testLargeNumbers()">测试大数值</button>
+            <button onclick="clearLog()">清空日志</button>
+            <div class="log" id="log"></div>
+        </div>
+        
+        <div>
+            <h3>测试地块</h3>
+            <div class="test-tile" data-index="0" onclick="onTileClick(this)">
+                地块1
+            </div>
+            <div class="test-tile" data-index="1" onclick="onTileClick(this)">
+                地块2
+            </div>
+            <div class="test-tile" data-index="2" onclick="onTileClick(this)">
+                地块3
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let testCounter = 0;
+        
+        function log(message) {
+            const logElement = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            logElement.innerHTML += `[${timestamp}] ${message}<br>`;
+            logElement.scrollTop = logElement.scrollHeight;
+            console.log(message);
+        }
+        
+        function showHealthRegenerationEffect(element, healAmount) {
+            if (healAmount <= 0) return;
+
+            const healEffect = document.createElement('div');
+            healEffect.className = 'health-regen-effect';
+            healEffect.textContent = `+${Math.round(healAmount)}`;
+            
+            element.appendChild(healEffect);
+            
+            log(`✅ 创建治疗特效: +${healAmount} 在地块 ${element.getAttribute('data-index')}`);
+
+            // 1.5秒后移除效果
+            setTimeout(() => {
+                if (element.contains(healEffect)) {
+                    element.removeChild(healEffect);
+                    log(`🗑️ 移除治疗特效: 地块 ${element.getAttribute('data-index')}`);
+                }
+            }, 1500);
+        }
+        
+        function testFloatingText() {
+            const tile = document.querySelector('[data-index="0"]');
+            showHealthRegenerationEffect(tile, 25);
+        }
+        
+        function testMultipleFloats() {
+            const tiles = document.querySelectorAll('.test-tile');
+            let delay = 0;
+            
+            tiles.forEach((tile, index) => {
+                setTimeout(() => {
+                    const healValue = 10 + (index + 1) * 15;
+                    showHealthRegenerationEffect(tile, healValue);
+                }, delay);
+                delay += 500;
+            });
+        }
+        
+        function testLargeNumbers() {
+            const tile = document.querySelector('[data-index="1"]');
+            const values = [100, 250, 500];
+            let delay = 0;
+            
+            values.forEach(value => {
+                setTimeout(() => {
+                    showHealthRegenerationEffect(tile, value);
+                }, delay);
+                delay += 800;
+            });
+        }
+        
+        function onTileClick(tile) {
+            testCounter++;
+            const healValue = 5 + testCounter * 3;
+            showHealthRegenerationEffect(tile, healValue);
+            log(`🖱️ 点击地块${tile.getAttribute('data-index')}, 显示+${healValue}`);
+        }
+        
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+        
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            log('📄 漂字特效测试页面已加载');
+            log('🎯 准备测试环境完成');
+        });
+    </script>
+</body>
+</html>

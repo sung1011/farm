@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>治疗大雨Buff图标测试</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .test-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn.success {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+        }
+        
+        .btn.warning {
+            background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+        }
+        
+        .btn.danger {
+            background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+        }
+        
+        .btn.info {
+            background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+        }
+        
+        .log-container {
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 10px;
+            padding: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 12px;
+        }
+        
+        .status-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .status {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .status.success {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .status.warning {
+            background: #ff9800;
+            color: white;
+        }
+        
+        .status.error {
+            background: #f44336;
+            color: white;
+        }
+        
+        .status.info {
+            background: #2196F3;
+            color: white;
+        }
+        
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 3px 0;
+        }
+        
+        .log-success { color: #4CAF50; }
+        .log-warning { color: #ff9800; }
+        .log-error { color: #f44336; }
+        .log-info { color: #2196F3; }
+        
+        .farm-preview {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 2px;
+            max-width: 300px;
+            margin: 20px auto;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 10px;
+        }
+        
+        .tile-preview {
+            width: 40px;
+            height: 40px;
+            background: #8bc34a;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            position: relative;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .tile-preview.center {
+            background: #ff9800;
+            box-shadow: 0 0 10px rgba(255, 152, 0, 0.5);
+        }
+        
+        .tile-preview.affected {
+            background: #2196F3;
+            box-shadow: 0 0 8px rgba(33, 150, 243, 0.5);
+        }
+    </style>
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>🌧️ 治疗大雨Buff图标测试</h1>
+        
+        <div class="test-section">
+            <h3>📋 测试状态</h3>
+            <div class="status-container" id="status-container">
+                <span class="status warning">准备测试</span>
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <h3>🎮 游戏控制</h3>
+            <button class="btn" onclick="loadGame()">
+                <i data-feather="play"></i> 加载游戏
+            </button>
+            <button class="btn success" onclick="initializeFarm()">
+                <i data-feather="seed"></i> 初始化农场
+            </button>
+            <button class="btn warning" onclick="testHealingRainBuffs()">
+                <i data-feather="cloud-rain"></i> 测试治疗大雨Buff图标
+            </button>
+            <button class="btn info" onclick="inspectBuffIcons()">
+                <i data-feather="search"></i> 检查Buff图标DOM
+            </button>
+            <button class="btn success" onclick="testSingleBuffIcon()">
+                <i data-feather="target"></i> 测试单个Buff图标
+            </button>
+            <button class="btn warning" onclick="testBuffCleanup()">
+                <i data-feather="clock"></i> 测试Buff清理机制
+            </button>
+            <button class="btn danger" onclick="clearLog()">
+                <i data-feather="trash-2"></i> 清除日志
+            </button>
+        </div>
+        
+        <div class="test-section">
+            <h3>🗺️ 农场预览 (5x5)</h3>
+            <div class="farm-preview" id="farm-preview">
+                <!-- 将通过JavaScript生成 -->
+            </div>
+            <p style="text-align: center; font-size: 14px; opacity: 0.8;">
+                🔶 中心地块 (点击目标) | 🔷 影响范围 | 🟢 普通地块
+            </p>
+        </div>
+        
+        <div class="test-section">
+            <h3>📊 测试日志</h3>
+            <div class="log-container" id="log-container">
+                <div class="log-entry log-info">等待开始测试...</div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { Game } from './src/main.js';
+
+        let gameWindow = null;
+        
+        window.loadGame = function() {
+            try {
+                log('🎮 正在加载游戏...', 'info');
+                
+                const game = new Game();
+                gameWindow = { game };
+                
+                log('✅ 游戏加载成功', 'success');
+                addStatus('✅ 游戏已加载', 'success');
+            } catch (error) {
+                log(`❌ 游戏加载失败: ${error.message}`, 'error');
+                addStatus('❌ 加载失败', 'error');
+                console.error('游戏加载错误:', error);
+            }
+        };
+        
+        window.initializeFarm = function() {
+            if (!gameWindow || !gameWindow.game) {
+                log('游戏未加载，请先加载游戏', 'error');
+                addStatus('❌ 游戏未加载', 'error');
+                return;
+            }
+            
+            try {
+                log('🌱 正在初始化农场...', 'info');
+                
+                const game = gameWindow.game;
+                const healingSystem = game.healingSystem;
+                
+                // 种植作物并设置低血量
+                healingSystem.debugPlantCrops();
+                healingSystem.debugSetLowHealth();
+                
+                log('✅ 农场初始化完成 - 作物已种植并设置为低血量', 'success');
+                addStatus('✅ 农场已初始化', 'success');
+            } catch (error) {
+                log(`❌ 农场初始化失败: ${error.message}`, 'error');
+                addStatus('❌ 初始化失败', 'error');
+                console.error('初始化错误:', error);
+            }
+        };
+        
+        window.testHealingRainBuffs = function() {
+            if (!gameWindow || !gameWindow.game) {
+                log('游戏未加载，请先加载游戏', 'error');
+                addStatus('❌ 游戏未加载', 'error');
+                return;
+            }
+            
+            log('🌧️ 开始测试治疗大雨Buff图标...', 'info');
+            
+            try {
+                const game = gameWindow.game;
+                const healingSystem = game.healingSystem;
+                
+                if (!healingSystem) {
+                    log('治疗系统未找到', 'error');
+                    addStatus('❌ 治疗系统未找到', 'error');
+                    return;
+                }
+                
+                // 直接测试buff图标显示功能
+                log('直接测试EffectsRenderer.showHealingRainBuffIcons()...', 'info');
+                const effectsRenderer = game.effectsRenderer;
+                
+                if (!effectsRenderer) {
+                    log('特效渲染器未找到', 'error');
+                    addStatus('❌ 特效渲染器未找到', 'error');
+                    return;
+                }
+                
+                // 测试范围内地块（模拟5x5农场的中心地块12周围范围2）
+                const affectedTiles = [2, 6, 7, 8, 10, 11, 12, 13, 14, 16, 17, 18, 22]; // 范围2内的地块
+                log(`直接为地块 [${affectedTiles.join(', ')}] 添加buff图标`, 'info');
+                
+                effectsRenderer.showHealingRainBuffIcons(affectedTiles, 15);
+                
+                // 立即检查buff图标是否出现
+                setTimeout(() => {
+                    log('🔍 检查直接添加的Buff图标...', 'info');
+                    inspectBuffIcons();
+                }, 100);
+                
+                // 同时测试治疗大雨技能
+                log('同时测试治疗大雨技能...', 'warning');
+                healingSystem.debugApplySkill('401', -1);
+                
+                // 等待一段时间再次检查
+                setTimeout(() => {
+                    log('🔍 2秒后再次检查...', 'info');
+                    inspectBuffIcons();
+                }, 2000);
+                
+                // 观察15秒后图标是否消失
+                setTimeout(() => {
+                    log('🔍 15秒后检查图标是否消失...', 'info');
+                    inspectBuffIcons();
+                }, 15000);
+                
+            } catch (error) {
+                log(`测试过程中发生错误: ${error.message}`, 'error');
+                addStatus('❌ 测试失败', 'error');
+                console.error('测试错误:', error);
+            }
+        };
+        
+        window.inspectBuffIcons = function() {
+            log('🔍 开始检查Buff图标DOM结构...', 'info');
+            
+            // 查找所有地块元素
+            const tileElements = document.querySelectorAll('[data-index]');
+            log(`找到 ${tileElements.length} 个地块元素`, 'info');
+            
+            let buffIconCount = 0;
+            let totalTileCount = 0;
+            
+            tileElements.forEach((tileElement, index) => {
+                totalTileCount++;
+                const tileIndex = tileElement.getAttribute('data-index');
+                
+                // 查找该地块下的buff图标
+                const buffIcons = tileElement.querySelectorAll('.buff-icon');
+                const healingRainBuffs = tileElement.querySelectorAll('.buff-icon[data-buff-type="healing-rain"]');
+                
+                if (buffIcons.length > 0) {
+                    buffIconCount++;
+                    log(`  地块 ${tileIndex}: 找到 ${buffIcons.length} 个buff图标`, 'success');
+                    
+                    buffIcons.forEach((buffIcon, buffIndex) => {
+                        const buffType = buffIcon.getAttribute('data-buff-type');
+                        const buffContent = buffIcon.textContent;
+                        log(`    Buff ${buffIndex}: 类型="${buffType}", 内容="${buffContent}"`, 'info');
+                    });
+                }
+                
+                if (healingRainBuffs.length > 0) {
+                    log(`  地块 ${tileIndex}: 找到 ${healingRainBuffs.length} 个治疗大雨buff图标 🌧️`, 'success');
+                }
+            });
+            
+            log(`📊 Buff图标统计:`, 'info');
+            log(`  总地块数: ${totalTileCount}`, 'info');
+            log(`  有Buff图标的地块数: ${buffIconCount}`, buffIconCount > 0 ? 'success' : 'warning');
+            
+            if (buffIconCount === 0) {
+                log('❌ 没有找到任何buff图标！可能的原因:', 'error');
+                log('  1. 技能没有正确执行', 'error');
+                log('  2. buff图标生成有问题', 'error');
+                log('  3. DOM结构查询有误', 'error');
+                addStatus('❌ 未找到Buff图标', 'error');
+            } else {
+                log(`✅ 找到 ${buffIconCount} 个地块有buff图标`, 'success');
+                addStatus(`✅ 找到 ${buffIconCount} 个Buff图标`, 'success');
+            }
+            
+            // 检查CSS样式是否加载
+            const buffAnimationStyle = document.getElementById('buff-animations');
+            if (buffAnimationStyle) {
+                log('✅ Buff动画CSS样式已加载', 'success');
+            } else {
+                log('❌ Buff动画CSS样式未找到', 'error');
+            }
+        };
+        
+        window.testSingleBuffIcon = function() {
+            log('🎯 测试单个Buff图标...', 'info');
+            
+            // 找到第一个地块元素
+            const firstTile = document.querySelector('[data-index="0"]');
+            if (!firstTile) {
+                log('❌ 找不到地块元素，请确保游戏已加载', 'error');
+                return;
+            }
+            
+            log(`✅ 找到地块元素: ${firstTile.tagName} with data-index="0"`, 'success');
+            
+            if (!gameWindow || !gameWindow.game) {
+                log('游戏未加载，请先加载游戏', 'error');
+                return;
+            }
+            
+            const effectsRenderer = gameWindow.game.effectsRenderer;
+            if (!effectsRenderer) {
+                log('❌ 特效渲染器未找到', 'error');
+                return;
+            }
+            
+            // 直接为第一个地块添加buff图标
+            log('直接调用showHealingRainBuffIcons([0], 10)...', 'info');
+            effectsRenderer.showHealingRainBuffIcons([0], 10);
+            
+            // 检查结果
+            setTimeout(() => {
+                const buffIcon = firstTile.querySelector('.buff-icon[data-buff-type="healing-rain"]');
+                if (buffIcon) {
+                    log('✅ 成功！在地块0上找到了治疗大雨buff图标', 'success');
+                    log(`图标内容: "${buffIcon.textContent}", 样式: ${buffIcon.style.cssText}`, 'info');
+                } else {
+                    log('❌ 失败！地块0上没有找到治疗大雨buff图标', 'error');
+                    const allBuffs = firstTile.querySelectorAll('.buff-icon');
+                    log(`地块0上共有 ${allBuffs.length} 个buff图标`, 'warning');
+                }
+            }, 100);
+        };
+        
+        window.testBuffCleanup = function() {
+            if (!gameWindow || !gameWindow.game) {
+                log('游戏未加载，请先加载游戏', 'error');
+                return;
+            }
+            
+            log('🕐 开始测试Buff图标清理机制...', 'info');
+            
+            const effectsRenderer = gameWindow.game.effectsRenderer;
+            if (!effectsRenderer) {
+                log('❌ 特效渲染器未找到', 'error');
+                return;
+            }
+            
+            // 为多个地块添加短时间的buff图标进行测试
+            const testTiles = [0, 1, 2];
+            const shortDuration = 8; // 8秒后应该被清理
+            
+            log(`为地块 [${testTiles.join(', ')}] 添加${shortDuration}秒的buff图标`, 'info');
+            effectsRenderer.showHealingRainBuffIcons(testTiles, shortDuration);
+            
+            // 立即检查图标是否添加成功
+            setTimeout(() => {
+                let addedCount = 0;
+                testTiles.forEach(tileIndex => {
+                    const tileElement = document.querySelector(`[data-index="${tileIndex}"]`);
+                    const buffIcon = tileElement?.querySelector('.buff-icon[data-buff-type="healing-rain"]');
+                    if (buffIcon) {
+                        addedCount++;
+                        const expirationTime = buffIcon.getAttribute('data-expiration-time');
+                        const remainingTime = (parseInt(expirationTime) - Date.now()) / 1000;
+                        log(`✅ 地块${tileIndex}: 图标已添加，剩余时间: ${remainingTime.toFixed(1)}秒`, 'success');
+                    }
+                });
+                log(`📊 成功添加了 ${addedCount}/${testTiles.length} 个buff图标`, addedCount === testTiles.length ? 'success' : 'warning');
+            }, 100);
+            
+            // 5秒后检查图标是否仍在（应该还在）
+            setTimeout(() => {
+                log('🕐 5秒后检查: 图标应该仍在...', 'info');
+                let remainingCount = 0;
+                testTiles.forEach(tileIndex => {
+                    const tileElement = document.querySelector(`[data-index="${tileIndex}"]`);
+                    const buffIcon = tileElement?.querySelector('.buff-icon[data-buff-type="healing-rain"]');
+                    if (buffIcon) {
+                        remainingCount++;
+                        const expirationTime = buffIcon.getAttribute('data-expiration-time');
+                        const remainingTime = (parseInt(expirationTime) - Date.now()) / 1000;
+                        log(`⏱️ 地块${tileIndex}: 图标仍在，剩余时间: ${remainingTime.toFixed(1)}秒`, 'info');
+                    } else {
+                        log(`❌ 地块${tileIndex}: 图标过早消失！`, 'error');
+                    }
+                });
+                log(`📊 5秒检查: ${remainingCount}/${testTiles.length} 个图标仍在`, remainingCount === testTiles.length ? 'success' : 'error');
+            }, 5000);
+            
+            // 10秒后检查图标是否已被清理（应该已被清理）
+            setTimeout(() => {
+                log('🕐 10秒后检查: 图标应该已被清理...', 'info');
+                let remainingCount = 0;
+                testTiles.forEach(tileIndex => {
+                    const tileElement = document.querySelector(`[data-index="${tileIndex}"]`);
+                    const buffIcon = tileElement?.querySelector('.buff-icon[data-buff-type="healing-rain"]');
+                    if (buffIcon) {
+                        remainingCount++;
+                        log(`❌ 地块${tileIndex}: 图标未被清理！`, 'error');
+                    } else {
+                        log(`✅ 地块${tileIndex}: 图标已正确清理`, 'success');
+                    }
+                });
+                
+                if (remainingCount === 0) {
+                    log('🎉 清理机制测试成功！所有buff图标都已正确清理', 'success');
+                } else {
+                    log(`❌ 清理机制测试失败！还有 ${remainingCount} 个图标未被清理`, 'error');
+                }
+            }, 10000);
+        };
+
+        window.clearLog = function() {
+            document.getElementById('log-container').innerHTML = '<div class="log-entry log-info">日志已清除...</div>';
+        };
+        
+        function log(message, type = 'info') {
+            const logContainer = document.getElementById('log-container');
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry log-${type}`;
+            
+            const timestamp = new Date().toLocaleTimeString();
+            logEntry.textContent = `[${timestamp}] ${message}`;
+            
+            logContainer.appendChild(logEntry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+            
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+        
+        function addStatus(text, type) {
+            const statusContainer = document.getElementById('status-container');
+            statusContainer.innerHTML = `<span class="status ${type}">${text}</span>`;
+        }
+        
+        function generateFarmPreview() {
+            const farmPreview = document.getElementById('farm-preview');
+            farmPreview.innerHTML = '';
+            
+            // 生成5x5农场预览
+            for (let i = 0; i < 25; i++) {
+                const tile = document.createElement('div');
+                tile.className = 'tile-preview';
+                
+                // 中心地块 (索引12)
+                if (i === 12) {
+                    tile.className += ' center';
+                    tile.textContent = '🔶';
+                }
+                // 范围2内的地块 (曼哈顿距离≤2)
+                else if (isInRange(i, 12, 2)) {
+                    tile.className += ' affected';
+                    tile.textContent = '🔷';
+                }
+                // 普通地块
+                else {
+                    tile.textContent = '🟢';
+                }
+                
+                farmPreview.appendChild(tile);
+            }
+        }
+        
+        function isInRange(tileIndex, centerIndex, range) {
+            const cols = 5;
+            const centerRow = Math.floor(centerIndex / cols);
+            const centerCol = centerIndex % cols;
+            const tileRow = Math.floor(tileIndex / cols);
+            const tileCol = tileIndex % cols;
+            
+            const manhattanDistance = Math.abs(tileRow - centerRow) + Math.abs(tileCol - centerCol);
+            return manhattanDistance <= range;
+        }
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            feather.replace();
+            generateFarmPreview();
+            log('治疗大雨Buff图标测试页面加载完成', 'success');
+            addStatus('📋 准备开始测试', 'warning');
+        });
+    </script>
+</body>
+</html>
