@@ -190,12 +190,12 @@ export class FarmLevelUI extends UIComponent {
       .fl-close-btn {
         width: 28px;
         height: 28px;
-        border-radius: 50%;
-        border: 1.5px solid #B7A489;
-        background: #FFFDF8;
-        color: #4A3C33;
+        border-radius: 8px;
+        border: 1.5px solid #D4A36A;
+        background: #4E2E17;
+        color: #FFF6E4;
         font-size: 15px;
-        font-weight: 700;
+        font-weight: 800;
         cursor: pointer;
         display: inline-flex;
         align-items: center;
@@ -205,8 +205,9 @@ export class FarmLevelUI extends UIComponent {
 
       .fl-help-btn:hover,
       .fl-close-btn:hover {
-        background: #E5B869;
-        border-color: #B58332;
+        background: #DDA03B;
+        border-color: #FFF0B5;
+        color: #3D210D;
       }
 
       .fl-farmer-hero {
@@ -307,12 +308,18 @@ export class FarmLevelUI extends UIComponent {
       }
 
       .fl-fruit-art {
-        width: 42px;
-        height: 42px;
+        width: 48px;
+        height: 48px;
         flex-shrink: 0;
+        background: radial-gradient(circle at 38% 32%, #AD7F59 0%, #835939 100%);
+        border: 1.5px solid #5D3B21;
+        border-bottom-width: 3px;
+        border-radius: 10px;
+        padding: 2px;
       }
 
-      .fl-fruit-art svg {
+      .fl-fruit-art svg,
+      .fl-fruit-art .clay-crop-stage {
         width: 100%;
         height: 100%;
       }

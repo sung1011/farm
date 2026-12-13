@@ -1,107 +1,133 @@
-/* 顶部信息栏 - 吉卜力田园绘本风 HUD */
+/* 方案 A：2.5D 雕花胡桃木横梁顶栏 HUD（1:1 还原参考图材质与光影） */
 
-.top-bar {
+.top-bar,
+.top-bar.top-bar-gradient {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 10px;
-    padding: 0 16px;
+    gap: 8px;
+    padding: 0 12px 0 10px;
     height: var(--topbar-height, 58px);
-    background: linear-gradient(135deg, rgba(249, 245, 235, 0.94) 0%, rgba(229, 238, 226, 0.94) 55%, rgba(243, 229, 199, 0.94) 100%);
-    backdrop-filter: blur(12px);
+    background-color: #7D502D;
+    background-image:
+        var(--wood-grain-pattern),
+        linear-gradient(180deg, #9E6C43 0%, #835430 50%, #6A4122 100%) !important;
+    border-bottom: 4px solid #422510;
     box-shadow:
-        0 4px 16px rgba(74, 60, 51, 0.1),
-        inset 0 -1px 0 rgba(138, 121, 98, 0.35);
-    border-bottom: 1.5px solid rgba(138, 121, 98, 0.35);
+        0 6px 14px rgba(18, 12, 5, 0.42),
+        inset 0 2px 0 rgba(238, 196, 150, 0.48),
+        inset 0 -2px 3px rgba(45, 24, 9, 0.55);
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     width: 100%;
     z-index: 1000;
-    color: #4A3C33;
+    color: #FFF6E5;
     font-family: var(--sans-font);
+    overflow: visible;
 }
 
-/* 农场主立绘头像铭牌 */
+/* 顶栏底部手工雕刻木纹起伏暗边 */
+.top-bar::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -5px;
+    height: 3px;
+    background: linear-gradient(90deg, #3A200D 0%, #523017 25%, #381E0C 55%, #4E2D15 80%, #3A200D 100%);
+    pointer-events: none;
+}
+
+/* 左侧外凸麻绳编织圆环农场主黏土头像（1:1 对应参考图左上大圆头像） */
 .player-info {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 9px;
+    justify-content: center;
+    width: 62px;
+    height: 62px;
+    margin-top: 12px;
+    padding: 0;
+    border-radius: 50%;
+    background: transparent;
+    border: none;
     cursor: pointer;
-    padding: 4px 12px 4px 5px;
-    height: 44px;
-    border-radius: 999px;
-    background: rgba(255, 253, 248, 0.85);
-    border: 1.5px solid rgba(154, 134, 108, 0.45);
-    box-shadow: 0 2px 8px rgba(74, 60, 51, 0.08);
-    transition: all 0.2s ease;
-    position: relative;
     flex-shrink: 0;
+    z-index: 1005;
+    transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+    filter: drop-shadow(0 5px 9px rgba(22, 13, 5, 0.5));
 }
 
 .player-info:hover {
-    background: #FFFDF8;
-    border-color: #5E8C6A;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(94, 140, 106, 0.2);
+    transform: translateY(-1.5px) scale(1.04);
 }
 
 .player-info:active {
-    transform: translateY(0) scale(0.98);
+    transform: scale(0.97);
+}
+
+/* 麻绳花环立体外圈 SVG */
+.player-rope-bezel {
+    position: absolute;
+    inset: -3px;
+    width: calc(100% + 6px);
+    height: calc(100% + 6px);
+    pointer-events: none;
+    z-index: 3;
 }
 
 .player-avatar {
-    width: 34px;
-    height: 34px;
+    width: 52px;
+    height: 52px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #6A8D73 0%, #AEC3B0 100%);
+    background: radial-gradient(circle at 50% 38%, #B6D4BE 0%, #84AE92 100%);
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    border: 2px solid #E5B869;
-    box-shadow: 0 2px 6px rgba(74, 60, 51, 0.18);
+    border: 2px solid #472912;
+    box-shadow: inset 0 2px 6px rgba(25, 42, 30, 0.35);
     position: relative;
+    z-index: 2;
     flex-shrink: 0;
 }
 
 .player-avatar img.player-avatar-img {
-    width: 100%;
-    height: 100%;
+    width: 108%;
+    height: 108%;
     object-fit: cover;
-    object-position: center 18%;
+    object-position: center 22%;
     display: block;
 }
 
-.player-meta {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    line-height: 1.15;
-}
-
-.player-name-label {
-    font-size: 13px;
-    font-weight: 700;
-    color: #4A3C33;
-}
-
-.player-level-sub {
+/* 精致木牌等级角标 */
+.player-level-pill {
+    position: absolute;
+    bottom: -3px;
+    right: -4px;
+    z-index: 4;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #F5CE74 0%, #C8882A 100%);
+    border: 1.5px solid #42240E;
+    color: #3A1F0B;
     font-size: 10px;
-    font-weight: 700;
-    color: #5E8C6A;
+    font-weight: 800;
+    line-height: 1.25;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+    white-space: nowrap;
 }
 
-/* 农场等级角标（兼容 topBarEnhancer） */
 .farm-level-indicator {
     display: none;
 }
 
-/* 资源胶囊组 */
+/* 三枚内凹深木资源槽（农夫 / 种子袋 / 金币） */
 .resources {
     display: flex;
-    gap: 8px;
+    gap: 10px;
     align-items: center;
     justify-content: center;
     flex: 1;
@@ -112,63 +138,53 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 5px 11px;
-    height: 36px;
-    background: rgba(255, 253, 248, 0.82);
+    padding: 0 11px 0 4px;
+    height: 34px;
+    min-width: 72px;
+    background: linear-gradient(180deg, #472914 0%, #58351C 100%);
     border-radius: 999px;
-    border: 1.5px solid rgba(168, 152, 128, 0.42);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
-    transition: all 0.2s ease;
+    border: 1.8px solid #331B0B;
+    box-shadow:
+        inset 0 3px 5px rgba(0, 0, 0, 0.58),
+        0 1.5px 0 rgba(235, 190, 142, 0.35);
+    transition: transform 0.2s ease, filter 0.2s ease;
     position: relative;
-    overflow: hidden;
+    overflow: visible;
 }
 
 .resource:hover {
-    background: #FFFDF8;
-    border-color: #5E8C6A;
+    filter: brightness(1.08);
     transform: translateY(-1px);
 }
 
-.resource.farmers {
-    background: rgba(235, 245, 236, 0.9);
-    border-color: rgba(94, 140, 106, 0.42);
-}
-
-.resource.seeds {
-    background: rgba(242, 246, 232, 0.9);
-    border-color: rgba(132, 168, 112, 0.45);
-}
-
-.resource.coins {
-    background: rgba(253, 246, 226, 0.92);
-    border-color: rgba(212, 165, 83, 0.5);
-}
-
 .resource-icon {
-    width: 18px;
-    height: 18px;
+    width: 30px;
+    height: 30px;
+    margin-left: -6px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    filter: drop-shadow(0 2px 3px rgba(18, 9, 3, 0.55));
+    pointer-events: none;
 }
 
 .resource-icon svg {
-    width: 16px;
-    height: 16px;
-    stroke: #4A3C33;
-    stroke-width: 2.2;
+    width: 100%;
+    height: 100%;
+    display: block;
 }
 
-.resource.farmers .resource-icon svg { stroke: #467852; }
-.resource.seeds .resource-icon svg { stroke: #5E8742; }
-.resource.coins .resource-icon svg { stroke: #B87D1E; }
-
 .resource span {
-    font-size: 13px;
-    font-weight: 700;
-    color: #4A3C33;
+    font-size: 14px;
+    font-weight: 800;
+    color: #FFF8EA;
+    text-shadow:
+        0 2px 2px rgba(24, 12, 4, 0.92),
+        0 0 2px rgba(24, 12, 4, 0.75);
     white-space: nowrap;
+    letter-spacing: 0.02em;
+    pointer-events: none;
 }
 
 .resource span.updated {
@@ -177,53 +193,90 @@
 
 @keyframes resourceUpdate {
     0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.16); color: #B87D1E; }
+    50% { transform: scale(1.15); color: #FFE382; }
 }
 
-/* 调试控制台按钮 */
+/* 右侧悬挂双木雕方块按钮（调试齿轮 + 田况信封，桌面靠右缘悬挂不触碰中央沙盘，移动端居右上草坪空隙） */
 .debug-button-container {
+    position: absolute;
+    top: calc(100% + 5px);
+    right: 16px;
     display: flex;
     align-items: center;
-    flex-shrink: 0;
+    gap: 6px;
+    z-index: 980;
 }
 
-.debug-button {
+.wood-square-btn {
+    width: 34px;
+    height: 34px;
+    padding: 5px;
+    border-radius: 9px;
+    background: linear-gradient(180deg, #A37045 0%, #835430 55%, #673F21 100%);
+    border: 2px solid #3E220E;
+    border-bottom-width: 3.5px;
+    box-shadow:
+        0 4px 8px rgba(18, 12, 5, 0.38),
+        inset 0 1.5px 0 rgba(244, 205, 162, 0.48);
+    color: #F9EAD0;
+    cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    height: 36px;
-    padding: 0 12px;
+    justify-content: center;
+    position: relative;
+    transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.wood-square-btn:hover {
+    filter: brightness(1.1);
+    transform: translateY(-1px);
+}
+
+.wood-square-btn:active {
+    transform: translateY(1px);
+    border-bottom-width: 2px;
+}
+
+.wood-square-btn svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+    filter: drop-shadow(0 1px 1px rgba(32, 16, 6, 0.7));
+}
+
+.crop-log-dot {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
     border-radius: 999px;
-    background: rgba(255, 253, 248, 0.82);
-    border: 1.5px solid rgba(154, 134, 108, 0.45);
-    color: #594A41;
-    font-family: var(--sans-font);
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.2s ease;
+    background: linear-gradient(180deg, #FFE074 0%, #D98B1E 100%);
+    border: 1.5px solid #3E220E;
+    color: #3A1E0A;
+    font-size: 9px;
+    font-weight: 800;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
 }
 
-.debug-button:hover {
-    background: #F6E4BE;
-    border-color: #C68E36;
-}
-
-.debug-button svg {
-    width: 14px;
-    height: 14px;
+.crop-log-dot.has-items {
+    display: inline-flex;
 }
 
 /* 提示框与微特效（兼容 topBarEnhancer） */
 .ghibli-tooltip {
-    background: #FCF9F2;
-    border: 1.5px solid #5E8C6A;
+    background: #F7EAD0;
+    border: 2px solid #6E4524;
     border-radius: 12px;
     padding: 10px 14px;
-    box-shadow: 0 8px 24px rgba(74, 60, 51, 0.18);
+    box-shadow: 0 10px 24px rgba(30, 18, 8, 0.35);
     font-family: var(--sans-font);
     font-size: 12px;
-    color: #4A3C33;
+    color: #3E2613;
     max-width: 260px;
     opacity: 0;
     transform: translateY(-6px);
@@ -243,59 +296,62 @@
     pointer-events: none;
 }
 
-/* 移动端紧凑适配 */
+/* 移动端紧凑适配 (390×844 等竖屏手机) */
 @media (max-width: 520px) {
-    .top-bar {
-        padding: 0 10px;
+    .top-bar,
+    .top-bar.top-bar-gradient {
+        padding: 0 10px 0 8px;
         gap: 6px;
     }
 
     .player-info {
-        padding: 3px 8px 3px 3px;
-        height: 38px;
-        gap: 6px;
+        width: 56px;
+        height: 56px;
+        margin-top: 10px;
     }
 
     .player-avatar {
-        width: 30px;
-        height: 30px;
-    }
-
-    .player-name-label {
-        display: none;
-    }
-
-    .player-level-sub {
-        font-size: 11px;
+        width: 46px;
+        height: 46px;
     }
 
     .resources {
-        gap: 5px;
+        gap: 7px;
+        justify-content: flex-end;
     }
 
     .resource {
-        height: 32px;
-        padding: 0 8px;
-        gap: 4px;
+        height: 31px;
+        min-width: 64px;
+        padding: 0 9px 0 3px;
+        gap: 3px;
     }
 
     .resource-icon {
-        width: 15px;
-        height: 15px;
-    }
-
-    .resource-icon svg {
-        width: 14px;
-        height: 14px;
+        width: 26px;
+        height: 26px;
+        margin-left: -5px;
     }
 
     .resource span {
-        font-size: 12px;
+        font-size: 13px;
     }
 
-    .debug-button {
-        height: 32px;
-        padding: 0 9px;
-        font-size: 11px;
+    .debug-button-container {
+        right: 10px;
+        top: calc(100% + 5px);
+        gap: 5px;
+    }
+
+    .wood-square-btn {
+        width: 31px;
+        height: 31px;
+        padding: 4px;
+        border-radius: 8px;
+    }
+
+    .wood-square-btn svg {
+        width: 18px;
+        height: 18px;
     }
 }

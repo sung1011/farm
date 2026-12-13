@@ -3,22 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>森灵牧歌 · 奇幻田园农场</title>
+    <title>森灵牧歌 · 微缩箱庭农场</title>
 
-    <!-- Favicon 配置 -->
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-    <link rel="apple-touch-icon" href="./apple-touch-icon.svg">
+    <!-- 内联 2.5D 沙盘嫩芽 Favicon（零外部请求、零 403 报错） -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='10' width='52' height='48' rx='12' fill='%238B5A34' stroke='%233D210E' stroke-width='4'/%3E%3Crect x='13' y='17' width='38' height='34' rx='7' fill='%23996D49'/%3E%3Cpath d='M32 43 V23' stroke='%2363BF3A' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M32 28 C21 17 12 22 18 31 C22 35 28 32 32 28 Z' fill='%238EE359' stroke='%23285E19' stroke-width='2.5'/%3E%3Cpath d='M32 28 C43 17 52 22 46 31 C42 35 36 32 32 28 Z' fill='%23A8F472' stroke='%23285E19' stroke-width='2.5'/%3E%3C/svg%3E">
 
     <!-- SEO Meta 标签 -->
-    <meta name="description" content="吉卜力风田园奇幻经营策略游戏：耕耘四季果园、施展草药灵愈、驯服森灵异兽">
-    <meta name="keywords" content="农场游戏,吉卜力风,种植,异兽驯服,宠物羁绊,草药治疗">
+    <meta name="description" content="2.5D微缩立体箱庭农场策略游戏：耕耘黏土沙盘果园、施展清泉灵愈、驯服森境异兽手办">
+    <meta name="keywords" content="农场游戏,2.5D微缩箱庭,黏土风,异兽驯服,宠物羁绊,草药治疗">
     <meta name="author" content="农场游戏开发团队">
-    <meta name="theme-color" content="#6A8D73">
+    <meta name="theme-color" content="#7D502D">
 
     <!-- 字体加载：圆润中文 + 绘本衬线标题 -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Sans+SC:wght@500;700;900&family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/tileStyles.css">
@@ -34,131 +33,124 @@
     <script src="https://unpkg.com/feather-icons"></script>
 </head>
 <body class="cloud-bg">
-    <!-- 远景田园山谷手绘插画背景层 -->
+    <!-- 2.5D 微缩立体阳光草坪庭院背景层 -->
     <div class="pastoral-backdrop" aria-hidden="true"></div>
 
-    <!-- 顶部信息栏由 TopBarRenderer 动态渲染 -->
+    <!-- 顶部雕花木梁 HUD 由 TopBarRenderer 动态渲染 -->
 
-    <!-- 中央农场一屏主舞台 -->
+    <!-- 中央农场微缩立体沙盘主舞台 -->
     <main class="main-content" id="farm-main-stage">
         <div class="farm-stage-shell">
-            <!-- 农田顶部轻量化环境铭牌 -->
-            <div class="farm-stage-banner" id="farm-stage-banner">
-                <div class="stage-banner-left" id="stage-level-trigger" title="点击查看农场等级与品质详情">
-                    <span class="stage-season-dot"></span>
+            <!-- 隐藏的状态同步钩子（保留 DOM ID 兼容，不占用阳光草坪视觉空间） -->
+            <div class="farm-stage-banner" id="farm-stage-banner" aria-hidden="true">
+                <div class="stage-banner-left" id="stage-level-trigger">
                     <span class="stage-title-text" id="stage-farm-title">晨曦果园 · Lv.1</span>
                     <span class="stage-fruit-pill" id="stage-fruit-pill">当季：萝卜</span>
                 </div>
-                <div class="stage-banner-right" id="stage-crop-summary">
-                    <span class="stage-hint-text">点击空地播种 · 杂草派农夫清理</span>
-                </div>
+                <div class="stage-banner-right" id="stage-crop-summary"></div>
             </div>
 
-            <!-- 6×6 农田核心棋盘 -->
+            <!-- 2.5D 榫卯雕花木框 + 四角黄铜铆钉木柱 + 苔藓野花装饰 + 6×6 立体泥土块棋盘 -->
             <div class="farm-board-frame">
+                <!-- 四角榫卯凸起木方柱与中心黄铜铆钉 -->
+                <span class="sandbox-corner-post post-tl" aria-hidden="true"><i class="brass-stud"></i></span>
+                <span class="sandbox-corner-post post-tr" aria-hidden="true"><i class="brass-stud"></i></span>
+                <span class="sandbox-corner-post post-bl" aria-hidden="true"><i class="brass-stud"></i></span>
+                <span class="sandbox-corner-post post-br" aria-hidden="true"><i class="brass-stud"></i></span>
+
+                <!-- 木框边缘微缩立体苔藓、小白花与鹅卵石装饰簇 -->
+                <span class="sandbox-moss-tuft moss-top-left" aria-hidden="true"></span>
+                <span class="sandbox-moss-tuft moss-top-right" aria-hidden="true"></span>
+                <span class="sandbox-moss-tuft moss-bottom-left" aria-hidden="true"></span>
+                <span class="sandbox-moss-tuft moss-bottom-right" aria-hidden="true"></span>
+                <span class="sandbox-pebble pebble-top" aria-hidden="true"></span>
+                <span class="sandbox-pebble pebble-left" aria-hidden="true"></span>
+                <span class="sandbox-pebble pebble-right" aria-hidden="true"></span>
+
                 <div class="farm-map" id="farm-grid">
-                    <!-- 地块将由 FarmRenderer 动态渲染 -->
+                    <!-- 36 枚 3D 凸起黏土泥垄块由 FarmRenderer 动态渲染 -->
                 </div>
             </div>
         </div>
 
-        <!-- 底部战斗与灵愈停靠区（场外异兽栏 + 魔法与治疗技能槽） -->
+        <!-- 底部停靠区：立体羊皮卷轴异兽托盘 + 雕花木法术台 -->
         <div class="farm-bottom-dock" id="farm-bottom-dock"></div>
     </main>
 
-    <!-- 底部五页导航栏 -->
+    <!-- 底部五连雕花橡木牌导航栏 -->
     <nav class="bottom-nav" id="bottom-nav" aria-label="主导航">
         <button class="nav-btn" data-page="seed" type="button">
-            <div class="nav-icon">
-                <i data-feather="sun"></i>
-            </div>
+            <div class="nav-icon"></div>
             <span>种子</span>
         </button>
         <button class="nav-btn" data-page="pet" type="button">
-            <div class="nav-icon">
-                <i data-feather="heart"></i>
-            </div>
+            <div class="nav-icon"></div>
             <span>宠物</span>
         </button>
         <button class="nav-btn nav-btn-farm active" data-page="farm" type="button">
-            <div class="nav-icon">
-                <i data-feather="home"></i>
-            </div>
+            <div class="nav-icon"></div>
             <span>农场</span>
         </button>
         <button class="nav-btn" data-page="rescue" type="button">
-            <div class="nav-icon">
-                <i data-feather="droplet"></i>
-            </div>
+            <div class="nav-icon"></div>
             <span>治疗</span>
         </button>
         <button class="nav-btn" data-page="talent" type="button">
-            <div class="nav-icon">
-                <i data-feather="award"></i>
-            </div>
+            <div class="nav-icon"></div>
             <span>天赋</span>
         </button>
     </nav>
 
-    <!-- 四大副面板（严格停靠于顶栏与底栏之间，无遮挡） -->
-    <section class="side-panel" id="seedPanel" aria-label="种子温室">
+    <!-- 四大副面板（严格停靠于木梁顶栏与木牌底栏之间，无遮挡） -->
+    <section class="side-panel" id="seedPanel" aria-label="育种木工坊">
         <div class="panel-header-bar">
             <div class="panel-header-titles">
-                <h2 class="panel-title">温室种子图鉴</h2>
-                <span class="panel-subtitle">培育高阶仙果 · 吸引奇幻生灵</span>
+                <h2 class="panel-title">育种木工坊与仙果图鉴</h2>
+                <span class="panel-subtitle">培育高阶黏土仙果 · 吸引珍稀森境生灵</span>
             </div>
-            <button class="panel-back-btn" data-return-farm="true" type="button">返回农田</button>
+            <button class="panel-back-btn" data-return-farm="true" type="button">返回沙盘</button>
         </div>
-        <div class="seed-panel">
-            <!-- 种子温室由 SeedRenderer 动态渲染 -->
-        </div>
+        <div class="seed-panel"></div>
     </section>
 
-    <section class="side-panel" id="petPanel" aria-label="牧灵伙伴">
+    <section class="side-panel" id="petPanel" aria-label="牧灵手办陈列馆">
         <div class="panel-header-bar">
             <div class="panel-header-titles">
-                <h2 class="panel-title">牧灵伙伴与羁绊</h2>
-                <span class="panel-subtitle">驯化森灵异兽 · 共鸣田园守护</span>
+                <h2 class="panel-title">牧灵伙伴与羁绊图鉴</h2>
+                <span class="panel-subtitle">驯化森灵异兽 · 激活共鸣守护</span>
             </div>
-            <button class="panel-back-btn" data-return-farm="true" type="button">返回农田</button>
+            <button class="panel-back-btn" data-return-farm="true" type="button">返回沙盘</button>
         </div>
-        <div class="pet-panel">
-            <!-- 宠物系统由 PetRenderer 动态渲染 -->
-        </div>
+        <div class="pet-panel"></div>
     </section>
 
-    <section class="side-panel" id="rescuePanel" aria-label="草药灵愈">
+    <section class="side-panel" id="rescuePanel" aria-label="草药灵愈工坊">
         <div class="panel-header-bar">
             <div class="panel-header-titles">
-                <h2 class="panel-title">森之草药灵愈所</h2>
-                <span class="panel-subtitle">编组四象灵术 · 守护果园生机</span>
+                <h2 class="panel-title">森之草药灵愈工坊</h2>
+                <span class="panel-subtitle">编组四象辉光灵术 · 滋养沙盘生机</span>
             </div>
-            <button class="panel-back-btn" data-return-farm="true" type="button">返回农田</button>
+            <button class="panel-back-btn" data-return-farm="true" type="button">返回沙盘</button>
         </div>
         <div class="rescue-panel">
-            <div class="skill-list">
-                <!-- 治疗技能由 HealingPanelRenderer / HealingSystemUI 动态渲染 -->
-            </div>
+            <div class="skill-list"></div>
         </div>
     </section>
 
-    <section class="side-panel" id="talentPanel" aria-label="古树天赋">
+    <section class="side-panel" id="talentPanel" aria-label="千年古树神龛">
         <div class="panel-header-bar">
             <div class="panel-header-titles">
-                <h2 class="panel-title">千年农神古树碑</h2>
-                <span class="panel-subtitle">点亮三系祝福 · 永久强化农庄</span>
+                <h2 class="panel-title">千年农神盆景神龛</h2>
+                <span class="panel-subtitle">点亮三系金叶符石 · 永久祝福农庄</span>
             </div>
-            <button class="panel-back-btn" data-return-farm="true" type="button">返回农田</button>
+            <button class="panel-back-btn" data-return-farm="true" type="button">返回沙盘</button>
         </div>
         <div class="talent-panel">
             <div class="talent-points">可用天赋点: <span id="availableTalentPoints">3</span></div>
-            <div class="talent-grid">
-                <!-- 古树天赋由 TalentRenderer 动态渲染 -->
-            </div>
+            <div class="talent-grid"></div>
         </div>
     </section>
 
-    <!-- 脚本 -->
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             function initFeather() {

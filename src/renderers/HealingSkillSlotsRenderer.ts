@@ -2,11 +2,11 @@ import { EventSystem } from '../systems/EventSystem';
 import { GameEvents } from '../constants/EventConstants';
 import { IHealingSkillSlot } from '../types/index';
 import { GameState } from '../core/GameState';
-import { getHealingSkillSvg } from '../ui/ArtAssets';
+import { getHealingSkillSvg, getManaDropletSvg } from '../ui/ArtAssets';
 
 /**
- * 治疗技能槽位渲染器
- * 停靠于农场底部停靠栈第二层，展示常驻灵力泉流条与 4 枚手绘草药技能符文卡
+ * 方案 A：雕花木法术台渲染器
+ * 1:1 还原参考图：大号 3D 水晶灵露液管条 + 4 枚彩色辉光斜切浮雕方块技能卡 + 木台奶油白技能名
  */
 export class HealingSkillSlotsRenderer {
   private eventSystem: EventSystem;
@@ -14,6 +14,7 @@ export class HealingSkillSlotsRenderer {
   private skillSlotsContainer: HTMLElement | null = null;
   private skillSlots: IHealingSkillSlot[] = [];
   private mana: number = 100;
+  private maxMana: number = 100;
 
   constructor(eventSystem: EventSystem, gameState: GameState) {
     this.eventSystem = eventSystem;
@@ -60,22 +61,25 @@ export class HealingSkillSlotsRenderer {
     this.skillSlotsContainer.innerHTML = `
       <div class="skill-slots-header">
         <div class="mana-bar-container">
-          <div class="mana-label">💧 灵力</div>
+          <div class="mana-crystal-gem">${getManaDropletSvg()}</div>
           <div class="mana-bar">
             <div class="mana-bar-fill" style="width: 100%"></div>
-            <div class="mana-text">100%</div>
+            <div class="mana-text">100/100 灵力</div>
           </div>
         </div>
         <div class="skill-slots-buffs"></div>
       </div>
       <div class="skill-slots-grid">
         ${Array.from({ length: 4 }, (_, i) => `
-          <div class="healing-skill-slot" data-slot="${i + 1}" title="快捷键 ${i + 1}">
-            <div class="slot-number">${i + 1}</div>
-            <div class="slot-content">
-              <div class="empty-slot">未装配</div>
+          <div class="skill-slot-col" data-slot-col="${i + 1}">
+            <div class="healing-skill-slot" data-slot="${i + 1}" title="快捷键 ${i + 1}">
+              <div class="slot-number">${i + 1}</div>
+              <div class="slot-content">
+                <div class="empty-slot">未装配</div>
+              </div>
+              <div class="slot-cooldown-overlay"></div>
             </div>
-            <div class="slot-cooldown-overlay"></div>
+            <div class="skill-outer-name" data-slot-name="${i + 1}">未装配</div>
           </div>
         `).join('')}
       </div>
@@ -85,16 +89,15 @@ export class HealingSkillSlotsRenderer {
   private setupEventListeners(): void {
     if (!this.skillSlotsContainer) return;
 
-    const slots = this.skillSlotsContainer.querySelectorAll('.healing-skill-slot');
-    slots.forEach(slot => {
-      slot.addEventListener('click', (e) => {
+    const cols = this.skillSlotsContainer.querySelectorAll('.skill-slot-col');
+    cols.forEach(col => {
+      col.addEventListener('click', (e) => {
         const target = e.currentTarget as HTMLElement;
-        const slotIndex = parseInt(target.getAttribute('data-slot') || '0', 10);
+        const slotIndex = parseInt(target.getAttribute('data-slot-col') || '0', 10);
         this.handleSlotClick(slotIndex);
       });
     });
 
-    // 支持键盘数字键 1-4 快捷施放灵愈技能
     document.addEventListener('keydown', (e) => {
       if (this.gameState.activePage !== 'farm') return;
       if (['1', '2', '3', '4'].includes(e.key)) {
@@ -193,9 +196,10 @@ export class HealingSkillSlotsRenderer {
 
   private updateManaBar(mana: number, maxMana: number): void {
     this.mana = mana;
+    this.maxMana = maxMana || 100;
     if (!this.skillSlotsContainer) return;
 
-    const percentage = maxMana > 0 ? Math.max(0, Math.min(100, (mana / maxMana) * 100)) : 0;
+    const percentage = this.maxMana > 0 ? Math.max(0, Math.min(100, (mana / this.maxMana) * 100)) : 0;
     const fillEl = this.skillSlotsContainer.querySelector('.mana-bar-fill') as HTMLElement | null;
     const textEl = this.skillSlotsContainer.querySelector('.mana-text') as HTMLElement | null;
 
@@ -206,7 +210,7 @@ export class HealingSkillSlotsRenderer {
     }
 
     if (textEl) {
-      textEl.textContent = `${Math.round(percentage)}%`;
+      textEl.textContent = `${Math.round(mana)}/${Math.round(this.maxMana)} 灵力`;
     }
   }
 
@@ -219,6 +223,7 @@ export class HealingSkillSlotsRenderer {
 
     this.skillSlots.forEach(slot => {
       const slotElement = this.skillSlotsContainer!.querySelector(`[data-slot="${slot.index}"]`);
+      const nameElement = this.skillSlotsContainer!.querySelector(`[data-slot-name="${slot.index}"]`);
       if (!slotElement) return;
 
       const slotContent = slotElement.querySelector('.slot-content') as HTMLElement;
@@ -226,14 +231,12 @@ export class HealingSkillSlotsRenderer {
 
       if (slot.skill) {
         slotContent.innerHTML = `
-          <div class="skill-info">
-            <div class="skill-icon">${getHealingSkillSvg(slot.skill.name, slot.index)}</div>
-            <div class="skill-meta-col">
-              <div class="skill-name">${slot.skill.name}</div>
-              <div class="skill-mana">耗灵 ${slot.skill.manaCost}%</div>
-            </div>
-          </div>
+          <div class="skill-icon">${getHealingSkillSvg(slot.skill.name, slot.index)}</div>
+          <div class="skill-cost-pill"><span class="skill-cost-drop"></span>${slot.skill.manaCost}</div>
         `;
+        if (nameElement) {
+          nameElement.textContent = slot.skill.name;
+        }
 
         if (slot.skill.currentCooldown > 0) {
           slotElement.classList.add('on-cooldown');
@@ -247,6 +250,9 @@ export class HealingSkillSlotsRenderer {
         slotElement.classList.toggle('insufficient-mana-state', this.mana < slot.skill.manaCost);
       } else {
         slotContent.innerHTML = '<div class="empty-slot">未装配</div>';
+        if (nameElement) {
+          nameElement.textContent = '未装配';
+        }
         slotElement.classList.remove('on-cooldown', 'insufficient-mana-state');
         cooldownOverlay.style.display = 'none';
       }

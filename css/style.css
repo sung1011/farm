@@ -1,36 +1,42 @@
 :root {
-    /* 尺寸与布局基准 */
+    /* 尺寸与一屏布局基准 */
     --topbar-height: 58px;
     --bottomnav-height: 68px;
     --border-radius: 14px;
     --radius-sm: 10px;
     --radius-lg: 20px;
 
-    /* 吉卜力田园水彩调色板 */
-    --primary-color: #5E8C6A;       /* 森灵翠绿 */
-    --primary-deep: #466E51;        /* 深林墨绿 */
-    --secondary-color: #A8C2AB;     /* 晨雾鼠尾草绿 */
-    --accent-color: #E5B869;        /* 暖阳麦穗金 */
-    --accent-deep: #C68E36;         /* 琥珀金 */
-    --dark-color: #594A41;          /* 暖木深棕线条 */
-    --light-color: #F7F3E8;         /* 手绘水彩羊皮纸 */
-    --surface-card: #FCF9F2;        /* 卡片亮面 */
-    --surface-warm: #EFE7D4;        /* 暖米底衬 */
-    --border-warm: #CDBCA2;         /* 柔和木质边框 */
-    --water-color: #6EA8BF;         /* 晴空溪流蓝 */
-    --danger-color: #D66853;        /* 茜草珊瑚红 */
-    --text-color: #4A3C33;          /* 温润深褐正文 */
-    --text-muted: #7D6C5E;          /* 辅助文字 */
+    /* 方案 A：2.5D 微缩立体箱庭（雕花胡桃木 + 暖奶油羊皮纸 + 高光黏土草地）调色板 */
+    --primary-color: #5E9E34;       /* 玩具盒生机翡翠绿 */
+    --primary-deep: #3E741E;        /* 森林苔藓深绿 */
+    --secondary-color: #96C96A;     /* 阳光嫩芽绿 */
+    --accent-color: #ECA938;        /* 琥珀木雕暖金 */
+    --accent-deep: #BD7818;         /* 黄铜深金 */
+    --dark-color: #432611;          /* 胡桃木雕刻深棕 */
+    --light-color: #F5E6CB;         /* 温润奶油羊皮卷 */
+    --surface-card: #FCF3E1;        /* 羊皮卡片亮面 */
+    --surface-warm: #E9D3AE;        /* 暖木羊皮衬底 */
+    --border-warm: #B48E5F;         /* 橡木内边框 */
+    --water-color: #36B7EE;         /* 水晶灵露蓝 */
+    --danger-color: #D94E3B;        /* 宝石血条红 */
+    --text-color: #3E2410;          /* 深胡桃木正文 */
+    --text-muted: #755336;          /* 暖棕辅助字 */
 
-    --shadow-color: rgba(74, 60, 51, 0.16);
-    --shadow-soft: 0 6px 20px rgba(74, 60, 51, 0.12);
-    --shadow: 0 4px 12px var(--shadow-color);
+    --shadow-color: rgba(32, 18, 6, 0.28);
+    --shadow-soft: 0 10px 26px rgba(24, 14, 5, 0.32);
+    --shadow: 0 5px 14px var(--shadow-color);
 
     --serif-font: 'Noto Serif SC', 'Songti SC', serif;
     --sans-font: 'M PLUS Rounded 1c', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
 
-    --paper-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' fill='none' filter='url(%23n)'/%3E%3C/svg%3E");
-    --transition-speed: 0.25s;
+    /* 手工横向雕花原木纹理 SVG */
+    --wood-grain-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='64' viewBox='0 0 220 64'%3E%3Cpath d='M0 12 Q55 8 110 13 T220 11 M0 28 Q65 33 130 27 T220 29 M0 46 Q50 42 115 47 T220 45 M35 19 Q70 16 105 20 M140 37 Q175 40 208 36' fill='none' stroke='%233A1E0A' stroke-opacity='0.18' stroke-width='1.5' stroke-linecap='round'/%3E%3Cpath d='M0 14 Q55 10 110 15 T220 13 M0 48 Q50 44 115 49 T220 47' fill='none' stroke='%23FFE0B5' stroke-opacity='0.11' stroke-width='1'/%3E%3C/svg%3E");
+
+    /* 微缩苔藓与小白菊野花簇 SVG */
+    --moss-tuft-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 48'%3E%3Cellipse cx='26' cy='30' rx='22' ry='13' fill='%234A852B'/%3E%3Cellipse cx='54' cy='28' rx='26' ry='14' fill='%235D9F36'/%3E%3Cellipse cx='74' cy='32' rx='18' ry='11' fill='%234F8E2E'/%3E%3Ccircle cx='22' cy='24' r='9' fill='%2378BC47'/%3E%3Ccircle cx='46' cy='22' r='11' fill='%2388CA54'/%3E%3Ccircle cx='66' cy='26' r='8' fill='%2375B845'/%3E%3Cg transform='translate(38,23)'%3E%3Ccircle cx='0' cy='-4.2' r='2.6' fill='%23FFFDF7'/%3E%3Ccircle cx='4' cy='-1.2' r='2.6' fill='%23FFFDF7'/%3E%3Ccircle cx='2.5' cy='3.5' r='2.6' fill='%23FFFDF7'/%3E%3Ccircle cx='-2.5' cy='3.5' r='2.6' fill='%23FFFDF7'/%3E%3Ccircle cx='-4' cy='-1.2' r='2.6' fill='%23FFFDF7'/%3E%3Ccircle cx='0' cy='0' r='2.4' fill='%23F6C844'/%3E%3C/g%3E%3Cg transform='translate(68,28) scale(0.8)'%3E%3Ccircle cx='0' cy='-4' r='2.5' fill='%23FFD6DF'/%3E%3Ccircle cx='3.8' cy='-1' r='2.5' fill='%23FFD6DF'/%3E%3Ccircle cx='2.3' cy='3.4' r='2.5' fill='%23FFD6DF'/%3E%3Ccircle cx='-2.3' cy='3.4' r='2.5' fill='%23FFD6DF'/%3E%3Ccircle cx='-3.8' cy='-1' r='2.5' fill='%23FFD6DF'/%3E%3Ccircle cx='0' cy='0' r='2.2' fill='%23F6C844'/%3E%3C/g%3E%3C/svg%3E");
+
+    --paper-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0.045 0'/%3E%3C/filter%3E%3Crect width='160' height='160' fill='none' filter='url(%23n)'/%3E%3C/svg%3E");
+    --transition-speed: 0.22s;
     --animation-timing: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
@@ -57,7 +63,7 @@ html, body {
 body {
     font-family: var(--sans-font);
     color: var(--text-color);
-    background-color: #E7E2D2;
+    background-color: #5C8E3E;
     touch-action: manipulation;
     position: fixed;
     inset: 0;
@@ -66,48 +72,50 @@ body {
     letter-spacing: 0.01em;
 }
 
-/* 远景田园山谷手绘水彩背景 */
+/* 2.5D 阳光草坪箱庭背景层 */
 .pastoral-backdrop {
     position: fixed;
     inset: 0;
     z-index: 0;
-    background: linear-gradient(180deg, #DDE9DF 0%, #E7E5D4 55%, #DFD6BE 100%);
+    background: radial-gradient(circle at 50% 45%, #89BC56 0%, #588A38 100%);
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
     pointer-events: none;
 }
 
-/* 通用绘本阴影与按钮 */
+/* 通用 3D 木雕/琥珀玩具按钮 */
 .ghibli-shadow {
     box-shadow: var(--shadow-soft);
 }
 
 .ghibli-btn {
-    background: linear-gradient(180deg, #FFFDF8 0%, #F1E8D6 100%);
-    border: 1.5px solid var(--dark-color);
+    background: linear-gradient(180deg, #98CE52 0%, #609F29 100%);
+    border: 2px solid #335C12;
+    border-bottom-width: 3.5px;
     border-radius: var(--radius-sm);
-    color: var(--text-color);
+    color: #FFFDF6;
     padding: 8px 16px;
     font-family: var(--sans-font);
-    font-weight: 700;
+    font-weight: 800;
     font-size: 13px;
+    text-shadow: 0 1.5px 2px rgba(22, 46, 8, 0.85);
     cursor: pointer;
-    box-shadow: 0 2px 0 rgba(89, 74, 65, 0.25);
-    transition: all 0.2s var(--animation-timing);
+    box-shadow: 0 3px 6px rgba(24, 15, 5, 0.25), inset 0 1.5px 0 rgba(224, 255, 178, 0.55);
+    transition: all 0.18s var(--animation-timing);
 }
 
-.ghibli-btn:hover {
-    background: linear-gradient(180deg, #F8DDA4 0%, #E5B869 100%);
+.ghibli-btn:hover:not(:disabled) {
+    filter: brightness(1.07);
     transform: translateY(-1px);
 }
 
-.ghibli-btn:active {
+.ghibli-btn:active:not(:disabled) {
     transform: translateY(1px);
-    box-shadow: 0 1px 0 rgba(89, 74, 65, 0.25);
+    border-bottom-width: 2px;
 }
 
-/* ==================== 一屏农场核心舞台 ==================== */
+/* ==================== 一屏微缩立体沙盘主舞台 ==================== */
 .main-content {
     position: fixed;
     top: var(--topbar-height);
@@ -119,8 +127,8 @@ body {
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
-    padding: 8px 12px 8px;
-    gap: 8px;
+    padding: 12px 12px 9px;
+    gap: 6px;
     overflow: hidden;
 }
 
@@ -133,137 +141,190 @@ body {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 6px;
 }
 
-/* 农田顶部环境与等级快捷条 */
+/* 隐藏旧版悬浮玻璃铭牌，完整还原参考图上方纯净阳光草坪与鹅卵石景致 */
 .farm-stage-banner {
-    width: 100%;
-    max-width: min(100%, 468px);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 5px 12px;
-    background: rgba(252, 249, 242, 0.88);
-    backdrop-filter: blur(8px);
-    border: 1.5px solid rgba(138, 121, 98, 0.45);
-    border-radius: 999px;
-    box-shadow: 0 3px 10px rgba(74, 60, 51, 0.1);
-    flex-shrink: 0;
+    display: none !important;
 }
 
-.stage-banner-left {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    cursor: pointer;
-    min-width: 0;
-}
-
-.stage-season-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #67A675;
-    box-shadow: 0 0 0 3px rgba(103, 166, 117, 0.24);
-    flex-shrink: 0;
-}
-
-.stage-title-text {
-    font-family: var(--serif-font);
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--text-color);
-    white-space: nowrap;
-}
-
-.stage-fruit-pill {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--primary-deep);
-    background: rgba(168, 194, 171, 0.35);
-    border: 1px solid rgba(94, 140, 106, 0.35);
-    padding: 1px 8px;
-    border-radius: 999px;
-    white-space: nowrap;
-}
-
-.stage-banner-right {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-}
-
-.stage-hint-text {
-    font-size: 11px;
-    color: var(--text-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-/* 6×6 农田木质石砌画框与等比棋盘 */
+/* ==================== 2.5D 榫卯雕花原木沙盘外框（1:1 还原参考图木框+四角铜钉柱+苔藓野花） ==================== */
 .farm-board-frame {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 8px;
-    border-radius: 20px;
-    background: linear-gradient(145deg, rgba(244, 235, 217, 0.94) 0%, rgba(227, 213, 188, 0.94) 100%);
-    border: 2px solid #9B8365;
+    padding: 13px;
+    border-radius: 11px;
+    background-color: #8D5D36;
+    background-image:
+        var(--wood-grain-pattern),
+        linear-gradient(180deg, #B37E50 0%, #926038 48%, #774B29 100%);
+    border: 2.5px solid #43250F;
+    border-bottom: 8px solid #4A2A12;
     box-shadow:
-        0 10px 28px rgba(68, 53, 39, 0.18),
-        inset 0 2px 0 rgba(255, 255, 255, 0.7),
-        inset 0 -3px 6px rgba(122, 99, 72, 0.2);
+        0 18px 28px rgba(14, 26, 8, 0.52),
+        0 6px 10px rgba(20, 12, 4, 0.48),
+        inset 0 2.5px 1px rgba(246, 208, 165, 0.55),
+        inset 0 -3px 5px rgba(52, 28, 10, 0.55);
+    overflow: visible;
 }
 
+/* 四角凸起榫卯方木柱 + 中心立体黄铜圆铆钉 */
+.sandbox-corner-post {
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background-color: #9B683E;
+    background-image:
+        var(--wood-grain-pattern),
+        linear-gradient(145deg, #C28D5E 0%, #926038 58%, #6D4323 100%);
+    border: 2px solid #3D210D;
+    border-bottom-width: 4.5px;
+    box-shadow:
+        0 4px 8px rgba(18, 10, 3, 0.46),
+        inset 0 2px 0 rgba(250, 215, 174, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 6;
+    pointer-events: none;
+}
+
+.sandbox-corner-post.post-tl { top: -5px; left: -5px; }
+.sandbox-corner-post.post-tr { top: -5px; right: -5px; }
+.sandbox-corner-post.post-bl { bottom: -7px; left: -5px; }
+.sandbox-corner-post.post-br { bottom: -7px; right: -5px; }
+
+.brass-stud {
+    width: 8.5px;
+    height: 8.5px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 32%, #FFF9C4 0%, #E7AB39 55%, #8E580F 100%);
+    border: 1px solid #4A2B09;
+    box-shadow:
+        0 1.5px 2px rgba(26, 13, 4, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    display: block;
+}
+
+/* 沙盘木梁四角的立体爬藤苔藓与小白菊装饰簇 */
+.sandbox-moss-tuft {
+    position: absolute;
+    width: 58px;
+    height: 28px;
+    background-image: var(--moss-tuft-svg);
+    background-size: contain;
+    background-repeat: no-repeat;
+    z-index: 7;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 3px rgba(24, 16, 6, 0.42));
+}
+
+.sandbox-moss-tuft.moss-top-left {
+    top: -7px;
+    left: 20px;
+}
+
+.sandbox-moss-tuft.moss-top-right {
+    top: -7px;
+    right: 20px;
+    transform: scaleX(-1);
+}
+
+.sandbox-moss-tuft.moss-bottom-left {
+    bottom: -6px;
+    left: 22px;
+}
+
+.sandbox-moss-tuft.moss-bottom-right {
+    bottom: -6px;
+    right: 22px;
+    transform: scaleX(-1);
+}
+
+/* 木框边缘散落的立体灰白鹅卵石 */
+.sandbox-pebble {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #DCE0DC 0%, #9FA6A0 65%, #6F7570 100%);
+    border: 1px solid #4A4D48;
+    box-shadow: 0 1.5px 2px rgba(20, 12, 4, 0.45);
+    z-index: 7;
+    pointer-events: none;
+}
+
+.sandbox-pebble.pebble-top {
+    width: 12px;
+    height: 8px;
+    top: 2px;
+    left: 62%;
+}
+
+.sandbox-pebble.pebble-left {
+    width: 8px;
+    height: 12px;
+    left: 2px;
+    top: 34%;
+}
+
+.sandbox-pebble.pebble-right {
+    width: 9px;
+    height: 13px;
+    right: 2px;
+    bottom: 26%;
+}
+
+/* 深咖啡色内凹沃土底槽 + 6×6 等比网格 */
 .farm-map {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
     grid-template-rows: repeat(6, 1fr);
-    gap: 6px;
-    /* 同时自适应宽度与剩余高度，绝不与下方异兽栏/技能栏发生任何重叠 */
-    width: min(calc(100vw - 44px), 426px, calc(100dvh - var(--topbar-height) - var(--bottomnav-height) - 232px));
+    gap: 5px;
+    width: min(calc(100vw - 52px), 382px, calc(100dvh - var(--topbar-height) - var(--bottomnav-height) - 248px));
     aspect-ratio: 1 / 1;
     padding: 6px;
-    background:
-        radial-gradient(circle at 50% 50%, rgba(255, 252, 244, 0.65), rgba(226, 215, 192, 0.75)),
-        var(--paper-texture);
-    border-radius: 14px;
-    border: 1.5px solid rgba(139, 117, 89, 0.4);
+    background: #351E0F;
+    border-radius: 7px;
+    border: 2.5px solid #241307;
+    box-shadow:
+        inset 0 6px 12px rgba(0, 0, 0, 0.75),
+        0 1px 0 rgba(235, 190, 142, 0.28);
     position: relative;
+    overflow: visible;
 }
 
-/* 底部停靠栈：异兽栏 + 治疗技能栏 */
+/* 底部停靠栈：羊皮卷轴异兽托盘 + 雕花木法术台 */
 .farm-bottom-dock {
     flex: 0 0 auto;
     width: 100%;
-    max-width: 468px;
+    max-width: 432px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    align-items: center;
+    gap: 8px;
     z-index: 20;
 }
 
-/* ==================== 四大副面板（种子/宠物/治疗/天赋） ==================== */
+/* ==================== 四大副面板（木雕外框 + 暖羊皮内衬） ==================== */
 .side-panel {
     position: fixed;
-    top: calc(var(--topbar-height) + 6px);
-    bottom: calc(var(--bottomnav-height) + 6px);
+    top: calc(var(--topbar-height) + 8px);
+    bottom: calc(var(--bottomnav-height) + 8px);
     left: 50%;
     width: calc(100% - 16px);
-    max-width: 880px;
+    max-width: 860px;
     background-color: var(--light-color);
     background-image:
-        radial-gradient(circle at 12% 10%, rgba(168, 194, 171, 0.18) 0%, transparent 45%),
-        radial-gradient(circle at 88% 90%, rgba(229, 184, 105, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 12% 10%, rgba(255, 250, 236, 0.65) 0%, transparent 45%),
         var(--paper-texture);
-    border: 2px solid var(--border-warm);
-    border-radius: var(--radius-lg);
-    box-shadow: 0 14px 40px rgba(58, 45, 34, 0.22);
+    border: 3.5px solid #59351A;
+    border-bottom-width: 6px;
+    border-radius: 18px;
+    box-shadow:
+        0 20px 48px rgba(16, 10, 3, 0.52),
+        inset 0 2px 0 rgba(255, 250, 236, 0.8);
     z-index: 900;
     display: flex;
     flex-direction: column;
@@ -272,7 +333,7 @@ body {
     visibility: hidden;
     pointer-events: none;
     transform: translate(-50%, 14px) scale(0.99);
-    transition: opacity 0.24s var(--animation-timing), transform 0.24s var(--animation-timing), visibility 0.24s;
+    transition: opacity 0.22s var(--animation-timing), transform 0.22s var(--animation-timing), visibility 0.22s;
 }
 
 .side-panel.show {
@@ -284,26 +345,28 @@ body {
 
 @media (max-width: 600px) {
     .side-panel {
-        top: var(--topbar-height);
-        bottom: var(--bottomnav-height);
-        width: 100%;
-        max-width: 100%;
-        border-radius: 0;
-        border-left: none;
-        border-right: none;
+        top: calc(var(--topbar-height) + 4px);
+        bottom: calc(var(--bottomnav-height) + 4px);
+        width: calc(100% - 10px);
+        max-width: calc(100% - 10px);
+        border-radius: 15px;
     }
 }
 
-/* 面板统一顶部标题栏 */
+/* 副面板雕花胡桃木顶部标题横梁 */
 .panel-header-bar {
     flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 12px 18px;
-    background: linear-gradient(135deg, rgba(239, 231, 212, 0.95) 0%, rgba(225, 236, 222, 0.92) 100%);
-    border-bottom: 1.5px solid var(--border-warm);
+    padding: 11px 16px;
+    background-color: #7D4F2D;
+    background-image:
+        var(--wood-grain-pattern),
+        linear-gradient(180deg, #9B683F 0%, #7B4D2B 55%, #633B1E 100%);
+    border-bottom: 3px solid #422510;
+    box-shadow: inset 0 2px 0 rgba(240, 198, 152, 0.42);
 }
 
 .panel-header-titles {
@@ -315,9 +378,10 @@ body {
 
 .panel-title {
     font-family: var(--serif-font);
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--text-color);
+    font-size: 17px;
+    font-weight: 800;
+    color: #FFF7E6;
+    text-shadow: 0 2px 2px rgba(26, 13, 4, 0.88);
     margin: 0;
     padding: 0;
     border: none;
@@ -329,27 +393,30 @@ body {
 }
 
 .panel-subtitle {
-    font-size: 12px;
-    color: var(--text-muted);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #F2D8B3;
 }
 
 .panel-back-btn {
     flex-shrink: 0;
     padding: 6px 14px;
-    border-radius: 999px;
-    border: 1.5px solid var(--primary-color);
-    background: rgba(255, 253, 248, 0.9);
-    color: var(--primary-deep);
+    border-radius: 9px;
+    border: 2px solid #3D210D;
+    border-bottom-width: 3.5px;
+    background: linear-gradient(180deg, #FCE089 0%, #DDA03B 100%);
+    color: #3D210D;
     font-family: var(--sans-font);
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 800;
     cursor: pointer;
-    transition: all 0.2s ease;
+    box-shadow: inset 0 1.5px 0 rgba(255, 252, 232, 0.8);
+    transition: all 0.16s ease;
 }
 
 .panel-back-btn:hover {
-    background: var(--primary-color);
-    color: #FFFDF8;
+    filter: brightness(1.07);
+    transform: translateY(-1px);
 }
 
 /* 面板内容滚动容器 */
@@ -363,31 +430,32 @@ body {
     padding: 14px 16px 20px;
 }
 
-/* 通用角色/场景立绘横幅卡片（用于各子面板头部，禁止被 Flex 纵向压缩） */
+/* 通用 2.5D 微缩场景立绘横幅卡片（禁止被 Flex 纵向压缩） */
 .ghibli-hero-banner {
     flex-shrink: 0;
     display: flex;
     align-items: center;
-    gap: 16px;
-    padding: 14px 16px;
-    border-radius: 16px;
-    background: linear-gradient(135deg, #FCF9F0 0%, #EDE4CE 100%);
-    border: 1.5px solid var(--border-warm);
-    box-shadow: 0 4px 14px rgba(89, 74, 65, 0.09);
+    gap: 15px;
+    padding: 13px 15px;
+    border-radius: 15px;
+    background: linear-gradient(135deg, #FFF9EB 0%, #EAD6B1 100%);
+    border: 2px solid #A88254;
+    border-bottom-width: 3.5px;
+    box-shadow: 0 5px 14px rgba(58, 35, 14, 0.12), inset 0 1.5px 0 rgba(255, 255, 255, 0.8);
     margin-bottom: 14px;
     position: relative;
 }
 
 .ghibli-hero-portrait {
-    width: 84px;
-    height: 84px;
+    width: 88px;
+    height: 88px;
     border-radius: 14px;
     object-fit: cover;
-    object-position: center 22%;
-    border: 2px solid #FFFDF8;
-    box-shadow: 0 4px 12px rgba(74, 60, 51, 0.18);
+    object-position: center 35%;
+    border: 2.5px solid #6E4523;
+    box-shadow: 0 5px 12px rgba(42, 24, 9, 0.28);
     flex-shrink: 0;
-    background-color: #E7DFCC;
+    background-color: #D8C29D;
 }
 
 .ghibli-hero-body {
@@ -395,7 +463,7 @@ body {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
 }
 
 .ghibli-hero-tag {
@@ -404,10 +472,10 @@ body {
     gap: 4px;
     width: fit-content;
     font-size: 11px;
-    font-weight: 700;
-    color: var(--primary-deep);
-    background: rgba(94, 140, 106, 0.14);
-    border: 1px solid rgba(94, 140, 106, 0.3);
+    font-weight: 800;
+    color: #366419;
+    background: rgba(112, 184, 62, 0.18);
+    border: 1.2px solid rgba(78, 138, 36, 0.42);
     padding: 2px 9px;
     border-radius: 999px;
 }
@@ -415,7 +483,7 @@ body {
 .ghibli-hero-heading {
     font-family: var(--serif-font);
     font-size: 16px;
-    font-weight: 700;
+    font-weight: 800;
     color: var(--text-color);
     margin: 0;
 }
@@ -427,18 +495,18 @@ body {
     margin: 0;
 }
 
-/* 田况迷你浮窗（SidePanelRenderer 升级版，贴靠舞台右上角下方且不遮挡按钮） */
+/* 田况木雕羊皮卷迷你浮窗 */
 .crop-drawer-popover {
     position: fixed;
-    top: calc(var(--topbar-height) + 46px);
-    right: max(14px, calc(50vw - 234px));
-    width: 248px;
+    top: calc(var(--topbar-height) + 44px);
+    right: max(12px, calc(50vw - 224px));
+    width: 252px;
     max-height: 300px;
-    background: rgba(252, 249, 242, 0.97);
-    border: 1.5px solid var(--border-warm);
+    background: linear-gradient(180deg, #FBF0D9 0%, #EAD3AB 100%);
+    border: 2.5px solid #59351A;
     border-radius: 14px;
-    box-shadow: 0 10px 28px rgba(58, 45, 34, 0.18);
-    z-index: 850;
+    box-shadow: 0 14px 32px rgba(24, 14, 5, 0.42);
+    z-index: 995;
     padding: 12px;
     overflow-y: auto;
     display: none;
@@ -466,9 +534,9 @@ body {
     display: flex;
     gap: 6px;
     padding: 4px;
-    background: var(--surface-warm);
+    background: #6D4425;
     border-radius: 12px;
-    border: 1.5px solid var(--border-warm);
+    border: 2px solid #442712;
     flex-shrink: 0;
 }
 
@@ -477,20 +545,20 @@ body {
     flex: 1;
     text-align: center;
     padding: 8px 12px;
-    border-radius: 9px;
+    border-radius: 8px;
     cursor: pointer;
     font-size: 13px;
-    font-weight: 700;
-    color: var(--text-muted);
-    transition: all 0.2s ease;
+    font-weight: 800;
+    color: #EAD4B5;
+    transition: all 0.18s ease;
     border: none !important;
 }
 
 .pet-tab.active,
 .bond-tab.active {
-    background: var(--surface-card);
-    color: var(--primary-deep);
-    box-shadow: 0 2px 6px rgba(74, 60, 51, 0.12);
+    background: linear-gradient(180deg, #FCE089 0%, #DCA03B 100%);
+    color: #3D210D;
+    box-shadow: 0 2px 6px rgba(24, 13, 4, 0.35);
 }
 
 .pet-content {
@@ -527,38 +595,40 @@ body {
     padding: 10px 14px;
     background: var(--surface-card);
     border-radius: 12px;
-    border: 1.5px solid var(--border-warm);
+    border: 2px solid var(--border-warm);
     font-size: 13px;
     color: var(--primary-deep);
-    font-weight: 700;
+    font-weight: 800;
 }
 
 .refresh-bonds-btn {
-    background: linear-gradient(180deg, #F5CE85 0%, #E2B059 100%);
-    color: var(--text-color);
-    border: 1.5px solid #B58332;
+    background: linear-gradient(180deg, #FAD97E 0%, #D99B32 100%);
+    color: #3E220D;
+    border: 1.8px solid #6E4419;
+    border-bottom-width: 3px;
     border-radius: 999px;
     padding: 5px 14px;
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 800;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    transition: all 0.2s ease;
+    transition: all 0.18s ease;
 }
 
 .refresh-bonds-btn:hover {
     transform: translateY(-1px);
-    filter: brightness(1.03);
+    filter: brightness(1.05);
 }
 
 .bond-group {
     background: var(--surface-card);
     border-radius: 14px;
     padding: 14px;
-    border: 1.5px solid var(--border-warm);
-    box-shadow: 0 3px 10px rgba(74, 60, 51, 0.06);
+    border: 2px solid var(--border-warm);
+    border-bottom-width: 3.5px;
+    box-shadow: 0 4px 10px rgba(58, 35, 14, 0.08);
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -566,8 +636,8 @@ body {
 
 .bond-title {
     font-family: var(--serif-font);
-    font-weight: 700;
-    color: var(--primary-deep);
+    font-weight: 800;
+    color: var(--text-color);
     font-size: 15px;
 }
 
@@ -588,7 +658,7 @@ body {
     height: 38px;
     border-radius: 50%;
     background: var(--surface-warm);
-    border: 1.5px solid var(--border-warm);
+    border: 1.8px solid #967046;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -596,42 +666,43 @@ body {
 }
 
 .bond-pet.empty {
-    opacity: 0.42;
+    opacity: 0.45;
     filter: grayscale(0.7);
 }
 
 .bond-pet.owned {
-    background: linear-gradient(145deg, #FFF9E6, #F3DC9C);
-    border-color: #C9963B;
-    box-shadow: 0 2px 6px rgba(201, 150, 59, 0.25);
+    background: linear-gradient(145deg, #FFF7DC, #EFC96E);
+    border-color: #B37418;
+    box-shadow: 0 2px 6px rgba(179, 116, 24, 0.3);
 }
 
 .bond-status {
     font-size: 12px;
     color: var(--text-muted);
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .bond-reward {
     font-size: 12px;
     color: var(--primary-deep);
-    font-weight: 700;
-    background: rgba(94, 140, 106, 0.12);
+    font-weight: 800;
+    background: rgba(94, 158, 52, 0.14);
     padding: 5px 10px;
     border-radius: 8px;
 }
 
 .activate-bond-btn {
-    background: linear-gradient(180deg, #6FA07B 0%, #53805F 100%);
+    background: linear-gradient(180deg, #92CA4E 0%, #5D9C27 100%);
     color: #FFFDF8;
-    border: none;
+    border: 1.8px solid #355E14;
+    border-bottom-width: 3px;
     border-radius: 10px;
     padding: 8px 14px;
     margin-top: auto;
     cursor: pointer;
-    font-weight: 700;
+    font-weight: 800;
     font-size: 13px;
-    transition: all 0.2s ease;
+    transition: all 0.18s ease;
 }
 
 .activate-bond-btn:hover {
@@ -644,16 +715,16 @@ body {
     text-align: center;
     padding: 28px;
     color: var(--text-muted);
-    background: rgba(255, 255, 255, 0.5);
+    background: rgba(255, 250, 238, 0.65);
     border-radius: 12px;
-    border: 1.5px dashed var(--border-warm);
+    border: 2px dashed var(--border-warm);
 }
 
 /* ==================== 农场等级弹窗 UI ==================== */
 .farm-level-container {
     position: fixed;
     inset: 0;
-    background-color: rgba(42, 34, 27, 0.56);
+    background-color: rgba(24, 15, 7, 0.62);
     backdrop-filter: blur(4px);
     display: none;
     align-items: center;
@@ -672,7 +743,7 @@ body {
     background-color: var(--light-color);
     background-image: var(--paper-texture);
     border-radius: 20px;
-    border: 2px solid var(--border-warm);
+    border: 3.5px solid #59351A;
     width: 100%;
     max-width: 540px;
     max-height: 88dvh;
@@ -680,7 +751,7 @@ body {
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 20px 50px rgba(38, 29, 21, 0.35);
+    box-shadow: 0 24px 54px rgba(16, 10, 4, 0.55);
     position: relative;
 }
 
@@ -689,8 +760,11 @@ body {
     justify-content: space-between;
     align-items: center;
     padding: 12px 16px;
-    border-bottom: 1.5px solid var(--border-warm);
-    background: linear-gradient(135deg, #EFE6D2 0%, #DCE8D8 100%);
+    border-bottom: 2.5px solid #422510;
+    background-color: #7D4F2D;
+    background-image:
+        var(--wood-grain-pattern),
+        linear-gradient(180deg, #9B683F 0%, #754827 100%);
     position: sticky;
     top: 0;
     z-index: 5;
@@ -699,9 +773,10 @@ body {
 .farm-level-header h2 {
     margin: 0;
     font-family: var(--serif-font);
-    color: var(--text-color);
+    color: #FFF7E6;
+    text-shadow: 0 2px 2px rgba(26, 13, 4, 0.85);
     font-size: 18px;
-    font-weight: 700;
+    font-weight: 800;
 }
 
 .farm-level-content {
@@ -712,11 +787,11 @@ body {
     overflow-x: hidden;
 }
 
-/* ==================== 异兽图鉴立绘详情弹窗 UI ==================== */
+/* ==================== 异兽手办陈列详情弹窗 UI ==================== */
 .beast-detail-wrapper {
     position: fixed;
     inset: 0;
-    background-color: rgba(40, 32, 26, 0.58);
+    background-color: rgba(24, 15, 7, 0.64);
     backdrop-filter: blur(4px);
     z-index: 1800;
     display: none;
@@ -733,25 +808,26 @@ body {
     background-color: var(--light-color);
     background-image: var(--paper-texture);
     border-radius: 20px;
-    border: 2px solid var(--border-warm);
+    border: 3.5px solid #59351A;
     width: 100%;
     max-width: 440px;
     max-height: 88dvh;
     overflow-x: hidden;
     overflow-y: auto;
-    box-shadow: 0 20px 50px rgba(38, 29, 21, 0.36);
+    box-shadow: 0 24px 54px rgba(16, 10, 4, 0.56);
     position: relative;
 }
 
-/* 彻底修复 HealthBar 在异兽详情弹窗内的定位与可见性 */
+/* 异兽详情弹窗内 HealthBar 严格限位（绝不继承地块绝对定位） */
 .beast-detail-container .satiety-bar-container,
 .beast-detail-container .likability-bar-container,
 .beast-detail-container .rage-bar-container {
     flex: 1;
     height: 20px;
-    background-color: #E9E1D0;
+    background-color: #DFC8A4;
     border-radius: 999px;
-    border: 1px solid #BFB097;
+    border: 1.5px solid #9C784E;
+    box-shadow: inset 0 2px 4px rgba(48, 28, 10, 0.25);
     overflow: hidden;
     position: relative;
 }
@@ -782,20 +858,57 @@ body {
     align-items: center;
     justify-content: center;
     font-size: 11px;
-    font-weight: 700;
-    color: #3E3129;
-    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85);
+    font-weight: 800;
+    color: #3A200C;
+    text-shadow: 0 1px 2px rgba(255, 252, 240, 0.9);
     z-index: 2;
 }
 
 .beast-detail-container .satiety-bar-container .health-bar-fill {
-    background: linear-gradient(90deg, #74AD7C, #589462) !important;
+    background: linear-gradient(90deg, #6EB841, #94DB5F) !important;
 }
 
 .beast-detail-container .likability-bar-container .health-bar-fill {
-    background: linear-gradient(90deg, #E88B9C, #D9687E) !important;
+    background: linear-gradient(90deg, #EA758D, #F79EB1) !important;
 }
 
 .beast-detail-container .rage-bar-container .health-bar-fill {
-    background: linear-gradient(90deg, #E58D5C, #D15B47) !important;
+    background: linear-gradient(90deg, #E25E3E, #F58962) !important;
+}
+
+/* 统一温润细木纹滚动条（消除突兀系统原生白底滚动条） */
+.seed-panel,
+.pet-panel,
+.pet-content,
+.rescue-panel,
+.talent-panel,
+.farm-level-panel,
+.beast-detail-container,
+.crop-drawer-popover {
+    scrollbar-width: thin;
+    scrollbar-color: #A88052 transparent;
+}
+
+.seed-panel::-webkit-scrollbar,
+.pet-panel::-webkit-scrollbar,
+.pet-content::-webkit-scrollbar,
+.rescue-panel::-webkit-scrollbar,
+.talent-panel::-webkit-scrollbar,
+.farm-level-panel::-webkit-scrollbar,
+.beast-detail-container::-webkit-scrollbar,
+.crop-drawer-popover::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.seed-panel::-webkit-scrollbar-thumb,
+.pet-panel::-webkit-scrollbar-thumb,
+.pet-content::-webkit-scrollbar-thumb,
+.rescue-panel::-webkit-scrollbar-thumb,
+.talent-panel::-webkit-scrollbar-thumb,
+.farm-level-panel::-webkit-scrollbar-thumb,
+.beast-detail-container::-webkit-scrollbar-thumb,
+.crop-drawer-popover::-webkit-scrollbar-thumb {
+    background: rgba(146, 102, 58, 0.55);
+    border-radius: 999px;
 }

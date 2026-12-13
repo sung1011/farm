@@ -4,7 +4,7 @@ import { GameEvents } from '../constants/EventConstants';
 import { DOMElementId } from '../constants/UIConstants';
 import { FarmLevelUI } from '../ui/components/FarmLevelUI';
 import { getSkillsBySlot } from '../data/healingSkillsData';
-import { ILLUSTRATION_ASSETS } from '../ui/ArtAssets';
+import { ILLUSTRATION_ASSETS, getTopBarIconSvg } from '../ui/ArtAssets';
 
 declare global {
   interface Window {
@@ -15,8 +15,8 @@ declare global {
 }
 
 /**
- * 顶部信息栏渲染器
- * 展示农场主手绘立绘头像、等级铭牌、实时农夫/种子/金币资源胶囊与调试控制台
+ * 方案 A 顶部雕花木梁 HUD 渲染器
+ * 展示外凸麻绳编织圆环黏土农夫头像、深木内凹资源胶囊（安全帽农夫/麻布种子袋/立体金币）与木雕方块工具钮
  */
 export class TopBarRenderer {
   private store: GameStore;
@@ -45,6 +45,38 @@ export class TopBarRenderer {
     this.setupEventListeners();
   }
 
+  private buildRopeBezelSvg(): string {
+    // 16 段立体麻绳绞花圆环外框
+    const segments: string[] = [];
+    const cx = 34;
+    const cy = 34;
+    const r = 29.5;
+    const count = 18;
+    for (let i = 0; i < count; i++) {
+      const angleDeg = (i * 360) / count;
+      const rad = (angleDeg * Math.PI) / 180;
+      const sx = (cx + r * Math.cos(rad)).toFixed(2);
+      const sy = (cy + r * Math.sin(rad)).toFixed(2);
+      segments.push(
+        `<ellipse cx="${sx}" cy="${sy}" rx="5.2" ry="3.3" transform="rotate(${(angleDeg + 62).toFixed(1)} ${sx} ${sy})" fill="url(#ropeStrandGrad)" stroke="#4A2A11" stroke-width="1.25"/>`
+      );
+    }
+    return `
+      <svg class="player-rope-bezel" viewBox="0 0 68 68" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="ropeStrandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#E6BF86"/>
+            <stop offset="55%" stop-color="#B5834B"/>
+            <stop offset="100%" stop-color="#7A4D25"/>
+          </linearGradient>
+        </defs>
+        <circle cx="34" cy="34" r="29.5" fill="none" stroke="#3F220D" stroke-width="6.5"/>
+        ${segments.join('')}
+        <circle cx="34" cy="34" r="25.8" fill="none" stroke="#472811" stroke-width="1.6"/>
+      </svg>
+    `;
+  }
+
   private initializeDOM(): void {
     this.topBarElement = document.querySelector('.top-bar');
 
@@ -62,7 +94,6 @@ export class TopBarRenderer {
       this.createTopBarContent();
     }
 
-    // 绑定农田舞台铭牌点击打开农场等级系统
     const stageLevelTrigger = document.getElementById('stage-level-trigger');
     if (stageLevelTrigger) {
       stageLevelTrigger.addEventListener('click', (e) => this.showFarmLevelInfo(e as MouseEvent));
@@ -95,46 +126,37 @@ export class TopBarRenderer {
     const idleFarmers = state.farmers ? state.farmers.filter(f => f.status === 'idle').length : 0;
 
     this.topBarElement.innerHTML = `
-      <div class="player-info" title="点击查看农场等级与仙果图鉴">
+      <div class="player-info" title="点击查看农场等级与当季仙果图鉴">
+        ${this.buildRopeBezelSvg()}
         <div class="player-avatar">
-          <img class="player-avatar-img" src="${ILLUSTRATION_ASSETS.farmerPortrait}" alt="农场主立绘" />
+          <img class="player-avatar-img" src="${ILLUSTRATION_ASSETS.farmerPortrait}" alt="农场主黏土立绘" />
         </div>
-        <div class="player-meta">
-          <span class="player-name-label">农场主</span>
-          <span class="player-level-sub" id="topbar-farm-level">Lv.${state.farmLevel || 1}</span>
-        </div>
+        <span class="player-level-pill" id="topbar-farm-level">Lv.${state.farmLevel || 1}</span>
       </div>
       <div class="resources" id="${DOMElementId.RESOURCES_PANEL}">
         <div class="resource farmers" title="空闲农夫 / 总农夫">
-          <div class="resource-icon">
-            <i data-feather="users"></i>
-          </div>
+          <div class="resource-icon">${getTopBarIconSvg('worker')}</div>
           <span>${idleFarmers}/${totalFarmers}</span>
         </div>
         <div class="resource seeds" title="持有种子数量">
-          <div class="resource-icon">
-            <i data-feather="sun"></i>
-          </div>
-          <span>${state.seeds || 0}</span>
+          <div class="resource-icon">${getTopBarIconSvg('seed')}</div>
+          <span>${(state.seeds || 0).toLocaleString()}</span>
         </div>
         <div class="resource coins" title="持有金币">
-          <div class="resource-icon">
-            <i data-feather="disc"></i>
-          </div>
-          <span>${state.coins || 0}</span>
+          <div class="resource-icon">${getTopBarIconSvg('coin')}</div>
+          <span>${(state.coins || 0).toLocaleString()}</span>
         </div>
       </div>
       <div class="debug-button-container">
-        <button class="debug-button" id="debug-btn" type="button">
-          <i data-feather="sliders"></i>
-          <span>调试</span>
+        <button class="wood-square-btn debug-button" id="debug-btn" type="button" title="田园调试工坊" aria-label="调试工坊">
+          ${getTopBarIconSvg('gear')}
+        </button>
+        <button class="wood-square-btn crop-log-btn" id="crop-log-btn" type="button" title="田间作物生长日志" aria-label="田间生长日志">
+          ${getTopBarIconSvg('log')}
+          <span class="crop-log-dot" id="crop-log-dot">0</span>
         </button>
       </div>
     `;
-
-    if (typeof window !== 'undefined' && window.feather) {
-      window.feather.replace();
-    }
 
     this.resourcesElement = this.topBarElement.querySelector('.resources');
     this.playerInfoElement = this.topBarElement.querySelector('.player-info');
@@ -172,17 +194,19 @@ export class TopBarRenderer {
 
     const panel = document.createElement('div');
     panel.className = 'debug-dropdown-panel';
-    const rightOffset = Math.max(10, window.innerWidth - buttonRect.right);
+    const panelWidth = Math.min(360, window.innerWidth - 20);
+    const maxRightOffset = Math.max(10, window.innerWidth - panelWidth - 10);
+    const rightOffset = Math.min(maxRightOffset, Math.max(10, window.innerWidth - buttonRect.right));
     panel.style.cssText = `
       position: fixed;
       top: ${buttonRect.bottom + 8}px;
       right: ${rightOffset}px;
-      width: min(380px, calc(100vw - 20px));
-      max-height: calc(100dvh - 80px);
-      background-color: #FCF9F2;
-      border: 2px solid #B8A58B;
+      width: ${panelWidth}px;
+      max-height: calc(100dvh - 100px);
+      background: linear-gradient(180deg, #F6E7CA 0%, #E7D0A7 100%);
+      border: 3px solid #59351A;
       border-radius: 16px;
-      box-shadow: 0 14px 36px rgba(48, 38, 28, 0.24);
+      box-shadow: 0 16px 38px rgba(24, 14, 5, 0.45);
       z-index: 10000;
       overflow: hidden;
       transform: translateY(-8px);
@@ -192,9 +216,9 @@ export class TopBarRenderer {
 
     const header = document.createElement('div');
     header.style.cssText = `
-      padding: 12px 16px;
-      background: linear-gradient(135deg, #EDE4CE 0%, #DAE7D7 100%);
-      border-bottom: 1.5px solid #CBBBA0;
+      padding: 11px 15px;
+      background: linear-gradient(180deg, #8F5E38 0%, #6D4324 100%);
+      border-bottom: 2px solid #452711;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -203,26 +227,27 @@ export class TopBarRenderer {
     const title = document.createElement('h3');
     title.style.cssText = `
       margin: 0;
-      color: #4A3C33;
+      color: #FFF6E4;
       font-size: 15px;
-      font-weight: 700;
+      font-weight: 800;
+      text-shadow: 0 1.5px 2px rgba(28, 14, 4, 0.85);
     `;
-    title.textContent = '田园调试工坊';
+    title.textContent = '⚙ 箱庭调试木工坊';
 
     const closeBtn = document.createElement('button');
     closeBtn.innerHTML = '×';
     closeBtn.style.cssText = `
-      background: rgba(255, 255, 255, 0.75);
-      border: 1px solid #CBBBA0;
+      background: #4E2E17;
+      border: 1.5px solid #C99660;
       font-size: 18px;
-      color: #4A3C33;
+      color: #FFF6E4;
       cursor: pointer;
       width: 26px;
       height: 26px;
       display: flex;
       align-items: center;
       justify-content: center;
-      border-radius: 50%;
+      border-radius: 7px;
     `;
     closeBtn.addEventListener('click', () => this.hideDebugPanel());
 
@@ -231,26 +256,27 @@ export class TopBarRenderer {
 
     const content = document.createElement('div');
     content.style.cssText = `
-      padding: 14px;
+      padding: 13px;
       overflow-y: auto;
       overflow-x: hidden;
-      max-height: calc(100dvh - 140px);
+      max-height: calc(100dvh - 160px);
     `;
 
     const tabContainer = document.createElement('div');
     tabContainer.style.cssText = `
       display: flex;
-      gap: 6px;
+      gap: 5px;
       padding: 4px;
-      background: #EFE7D4;
+      background: #674023;
+      border: 1.5px solid #442712;
       border-radius: 10px;
       margin-bottom: 12px;
     `;
 
     const tabs = [
-      { id: 'farm', name: '🌾 农场', content: () => this.createFarmDebugContent() },
+      { id: 'farm', name: '🌾 沙盘', content: () => this.createFarmDebugContent() },
       { id: 'beast', name: '🦌 异兽', content: () => this.createBeastDebugContent() },
-      { id: 'healing', name: '🌿 灵愈', content: () => this.createHealingDebugContent() }
+      { id: 'healing', name: '💧 灵术', content: () => this.createHealingDebugContent() }
     ];
 
     let activeTabId = 'farm';
@@ -265,13 +291,13 @@ export class TopBarRenderer {
           flex: 1;
           padding: 7px 8px;
           border: none;
-          border-radius: 8px;
-          background: ${isActive ? '#FCF9F2' : 'transparent'};
-          color: ${isActive ? '#436E4E' : '#6D5D50'};
+          border-radius: 7px;
+          background: ${isActive ? 'linear-gradient(180deg, #F8D57E 0%, #D49635 100%)' : 'transparent'};
+          color: ${isActive ? '#3D220D' : '#EAD5B7'};
           cursor: pointer;
           font-size: 13px;
-          font-weight: 700;
-          box-shadow: ${isActive ? '0 2px 5px rgba(74, 60, 51, 0.1)' : 'none'};
+          font-weight: 800;
+          box-shadow: ${isActive ? '0 2px 4px rgba(0, 0, 0, 0.25)' : 'none'};
           transition: all 0.18s ease;
         `;
       };
@@ -282,9 +308,9 @@ export class TopBarRenderer {
         Array.from(tabContainer.children).forEach((btn, idx) => {
           const b = btn as HTMLButtonElement;
           const isCurrent = tabs[idx].id === activeTabId;
-          b.style.background = isCurrent ? '#FCF9F2' : 'transparent';
-          b.style.color = isCurrent ? '#436E4E' : '#6D5D50';
-          b.style.boxShadow = isCurrent ? '0 2px 5px rgba(74, 60, 51, 0.1)' : 'none';
+          b.style.background = isCurrent ? 'linear-gradient(180deg, #F8D57E 0%, #D49635 100%)' : 'transparent';
+          b.style.color = isCurrent ? '#3D220D' : '#EAD5B7';
+          b.style.boxShadow = isCurrent ? '0 2px 4px rgba(0, 0, 0, 0.25)' : 'none';
         });
         contentArea.innerHTML = '';
         contentArea.appendChild(tab.content());
@@ -335,19 +361,19 @@ export class TopBarRenderer {
 
   private createFarmDebugContent(): HTMLElement {
     const container = document.createElement('div');
-    container.style.cssText = 'display: flex; flex-direction: column; gap: 12px;';
+    container.style.cssText = 'display: flex; flex-direction: column; gap: 11px;';
 
     const totalFarmers = this.gameState?.farmers?.length || 0;
     const idleFarmers = this.gameState?.farmers?.filter(f => f.status === 'idle').length || 0;
 
     const statusSection = document.createElement('div');
-    statusSection.style.cssText = 'background: #F4EFE2; border: 1px solid #D8CBB5; border-radius: 10px; padding: 10px 12px;';
+    statusSection.style.cssText = 'background: #FAF0DC; border: 1.5px solid #B59264; border-radius: 10px; padding: 10px 12px;';
     statusSection.innerHTML = `
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; color: #4A3C33;">
-        <div>农场等级: <strong style="color: #466E51;">Lv.${this.gameState?.farmLevel || 1}</strong></div>
-        <div>持有金币: <strong style="color: #A66E18;">${this.gameState?.coins || 0}</strong></div>
-        <div>持有种子: <strong style="color: #466E51;">${this.gameState?.seeds || 0}</strong></div>
-        <div>空闲农夫: <strong style="color: #466E51;">${idleFarmers}/${totalFarmers}</strong></div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; color: #432814;">
+        <div>农场等级: <strong style="color: #46782C;">Lv.${this.gameState?.farmLevel || 1}</strong></div>
+        <div>持有金币: <strong style="color: #B36E10;">${(this.gameState?.coins || 0).toLocaleString()}</strong></div>
+        <div>持有种子: <strong style="color: #46782C;">${this.gameState?.seeds || 0}</strong></div>
+        <div>空闲农夫: <strong style="color: #46782C;">${idleFarmers}/${totalFarmers}</strong></div>
       </div>
     `;
     container.appendChild(statusSection);
@@ -356,8 +382,8 @@ export class TopBarRenderer {
     resourceButtons.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 8px;';
 
     const debugActions = [
-      { name: '+100 金币', action: () => this.debugAddCoins(100) },
-      { name: '+10 种子', action: () => this.debugAddSeeds(10) },
+      { name: '+500 金币', action: () => this.debugAddCoins(500) },
+      { name: '+20 种子', action: () => this.debugAddSeeds(20) },
       { name: '一键清除杂草', action: () => this.debugClearAllWeeds() },
       { name: '一键催熟作物', action: () => this.debugMatureAllCrops() }
     ];
@@ -372,19 +398,19 @@ export class TopBarRenderer {
 
   private createBeastDebugContent(): HTMLElement {
     const container = document.createElement('div');
-    container.style.cssText = 'display: flex; flex-direction: column; gap: 12px;';
+    container.style.cssText = 'display: flex; flex-direction: column; gap: 11px;';
 
     const insideBeasts = this.gameState?.insideBeasts || [];
     const outsideBeasts = this.gameState?.outsideBeasts || [];
 
     const statusSection = document.createElement('div');
-    statusSection.style.cssText = 'background: #F4EFE2; border: 1px solid #D8CBB5; border-radius: 10px; padding: 10px 12px;';
+    statusSection.style.cssText = 'background: #FAF0DC; border: 1.5px solid #B59264; border-radius: 10px; padding: 10px 12px;';
     statusSection.innerHTML = `
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; color: #4A3C33;">
-        <div>场内异兽: <strong style="color: #B9583B;">${insideBeasts.length}</strong></div>
-        <div>候场异兽: <strong style="color: #466E51;">${outsideBeasts.length}</strong></div>
-        <div>最大容量: <strong style="color: #594A41;">25</strong></div>
-        <div>刷新间隔: <strong style="color: #594A41;">10秒</strong></div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; color: #432814;">
+        <div>场内异兽: <strong style="color: #BF4E28;">${insideBeasts.length}</strong></div>
+        <div>候场异兽: <strong style="color: #46782C;">${outsideBeasts.length}</strong></div>
+        <div>最大容量: <strong style="color: #593A22;">25</strong></div>
+        <div>刷新间隔: <strong style="color: #593A22;">10秒</strong></div>
       </div>
     `;
     container.appendChild(statusSection);
@@ -409,7 +435,7 @@ export class TopBarRenderer {
 
   private createHealingDebugContent(): HTMLElement {
     const container = document.createElement('div');
-    container.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-height: 320px; overflow-y: auto;';
+    container.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-height: 300px; overflow-y: auto;';
 
     for (let slotIndex = 1; slotIndex <= 4; slotIndex++) {
       const slotSkills = getSkillsBySlot(slotIndex);
@@ -422,11 +448,11 @@ export class TopBarRenderer {
   private createCompactSkillSlotGroup(slotIndex: number, skills: any[]): HTMLElement {
     const slotNames = ['', '单体', '群体', '控制', '增益'];
     const group = document.createElement('div');
-    group.style.cssText = 'background: #F4EFE2; border: 1px solid #D8CBB5; border-radius: 10px; padding: 8px; min-width: 0;';
+    group.style.cssText = 'background: #FAF0DC; border: 1.5px solid #B59264; border-radius: 10px; padding: 8px; min-width: 0;';
 
     const slotTitle = document.createElement('h4');
     slotTitle.textContent = `槽${slotIndex} · ${slotNames[slotIndex]}`;
-    slotTitle.style.cssText = 'margin: 0 0 6px 0; font-size: 12px; color: #436E4E; text-align: center;';
+    slotTitle.style.cssText = 'margin: 0 0 6px 0; font-size: 12px; color: #59351A; text-align: center; font-weight: 800;';
 
     const skillList = document.createElement('div');
     skillList.style.cssText = 'display: flex; flex-direction: column; gap: 4px; max-height: 140px; overflow-y: auto;';
@@ -439,11 +465,11 @@ export class TopBarRenderer {
         height: 28px;
         padding: 0 6px;
         border-radius: 6px;
-        border: 1px solid ${skill.isEquipped ? '#5E8C6A' : '#CBBBA0'};
-        background: ${skill.isEquipped ? '#E4F0E3' : '#FFFDF8'};
-        color: #4A3C33;
+        border: 1.5px solid ${skill.isEquipped ? '#589436' : '#B59264'};
+        background: ${skill.isEquipped ? '#E4F4D8' : '#FFFDF8'};
+        color: #432814;
         font-size: 11px;
-        font-weight: 600;
+        font-weight: 700;
         cursor: pointer;
         white-space: nowrap;
         overflow: hidden;
@@ -464,24 +490,22 @@ export class TopBarRenderer {
     btn.textContent = label;
     btn.style.cssText = `
       padding: 8px 10px;
-      background: linear-gradient(180deg, #FFFDF8 0%, #EFE6D2 100%);
-      border: 1.5px solid #B7A489;
+      background: linear-gradient(180deg, #91C94E 0%, #5F9E29 100%);
+      border: 1.8px solid #355E14;
+      border-bottom-width: 3px;
       border-radius: 9px;
-      color: #4A3C33;
+      color: #FFFDF5;
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 800;
+      text-shadow: 0 1px 2px rgba(24, 48, 8, 0.85);
       cursor: pointer;
-      transition: all 0.18s ease;
+      transition: all 0.16s ease;
     `;
     btn.addEventListener('mouseenter', () => {
-      btn.style.background = '#5E8C6A';
-      btn.style.borderColor = '#466E51';
-      btn.style.color = '#FFFDF8';
+      btn.style.filter = 'brightness(1.08)';
     });
     btn.addEventListener('mouseleave', () => {
-      btn.style.background = 'linear-gradient(180deg, #FFFDF8 0%, #EFE6D2 100%)';
-      btn.style.borderColor = '#B7A489';
-      btn.style.color = '#4A3C33';
+      btn.style.filter = 'none';
     });
     btn.addEventListener('click', onClick);
     return btn;
@@ -580,8 +604,8 @@ export class TopBarRenderer {
     const idleFarmers = state.farmers ? state.farmers.filter(f => f.status === 'idle').length : 0;
 
     if (resources[0]) resources[0].textContent = `${idleFarmers}/${totalFarmers}`;
-    if (resources[1]) resources[1].textContent = state.seeds?.toString() || '0';
-    if (resources[2]) resources[2].textContent = state.coins?.toString() || '0';
+    if (resources[1]) resources[1].textContent = (state.seeds ?? 0).toLocaleString();
+    if (resources[2]) resources[2].textContent = (state.coins ?? 0).toLocaleString();
 
     const levelBadge = document.getElementById('topbar-farm-level');
     const farmLevel = state.farmLevel || 1;
@@ -589,7 +613,6 @@ export class TopBarRenderer {
       levelBadge.textContent = `Lv.${farmLevel}`;
     }
 
-    // 同步农田舞台顶部环境铭牌
     const stageFarmTitle = document.getElementById('stage-farm-title');
     const stageFruitPill = document.getElementById('stage-fruit-pill');
     const config = state.getGameConfig ? state.getGameConfig() : null;

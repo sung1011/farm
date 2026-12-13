@@ -1,3 +1,5 @@
+import { getBeastVisualProfile } from '../ui/ArtAssets';
+
 /**
  * 特效渲染器
  * 负责处理游戏中各种视觉特效的渲染
@@ -109,126 +111,60 @@ export class EffectsRenderer {
    * @param beastType 野兽类型（可选，用于显示不同野兽的特效）
    */
   public showTargetSelectedEffect(element: HTMLElement, beastType?: string): void {
-    // 移除可能已存在的目标特效
     const existingTargets = element.querySelectorAll('.beast-target-effect');
     existingTargets.forEach(target => {
       element.removeChild(target);
     });
 
-    // 创建目标选择特效容器
+    const profile = getBeastVisualProfile(beastType || 'fox');
+
     const targetEffect = document.createElement('div');
     targetEffect.className = 'beast-target-effect';
-    targetEffect.style.position = 'absolute';
-    targetEffect.style.top = '0';
-    targetEffect.style.left = '0';
-    targetEffect.style.width = '100%';
-    targetEffect.style.height = '100%';
-    targetEffect.style.pointerEvents = 'none'; // 确保不会阻止点击事件
-    targetEffect.style.zIndex = '5';
+    targetEffect.style.cssText = `
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 7;
+      border-radius: inherit;
+    `;
 
-    // 获取野兽图标和名称
-    const beastIcon = this.getBeastIcon(beastType);
-    const beastName = this.getBeastName(beastType);
-
-    // 创建红色边框
+    // 柔和立体琥珀珊瑚瞄准内光环（不再使用刺眼直角大红框）
     const border = document.createElement('div');
-    border.style.position = 'absolute';
-    border.style.top = '0';
-    border.style.left = '0';
-    border.style.width = '100%';
-    border.style.height = '100%';
-    border.style.border = '3px solid red';
-    border.style.boxSizing = 'border-box';
-    border.style.animation = 'pulse 1.5s infinite';
+    border.style.cssText = `
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      border: 2px solid rgba(255, 172, 118, 0.92);
+      box-shadow:
+        inset 0 0 9px rgba(224, 78, 44, 0.52),
+        0 0 8px rgba(224, 78, 44, 0.45);
+      box-sizing: border-box;
+    `;
     targetEffect.appendChild(border);
 
-    // 创建野兽头像容器
-    const beastAvatarContainer = document.createElement('div');
-    beastAvatarContainer.className = 'beast-avatar-container';
-    beastAvatarContainer.style.position = 'absolute';
-    beastAvatarContainer.style.top = '5px';
-    beastAvatarContainer.style.right = '5px';
-    beastAvatarContainer.style.animation = 'bounce 1s infinite';
-    beastAvatarContainer.style.zIndex = '6';
-    beastAvatarContainer.style.display = 'flex';
-    beastAvatarContainer.style.flexDirection = 'column';
-    beastAvatarContainer.style.alignItems = 'center';
-
-    // 创建野兽头像
-    const beastAvatar = document.createElement('div');
-    beastAvatar.className = 'beast-avatar';
-    beastAvatar.style.width = '40px';
-    beastAvatar.style.height = '40px';
-    beastAvatar.style.borderRadius = '50%';
-    beastAvatar.style.backgroundColor = 'rgba(255, 255, 255, 0.8)';
-    beastAvatar.style.border = '2px solid #594A41';
-    beastAvatar.style.display = 'flex';
-    beastAvatar.style.alignItems = 'center';
-    beastAvatar.style.justifyContent = 'center';
-    beastAvatar.style.fontSize = '24px';
-    beastAvatar.style.boxShadow = '0 0 8px rgba(0, 0, 0, 0.5)';
-    beastAvatar.textContent = beastIcon;
-
-    // 根据野兽类型设置不同的背景色
-    const beastTypeLower = beastType ? beastType.toLowerCase() : '';
-
-    // 基础野兽 - 绿色背景
-    if (['rat', 'boar', 'fox', 'rabbit', 'chicken', 'wildcat', 'wild_cat'].includes(beastTypeLower)) {
-      beastAvatar.style.backgroundColor = 'rgba(174, 213, 129, 0.8)';
-    }
-    // 中级野兽 - 蓝色背景
-    else if (['waterbird', 'water_bird', 'scorpion', 'goat', 'spider', 'bat'].includes(beastTypeLower)) {
-      beastAvatar.style.backgroundColor = 'rgba(135, 206, 250, 0.8)';
-    }
-    // 精英野兽 - 紫色背景
-    else if (['bearking', 'bear_king', 'ghostowl', 'ghost_owl', 'squirrelpack', 'squirrel_pack', 'ancientturtle', 'ancient_turtle', 'peacock'].includes(beastTypeLower)) {
-      beastAvatar.style.backgroundColor = 'rgba(186, 85, 211, 0.8)';
-    }
-    // 传说野兽 - 金色背景
-    else if (['ancientbull', 'ancient_bull', 'moondeer', 'moon_deer', 'firebird', 'fire_bird', 'dragon', 'treespirit', 'tree_spirit'].includes(beastTypeLower)) {
-      beastAvatar.style.backgroundColor = 'rgba(255, 215, 0, 0.8)';
-    }
-    // 默认 - 白色背景
-    else {
-      beastAvatar.style.backgroundColor = 'rgba(255, 255, 255, 0.8)';
-      console.log('未知野兽类型背景色:', beastType);
-    }
-
-    // 创建野兽名称标签
-    const beastNameLabel = document.createElement('div');
-    beastNameLabel.className = 'beast-name-label';
-    beastNameLabel.style.marginTop = '3px';
-    beastNameLabel.style.padding = '2px 5px';
-    beastNameLabel.style.backgroundColor = 'rgba(0, 0, 0, 0.7)';
-    beastNameLabel.style.color = 'white';
-    beastNameLabel.style.borderRadius = '3px';
-    beastNameLabel.style.fontSize = '10px';
-    beastNameLabel.style.fontWeight = 'bold';
-    beastNameLabel.style.whiteSpace = 'nowrap';
-    beastNameLabel.textContent = beastName;
-
-    // 添加到容器
-    beastAvatarContainer.appendChild(beastAvatar);
-    beastAvatarContainer.appendChild(beastNameLabel);
-    targetEffect.appendChild(beastAvatarContainer);
-
-    // 添加到目标元素
-    element.appendChild(targetEffect);
-
-    // 添加CSS动画
-    const style = document.createElement('style');
-    style.textContent = `
-      @keyframes pulse {
-        0% { opacity: 0.6; }
-        50% { opacity: 1; }
-        100% { opacity: 0.6; }
-      }
-      @keyframes bounce {
-        0%, 100% { transform: translateY(0); }
-        50% { transform: translateY(-5px); }
-      }
+    // 右上角精巧 2.5D 木币黏土异兽小角标（无溢出黑底文字条）
+    const miniCoin = document.createElement('div');
+    miniCoin.className = 'beast-avatar-container';
+    miniCoin.style.cssText = `
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 35%, #8A5D3B 0%, #57351B 100%);
+      border: 1.8px solid #FCE089;
+      box-shadow: 0 2px 5px rgba(18, 9, 3, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 8;
+      overflow: hidden;
     `;
-    document.head.appendChild(style);
+    miniCoin.innerHTML = `<img src="${profile.figurineUrl}" alt="${profile.name}" style="width:19px;height:19px;object-fit:contain;" />`;
+    targetEffect.appendChild(miniCoin);
+
+    element.appendChild(targetEffect);
   }
 
   /**
@@ -625,157 +561,17 @@ export class EffectsRenderer {
   }
 
   /**
-   * 获取野兽图标
-   * @param beastType 野兽类型
-   * @returns 对应的表情符号或图标
+   * 获取野兽图标（统一委托至 ArtAssets 视觉配置）
    */
-  private getBeastIcon(beastType?: string): string {
-    // 如果没有提供野兽类型，返回默认图标
-    if (!beastType) {
-      return '🐾';
-    }
-
-    // 根据野兽类型返回对应的表情符号
-    switch (beastType.toLowerCase()) {
-      case 'rat':
-        return '🐀';
-      case 'boar':
-        return '🐗';
-      case 'fox':
-        return '🦊';
-      case 'rabbit':
-        return '🐇';
-      case 'chicken':
-        return '🐓';
-      case 'wildcat':
-      case 'wild_cat':
-        return '🐈';
-      case 'waterbird':
-      case 'water_bird':
-        return '🦆';
-      case 'scorpion':
-        return '🦂';
-      case 'goat':
-        return '🐐';
-      case 'spider':
-        return '🕷️';
-      case 'bat':
-        return '🦇';
-      case 'bearking':
-      case 'bear_king':
-        return '🐻';
-      case 'ghostowl':
-      case 'ghost_owl':
-        return '🦉';
-      case 'squirrelpack':
-      case 'squirrel_pack':
-        return '🐿️';
-      case 'ancientturtle':
-      case 'ancient_turtle':
-        return '🐢';
-      case 'peacock':
-        return '🦚';
-      case 'wolf':
-        return '🐺';
-      case 'bear':
-        return '🐻';
-      case 'snake':
-        return '🐍';
-      case 'ancientbull':
-      case 'ancient_bull':
-        return '🐂';
-      case 'moondeer':
-      case 'moon_deer':
-        return '🦌';
-      case 'firebird':
-      case 'fire_bird':
-        return '🔥';
-      case 'dragon':
-        return '🐉';
-      case 'treespirit':
-      case 'tree_spirit':
-        return '🌳';
-      default:
-        console.log('未知野兽类型:', beastType);
-        return '🐾'; // 默认使用爪印图标
-    }
+  public getBeastIcon(beastType?: string): string {
+    return getBeastVisualProfile(beastType || 'fox').symbol;
   }
 
   /**
-   * 获取野兽中文名称
-   * @param beastType 野兽类型
-   * @returns 野兽中文名称
+   * 获取野兽中文名称（统一委托至 ArtAssets 视觉配置）
    */
-  private getBeastName(beastType?: string): string {
-    // 如果没有提供野兽类型，返回默认名称
-    if (!beastType) {
-      return '未知野兽';
-    }
-
-    // 根据野兽类型返回对应的中文名称
-    switch (beastType.toLowerCase()) {
-      case 'rat':
-        return '田鼠';
-      case 'boar':
-        return '野猪';
-      case 'fox':
-        return '狐狸';
-      case 'rabbit':
-        return '野兔';
-      case 'chicken':
-        return '山鸡';
-      case 'wildcat':
-      case 'wild_cat':
-        return '草原猫';
-      case 'waterbird':
-      case 'water_bird':
-        return '水鸟';
-      case 'scorpion':
-        return '蝎子';
-      case 'goat':
-        return '山羊';
-      case 'spider':
-        return '蜘蛛';
-      case 'bat':
-        return '蝙蝠';
-      case 'bearking':
-      case 'bear_king':
-        return '熊王';
-      case 'ghostowl':
-      case 'ghost_owl':
-        return '幽灵猫头鹰';
-      case 'squirrelpack':
-      case 'squirrel_pack':
-        return '松鼠群';
-      case 'ancientturtle':
-      case 'ancient_turtle':
-        return '远古乌龟';
-      case 'peacock':
-        return '孔雀';
-      case 'wolf':
-        return '狼';
-      case 'bear':
-        return '熊';
-      case 'snake':
-        return '蛇';
-      case 'ancientbull':
-      case 'ancient_bull':
-        return '远古公牛';
-      case 'moondeer':
-      case 'moon_deer':
-        return '月光鹿';
-      case 'firebird':
-      case 'fire_bird':
-        return '火鸟王';
-      case 'dragon':
-        return '古龙';
-      case 'treespirit':
-      case 'tree_spirit':
-        return '魔树精';
-      default:
-        console.log('未知野兽类型:', beastType);
-        return '未知野兽';
-    }
+  public getBeastName(beastType?: string): string {
+    return getBeastVisualProfile(beastType || 'fox').name;
   }
 
   /**

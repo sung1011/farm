@@ -6,8 +6,8 @@ import { EventSystem } from '../systems/EventSystem';
 import { getBeastVisualProfile } from '../ui/ArtAssets';
 
 /**
- * 异兽候场数据栏渲染器
- * 停靠于农场底部停靠区第一层，展示候场与在场异兽计数及手绘纹章胶囊
+ * 方案 A：场外异兽立体羊皮卷轴渲染器
+ * 1:1 还原参考图卷轴造型：左右立体卷纸轴头、顶部黄铜铆钉铭牌与圆木币 2.5D 黏土异兽徽章
  */
 export class BeastBarRenderer {
   private gameState: GameState;
@@ -82,28 +82,35 @@ export class BeastBarRenderer {
     const outsideBeasts = this.gameState.outsideBeasts || [];
     const insideBeasts = this.gameState.insideBeasts || [];
 
-    // 左侧固定铭牌
-    const header = document.createElement('div');
-    header.className = 'beast-bar-header';
-    header.innerHTML = `
-      <span class="beast-bar-title">森境来客</span>
-      <span class="beast-bar-counts">候场 ${outsideBeasts.length} · 田内 ${insideBeasts.length}</span>
-    `;
-    this.beastBarElement.appendChild(header);
+    // 顶部黄铜图钉固定的卷轴铭牌
+    const plaque = document.createElement('div');
+    plaque.className = 'beast-scroll-plaque';
+    plaque.textContent =
+      outsideBeasts.length > 0
+        ? `森境来客 · 候场 ${outsideBeasts.length}`
+        : insideBeasts.length > 0
+        ? `森境来客 · 田内 ${insideBeasts.length} 只觅食中`
+        : '森境来客 · 即将造访';
+    this.beastBarElement.appendChild(plaque);
 
     if (outsideBeasts.length === 0) {
-      const emptyMsg = document.createElement('div');
-      emptyMsg.className = 'empty-message';
-      emptyMsg.textContent =
-        insideBeasts.length > 0
-          ? `已有 ${insideBeasts.length} 只异兽在田间觅食，点击地块可查看立绘详情`
-          : '林间微风安宁 · 暂无异兽窥伺果园';
-      this.beastBarElement.appendChild(emptyMsg);
+      const sockets = document.createElement('div');
+      sockets.className = 'beast-empty-sockets';
+      sockets.title = '异兽每隔片刻将从森林边缘现身，点击或拖拽木币即可引入沙盘';
+      sockets.innerHTML = `
+        <div class="beast-socket-ring">🐾</div>
+        <div class="beast-socket-ring">🌰</div>
+        <div class="beast-socket-ring">🐾</div>
+      `;
+      this.beastBarElement.appendChild(sockets);
       return;
     }
 
     const beastList = document.createElement('div');
     beastList.className = 'beast-list';
+    if (outsideBeasts.length > 5) {
+      beastList.style.justifyContent = 'flex-start';
+    }
 
     outsideBeasts.forEach((beast: Beast) => {
       const beastElement = this.createBeastElement(beast);
@@ -118,21 +125,18 @@ export class BeastBarRenderer {
     const beastElement = document.createElement('div');
     beastElement.className = `beast-card beast-card-outside tier-${profile.tierKey}`;
     beastElement.setAttribute('data-beast-type', beast.type);
-    beastElement.title = `点击或拖拽将「${profile.name}」引入农田`;
+    beastElement.title = `${profile.name} (Lv.${beast.level}) · 点击或拖拽引入沙盘`;
 
     const avatar = document.createElement('div');
     avatar.className = 'beast-avatar';
     avatar.innerHTML = profile.crestSvg;
 
-    const meta = document.createElement('div');
-    meta.className = 'beast-card-meta';
-    meta.innerHTML = `
-      <div class="beast-name">${profile.name}</div>
-      <div class="beast-card-sub">Lv.${beast.level} · 点击入场</div>
-    `;
+    const lvlTag = document.createElement('span');
+    lvlTag.className = 'beast-coin-lvl';
+    lvlTag.textContent = `L${beast.level}`;
 
     beastElement.appendChild(avatar);
-    beastElement.appendChild(meta);
+    beastElement.appendChild(lvlTag);
 
     this.setupDragEvents(beastElement, avatar, beast);
     beastElement.addEventListener('click', () => {
@@ -242,8 +246,8 @@ export class BeastBarRenderer {
       position: fixed;
       top: -1000px;
       left: -1000px;
-      width: 42px;
-      height: 42px;
+      width: 46px;
+      height: 46px;
       border-radius: 50%;
       pointer-events: none;
       z-index: 9999;
@@ -254,7 +258,7 @@ export class BeastBarRenderer {
 
     if (e.dataTransfer) {
       try {
-        e.dataTransfer.setDragImage(preview, 21, 21);
+        e.dataTransfer.setDragImage(preview, 23, 23);
       } catch (_err) {
         // 忽略部分浏览器拖拽图像异常
       }

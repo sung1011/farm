@@ -59,46 +59,47 @@ export class MessageManager {
           display: inline-flex;
           align-items: center;
           gap: 8px;
-          padding: 7px 14px;
-          border-radius: 999px;
-          background: rgba(252, 249, 242, 0.96);
-          border: 1.5px solid #B7A489;
-          box-shadow: 0 6px 18px rgba(58, 45, 34, 0.18);
+          padding: 6px 14px;
+          border-radius: 9px;
+          background: linear-gradient(180deg, #FBF0D9 0%, #E5CB9E 100%);
+          border: 2px solid #5D381B;
+          border-bottom-width: 3.5px;
+          box-shadow: 0 6px 16px rgba(20, 12, 4, 0.42);
           font-size: 12px;
-          font-weight: 700;
-          color: #4A3C33;
+          font-weight: 800;
+          color: #3E230E;
           animation: ghibliToastIn 0.24s cubic-bezier(0.32, 0.72, 0, 1);
           transition: opacity 0.25s ease, transform 0.25s ease;
         }
 
         .ghibli-toast-item.toast-success {
-          border-color: #679A73;
-          background: rgba(244, 250, 243, 0.96);
-          color: #365C3F;
+          border-color: #3F6E1D;
+          background: linear-gradient(180deg, #F7FCEB 0%, #DFEEC5 100%);
+          color: #2D5412;
         }
 
         .ghibli-toast-item.toast-warning {
-          border-color: #D8A24A;
-          background: rgba(255, 249, 235, 0.96);
-          color: #7A5112;
+          border-color: #9A6112;
+          background: linear-gradient(180deg, #FFF8DF 0%, #F5DFA0 100%);
+          color: #5C3608;
         }
 
         .ghibli-toast-item.toast-error {
-          border-color: #D16B58;
-          background: rgba(253, 243, 240, 0.96);
-          color: #873223;
+          border-color: #8F2B1C;
+          background: linear-gradient(180deg, #FFF1EC 0%, #F4CBBF 100%);
+          color: #782012;
         }
 
         .ghibli-toast-dot {
           width: 7px;
           height: 7px;
           border-radius: 50%;
-          background: #5E8C6A;
+          background: #5E9E34;
           flex-shrink: 0;
         }
 
-        .toast-warning .ghibli-toast-dot { background: #D8A24A; }
-        .toast-error .ghibli-toast-dot { background: #D16B58; }
+        .toast-warning .ghibli-toast-dot { background: #D9921E; }
+        .toast-error .ghibli-toast-dot { background: #D14A36; }
 
         @keyframes ghibliToastIn {
           from { opacity: 0; transform: translateY(-8px) scale(0.96); }

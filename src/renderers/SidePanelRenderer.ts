@@ -5,14 +5,13 @@ import { DOMElementId } from '../constants/UIConstants';
 import { TileType } from '../constants/GameConstants';
 
 /**
- * 田间作物生长日志渲染器
- * 在农田舞台右上角提供轻量级“田况”徽章与绘本风弹出浮窗，修复旧版越界隐藏问题
+ * 田间作物生长日志渲染器（绑定顶栏右侧木雕信封按钮 #crop-log-btn）
  */
 export class SidePanelRenderer {
   private store: GameStore;
   private eventSystem: EventSystem;
   private cropPanelElement: HTMLElement | null = null;
-  private triggerButton: HTMLButtonElement | null = null;
+  private boundLogBtn: HTMLElement | null = null;
 
   constructor(store: GameStore, eventSystem: EventSystem) {
     this.store = store;
@@ -29,50 +28,38 @@ export class SidePanelRenderer {
     this.setupEventListeners();
   }
 
-  private initializeDOM(): void {
-    // 在农田舞台顶部铭牌右侧挂载“田况”胶囊按钮
-    const summarySlot = document.getElementById('stage-crop-summary');
-    if (summarySlot) {
-      this.triggerButton = document.createElement('button');
-      this.triggerButton.type = 'button';
-      this.triggerButton.className = 'crop-summary-pill';
-      this.triggerButton.style.cssText = `
-        padding: 2px 9px;
-        border-radius: 999px;
-        border: 1px solid rgba(94, 140, 106, 0.45);
-        background: rgba(255, 253, 248, 0.9);
-        color: #436E4E;
-        font-size: 11px;
-        font-weight: 700;
-        cursor: pointer;
-        white-space: nowrap;
-      `;
-      this.triggerButton.textContent = '田况 0';
-      this.triggerButton.addEventListener('click', (e) => {
+  private ensureLogBtnBound(): void {
+    const btn = document.getElementById('crop-log-btn');
+    if (btn && btn !== this.boundLogBtn) {
+      this.boundLogBtn = btn;
+      btn.addEventListener('click', (e) => {
         e.stopPropagation();
         this.togglePanel();
       });
-      summarySlot.innerHTML = '';
-      summarySlot.appendChild(this.triggerButton);
     }
+  }
+
+  private initializeDOM(): void {
+    this.ensureLogBtnBound();
 
     this.cropPanelElement = document.createElement('aside');
     this.cropPanelElement.className = 'crop-drawer-popover';
     this.cropPanelElement.id = DOMElementId.CROP_PANEL;
     this.cropPanelElement.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-bottom:6px;border-bottom:1px dashed #CBBBA0;">
-        <strong style="font-size:13px;color:#4A3C33;">田间生长日志</strong>
-        <span style="font-size:11px;color:#7D6C5E;">实时监测</span>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-bottom:6px;border-bottom:1.5px dashed #B59264;">
+        <strong style="font-size:13px;color:#3E230E;">📜 田间生长卷宗</strong>
+        <span id="crop-popover-season" style="font-size:11px;font-weight:700;color:#5D8C38;">当季：萝卜</span>
       </div>
       <div class="crop-progress" style="display:flex;flex-direction:column;gap:6px;"></div>
     `;
     document.body.appendChild(this.cropPanelElement);
 
     document.addEventListener('click', (e) => {
+      const target = e.target as Node;
       if (
         this.cropPanelElement?.classList.contains('visible') &&
-        !this.cropPanelElement.contains(e.target as Node) &&
-        e.target !== this.triggerButton
+        !this.cropPanelElement.contains(target) &&
+        !this.boundLogBtn?.contains(target)
       ) {
         this.cropPanelElement.classList.remove('visible');
       }
@@ -102,6 +89,8 @@ export class SidePanelRenderer {
   }
 
   public update(): void {
+    this.ensureLogBtnBound();
+
     const state = this.store.getState();
     if (!state) return;
 
@@ -110,11 +99,20 @@ export class SidePanelRenderer {
     );
     const ripeCount = growingCrops.filter(t => t.crop?.isFruit()).length;
 
-    if (this.triggerButton) {
-      this.triggerButton.textContent =
-        ripeCount > 0
-          ? `可收获 ${ripeCount} · 在长 ${growingCrops.length}`
-          : `田况 · 作物 ${growingCrops.length}`;
+    const badgeDot = document.getElementById('crop-log-dot');
+    if (badgeDot) {
+      const countToShow = ripeCount > 0 ? ripeCount : growingCrops.length;
+      badgeDot.textContent = countToShow.toString();
+      badgeDot.classList.toggle('has-items', countToShow > 0);
+    }
+
+    const seasonLabel = document.getElementById('crop-popover-season');
+    if (seasonLabel && state.getGameConfig) {
+      const farmLevel = state.farmLevel || 1;
+      const detail = state.getGameConfig()?.farmLevelDetails?.[farmLevel - 1];
+      if (detail) {
+        seasonLabel.textContent = `Lv.${farmLevel} · ${detail.fruit}`;
+      }
     }
 
     if (!this.cropPanelElement) return;
@@ -125,7 +123,7 @@ export class SidePanelRenderer {
 
     if (growingCrops.length === 0) {
       cropProgressElement.innerHTML =
-        '<div style="font-size:12px;color:#7D6C5E;text-align:center;padding:12px 4px;">田垄静谧，点击空白地块播撒种子吧</div>';
+        '<div style="font-size:12px;color:#6E5136;text-align:center;padding:12px 4px;">沙盘泥垄静谧，点击空地播撒良种吧</div>';
       return;
     }
 
@@ -140,17 +138,17 @@ export class SidePanelRenderer {
       cropElement.style.cssText = `
         padding: 7px 9px;
         border-radius: 9px;
-        background: #FFFDF8;
-        border: 1px solid #DFD3BE;
+        background: #FFF9EC;
+        border: 1.5px solid #C9A97C;
         font-size: 11px;
       `;
       cropElement.innerHTML = `
-        <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-weight:700;color:#4A3C33;">
-          <span>田垄 (${x + 1}, ${y + 1})</span>
-          <span style="color:${healthPercent >= 100 ? '#C68B2C' : '#5E8C6A'};">${this.getCropStageName(healthPercent)} · ${healthPercent}%</span>
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-weight:800;color:#422713;">
+          <span>泥垄 (${x + 1}, ${y + 1})</span>
+          <span style="color:${healthPercent >= 100 ? '#C47B14' : '#4E8A2F'};">${this.getCropStageName(healthPercent)} · ${healthPercent}%</span>
         </div>
-        <div style="height:5px;background:#EAE2D1;border-radius:999px;overflow:hidden;">
-          <div style="height:100%;width:${healthPercent}%;background:${healthPercent >= 100 ? '#E5B869' : '#68A375'};border-radius:999px;"></div>
+        <div style="height:6px;background:#DEC9A6;border-radius:999px;overflow:hidden;">
+          <div style="height:100%;width:${healthPercent}%;background:${healthPercent >= 100 ? 'linear-gradient(90deg,#F5B83D,#FFD970)' : 'linear-gradient(90deg,#5BA336,#8CD657)'};border-radius:999px;"></div>
         </div>
       `;
       cropProgressElement.appendChild(cropElement);
@@ -159,7 +157,7 @@ export class SidePanelRenderer {
 
   private getCropStageName(progress: number): string {
     if (progress < 25) return '萌芽期';
-    if (progress < 55) return '幼苗期';
+    if (progress < 58) return '幼苗期';
     if (progress < 85) return '抽枝期';
     if (progress < 100) return '结蕾期';
     return '可采摘';

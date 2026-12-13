@@ -319,12 +319,15 @@ export class BeastDetailUI extends UIComponent {
       }
 
       .combo-fruit-svg {
-        width: 20px;
-        height: 20px;
+        width: 24px;
+        height: 24px;
         display: inline-flex;
+        align-items: center;
+        justify-content: center;
       }
 
-      .combo-fruit-svg svg {
+      .combo-fruit-svg svg,
+      .combo-fruit-svg .clay-crop-stage {
         width: 100%;
         height: 100%;
       }
@@ -336,8 +339,8 @@ export class BeastDetailUI extends UIComponent {
       }
 
       .ability-item {
-        background: #F6F1E5;
-        border: 1px solid #D9CBB5;
+        background: #FFF9EC;
+        border: 1.5px solid #C8A77A;
         border-radius: 10px;
         padding: 9px 11px;
         display: flex;
@@ -348,7 +351,7 @@ export class BeastDetailUI extends UIComponent {
 
       .ability-name {
         font-size: 13px;
-        font-weight: 700;
+        font-weight: 800;
         color: var(--text-color);
       }
 
@@ -356,19 +359,19 @@ export class BeastDetailUI extends UIComponent {
         display: flex;
         gap: 6px;
         font-size: 11px;
-        font-weight: 700;
+        font-weight: 800;
       }
 
       .ability-cd-tag {
-        color: #46788E;
-        background: rgba(70, 120, 142, 0.12);
+        color: #1F6E96;
+        background: rgba(54, 183, 238, 0.16);
         padding: 2px 7px;
         border-radius: 6px;
       }
 
       .ability-dmg-tag {
-        color: #B8523B;
-        background: rgba(184, 82, 59, 0.12);
+        color: #B83D27;
+        background: rgba(217, 78, 59, 0.15);
         padding: 2px 7px;
         border-radius: 6px;
       }
@@ -423,7 +426,7 @@ export class BeastDetailUI extends UIComponent {
 
   private updateFavoriteCombo(combo: string[]): void {
     if (!combo || combo.length === 0) {
-      this.favoriteComboElement.innerHTML = '<span style="font-size:12px;color:#7D6C5E;">不挑食的森林访客</span>';
+      this.favoriteComboElement.innerHTML = '<span style="font-size:12px;color:#755336;">不挑食的森林访客</span>';
       return;
     }
 
@@ -449,7 +452,7 @@ export class BeastDetailUI extends UIComponent {
 
   private updateAbilities(beast: Beast): void {
     if (!beast.abilities || beast.abilities.length === 0) {
-      this.abilitiesElement.innerHTML = '<div style="font-size:12px;color:#7D6C5E;text-align:center;">普通啃食（无特殊秘技）</div>';
+      this.abilitiesElement.innerHTML = '<div style="font-size:12px;color:#755336;text-align:center;">普通啃食（无特殊秘技）</div>';
       return;
     }
 
@@ -459,8 +462,8 @@ export class BeastDetailUI extends UIComponent {
           <div class="ability-item">
             <div class="ability-name">${ability.name}</div>
             <div class="ability-meta-badges">
-              <span class="ability-cd-tag">调息 ${ability.cooldown}s</span>
-              <span class="ability-dmg-tag">威力 ${ability.damage}</span>
+              <span class="ability-cd-tag">调息 ${Number(Number(ability.cooldown).toFixed(1))}s</span>
+              <span class="ability-dmg-tag">威力 ${Number(Number(ability.damage).toFixed(1))}</span>
             </div>
           </div>
         `
@@ -482,9 +485,14 @@ export class BeastDetailUI extends UIComponent {
     const grid = document.createElement('div');
     grid.style.cssText = `
       display: grid;
-      grid-template-columns: repeat(${gridSize}, 30px);
-      grid-template-rows: repeat(${gridSize}, 30px);
+      grid-template-columns: repeat(${gridSize}, 34px);
+      grid-template-rows: repeat(${gridSize}, 34px);
       gap: 4px;
+      padding: 6px;
+      background: #382010;
+      border: 3px solid #6E4523;
+      border-radius: 10px;
+      box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.65);
       margin: 4px auto 8px;
       width: fit-content;
     `;
@@ -494,31 +502,45 @@ export class BeastDetailUI extends UIComponent {
       const isCenter = i === centerIndex;
       const isInRange = attackRange.includes(i);
 
-      const bg = isCenter ? '#5E8C6A' : isInRange ? '#E58A6E' : '#EFE8D8';
-      const border = isCenter ? '1.5px solid #3B6144' : isInRange ? '1.5px solid #C46448' : '1px solid #D5C6AE';
+      const bg = isCenter
+        ? 'radial-gradient(circle at 38% 30%, #B7885F 0%, #8E613E 100%)'
+        : isInRange
+        ? 'radial-gradient(circle at 38% 30%, #DE6B4A 0%, #A83E22 100%)'
+        : 'radial-gradient(circle at 38% 30%, #9E724E 0%, #7C5436 100%)';
+      const border = isCenter
+        ? '1.5px solid #FFE28A'
+        : isInRange
+        ? '1.5px solid #FFB79E'
+        : '1.5px solid #5D3B21';
 
       cell.style.cssText = `
-        width: 30px;
-        height: 30px;
+        width: 34px;
+        height: 34px;
         background: ${bg};
         border: ${border};
-        border-radius: 7px;
+        border-bottom-width: 3px;
+        border-radius: 6px;
         display: flex;
         align-items: center;
         justify-content: center;
         font-size: 13px;
-        font-weight: 700;
+        font-weight: 800;
         color: #FFFDF8;
+        position: relative;
       `;
-      cell.textContent = isCenter ? profile.symbol : isInRange ? '✦' : '';
+      if (isCenter) {
+        cell.innerHTML = `<img src="${profile.figurineUrl}" alt="${profile.name}" style="width:32px;height:32px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,0.5));" />`;
+      } else if (isInRange) {
+        cell.textContent = '✦';
+      }
       grid.appendChild(cell);
     }
 
     const legend = document.createElement('div');
-    legend.style.cssText = 'display:flex;justify-content:center;gap:16px;font-size:11px;color:#7D6C5E;';
+    legend.style.cssText = 'display:flex;justify-content:center;gap:16px;font-size:11px;font-weight:700;color:#755336;';
     legend.innerHTML = `
-      <span style="display:inline-flex;align-items:center;gap:5px;"><i style="width:10px;height:10px;border-radius:3px;background:#5E8C6A;display:inline-block;"></i>异兽落点</span>
-      <span style="display:inline-flex;align-items:center;gap:5px;"><i style="width:10px;height:10px;border-radius:3px;background:#E58A6E;display:inline-block;"></i>觅食波及格</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><i style="width:11px;height:11px;border-radius:3px;background:#9E724E;border:1.5px solid #FFE28A;display:inline-block;"></i>异兽手办落点</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><i style="width:11px;height:11px;border-radius:3px;background:#C85334;display:inline-block;"></i>觅食波及泥垄</span>
     `;
 
     diagramContainer.appendChild(grid);

@@ -25,6 +25,7 @@ import { BeastBarRenderer } from '../renderers/BeastBarRenderer';
 import { PetRenderer } from '../renderers/PetRenderer';
 import { SeedRenderer } from '../renderers/SeedRenderer';
 import { TalentRenderer } from '../renderers/TalentRenderer';
+import { getBeastVisualProfile } from '../ui/ArtAssets';
 import { AttackRangeRenderer } from '../renderers/AttackRangeRenderer';
 import { GameConfig } from './GameConfig';
 import { BattleEvents } from '../constants/EventConstants';
@@ -383,7 +384,7 @@ export class Game {
       // 显示收服成功消息
       this.eventSystem.emit('message:show', {
         type: 'success',
-        content: `成功收服了${this.getBeastName(data.beast.type)}！`
+        content: `成功收服了「${getBeastVisualProfile(data.beast.type).name}」！`
       });
 
       // 播放收服成功音效（如果有音效系统）

@@ -98,30 +98,33 @@ export class SeedRenderer {
         flex-shrink: 0;
         padding: 8px 14px;
         border-radius: 10px;
-        border: 1.5px solid #B58332;
-        background: linear-gradient(180deg, #F6D592 0%, #E3B25C 100%);
-        color: #4A3620;
+        border: 2px solid #355E14;
+        border-bottom-width: 3.5px;
+        background: linear-gradient(180deg, #98CE52 0%, #609F29 100%);
+        color: #FFFDF6;
+        text-shadow: 0 1px 2px rgba(20, 44, 8, 0.85);
         font-family: var(--sans-font);
         font-size: 12px;
-        font-weight: 700;
+        font-weight: 800;
         cursor: pointer;
-        transition: all 0.2s ease;
+        transition: all 0.18s ease;
       }
 
       .seed-buy-btn:hover:not(:disabled) {
         transform: translateY(-1.5px);
-        filter: brightness(1.04);
+        filter: brightness(1.06);
       }
 
       .seed-buy-btn:disabled {
-        opacity: 0.55;
+        opacity: 0.52;
         cursor: not-allowed;
+        filter: grayscale(0.4);
       }
 
       .seed-atlas-section {
         flex-shrink: 0;
         background: var(--surface-card);
-        border: 1.5px solid var(--border-warm);
+        border: 2px solid var(--border-warm);
         border-radius: 16px;
         padding: 16px;
       }
@@ -136,6 +139,7 @@ export class SeedRenderer {
       .seed-atlas-header h3 {
         font-family: var(--serif-font);
         font-size: 16px;
+        font-weight: 800;
         color: var(--text-color);
         margin: 0;
       }
@@ -147,8 +151,9 @@ export class SeedRenderer {
       }
 
       .fruit-atlas-card {
-        background: linear-gradient(180deg, #FFFDF9 0%, #F4EDE0 100%);
-        border: 1.5px solid #D5C6AE;
+        background: linear-gradient(180deg, #FFFDF7 0%, #EFE0C2 100%);
+        border: 2px solid #B89468;
+        border-bottom-width: 3.5px;
         border-radius: 13px;
         padding: 12px;
         display: flex;
@@ -159,9 +164,9 @@ export class SeedRenderer {
       }
 
       .fruit-atlas-card.current {
-        background: linear-gradient(180deg, #FFFDF4 0%, #F5E8C4 100%);
-        border-color: #D69B32;
-        box-shadow: 0 4px 12px rgba(214, 155, 50, 0.18);
+        background: linear-gradient(180deg, #FFFDF0 0%, #F5DFA6 100%);
+        border-color: #C9861E;
+        box-shadow: 0 5px 14px rgba(196, 130, 26, 0.22);
       }
 
       .fruit-atlas-card.locked {
@@ -182,12 +187,18 @@ export class SeedRenderer {
       }
 
       .fruit-atlas-icon {
-        width: 42px;
-        height: 42px;
+        width: 46px;
+        height: 46px;
         flex-shrink: 0;
+        background: radial-gradient(circle at 38% 32%, #AD7F59 0%, #835939 100%);
+        border: 1.5px solid #5D3B21;
+        border-bottom-width: 3px;
+        border-radius: 10px;
+        padding: 2px;
       }
 
-      .fruit-atlas-icon svg {
+      .fruit-atlas-icon svg,
+      .fruit-atlas-icon .clay-crop-stage {
         width: 100%;
         height: 100%;
       }

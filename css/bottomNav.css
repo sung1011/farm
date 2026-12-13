@@ -1,130 +1,126 @@
-/* 底部五页导航栏 - 吉卜力田园木牌与徽章风 */
+/* 方案 A：底部五连雕花橡木牌导航栏 + 琥珀金辉光激活态（1:1 还原参考图底栏） */
 
 .bottom-nav {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 14px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: stretch;
+    gap: 3px;
+    padding: 0 3px;
     height: var(--bottomnav-height, 68px);
-    background: linear-gradient(180deg, rgba(247, 242, 230, 0.95) 0%, rgba(227, 236, 224, 0.96) 100%);
-    backdrop-filter: blur(12px);
-    box-shadow:
-        0 -6px 22px rgba(74, 60, 51, 0.1),
-        inset 0 1px 0 rgba(255, 255, 255, 0.8);
-    border-top: 1.5px solid rgba(138, 121, 98, 0.38);
+    background: #331C0C;
+    border-top: 3px solid #2C1809;
+    box-shadow: 0 -8px 20px rgba(14, 9, 3, 0.48);
     position: fixed;
     bottom: 0;
     left: 0;
     right: 0;
     width: 100%;
     z-index: 1000;
+    overflow: visible;
 }
 
+/* 单块手工雕花胡桃木页签板 */
 .nav-btn {
-    flex: 1;
-    max-width: 96px;
-    height: 52px;
+    height: 100%;
+    max-width: none;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 3px;
-    padding: 4px 8px;
-    border: 1.5px solid transparent;
-    border-radius: 14px;
-    background: transparent;
-    color: #6B5B4E;
+    padding: 4px 4px 5px;
+    border-radius: 7px 7px 0 0;
+    background-color: #794D2B;
+    background-image:
+        var(--wood-grain-pattern),
+        linear-gradient(180deg, #98653E 0%, #7C4E2C 52%, #5F391E 100%);
+    border: 1.8px solid #442610;
+    border-bottom: none;
+    box-shadow:
+        inset 0 2px 0 rgba(235, 192, 145, 0.4),
+        inset 0 -3px 6px rgba(32, 17, 6, 0.45);
+    color: #FAEAD0;
     cursor: pointer;
     font-family: var(--sans-font);
     position: relative;
-    transition: all 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+    transition: transform 0.18s cubic-bezier(0.32, 0.72, 0, 1), filter 0.18s ease, box-shadow 0.18s ease;
+    user-select: none;
 }
 
-.nav-btn:hover {
-    background: rgba(255, 253, 248, 0.72);
-    color: #4A3C33;
+.nav-btn:hover:not(.active) {
+    filter: brightness(1.09);
     transform: translateY(-2px);
 }
 
 .nav-btn:active {
-    transform: translateY(0) scale(0.97);
+    transform: translateY(0) scale(0.98);
+}
+
+/* 激活页签：向上凸起的暖阳琥珀金发光木块（1:1 对应参考图中央 Garden Board 发光金木牌） */
+.nav-btn.active,
+.nav-btn-farm.active {
+    height: calc(100% + 7px);
+    margin-top: -7px;
+    border-radius: 10px 10px 0 0;
+    background-color: #DF9E3B;
+    background-image:
+        var(--wood-grain-pattern),
+        linear-gradient(180deg, #FCE08A 0%, #E3A744 52%, #B8791E 100%);
+    border: 2px solid #FFF2B8;
+    border-bottom: none;
+    color: #FFFDF7;
+    box-shadow:
+        0 -5px 16px rgba(255, 222, 114, 0.72),
+        0 4px 10px rgba(20, 11, 3, 0.42),
+        inset 0 2px 1px rgba(255, 252, 232, 0.9),
+        inset 0 -3px 6px rgba(124, 72, 10, 0.35);
+    z-index: 3;
+}
+
+.nav-btn.active::after,
+.nav-btn-farm.active::after {
+    display: none;
 }
 
 .nav-icon {
-    width: 22px;
-    height: 22px;
+    width: 32px;
+    height: 30px;
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
+    filter: drop-shadow(0 2px 3px rgba(28, 15, 5, 0.55));
+}
+
+.nav-btn.active .nav-icon {
+    transform: translateY(-1px) scale(1.06);
+    filter:
+        drop-shadow(0 0 6px rgba(255, 248, 180, 0.65))
+        drop-shadow(0 2px 3px rgba(48, 26, 6, 0.55));
 }
 
 .nav-icon svg {
-    width: 19px;
-    height: 19px;
-    stroke: currentColor;
-    stroke-width: 2.1;
-    transition: transform 0.2s ease;
+    width: 100%;
+    height: 100%;
+    display: block;
 }
 
 .nav-btn span {
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1;
+    font-size: 11.5px;
+    font-weight: 800;
+    line-height: 1.1;
     letter-spacing: 0.03em;
+    color: #FCECD0;
+    text-shadow:
+        0 1.5px 2px rgba(26, 13, 4, 0.95),
+        0 0 2px rgba(26, 13, 4, 0.75);
 }
 
-/* 常规按钮激活态：柔和鼠尾草绿胶囊 + 底部暖金圆点条（绝不遮挡图标） */
-.nav-btn.active:not(.nav-btn-farm) {
-    background: rgba(255, 253, 248, 0.92);
-    border-color: rgba(94, 140, 106, 0.45);
-    color: #436E4E;
-    box-shadow: 0 3px 10px rgba(94, 140, 106, 0.15);
-}
-
-.nav-btn.active:not(.nav-btn-farm)::after {
-    content: '';
-    position: absolute;
-    bottom: 3px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 16px;
-    height: 3px;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #5E8C6A, #E5B869);
-}
-
-/* 中央农场主徽章按钮 */
-.nav-btn-farm {
-    max-width: 102px;
-    height: 56px;
-    margin-top: -8px;
-    border-radius: 18px;
-    background: linear-gradient(145deg, #F4D28E 0%, #E0AE58 100%);
-    border: 2px solid #FFFDF7;
-    color: #4A3828;
-    box-shadow:
-        0 6px 16px rgba(176, 126, 44, 0.28),
-        inset 0 1px 0 rgba(255, 255, 255, 0.65);
-}
-
-.nav-btn-farm:hover {
-    background: linear-gradient(145deg, #F8DBA0 0%, #E5B662 100%);
-    color: #3D2D1E;
-    transform: translateY(-3px);
-}
-
-.nav-btn-farm.active {
-    background: linear-gradient(145deg, #6FA37B 0%, #4E7D5A 100%);
-    border-color: #F6DFA4;
-    color: #FFFDF8;
-    box-shadow:
-        0 6px 18px rgba(78, 125, 90, 0.34),
-        0 0 0 2px rgba(229, 184, 105, 0.45);
-}
-
-.nav-btn-farm.active::after {
-    display: none;
+.nav-btn.active span {
+    color: #FFFDF6;
+    text-shadow:
+        0 1.5px 2px rgba(68, 36, 6, 0.95),
+        0 0 4px rgba(110, 62, 10, 0.75);
 }
 
 /* 提示框与粒子（兼容 bottomNavEnhancer） */
@@ -133,11 +129,13 @@
     top: -36px;
     left: 50%;
     transform: translateX(-50%) translateY(6px);
-    background: #4A3C33;
-    color: #FFFDF8;
+    background: #4A2C14;
+    border: 1.5px solid #D9A86C;
+    color: #FFF6E5;
     padding: 4px 10px;
     border-radius: 8px;
     font-size: 11px;
+    font-weight: 700;
     white-space: nowrap;
     opacity: 0;
     pointer-events: none;
@@ -152,43 +150,37 @@
 
 .nav-particle {
     position: fixed;
-    width: 4px;
-    height: 4px;
+    width: 5px;
+    height: 5px;
     border-radius: 50%;
-    background: #E5B869;
+    background: #FFE07D;
     pointer-events: none;
     z-index: 1002;
 }
 
 @media (max-width: 480px) {
     .bottom-nav {
-        padding: 4px 8px;
-        gap: 4px;
+        gap: 2.5px;
+        padding: 0 2.5px;
     }
 
     .nav-btn {
-        height: 48px;
-        padding: 4px;
-        border-radius: 12px;
+        padding: 3px 2px 4px;
+        gap: 2px;
     }
 
-    .nav-btn-farm {
-        height: 52px;
+    .nav-btn.active,
+    .nav-btn-farm.active {
+        height: calc(100% + 6px);
         margin-top: -6px;
-        border-radius: 16px;
     }
 
     .nav-icon {
-        width: 20px;
-        height: 20px;
-    }
-
-    .nav-icon svg {
-        width: 17px;
-        height: 17px;
+        width: 28px;
+        height: 27px;
     }
 
     .nav-btn span {
-        font-size: 10px;
+        font-size: 10.5px;
     }
 }

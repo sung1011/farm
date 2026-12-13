@@ -1,43 +1,74 @@
-/* 农田地块样式 - 吉卜力手绘田园风 */
+/* 方案 A：36 枚 3D 凸起圆角泥土软垫块 + 2.5D 透明黏土作物/异兽手办 + 翡翠水滴治愈光涡（1:1 还原参考图农田） */
 
-.plot {
-    background-color: #F4ECDC;
-    border-radius: 12px;
+/* 所有地块统一为温润立体的 3D 圆角黏土泥垄软垫块 */
+.plot,
+.plot-empty,
+.plot-weed,
+.plot-crop,
+.plot-fruit,
+.plot-corpse,
+.plot-beast,
+.plot-beast.tier-intermediate,
+.plot-beast.tier-elite,
+.plot-beast.tier-legendary {
+    background: radial-gradient(circle at 36% 28%, #AD7F59 0%, #966A46 56%, #7E5536 100%);
+    border-radius: 9px;
+    border: 1.5px solid #633F24;
+    border-top-color: #C99D77;
+    border-bottom: 4.5px solid #4E3019;
     box-shadow:
-        inset 0 2px 5px rgba(89, 74, 65, 0.12),
-        0 2px 4px rgba(89, 74, 65, 0.14);
+        0 3px 5px rgba(12, 6, 2, 0.58),
+        inset 0 1.5px 1px rgba(238, 198, 160, 0.42),
+        inset 0 -2px 4px rgba(52, 30, 14, 0.42);
     position: relative;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1), box-shadow 0.2s ease, border-color 0.2s ease;
-    border: 1.5px solid #C8B496;
-    overflow: hidden;
+    transition: transform 0.18s cubic-bezier(0.32, 0.72, 0, 1), filter 0.18s ease, box-shadow 0.18s ease;
+    overflow: visible;
     user-select: none;
 }
 
 .plot:hover {
-    transform: translateY(-1.5px) scale(1.02);
-    box-shadow:
-        inset 0 2px 6px rgba(89, 74, 65, 0.1),
-        0 5px 12px rgba(74, 60, 51, 0.2);
-    z-index: 3;
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+    z-index: 6;
 }
 
 .plot:active {
-    transform: scale(0.97);
+    transform: translateY(1px) scale(0.97);
 }
 
-/* 地块内矢量插画统一居中且不阻挡点击 */
+/* 成熟作物泥土块带有柔和丰收暖光晕，依然保持真实棕色立体土块材质 */
+.plot-fruit {
+    background: radial-gradient(circle at 38% 30%, #B7885F 0%, #9B6E48 58%, #815737 100%);
+    box-shadow:
+        0 3px 5px rgba(12, 6, 2, 0.58),
+        inset 0 0 8px rgba(255, 224, 130, 0.25),
+        inset 0 1.5px 1px rgba(246, 212, 174, 0.5);
+}
+
+/* 传说异兽脚下带有柔和金色神圣法阵光环，依然站立在棕色泥土块上 */
+.plot-beast.tier-legendary::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 226, 118, 0.36) 0%, rgba(255, 214, 92, 0) 72%);
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* 地块内 2.5D 黏土作物/杂草/泥土凹坑容器 */
 .plot .tile-art-wrap {
-    width: 82%;
-    height: 82%;
+    width: 96%;
+    height: 96%;
     display: flex;
     align-items: center;
     justify-content: center;
     position: relative;
-    z-index: 1;
+    z-index: 2;
     pointer-events: none;
 }
 
@@ -47,110 +78,100 @@
     display: block;
 }
 
-/* ============== 空白耕作地块 ============== */
-.plot-empty {
-    background: linear-gradient(145deg, #F5EEDD 0%, #E7D9BE 100%);
-    border-color: #C7B293;
+/* ==================== 2.5D 透明抠图黏土植物、野花与成熟果实 ==================== */
+.clay-crop-stage {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
-.plot-empty:hover {
-    border-color: #96B58B;
+.clay-soil-shadow {
+    position: absolute;
+    bottom: 10%;
+    left: 20%;
+    right: 20%;
+    height: 22%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(34, 17, 6, 0.48) 0%, rgba(34, 17, 6, 0) 74%);
+    z-index: 1;
 }
 
-/* ============== 杂草丛生地块 ============== */
-.plot-weed {
-    background: linear-gradient(145deg, #CEDEC8 0%, #B1C8AB 100%);
-    border-color: #7FA27C;
+.clay-soil-shadow.small {
+    left: 28%;
+    right: 28%;
+    bottom: 16%;
+    height: 16%;
 }
 
-.plot-weed .weed-svg {
+.clay-prop-img {
+    position: relative;
+    z-index: 2;
+    width: 96%;
+    height: 96%;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 2px 3px rgba(32, 16, 5, 0.42));
+}
+
+/* 四阶段立体生长比例：小芽 -> 水珠嫩芽 -> 抽枝叶丛 -> 结蕾花丛 */
+.clay-prop-img.sprout-mini {
+    width: 64%;
+    height: 64%;
+    transform: translateY(3px);
+    animation: gentle-sway 4.4s ease-in-out infinite;
+    transform-origin: 50% 85%;
+}
+
+.clay-prop-img.sprout-full {
+    width: 92%;
+    height: 92%;
+    transform: translateY(-2px);
+    animation: gentle-sway 4.6s ease-in-out infinite;
+    transform-origin: 50% 85%;
+}
+
+.clay-prop-img.bush-medium {
+    width: 88%;
+    height: 88%;
+    transform: translateY(-2px);
+    animation: gentle-sway 5s ease-in-out infinite;
+    transform-origin: 50% 85%;
+}
+
+.clay-prop-img.bush-lush {
+    width: 98%;
+    height: 98%;
+    transform: translateY(-4px);
+    filter:
+        drop-shadow(0 0 5px rgba(255, 232, 132, 0.4))
+        drop-shadow(0 2px 3px rgba(32, 16, 5, 0.42));
+}
+
+.clay-prop-img.weed-clay-img {
+    width: 92%;
+    height: 92%;
+    transform: translateY(-1px);
     animation: gentle-sway 4.2s ease-in-out infinite;
     transform-origin: 50% 85%;
 }
 
-/* ============== 作物生长地块 ============== */
-.plot-crop {
-    background: linear-gradient(145deg, #E3EEDB 0%, #CBE0BF 100%);
-    border-color: #8BAF7E;
+.clay-prop-img.fruit-clay-img {
+    width: 98%;
+    height: 98%;
+    transform: translateY(-4px);
+    animation: fruit-bounce 2s ease-in-out infinite alternate;
 }
 
-.plot-crop .tile-art-svg {
-    animation: gentle-sway 4.8s ease-in-out infinite;
-    transform-origin: 50% 85%;
-}
-
-.plot-stage-badge {
-    position: absolute;
-    top: 3px;
-    left: 4px;
-    font-size: 9px;
-    font-weight: 700;
-    color: #3E6343;
-    background: rgba(255, 253, 248, 0.78);
-    padding: 0 4px;
-    border-radius: 6px;
-    z-index: 2;
-    pointer-events: none;
-    line-height: 1.35;
-}
-
-/* ============== 成熟仙果地块 ============== */
-.plot-fruit {
-    background: linear-gradient(145deg, #FFF3C4 0%, #F7D87C 100%);
-    border-color: #D69B32;
-    box-shadow:
-        0 0 12px rgba(229, 184, 105, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.75);
-}
-
-.plot-fruit .fruit-svg {
-    animation: fruit-bounce 1.8s ease-in-out infinite alternate;
-}
-
-.plot-harvest-tag {
-    position: absolute;
-    top: 3px;
-    right: 3px;
-    font-size: 9px;
-    font-weight: 700;
-    color: #7A4B0C;
-    background: rgba(255, 252, 240, 0.9);
-    border: 1px solid rgba(214, 155, 50, 0.6);
-    padding: 0 4px;
-    border-radius: 6px;
-    z-index: 2;
-    pointer-events: none;
-    line-height: 1.35;
-}
-
-/* ============== 枯萎/残骸地块 ============== */
-.plot-corpse {
-    background: linear-gradient(145deg, #DDD0BC 0%, #C6B69D 100%);
-    border-color: #9E8E76;
-}
-
-/* ============== 异兽驻留地块 ============== */
+/* ==================== 2.5D 透明抠图黏土异兽手办 + 悬浮宝石红 HP 条（1:1 还原参考图异兽） ==================== */
 .plot-beast {
-    background: linear-gradient(145deg, #FBE6DA 0%, #F2C3AA 100%);
-    border: 2px solid #D96B4B;
-    position: relative;
-    overflow: hidden;
+    z-index: 9;
 }
 
-.plot-beast.tier-intermediate {
-    background: linear-gradient(145deg, #E5F3F7 0%, #C6E2EC 100%);
-    border-color: #538FA6;
-}
-
-.plot-beast.tier-elite {
-    background: linear-gradient(145deg, #FCECE0 0%, #F3CCA8 100%);
-    border-color: #C96B3B;
-}
-
-.plot-beast.tier-legendary {
-    background: linear-gradient(145deg, #FFF8DE 0%, #F5DC93 100%);
-    border-color: #C98E27;
-    box-shadow: 0 0 12px rgba(218, 165, 55, 0.45);
+.plot-beast:hover {
+    z-index: 16;
 }
 
 .plot-beast .beast-container {
@@ -161,145 +182,250 @@
     width: 100%;
     height: 100%;
     position: relative;
-    z-index: 2;
-    padding-bottom: 8px;
+    z-index: 4;
 }
 
-.plot-beast .beast-tile-crest {
-    width: 72%;
-    height: 72%;
+.clay-figurine-stage {
+    position: relative;
+    width: 108%;
+    height: 108%;
+    margin-top: -8%;
     display: flex;
     align-items: center;
     justify-content: center;
-    animation: beast-bounce 1.8s ease-in-out infinite alternate;
+    pointer-events: none;
 }
 
-.plot-beast .beast-tile-crest svg {
+.clay-contact-shadow {
+    position: absolute;
+    bottom: 6%;
+    left: 18%;
+    right: 18%;
+    height: 22%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(28, 14, 4, 0.58) 0%, rgba(28, 14, 4, 0) 74%);
+    z-index: 1;
+}
+
+.clay-figurine-img {
+    position: relative;
+    z-index: 2;
     width: 100%;
     height: 100%;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 3px 4px rgba(26, 13, 4, 0.48));
+    animation: beast-bounce 1.9s ease-in-out infinite alternate;
 }
 
-.plot-beast .beast-tile-level {
+/* 异兽头顶悬浮 HP 数值与红宝石血条（带深木底托，永不被上方植株或首行木框遮挡） */
+.beast-floating-hp {
     position: absolute;
-    top: 2px;
-    right: 3px;
-    font-size: 9px;
-    background: rgba(255, 253, 248, 0.92);
-    border: 1px solid rgba(89, 74, 65, 0.3);
-    border-radius: 8px;
-    padding: 0 4px;
-    font-weight: 700;
-    color: #4A3C33;
-    line-height: 1.35;
-    z-index: 3;
+    top: -9px;
+    left: 0;
+    right: 0;
+    padding: 1px 3px 2px;
+    border-radius: 6px;
+    background: rgba(34, 18, 7, 0.68);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    z-index: 15;
+    pointer-events: none;
 }
 
-/* 严格限定在地块内部的生命值/生长条（绝不影响弹窗内的 HealthBar 组件） */
-.plot > .health-bar {
-    position: absolute;
-    bottom: 3px;
-    left: 5px;
-    right: 5px;
+.plot-beast[data-row="0"] .beast-floating-hp {
+    top: -3px;
+}
+
+.beast-hp-label {
+    font-size: 8px;
+    font-weight: 900;
+    color: #FFFDF8;
+    text-shadow: 0 1px 2px rgba(12, 5, 1, 0.98);
+    line-height: 1.05;
+    white-space: nowrap;
+    letter-spacing: -0.01em;
+}
+
+.beast-hp-track {
+    width: 96%;
     height: 5px;
-    background: rgba(74, 60, 51, 0.22);
+    background: #2C1508;
+    border: 1px solid #1E0D04;
     border-radius: 999px;
     overflow: hidden;
-    z-index: 2;
+}
+
+.beast-hp-fill {
+    height: 100%;
+    background: linear-gradient(180deg, #FF8A75 0%, #DF3E2B 55%, #A62214 100%);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+}
+
+/* 驯服互动状态微型底栏（仅在投喂/好感变化后细腻显示） */
+.beast-tame-dots {
+    position: absolute;
+    bottom: 2px;
+    left: 5px;
+    right: 5px;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(34, 18, 7, 0.45);
+    overflow: hidden;
+    z-index: 6;
+    pointer-events: none;
+}
+
+.beast-tame-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #7AD656, #F78EA8);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+}
+
+/* ==================== 翡翠水滴旋转治愈光涡（1:1 还原参考图右侧发光绿水滴旋风特效！） ==================== */
+.plot.plot-healed-glow {
+    box-shadow:
+        0 0 0 2px rgba(142, 255, 188, 0.85),
+        0 0 14px rgba(88, 242, 156, 0.78),
+        inset 0 0 10px rgba(126, 255, 182, 0.42);
+}
+
+.healing-emerald-aura {
+    position: absolute;
+    inset: -8px;
+    z-index: 9;
+    pointer-events: none;
+    animation: aura-shimmer 2.4s ease-in-out infinite alternate;
+}
+
+.healing-emerald-aura svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+@keyframes aura-shimmer {
+    0% { transform: translateY(1px) scale(0.98); opacity: 0.88; }
+    100% { transform: translateY(-2px) scale(1.03); opacity: 1; }
+}
+
+/* 严格限定在地块内部的低调木槽进度条（绝不影响弹窗内的 HealthBar 组件） */
+.plot > .health-bar {
+    position: absolute;
+    bottom: 2px;
+    left: 7px;
+    right: 7px;
+    height: 3.5px;
+    background: rgba(38, 20, 8, 0.38);
+    border-radius: 999px;
+    overflow: hidden;
+    z-index: 3;
+    pointer-events: none;
+}
+
+/* 满血杂草与成熟果实地块隐藏进度条，保持如参考图般纯净的立体泥土视觉 */
+.plot-fruit > .health-bar,
+.plot-weed:not(.plot-working) > .health-bar {
+    opacity: 0;
 }
 
 .plot > .health-bar > .health-bar-fill {
     height: 100%;
-    background: linear-gradient(90deg, #589A63, #87C773);
+    background: linear-gradient(90deg, #6EC43E, #A8F06A);
     transition: width 0.35s ease;
     border-radius: 999px;
 }
 
-.plot-fruit > .health-bar > .health-bar-fill {
-    background: linear-gradient(90deg, #E09F2D, #F5CA5B);
-}
-
 /* 农夫劳作状态角标 */
 .plot-working {
-    box-shadow: 0 0 0 2px rgba(94, 140, 106, 0.55);
+    box-shadow:
+        0 0 0 2px rgba(255, 224, 118, 0.8),
+        0 3px 6px rgba(12, 6, 2, 0.55);
 }
 
 .working-indicator {
     position: absolute;
-    top: 2px;
-    right: 2px;
-    width: 20px;
-    height: 20px;
-    background: linear-gradient(135deg, #6BA377, #487853);
+    top: -4px;
+    right: -4px;
+    width: 21px;
+    height: 21px;
+    background: radial-gradient(circle, #B6D4BE 0%, #7BA689 100%);
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 5;
-    border: 1.5px solid #FFFDF8;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+    z-index: 11;
+    border: 1.8px solid #FCE089;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
     animation: working-bounce 1.1s ease-in-out infinite;
+    overflow: hidden;
 }
 
 .working-indicator .farmer-mini-avatar {
-    width: 100%;
-    height: 100%;
+    width: 110%;
+    height: 110%;
     border-radius: 50%;
     object-fit: cover;
-    object-position: center 18%;
+    object-position: center 20%;
 }
 
-/* 目标选择高亮模式 */
+/* 施法目标选择高亮模式 */
 .plot.target-selection-disabled {
-    opacity: 0.38;
-    filter: grayscale(70%);
+    opacity: 0.45;
+    filter: brightness(0.72) saturate(0.6);
     pointer-events: none;
-    transform: scale(0.96);
+    transform: scale(0.97);
 }
 
 .plot.target-selection-enabled {
-    border: 2.5px solid #4E9A5E;
+    border-color: #B4FFCA;
     box-shadow:
-        0 0 14px rgba(78, 154, 94, 0.7),
-        inset 0 0 8px rgba(78, 154, 94, 0.25);
-    animation: selection-pulse 1.4s ease-in-out infinite;
-    z-index: 8;
+        0 0 0 2.5px rgba(114, 250, 162, 0.9),
+        0 0 16px rgba(84, 240, 146, 0.85),
+        inset 0 0 10px rgba(114, 250, 162, 0.38);
+    animation: selection-pulse 1.3s ease-in-out infinite;
+    z-index: 10;
 }
 
-/* 地块覆盖特效（如生命之泉） */
+/* 地块覆盖特效（生命之泉等） */
 .tile-overlay {
     position: absolute;
-    top: 3px;
-    left: 3px;
+    top: -3px;
+    left: -3px;
     width: 20px;
     height: 20px;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 12px;
-    z-index: 9;
+    font-size: 11px;
+    z-index: 11;
     pointer-events: none;
 }
 
 .tile-overlay-life_spring {
-    background: linear-gradient(135deg, #74C6E8 0%, #489EC4 100%);
-    border: 1.5px solid #FFFDF8;
-    box-shadow: 0 2px 6px rgba(72, 158, 196, 0.5);
+    background: radial-gradient(circle at 35% 35%, #C8FAFF 0%, #2AA8E0 70%, #136396 100%);
+    border: 1.5px solid #FFF8E6;
+    box-shadow: 0 0 8px rgba(72, 214, 255, 0.8);
 }
 
 @keyframes gentle-sway {
-    0%, 100% { transform: rotate(-1.5deg); }
-    50% { transform: rotate(1.5deg); }
+    0%, 100% { transform: rotate(-1.6deg); }
+    50% { transform: rotate(1.6deg); }
 }
 
 @keyframes fruit-bounce {
-    0% { transform: translateY(0) scale(1); }
-    100% { transform: translateY(-2px) scale(1.04); }
+    0% { transform: translateY(-3px) scale(1); }
+    100% { transform: translateY(-5.5px) scale(1.04); }
 }
 
 @keyframes beast-bounce {
     0% { transform: translateY(0) scale(1); }
-    100% { transform: translateY(-1.5px) scale(1.04); }
+    100% { transform: translateY(-2.5px) scale(1.03); }
 }
 
 @keyframes working-bounce {
@@ -308,26 +434,31 @@
 }
 
 @keyframes selection-pulse {
-    0%, 100% { box-shadow: 0 0 10px rgba(78, 154, 94, 0.55); }
-    50% { box-shadow: 0 0 18px rgba(78, 154, 94, 0.9); }
+    0%, 100% { box-shadow: 0 0 0 2px rgba(114, 250, 162, 0.7), 0 0 10px rgba(84, 240, 146, 0.6); }
+    50% { box-shadow: 0 0 0 3px rgba(164, 255, 198, 0.95), 0 0 18px rgba(84, 240, 146, 0.95); }
 }
 
 @media (max-width: 480px) {
-    .plot {
-        border-radius: 9px;
+    .plot,
+    .plot-empty,
+    .plot-weed,
+    .plot-crop,
+    .plot-fruit,
+    .plot-corpse,
+    .plot-beast {
+        border-radius: 7.5px;
+        border-bottom-width: 4px;
     }
 
-    .plot-stage-badge,
-    .plot-harvest-tag,
-    .plot-beast .beast-tile-level {
-        font-size: 8px;
-        padding: 0 3px;
+    .beast-floating-hp {
+        top: -11px;
     }
 
-    .plot > .health-bar {
-        height: 4px;
-        bottom: 2px;
-        left: 4px;
-        right: 4px;
+    .beast-hp-label {
+        font-size: 7.5px;
+    }
+
+    .beast-hp-track {
+        height: 4.5px;
     }
 }

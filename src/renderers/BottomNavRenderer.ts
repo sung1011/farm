@@ -2,10 +2,11 @@ import { GameStore } from '../core/GameStore';
 import { EventSystem } from '../systems/EventSystem';
 import { GameEvents } from '../constants/EventConstants';
 import { DOMElementId } from '../constants/UIConstants';
+import { getBottomNavIconSvg } from '../ui/ArtAssets';
 
 /**
- * 底部导航栏渲染器
- * 负责底部 5 页切换及各副面板“返回农田”快捷按钮联动
+ * 方案 A：底部五连雕花橡木牌导航栏渲染器
+ * 注入 3D 玩具盒立体图标并管理五页切换与激活态琥珀金木块高亮
  */
 export class BottomNavRenderer {
   private store: GameStore;
@@ -24,7 +25,7 @@ export class BottomNavRenderer {
     } else {
       setTimeout(() => {
         this.initializeDOM();
-      }, 50);
+      }, 30);
     }
 
     this.setupEventListeners();
@@ -43,10 +44,14 @@ export class BottomNavRenderer {
       const buttons = this.bottomNavElement.querySelectorAll('.nav-btn');
       this.navButtons = Array.from(buttons).map((btn) => {
         const newBtn = btn.cloneNode(true) as HTMLElement;
+        const page = (newBtn.getAttribute('data-page') || 'farm') as 'seed' | 'pet' | 'farm' | 'rescue' | 'talent';
+        const iconSlot = newBtn.querySelector('.nav-icon');
+        if (iconSlot) {
+          iconSlot.innerHTML = getBottomNavIconSvg(page);
+        }
         if (btn.parentNode) {
           btn.parentNode.replaceChild(newBtn, btn);
         }
-        const page = newBtn.getAttribute('data-page') || 'farm';
         newBtn.addEventListener('click', () => {
           this.changePage(page);
         });
@@ -54,7 +59,6 @@ export class BottomNavRenderer {
       });
     }
 
-    // 绑定所有副面板顶部的“返回农田”按钮
     const backButtons = document.querySelectorAll('[data-return-farm="true"]');
     backButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -63,18 +67,17 @@ export class BottomNavRenderer {
     });
 
     this.updateActiveButton('farm');
-    this.initializeFeatherIcons();
   }
 
   private createBottomNavContent(): void {
     if (!this.bottomNavElement) return;
 
-    const navItems = [
-      { iconName: 'sun', text: '种子', page: 'seed' },
-      { iconName: 'heart', text: '宠物', page: 'pet' },
-      { iconName: 'home', text: '农场', page: 'farm', isMain: true },
-      { iconName: 'droplet', text: '治疗', page: 'rescue' },
-      { iconName: 'award', text: '天赋', page: 'talent' }
+    const navItems: { page: 'seed' | 'pet' | 'farm' | 'rescue' | 'talent'; text: string; isMain?: boolean }[] = [
+      { text: '种子', page: 'seed' },
+      { text: '宠物', page: 'pet' },
+      { text: '农场', page: 'farm', isMain: true },
+      { text: '治疗', page: 'rescue' },
+      { text: '天赋', page: 'talent' }
     ];
 
     this.navButtons = [];
@@ -86,9 +89,7 @@ export class BottomNavRenderer {
       navBtn.setAttribute('data-page', item.page);
 
       navBtn.innerHTML = `
-        <div class="nav-icon">
-          <i data-feather="${item.iconName}"></i>
-        </div>
+        <div class="nav-icon">${getBottomNavIconSvg(item.page)}</div>
         <span>${item.text}</span>
       `;
 
@@ -99,8 +100,6 @@ export class BottomNavRenderer {
       this.bottomNavElement?.appendChild(navBtn);
       this.navButtons.push(navBtn);
     });
-
-    this.initializeFeatherIcons();
   }
 
   private setupEventListeners(): void {
@@ -153,14 +152,6 @@ export class BottomNavRenderer {
       const btnPage = btn.getAttribute('data-page');
       btn.classList.toggle('active', btnPage === page);
     });
-
-    this.initializeFeatherIcons();
-  }
-
-  private initializeFeatherIcons(): void {
-    if (typeof (window as any).feather !== 'undefined') {
-      (window as any).feather.replace();
-    }
   }
 
   public forceRender(): void {
