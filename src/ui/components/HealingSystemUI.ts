@@ -205,6 +205,9 @@ export class HealingSystemUI {
     const skill = getSkillById(parseInt(skillId, 10));
     if (!skill) return;
 
+    const isOwned = this.currentPlayerSkills.includes(skill.id.toString());
+    const isEquipped = Boolean(skill.isEquipped);
+
     const modalElement = document.createElement('div');
     modalElement.innerHTML = `
       <div class="skill-detail-modal-overlay">
@@ -229,7 +232,7 @@ export class HealingSystemUI {
             <div class="skill-detail-stats">
               <div class="skill-stat">
                 <span class="stat-label">灵力消耗</span>
-                <span class="stat-value">${skill.manaCost}%</span>
+                <span class="stat-value">${skill.manaCost} 点</span>
               </div>
               <div class="skill-stat">
                 <span class="stat-label">调息冷却</span>
@@ -244,6 +247,22 @@ export class HealingSystemUI {
                 <span class="stat-value">${this.getSkillEffectName(skill.effect)}</span>
               </div>
             </div>
+
+            <div class="skill-detail-actions">
+              <button
+                class="skill-detail-equip-btn"
+                type="button"
+                ${!isOwned || isEquipped ? 'disabled' : ''}
+              >
+                ${
+                  isEquipped
+                    ? `✓ 已装配在槽位 ${skill.slotIndex}`
+                    : isOwned
+                    ? `✦ 装配至槽位 ${skill.slotIndex}（${getSlotName(skill.slotIndex)}）`
+                    : '尚未习得此灵术'
+                }
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -252,6 +271,7 @@ export class HealingSystemUI {
     document.body.appendChild(modalElement);
 
     const closeBtn = modalElement.querySelector('.skill-detail-close');
+    const equipBtn = modalElement.querySelector('.skill-detail-equip-btn');
     const overlay = modalElement.querySelector('.skill-detail-modal-overlay');
     const closeModal = () => {
       if (document.body.contains(modalElement)) {
@@ -260,6 +280,12 @@ export class HealingSystemUI {
     };
 
     closeBtn?.addEventListener('click', closeModal);
+    equipBtn?.addEventListener('click', () => {
+      if (isOwned && !isEquipped) {
+        this.equipSkill(skill.id.toString(), skill.slotIndex);
+        closeModal();
+      }
+    });
     overlay?.addEventListener('click', (e) => {
       if (e.target === overlay) closeModal();
     });
@@ -274,62 +300,132 @@ export class HealingSystemUI {
       all_enemies: '全体异兽',
       any_tile: '任意田垄',
       specified_crop: '指定作物',
-      specified_fruit: '指定果实',
-      specified_beast: '指定异兽',
-      random_crop: '随机作物',
-      all_crops: '全田作物',
+      specified_fruit: '指定成熟仙果',
+      specified_empty: '指定空白泥垄',
+      specified_weed: '指定杂草泥垄',
+      specified_beast: '指定场内异兽',
+      random_crop: '随机场内作物',
+      random_beast: '随机场内异兽',
+      random_weed: '随机杂草地块',
+      all_crops: '全田所有作物',
       area_crops: '范围作物',
       nearby_crops: '邻近作物',
       no_target: '全田即时生效'
     };
-    return map[targetType] || targetType;
+    return map[targetType] || '沙盘目标';
   }
 
   private getSkillEffectName(effect: string): string {
-    if (effect.startsWith('heal:')) return `恢复 ${effect.split(':')[1]} 点生命`;
-    if (effect.startsWith('nature_force:')) {
-      const [, amount, count] = effect.split(':');
-      return `随机 ${count} 株作物恢复 ${amount} 生命`;
+    const parts = effect.split(':');
+    const head = parts[0];
+    const cleanPct = (v?: string) => (v ? v.replace(/%/g, '') : '');
+    switch (head) {
+      case 'heal':
+        return `恢复 ${parts[1]} 点生命`;
+      case 'nature_force':
+        return `随机 ${parts[2]} 株作物恢复 ${cleanPct(parts[1])}% 生命`;
+      case 'heal_with_debuff':
+      case 'emergency_heal':
+        return `急疗恢复 ${parts[1]} 点生命`;
+      case 'life_drain':
+        return `汲取周围 ${parts[2]} 格各 ${parts[1]} 生命汇聚目标`;
+      case 'fruit_heal':
+        return `转化仙果，周围 ${parts[2]} 格恢复 ${parts[1]} 生命`;
+      case 'heal_gamble':
+        return `50% 大吉 +${parts[1]} / 50% 保底 +${parts[2]}`;
+      case 'murphy_law':
+        return `${parts[2]}s 内承伤补偿恢复 ${parts[1]}%`;
+      case 'chain_heal':
+      case 'heal_chain':
+        return `最多弹射 ${parts[2]} 株作物各 +${parts[1]} 生命`;
+      case 'life_share':
+        return '均衡并提升全田作物生命';
+      case 'chain_reaction_buff':
+        return `${parts[2]}s 内治疗量 ${parts[1]}% 连锁传导`;
+      case 'explosion':
+      case 'elemental_explosion':
+        return `菱形 ${parts[2]} 格治愈作物/震退异兽 (${parts[1]})`;
+      case 'sacrifice':
+      case 'life_sacrifice':
+        return '献祭单株作物，全田共享其生机';
+      case 'fusion':
+      case 'elemental_fusion':
+        return '融合邻格灵气，大幅突破生命上限';
+      case 'dice':
+      case 'fate_dice':
+        return '掷出 1~6 点触发阶梯神迹治愈';
+      case 'quantum_entangle':
+      case 'quantum_entanglement':
+        return `缔结量子共振，共享 ${parts[1] || 40}% 治疗余波`;
+      case 'quantum_leap':
+        return `瞬移生机波峰，点亮多株作物 (+${parts[1] || 40})`;
+      case 'comfort':
+      case 'pacify':
+      case 'debuff_attack':
+        return `安抚异兽 ${parts[2] || parts[1]}s，攻击 -${parts[1]}% 并增好感`;
+      case 'enrage':
+      case 'buff_attack':
+        return `${parts[2]}s 内激发斗志，攻击 +${parts[1]}%`;
+      case 'curse':
+      case 'chaos_curse':
+        return `削弱随机异兽 ${parts[1]}% 威力 (${parts[2]}s)`;
+      case 'tame_ally':
+      case 'tame_beast':
+        return `感化异兽 ${parts[1] || 5}s 助战清理杂草并增好感`;
+      case 'purify':
+      case 'purify_rage':
+        return '平息异兽怒火，驱散负面并增进好感';
+      case 'weed_to_crop':
+      case 'weed_transform':
+        return '点草成苗，将杂草炼化为新生作物';
+      case 'matter_reconstruct':
+      case 'matter_reconstruction':
+        return `重组周围 ${parts[2] || 1} 格物质，范围恢复 +${parts[1] || 30}`;
+      case 'time_pause':
+        return `凝滞时空 ${parts[1] || 5}s，冻结异兽行动`;
+      case 'dimension_gate':
+        return '开启维度门将异兽迁跃至远端空地';
+      case 'fourth_wall':
+        return `赋予维度闪避圣盾 (${parts[2] || 10}s)`;
+      case 'schrodinger_state':
+        return `${parts[2]}s 量子叠加态，每 2s 持续 +${parts[1]}`;
+      case 'life_spring':
+        return `石砌涌泉每 ${parts[2]}s 恢复 ${cleanPct(parts[1])}% (${parts[3]}s)`;
+      case 'heal_rain':
+      case 'heal_area_over_time':
+        return `甘霖云幕持续 ${parts[3]}s 滋养菱形 ${parts[2]} 格 (+${parts[1]})`;
+      case 'shield':
+      case 'shield_barrier':
+        return `全田作物披挂金晶圣盾 (${parts[2] || parts[1] || 20}s)`;
+      case 'time_accel':
+      case 'time_acceleration':
+        return `${parts[2] || parts[1] || 10}s 内全田作物生长倍增`;
+      case 'fertilizer':
+      case 'magic_fertilizer':
+        return `铭刻黄金沃土，下株作物上限 +${parts[1] || 50}%`;
+      case 'nature_blessing':
+        return `随机 ${parts[1] || 3} 株作物获圣盾与甘露 (${parts[2] || 15}s)`;
+      case 'thorns':
+      case 'thorns_effect':
+        return `披挂翡翠反伤荆棘护环 (${parts[2] || parts[1] || 12}s)`;
+      case 'time_capsule':
+        return `${parts[1] || 10}s 后回溯守护并恢复饱满生机`;
+      case 'time_rewind':
+        return '回溯全田时光，集体恢复饱满生机';
+      case 'mana_efficiency':
+        return `${parts[2]}s 内全技能灵力消耗减免 ${parts[1]}%`;
+      case 'chaos_heal':
+        return '混沌洪流席卷全田，触发随机洗礼';
+      case 'rapid_cooldown':
+      case 'skill_reset':
+        return '雷霆灌注，立即重置其余技能冷却';
+      case 'luck_twist':
+        return '强化后续施法，获得高额治疗增幅';
+      case 'entropy_reversal':
+        return `逆转熵增，批量净化 ${parts[1] || 3} 处杂草并赠良种`;
+      default:
+        return '施展森之草本秘术守护沙盘';
     }
-    if (effect.startsWith('heal_with_debuff:')) {
-      const [, amount, duration] = effect.split(':');
-      return `恢复 ${amount} 生命（附 ${duration}s 虚弱）`;
-    }
-    if (effect.startsWith('life_drain:')) {
-      const [, amount, range] = effect.split(':');
-      return `范围 ${range} 汲取 ${amount} 生命汇聚目标`;
-    }
-    if (effect.startsWith('fruit_heal:')) {
-      const [, amount, range] = effect.split(':');
-      return `献祭仙果，范围 ${range} 恢复 ${amount} 生命`;
-    }
-    if (effect.startsWith('heal_gamble:')) {
-      const [, healAmount, altAmount] = effect.split(':');
-      return `50% 恢复 ${healAmount} / 50% 恢复 ${altAmount}`;
-    }
-    if (effect.startsWith('chain_heal:')) {
-      const [, amount, count] = effect.split(':');
-      return `连锁治愈 ${count} 个目标各 ${amount} 生命`;
-    }
-    if (effect.startsWith('comfort:')) return `${effect.split(':')[1]} 秒内免疫异兽啃食`;
-    if (effect.startsWith('heal_rain:')) {
-      const [, amount, range, duration] = effect.split(':');
-      return `范围 ${range} 持续 ${duration}s 每秒 +${amount}`;
-    }
-    if (effect === 'life_share:all') return '均衡全田作物生命比例';
-    if (effect.startsWith('chain_reaction_buff:')) {
-      const [, percentage, duration] = effect.split(':');
-      return `${duration}s 内溢出 ${percentage}% 治疗传导`;
-    }
-    if (effect.startsWith('life_spring:')) {
-      const [, percentage, interval, duration] = effect.split(':');
-      return `涌泉每 ${interval}s 恢复 ${percentage}%，持续 ${duration}s`;
-    }
-    if (effect.startsWith('mana_efficiency:')) {
-      const [, percentage, duration] = effect.split(':');
-      return `${duration}s 内灵力消耗降至 ${percentage}%`;
-    }
-    return effect;
   }
 
   public updateSkillSlots(skillSlots: IHealingSkillSlot[]): void {

@@ -3,7 +3,7 @@ import { Beast } from '../entities/Beast';
 import { BeastType } from '../constants/GameConstants';
 import { GameEvents, BattleEvents } from '../constants/EventConstants';
 import { EventSystem } from '../systems/EventSystem';
-import { getBeastVisualProfile } from '../ui/ArtAssets';
+import { getBeastSocketSvg, getBeastVisualProfile } from '../ui/ArtAssets';
 
 /**
  * 方案 A：场外异兽立体羊皮卷轴渲染器
@@ -98,9 +98,9 @@ export class BeastBarRenderer {
       sockets.className = 'beast-empty-sockets';
       sockets.title = '异兽每隔片刻将从森林边缘现身，点击或拖拽木币即可引入沙盘';
       sockets.innerHTML = `
-        <div class="beast-socket-ring">🐾</div>
-        <div class="beast-socket-ring">🌰</div>
-        <div class="beast-socket-ring">🐾</div>
+        <div class="beast-socket-ring">${getBeastSocketSvg('paw')}</div>
+        <div class="beast-socket-ring">${getBeastSocketSvg('acorn')}</div>
+        <div class="beast-socket-ring">${getBeastSocketSvg('paw')}</div>
       `;
       this.beastBarElement.appendChild(sockets);
       return;

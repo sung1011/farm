@@ -1058,3 +1058,130 @@ export function getBottomNavIconSvg(page: 'seed' | 'pet' | 'farm' | 'rescue' | '
       `;
   }
 }
+
+/**
+ * 千年农神神龛 9 枚 3D 玩具浮雕天赋符印（替代旧版原生 Emoji）
+ */
+export function getTalentNodeSvg(nodeId: string): string {
+  switch (nodeId) {
+    case 'harvest_1':
+      // 沃土生机：3D 泥垄金穗嫩芽
+      return `
+        <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <ellipse cx="24" cy="37" rx="14" ry="5.5" fill="#8C5E3C" stroke="#42250E" stroke-width="2"/>
+          <path d="M24 36 V16" stroke="#55B332" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M24 22 C16 14 9 18 13 25 C16 28 21 26 24 22 Z" fill="#8AE055" stroke="#235416" stroke-width="1.9"/>
+          <path d="M24 20 C32 12 39 16 35 23 C32 26 27 24 24 20 Z" fill="#B2F774" stroke="#235416" stroke-width="1.9"/>
+        </svg>
+      `;
+    case 'harvest_2':
+      // 晨露滋养：3D 晶莹双灵露
+      return `
+        <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M21 9 C21 9 11 22 11 30 A10 10 0 0 0 31 30 C31 22 21 9 21 9 Z" fill="#4FC8F8" stroke="#164E78" stroke-width="2.1"/>
+          <path d="M16 26 Q15 31 18 34" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M35 20 C35 20 30 27 30 31 A5 5 0 0 0 40 31 C40 27 35 20 35 20 Z" fill="#9BF0FF" stroke="#164E78" stroke-width="1.8"/>
+        </svg>
+      `;
+    case 'harvest_3':
+      // 金穗神恩：3D 暖阳丰收金徽
+      return `
+        <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <g fill="#F7C23C" stroke="#5C3509" stroke-width="1.6">
+            <circle cx="24" cy="11" r="4.5"/><circle cx="24" cy="37" r="4.5"/>
+            <circle cx="11" cy="24" r="4.5"/><circle cx="37" cy="24" r="4.5"/>
+            <circle cx="15" cy="15" r="4.2"/><circle cx="33" cy="33" r="4.2"/>
+            <circle cx="33" cy="15" r="4.2"/><circle cx="15" cy="33" r="4.2"/>
+          </g>
+          <circle cx="24" cy="24" r="9.5" fill="#9E5A14" stroke="#452408" stroke-width="2"/>
+          <circle cx="24" cy="24" r="5.5" fill="#FFE885"/>
+        </svg>
+      `;
+    case 'healing_1':
+      // 清泉冥想：3D 灵叶水波纹
+      return `
+        <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <ellipse cx="24" cy="37" rx="15" ry="4.5" fill="#70D9F5" stroke="#19597A" stroke-width="1.8"/>
+          <path d="M15 33 C14 19 23 10 36 10 C37 23 29 34 15 33 Z" fill="#6FD145" stroke="#1F5216" stroke-width="2.1"/>
+          <path d="M17 31 L32 15" stroke="#E8FFAD" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      `;
+    case 'healing_2':
+      // 草本精通：3D 翡翠草药琉璃瓶
+      return `
+        <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="19" y="8" width="10" height="5" rx="2" fill="#C98E4B" stroke="#47280E" stroke-width="1.8"/>
+          <path d="M20 13 H28 L30 19 C36 22 38 30 35 36 C33 39 29 40 24 40 C19 40 15 39 13 36 C10 30 12 22 18 19 Z"
+                fill="#DDF9FF" stroke="#1F576E" stroke-width="2"/>
+          <path d="M14.5 29 H33.5 C35 34 32 38 24 38 C16 38 13 34 14.5 29 Z" fill="#5ED66A"/>
+          <circle cx="21" cy="33" r="2" fill="#E8FFCC"/>
+        </svg>
+      `;
+    case 'healing_3':
+      // 万叶庇护：3D 古树金果华盖
+      return `
+        <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M21 39 V26 H27 V39 Z" fill="#8F5B32" stroke="#42250E" stroke-width="2"/>
+          <circle cx="17" cy="22" r="8.5" fill="#5FB838" stroke="#1F4F15" stroke-width="2"/>
+          <circle cx="31" cy="22" r="8.5" fill="#5FB838" stroke="#1F4F15" stroke-width="2"/>
+          <circle cx="24" cy="16" r="9.5" fill="#82DB54" stroke="#1F4F15" stroke-width="2"/>
+          <circle cx="22" cy="15" r="2" fill="#FFE678"/><circle cx="28" cy="21" r="2" fill="#FFE678"/>
+        </svg>
+      `;
+    case 'beast_1':
+      // 甜果诱香：3D 蜜糖红苹果
+      return `
+        <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M24 15 V9" stroke="#543012" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M24 13 C29 7 36 9 33 15 C31 17 27 16 24 13 Z" fill="#7ED952" stroke="#225215" stroke-width="1.6"/>
+          <path d="M24 16 C18 14 11 18 11 27 C11 35 17 40 24 38 C31 40 37 35 37 27 C37 18 30 14 24 16 Z"
+                fill="#EE5A42" stroke="#5E1D10" stroke-width="2.1"/>
+          <path d="M16 23 A7 7 0 0 1 21 19" fill="none" stroke="#FFF4EA" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      `;
+    case 'beast_2':
+      // 温言抚慰：3D 暖白安抚羽翼与心印
+      return `
+        <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M11 35 C14 21 24 12 37 11 C37 23 28 33 15 36 Z" fill="#FFF8EC" stroke="#5C3B1E" stroke-width="2.1"/>
+          <path d="M13 36 L32 17" stroke="#D9A86C" stroke-width="1.9" stroke-linecap="round"/>
+          <circle cx="33" cy="32" r="5.5" fill="#FF9EB5" stroke="#5E2234" stroke-width="1.7"/>
+        </svg>
+      `;
+    case 'beast_3':
+    default:
+      // 森灵契约：3D 金角灵鹿盟约徽章
+      return `
+        <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M18 22 C13 18 11 12 13 9 M15 16 L10 15" fill="none" stroke="#D99826" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M30 22 C35 18 37 12 35 9 M33 16 L38 15" fill="none" stroke="#D99826" stroke-width="2.6" stroke-linecap="round"/>
+          <ellipse cx="24" cy="29" rx="9.5" ry="10.5" fill="#E0A568" stroke="#4A2A10" stroke-width="2.1"/>
+          <circle cx="20.5" cy="28" r="1.5" fill="#3D200A"/><circle cx="27.5" cy="28" r="1.5" fill="#3D200A"/>
+          <ellipse cx="24" cy="32.5" rx="2.4" ry="1.7" fill="#5C2D16"/>
+        </svg>
+      `;
+  }
+}
+
+/**
+ * 候场卷轴空置时的木雕凹槽印记 SVG（替代原生 🐾 / 🌰 Emoji）
+ */
+export function getBeastSocketSvg(kind: 'paw' | 'acorn'): string {
+  if (kind === 'acorn') {
+    return `
+      <svg viewBox="0 0 28 28" width="18" height="18" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M14 5 V8" stroke="#6E4623" stroke-width="2" stroke-linecap="round"/>
+        <path d="M7 12 C7 8.5 21 8.5 21 12 Z" fill="#8C5A30" stroke="#523115" stroke-width="1.5"/>
+        <path d="M8.5 12 H19.5 C19.5 18.5 16.5 22.5 14 23.5 C11.5 22.5 8.5 18.5 8.5 12 Z" fill="#B8824C" stroke="#523115" stroke-width="1.5"/>
+      </svg>
+    `;
+  }
+  return `
+    <svg viewBox="0 0 28 28" width="18" height="18" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <ellipse cx="14" cy="18" rx="5" ry="4" fill="#9A6B40"/>
+      <circle cx="8.5" cy="11.5" r="2.1" fill="#9A6B40"/>
+      <circle cx="14" cy="9.5" r="2.2" fill="#9A6B40"/>
+      <circle cx="19.5" cy="11.5" r="2.1" fill="#9A6B40"/>
+    </svg>
+  `;
+}

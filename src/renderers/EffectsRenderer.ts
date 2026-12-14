@@ -852,6 +852,136 @@ export class EffectsRenderer {
     }
   }
 
+  /**
+   * 采摘成熟仙果：3D 立体金币迸射 + 丰收暖金光环 + 金币飘字
+   */
+  public playHarvestBurst(tileIndex: number, coins: number): void {
+    const vfx = this.ensureBoardVfxStage();
+    const pos = this.getTileCenterInStage(tileIndex);
+    if (!vfx || !pos) return;
+
+    const burst = document.createElement('div');
+    burst.className = 'vfx-tile-burst';
+    burst.style.left = `${pos.x}px`;
+    burst.style.top = `${pos.y}px`;
+    burst.style.width = `${pos.w}px`;
+    burst.style.height = `${pos.h}px`;
+
+    const ring = document.createElement('div');
+    ring.className = 'vfx-ring-wave';
+    ring.style.borderColor = '#FFE066';
+    burst.appendChild(ring);
+
+    const coinVectors = [
+      { tx: -18, ty: -34, rot: '-25deg' },
+      { tx: 18, ty: -36, rot: '25deg' },
+      { tx: -6, ty: -46, rot: '-10deg' },
+      { tx: 8, ty: -44, rot: '15deg' }
+    ];
+
+    coinVectors.forEach((cv, i) => {
+      const coin = document.createElement('div');
+      coin.className = 'vfx-leaf-particle';
+      coin.style.width = '14px';
+      coin.style.height = '14px';
+      coin.style.setProperty('--tx', `${cv.tx}px`);
+      coin.style.setProperty('--ty', `${cv.ty}px`);
+      coin.style.setProperty('--rot', cv.rot);
+      coin.style.animationDelay = `${i * 45}ms`;
+      coin.innerHTML = `<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#F9C73D" stroke="#5C3609" stroke-width="1.4"/><circle cx="8" cy="8" r="4" fill="#FFE680"/></svg>`;
+      burst.appendChild(coin);
+    });
+
+    vfx.stage.appendChild(burst);
+    setTimeout(() => burst.remove(), 980);
+
+    this.spawnFloatingBadge(tileIndex, `🪙 +${Math.round(coins)}`, 'crit');
+  }
+
+  /**
+   * 播种嫩芽：湿润泥垄微光涟漪 + 破土翠芽星粒
+   */
+  public playPlantSproutPop(tileIndex: number): void {
+    const vfx = this.ensureBoardVfxStage();
+    const pos = this.getTileCenterInStage(tileIndex);
+    if (!vfx || !pos) return;
+
+    const burst = document.createElement('div');
+    burst.className = 'vfx-tile-burst';
+    burst.style.left = `${pos.x}px`;
+    burst.style.top = `${pos.y}px`;
+    burst.style.width = `${pos.w * 0.9}px`;
+    burst.style.height = `${pos.h * 0.9}px`;
+
+    const ring = document.createElement('div');
+    ring.className = 'vfx-ring-wave';
+    ring.style.borderColor = '#9EF27E';
+    burst.appendChild(ring);
+
+    vfx.stage.appendChild(burst);
+    setTimeout(() => burst.remove(), 700);
+  }
+
+  /**
+   * 异兽觅食/猛击：2.5D 绯红爪痕冲击环 + 分级伤害铭牌（替代旧版 "-15 技能1" 生硬文本）
+   */
+  public playBeastAttackSlash(tileIndex: number, damage: number, attackType: string): void {
+    const vfx = this.ensureBoardVfxStage();
+    const pos = this.getTileCenterInStage(tileIndex);
+    if (!vfx || !pos) return;
+
+    const isHeavy = attackType === 'skill1' || attackType === 'skill2';
+    const burst = document.createElement('div');
+    burst.className = 'vfx-tile-burst';
+    burst.style.left = `${pos.x}px`;
+    burst.style.top = `${pos.y}px`;
+    burst.style.width = `${pos.w * (isHeavy ? 1.16 : 0.96)}px`;
+    burst.style.height = `${pos.h * (isHeavy ? 1.16 : 0.96)}px`;
+
+    const slashSvg = document.createElement('div');
+    slashSvg.style.cssText = 'position:absolute;inset:0;animation:vfxRingExpand 0.58s ease-out forwards;';
+    slashSvg.innerHTML = `
+      <svg viewBox="0 0 64 64" style="width:100%;height:100%;">
+        <path d="M14 48 Q30 28 50 14" stroke="#FF6B4A" stroke-width="${isHeavy ? 5 : 3.5}" stroke-linecap="round" fill="none"/>
+        ${isHeavy ? '<path d="M22 52 Q36 35 54 22" stroke="#FFD180" stroke-width="3.2" stroke-linecap="round" fill="none"/>' : ''}
+      </svg>
+    `;
+    burst.appendChild(slashSvg);
+    vfx.stage.appendChild(burst);
+    setTimeout(() => burst.remove(), 650);
+
+    const dmg = Math.max(1, Math.round(damage));
+    const label =
+      attackType === 'skill2'
+        ? `💥 狂暴猛击 -${dmg}`
+        : attackType === 'skill1'
+        ? `🐾 重爪 -${dmg}`
+        : `-${dmg}`;
+    this.spawnFloatingBadge(tileIndex, label, 'damage');
+  }
+
+  /**
+   * 异兽收服庆典：沙盘中央 2.5D 黏土手办金章演出（彻底替代旧版荧光粉文字）
+   */
+  public playBeastTamedShowcase(beastType?: string): void {
+    const vfx = this.ensureBoardVfxStage();
+    if (!vfx) return;
+
+    const profile = getBeastVisualProfile(beastType || 'fox');
+    const banner = document.createElement('div');
+    banner.className = 'vfx-center-banner';
+    banner.innerHTML = `
+      <div style="width:72px;height:72px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#FFF8DC 0%,#F2C15A 65%,#B57318 100%);border:3px solid #4A280D;box-shadow:0 8px 18px rgba(16,8,2,0.55),0 0 20px rgba(255,218,98,0.85);display:flex;align-items:center;justify-content:center;padding:6px;">
+        <img src="${profile.figurineUrl}" alt="${profile.name}" style="width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(28,14,4,0.45));" />
+      </div>
+      <div style="padding:5px 15px;border-radius:999px;background:linear-gradient(180deg,#FFF8E6 0%,#ECC882 100%);border:2.4px solid #4E2B10;box-shadow:0 6px 14px rgba(16,9,3,0.48);color:#3D210B;font-size:13px;font-weight:900;white-space:nowrap;">
+        ✦ 结缘收服「${profile.name}」✦
+      </div>
+    `;
+    vfx.stage.appendChild(banner);
+    setTimeout(() => banner.remove(), 1850);
+  }
+
   public showEffect(element: HTMLElement, text: string, _color: string, _className: string): void {
     const idx = parseInt(element.getAttribute('data-index') || '-1', 10);
     if (idx >= 0) {

@@ -1013,12 +1013,12 @@ export class PetRenderer {
     `;
 
     overlay.innerHTML = `
-      <div style="background:#FCF9F2;border:2px solid #DDA648;border-radius:20px;padding:24px;text-align:center;max-width:340px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,0.3);">
+      <div style="background:#FCF9F2;border:3px solid #C98A28;border-radius:20px;padding:24px;text-align:center;max-width:340px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,0.4);">
         <div style="width:84px;height:84px;margin:0 auto 10px;">${profile.crestSvg}</div>
-        <div style="font-size:12px;font-weight:700;color:#5E8C6A;margin-bottom:4px;">✦ 新伙伴结缘成功 ✦</div>
-        <div style="font-family:var(--serif-font);font-size:22px;font-weight:700;color:#4A3C33;margin-bottom:4px;">${pet.getPetTypeName()}</div>
-        <div style="font-size:12px;color:#7D6C5E;margin-bottom:10px;">${profile.categoryLabel} · ${profile.title}</div>
-        <div style="font-size:12px;color:#4A3C33;background:#F3ECDC;padding:8px 12px;border-radius:10px;">
+        <div style="font-size:12px;font-weight:800;color:#4D8427;margin-bottom:4px;">✦ 新伙伴结缘成功 ✦</div>
+        <div style="font-family:var(--serif-font);font-size:22px;font-weight:800;color:#3E2410;margin-bottom:4px;">${profile.name}</div>
+        <div style="font-size:12px;color:#755336;margin-bottom:10px;">${profile.categoryLabel} · ${profile.title}</div>
+        <div style="font-size:12px;color:#3E2410;background:#F3E7CC;border:1.5px solid #C9A97C;padding:8px 12px;border-radius:10px;">
           <strong>${pet.ability.name}</strong>：${pet.ability.description}
         </div>
       </div>
@@ -1175,7 +1175,11 @@ export class PetRenderer {
       .map(petType => {
         const owned = player.pets.some((pet: { type: PetType }) => pet.type === petType);
         const profile = getPetVisualProfile(petType);
-        return `<div class="bond-pet ${owned ? 'owned' : 'empty'}" title="${profile.name}${owned ? ' (已拥有)' : ' (未拥有)'}">${profile.symbol}</div>`;
+        return `
+          <div class="bond-pet ${owned ? 'owned' : 'empty'}" title="${profile.name}${owned ? ' (已结伴)' : ' (待结伴)'}">
+            <img src="${profile.figurineUrl}" alt="${profile.name}" style="width:84%;height:84%;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(24,12,4,0.35));" draggable="false" />
+          </div>
+        `;
       })
       .join('');
   }
@@ -1271,10 +1275,10 @@ export class PetRenderer {
     `;
 
     overlay.innerHTML = `
-      <div style="background:linear-gradient(180deg,#FFFDF4,#F6E4B2);border:2px solid #D69B32;border-radius:20px;padding:24px;text-align:center;max-width:340px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,0.3);">
+      <div style="background:linear-gradient(180deg,#FFFDF4,#F6E4B2);border:3px solid #C98A28;border-radius:20px;padding:24px;text-align:center;max-width:340px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,0.4);">
         <div style="width:84px;height:84px;margin:0 auto 10px;">${profile.crestSvg}</div>
-        <div style="font-size:13px;font-weight:700;color:#9A6512;margin-bottom:4px;">✦ 伙伴升阶成功 ✦</div>
-        <div style="font-family:var(--serif-font);font-size:22px;font-weight:700;color:#4A3C33;margin-bottom:4px;">${pet.getPetTypeName()} · Lv.${pet.level}</div>
+        <div style="font-size:13px;font-weight:800;color:#9A6512;margin-bottom:4px;">✦ 伙伴升阶成功 ✦</div>
+        <div style="font-family:var(--serif-font);font-size:22px;font-weight:800;color:#3E2410;margin-bottom:4px;">${profile.name} · Lv.${pet.level}</div>
         <div style="font-size:12px;color:#594A41;">天赋强化：${pet.ability.name}</div>
       </div>
     `;
@@ -1397,7 +1401,7 @@ export class PetRenderer {
       heroBg.style.backgroundPosition = profile.portraitFocus;
     }
     if (avatarLarge) avatarLarge.innerHTML = profile.crestSvg;
-    if (nameLarge) nameLarge.textContent = pet.getPetTypeName();
+    if (nameLarge) nameLarge.textContent = profile.name;
     if (typeInfo) typeInfo.textContent = `${profile.categoryLabel} · ${profile.title}`;
     if (levelInfo) levelInfo.textContent = isOwned ? `等级 Lv.${pet.level}` : '未结伴图鉴';
     if (countInfo) countInfo.textContent = isOwned ? `同行数量 ${pet.count} 只` : '可通过收服或招募获得';

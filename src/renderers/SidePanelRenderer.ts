@@ -3,9 +3,11 @@ import { EventSystem } from '../systems/EventSystem';
 import { GameEvents } from '../constants/EventConstants';
 import { DOMElementId } from '../constants/UIConstants';
 import { TileType } from '../constants/GameConstants';
+import { getCropStageSvg, getFruitSvg } from '../ui/ArtAssets';
 
 /**
  * 田间作物生长日志渲染器（绑定顶栏右侧木雕信封按钮 #crop-log-btn）
+ * 集成 2.5D 微缩作物/果实缩略图、圣盾状态标识与「一键采摘成熟仙果」快捷操作
  */
 export class SidePanelRenderer {
   private store: GameStore;
@@ -47,9 +49,10 @@ export class SidePanelRenderer {
     this.cropPanelElement.id = DOMElementId.CROP_PANEL;
     this.cropPanelElement.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-bottom:6px;border-bottom:1.5px dashed #B59264;">
-        <strong style="font-size:13px;color:#3E230E;">📜 田间生长卷宗</strong>
-        <span id="crop-popover-season" style="font-size:11px;font-weight:700;color:#5D8C38;">当季：萝卜</span>
+        <strong style="font-size:13px;color:#3E230E;">田间生长卷宗</strong>
+        <span id="crop-popover-season" style="font-size:11px;font-weight:800;color:#4D8427;">当季：萝卜</span>
       </div>
+      <div class="crop-harvest-all-slot"></div>
       <div class="crop-progress" style="display:flex;flex-direction:column;gap:6px;"></div>
     `;
     document.body.appendChild(this.cropPanelElement);
@@ -94,10 +97,8 @@ export class SidePanelRenderer {
     const state = this.store.getState();
     if (!state) return;
 
-    const growingCrops = state.tiles.filter(
-      tile => tile.type === TileType.CROP && tile.crop
-    );
-    const ripeCount = growingCrops.filter(t => t.crop?.isFruit()).length;
+    const growingCrops = state.tiles.filter(tile => tile.type === TileType.CROP && tile.crop);
+    const ripeCount = growingCrops.filter(t => t.crop?.isFruit() && !t.beast).length;
 
     const badgeDot = document.getElementById('crop-log-dot');
     if (badgeDot) {
@@ -106,18 +107,36 @@ export class SidePanelRenderer {
       badgeDot.classList.toggle('has-items', countToShow > 0);
     }
 
+    const farmLevel = state.farmLevel || 1;
+    const detail = state.getGameConfig ? state.getGameConfig()?.farmLevelDetails?.[farmLevel - 1] : null;
+    const currentFruit = detail?.fruit || '萝卜';
+
     const seasonLabel = document.getElementById('crop-popover-season');
-    if (seasonLabel && state.getGameConfig) {
-      const farmLevel = state.farmLevel || 1;
-      const detail = state.getGameConfig()?.farmLevelDetails?.[farmLevel - 1];
-      if (detail) {
-        seasonLabel.textContent = `Lv.${farmLevel} · ${detail.fruit}`;
-      }
+    if (seasonLabel && detail) {
+      seasonLabel.textContent = `Lv.${farmLevel} · ${detail.fruit}`;
     }
 
     if (!this.cropPanelElement) return;
+    const harvestSlot = this.cropPanelElement.querySelector('.crop-harvest-all-slot') as HTMLElement | null;
     const cropProgressElement = this.cropPanelElement.querySelector('.crop-progress');
     if (!cropProgressElement) return;
+
+    if (harvestSlot) {
+      if (ripeCount > 0) {
+        harvestSlot.innerHTML = `
+          <button type="button" class="harvest-all-journal-btn" style="width:100%;margin-bottom:8px;padding:7px 10px;border-radius:9px;border:2px solid #5C360C;border-bottom-width:3px;background:linear-gradient(180deg,#FFE48A 0%,#DA9627 100%);color:#3B2009;font-size:12px;font-weight:900;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,0.75);">
+            ✦ 一键采摘成熟仙果 (${ripeCount})
+          </button>
+        `;
+        const btn = harvestSlot.querySelector('.harvest-all-journal-btn');
+        btn?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.eventSystem.emit('farm:harvest_all_ripe', {});
+        });
+      } else {
+        harvestSlot.innerHTML = '';
+      }
+    }
 
     cropProgressElement.innerHTML = '';
 
@@ -132,23 +151,38 @@ export class SidePanelRenderer {
       const tileIndex = state.tiles.indexOf(tile);
       const x = tileIndex % cols;
       const y = Math.floor(tileIndex / cols);
+      const isRipe = Boolean(tile.crop?.isFruit());
       const healthPercent = tile.crop ? Math.round((tile.crop.stats.health / tile.crop.stats.maxHealth) * 100) : 0;
+      const thumbHtml = isRipe
+        ? getFruitSvg(currentFruit, tileIndex + (tile.crop?.quality || 1))
+        : getCropStageSvg(healthPercent);
+      const shieldTag = tile.crop?.hasShield
+        ? '<span style="font-size:10px;padding:0 5px;border-radius:999px;background:#FFE896;border:1px solid #8C5C14;color:#4D2C08;margin-left:4px;">圣盾</span>'
+        : '';
 
       const cropElement = document.createElement('div');
       cropElement.style.cssText = `
-        padding: 7px 9px;
+        padding: 6px 8px;
         border-radius: 9px;
-        background: #FFF9EC;
-        border: 1.5px solid #C9A97C;
+        background: ${isRipe ? 'linear-gradient(180deg,#FFFDF0 0%,#F6E3AF 100%)' : '#FFF9EC'};
+        border: 1.5px solid ${isRipe ? '#C98A24' : '#C9A97C'};
         font-size: 11px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
       `;
       cropElement.innerHTML = `
-        <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-weight:800;color:#422713;">
-          <span>泥垄 (${x + 1}, ${y + 1})</span>
-          <span style="color:${healthPercent >= 100 ? '#C47B14' : '#4E8A2F'};">${this.getCropStageName(healthPercent)} · ${healthPercent}%</span>
+        <div style="width:28px;height:28px;flex-shrink:0;border-radius:6px;background:radial-gradient(circle at 38% 32%,#AD7F59 0%,#815737 100%);border:1px solid #5D3B21;padding:1px;">
+          ${thumbHtml}
         </div>
-        <div style="height:6px;background:#DEC9A6;border-radius:999px;overflow:hidden;">
-          <div style="height:100%;width:${healthPercent}%;background:${healthPercent >= 100 ? 'linear-gradient(90deg,#F5B83D,#FFD970)' : 'linear-gradient(90deg,#5BA336,#8CD657)'};border-radius:999px;"></div>
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;font-weight:800;color:#422713;">
+            <span>泥垄 (${x + 1}, ${y + 1})${shieldTag}</span>
+            <span style="color:${isRipe ? '#B86E0B' : '#4E8A2F'};">${this.getCropStageName(healthPercent)} · ${healthPercent}%</span>
+          </div>
+          <div style="height:5.5px;background:#DEC9A6;border-radius:999px;overflow:hidden;">
+            <div style="height:100%;width:${healthPercent}%;background:${isRipe ? 'linear-gradient(90deg,#F5B83D,#FFD970)' : 'linear-gradient(90deg,#5BA336,#8CD657)'};border-radius:999px;"></div>
+          </div>
         </div>
       `;
       cropProgressElement.appendChild(cropElement);

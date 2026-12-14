@@ -832,9 +832,46 @@
 }
 
 .skill-stat .stat-value {
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 800;
     color: var(--primary-deep);
+    line-height: 1.35;
+}
+
+.skill-detail-actions {
+    display: flex;
+    justify-content: stretch;
+}
+
+.skill-detail-equip-btn {
+    width: 100%;
+    padding: 10px 16px;
+    border-radius: 11px;
+    border: 2px solid #355E14;
+    border-bottom-width: 3.5px;
+    background: linear-gradient(180deg, #98CE52 0%, #5F9E28 100%);
+    color: #FFFDF7;
+    font-family: var(--sans-font);
+    font-size: 13.5px;
+    font-weight: 800;
+    text-shadow: 0 1.5px 2px rgba(20, 44, 8, 0.85);
+    box-shadow: inset 0 1.5px 0 rgba(228, 255, 184, 0.55);
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.skill-detail-equip-btn:hover:not(:disabled) {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+}
+
+.skill-detail-equip-btn:disabled {
+    background: linear-gradient(180deg, #D9C9AD 0%, #BFA988 100%);
+    border-color: #8C7353;
+    color: #5C452B;
+    text-shadow: none;
+    box-shadow: none;
+    cursor: default;
 }
 
 @media (max-width: 520px) {

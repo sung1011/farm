@@ -238,40 +238,62 @@ export class Game {
 
 
 
-    // 处理资源更新事件（包括显示消息）
+    // 处理资源更新事件（转发田间操作提示至顶部浮动笺条）
     this.eventSystem.on(FarmEvents.RESOURCE_UPDATED, (data: any) => {
-      if (data && data.ui && data.ui.type === 'message' && data.ui.message) {
-        // 显示消息 - 现在由MessageManager处理
-        // this.tooltipRenderer.showMessage(data.ui.message);
+      if (data?.ui?.type === 'message' && data.ui.message) {
+        this.eventSystem.emit('message:show', {
+          type: 'warning',
+          content: data.ui.message
+        });
       }
-      // 更新UI
       this.uiManager.updateUI();
       this.topBarRenderer.update();
+    });
+
+    // 处理田间播种与采摘反馈特效
+    this.eventSystem.on(FarmEvents.CROP_ACTION, (data: any) => {
+      const action = data?.cropAction;
+      if (!action || !action.success) return;
+
+      if (action.type === 'harvest') {
+        const coinsGained = action.details?.coinsGained ?? 20;
+        this.effectsRenderer.playHarvestBurst(action.tileIndex, coinsGained);
+      } else if (action.type === 'plant') {
+        this.effectsRenderer.playPlantSproutPop(action.tileIndex);
+      }
+
+      this.topBarRenderer.update();
+      this.sidePanelRenderer.update();
+    });
+
+    // 处理一键采摘全部成熟仙果事件（来自田间生长卷宗）
+    this.eventSystem.on('farm:harvest_all_ripe', () => {
+      let harvestedCount = 0;
+      this.gameState.tiles.forEach((tile, idx) => {
+        if (tile.type === 'crop' && tile.crop?.isFruit() && !tile.beast) {
+          this.farmSystem.handleTileClick(idx);
+          harvestedCount++;
+        }
+      });
+      if (harvestedCount > 0) {
+        this.eventSystem.emit('message:show', {
+          type: 'success',
+          content: `丰收满篓：已一键采摘 ${harvestedCount} 株成熟仙果！`
+        });
+      }
     });
 
     // 处理物品掉落事件
     this.eventSystem.on(FarmEvents.ITEM_COLLECTED, (data: any) => {
       if (data && data.item) {
         const { type, amount, tileIndex } = data.item;
-
-        // 找到对应的地块元素
-        const plotElements = document.querySelectorAll('.plot');
-        if (plotElements && plotElements.length > tileIndex) {
-          const plotElement = plotElements[tileIndex] as HTMLElement;
-
-          // 根据物品类型显示不同效果
-          switch (type) {
-            case 'seed':
-              this.effectsRenderer.showEffect(plotElement, `+${amount} 种子`, '#4CAF50', 'item-effect');
-              this.eventSystem.emit('message:show', {
-                type: 'success',
-                content: `获得了${amount}个种子`
-              });
-              break;
-          }
+        if (type === 'seed' && typeof tileIndex === 'number' && tileIndex >= 0) {
+          this.effectsRenderer.spawnFloatingBadge(tileIndex, `🌱 +${amount} 良种`, 'nature');
+          this.eventSystem.emit('message:show', {
+            type: 'success',
+            content: `除草惊喜：拾获 +${amount} 枚天然良种`
+          });
         }
-
-        // 更新UI
         this.uiManager.updateUI();
         this.topBarRenderer.update();
       }
@@ -279,21 +301,18 @@ export class Game {
 
     // 处理农民分配事件
     this.eventSystem.on(GameEvents.FARMER_ASSIGNED, (_data: { farmerId: string, tileIndex: number, duration: number }) => {
-      // 农民已在GameState中被分配，只需更新UI
       this.uiManager.updateUI();
       this.topBarRenderer.update();
     });
 
     // 处理农民完成工作事件
     this.eventSystem.on(GameEvents.FARMER_FINISHED, () => {
-      // 农民状态已在GameState中更新，只需更新UI
       this.uiManager.updateUI();
       this.topBarRenderer.update();
     });
 
     // 处理作物收获事件
     this.eventSystem.on(GameEvents.CROP_HARVESTED, (_data: { tileIndex: number, quality: number }) => {
-      // 金币增加和地块状态更新已在GameState中处理，只需更新UI
       this.uiManager.updateUI();
       this.topBarRenderer.update();
       this.sidePanelRenderer.update();
@@ -302,7 +321,6 @@ export class Game {
     // 处理技能使用事件
     this.eventSystem.on(GameEvents.SKILL_USED, (data: { skillIndex: number }) => {
       console.log(`技能使用事件: ${data.skillIndex}`);
-      // 这里可以添加其他逻辑
     });
 
     // 从存储转发状态更改事件到事件系统
@@ -311,205 +329,122 @@ export class Game {
     });
 
     // 处理野兽生成事件
-    this.eventSystem.on(BattleEvents.BEAST_SPAWNED, (data: { beast: any }) => {
-      console.log('野兽生成事件触发:', data);
-      // 确保渲染野兽数据栏
+    this.eventSystem.on(BattleEvents.BEAST_SPAWNED, () => {
       this.beastBarRenderer.render();
     });
 
     // 处理野兽入场事件
-    this.eventSystem.on(BattleEvents.BEAST_ENTERED, (data: { beast: any }) => {
-      console.log('Game: 野兽入场事件触发:', data);
-
-      // 注意：不再在这里调用placeBeastOnFarm方法，避免重复放置野兽
-      // 由BeastSystem负责处理野兽放置逻辑
-
-      // 确保渲染野兽数据栏
+    this.eventSystem.on(BattleEvents.BEAST_ENTERED, () => {
       this.beastBarRenderer.render();
     });
 
-    // 处理野兽放置需求事件
-    this.eventSystem.on(BattleEvents.BEAST_PLACEMENT_NEEDED, (data: { beasts: any[] }) => {
-      console.log('Game: 野兽放置需求事件触发:', data);
-    });
+    this.eventSystem.on(BattleEvents.BEAST_PLACEMENT_NEEDED, () => {});
 
-    // 处理野兽攻击事件
+    // 处理野兽攻击事件（2.5D 爪痕冲击特效）
     this.eventSystem.on('battle:beast_attack_executed', (data: { beast: any, targetIndex: number, damage: number, effect?: string, attackType: string }) => {
-      console.log('Game: 野兽攻击事件触发:', data);
-
-      // 找到对应的地块元素
-      const plotElements = document.querySelectorAll('.plot');
-      if (plotElements && plotElements.length > data.targetIndex) {
-        const plotElement = plotElements[data.targetIndex] as HTMLElement;
-
-        // 根据攻击类型显示不同效果
-        switch (data.attackType) {
-          case 'normal':
-            // 普通攻击效果
-            this.effectsRenderer.showEffect(plotElement, `-${data.damage}`, '#ff4444', 'attack-effect');
-            break;
-          case 'skill1':
-            // 技能1效果 (2倍普攻)
-            this.effectsRenderer.showEffect(plotElement, `-${data.damage} 技能1`, '#ff8800', 'skill-effect');
-            break;
-          case 'skill2':
-            // 技能2效果 (3倍普攻)
-            this.effectsRenderer.showEffect(plotElement, `-${data.damage} 技能2`, '#ff0000', 'skill-effect');
-            break;
-        }
+      if (typeof data?.targetIndex === 'number' && data.targetIndex >= 0) {
+        this.effectsRenderer.playBeastAttackSlash(data.targetIndex, data.damage, data.attackType);
       }
     });
 
     // 处理野兽目标选择事件
     this.eventSystem.on('battle:target_selected', (data: { targetIndex: number, beastType: string }) => {
-      console.log('Game: 野兽目标选择事件触发:', data);
-
-      // 找到对应的地块元素
       const plotElements = document.querySelectorAll('.plot');
       if (plotElements && plotElements.length > data.targetIndex) {
         const plotElement = plotElements[data.targetIndex] as HTMLElement;
-
-        // 显示目标选择效果
         this.effectsRenderer.showTargetSelectedEffect(plotElement, data.beastType);
       }
     });
 
-    // 处理野兽被收服事件
-    this.eventSystem.on('beast:tamed', (data: { beast: any }) => {
-      console.log('Game: 野兽被收服事件触发:', data);
+    // 处理玩家主动投喂异兽事件（来自 BeastDetailUI）
+    this.eventSystem.on(
+      'beast:feed',
+      (data: { beastId: string; cost: number; satietyGain: number; likabilityGain: number; instantTame?: boolean }) => {
+        const beast = this.gameState.insideBeasts.find(b => b.id === data.beastId);
+        if (!beast) {
+          this.eventSystem.emit('message:show', { type: 'warning', content: '该异兽已离开田间' });
+          return;
+        }
+        if (this.gameState.coins < data.cost) {
+          this.eventSystem.emit('message:show', {
+            type: 'error',
+            content: `金币不足，投喂需要 ${data.cost} 金币`
+          });
+          return;
+        }
 
-      // 将野兽转化为宠物
+        this.gameState.updateCoins(-data.cost);
+        beast.satiety = Math.min(100, Math.round((beast.satiety || 0) + data.satietyGain));
+        beast.likability = data.instantTame
+          ? 100
+          : Math.min(100, Math.round((beast.likability || 0) + data.likabilityGain));
+        beast.rage = Math.max(0, Math.round((beast.rage || 0) - 25));
+
+        const beastTile = this.gameState.tiles.find(t => t.beast && t.beast.id === beast.id);
+        if (beastTile) {
+          this.effectsRenderer.playBeastControlVfx(
+            beastTile.index,
+            'tame_ally',
+            `🍯 饱腹+${data.satietyGain}% · 好感+${data.likabilityGain}%`
+          );
+        }
+
+        this.eventSystem.emit('beast:satiety_updated', { beastId: beast.id, satiety: beast.satiety });
+        this.eventSystem.emit('beast:likability_updated', { beastId: beast.id, likability: beast.likability });
+        this.uiManager.updateUI();
+        this.topBarRenderer.update();
+      }
+    );
+
+    // 处理野兽被收服事件（2.5D 黏土手办金章庆典）
+    this.eventSystem.on('beast:tamed', (data: { beast: any }) => {
       this.convertBeastToPet(data.beast);
 
-      // 显示收服成功消息
       this.eventSystem.emit('message:show', {
         type: 'success',
         content: `成功收服了「${getBeastVisualProfile(data.beast.type).name}」！`
       });
 
-      // 播放收服成功音效（如果有音效系统）
-      // this.soundManager.playSound('tamed');
-
-      // 添加收服成功特效
-      const mainContent = document.querySelector('.main-content');
-      if (mainContent) {
-        // 创建特效容器
-        const effectContainer = document.createElement('div');
-        effectContainer.className = 'tamed-effect';
-        effectContainer.style.cssText = `
-          position: fixed;
-          top: 0;
-          left: 0;
-          width: 100%;
-          height: 100%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 1000;
-          pointer-events: none;
-        `;
-
-        // 创建特效内容
-        const effectContent = document.createElement('div');
-        effectContent.style.cssText = `
-          font-size: 32px;
-          color: #FF69B4;
-          text-shadow: 0 0 10px #fff, 0 0 20px #fff, 0 0 30px #FF69B4;
-          animation: scale-up 1s ease-out forwards;
-        `;
-        effectContent.textContent = '收服成功！';
-
-        // 添加动画样式
-        const style = document.createElement('style');
-        style.textContent = `
-          @keyframes scale-up {
-            0% { transform: scale(0.5); opacity: 0; }
-            50% { transform: scale(1.2); opacity: 1; }
-            100% { transform: scale(1); opacity: 0; }
-          }
-        `;
-        document.head.appendChild(style);
-
-        // 组装特效
-        effectContainer.appendChild(effectContent);
-        mainContent.appendChild(effectContainer);
-
-        // 2秒后移除特效
-        setTimeout(() => {
-          if (mainContent.contains(effectContainer)) {
-            mainContent.removeChild(effectContainer);
-          }
-        }, 2000);
-      }
-
-      // 更新UI
+      this.effectsRenderer.playBeastTamedShowcase(data.beast?.type);
       this.beastBarRenderer.render();
+      this.farmRenderer.forceRender();
     });
 
     // 处理饱腹感更新事件
-    this.eventSystem.on('beast:satiety_updated', (_data: { beastId: string, satiety: number }) => {
-      // 更新UI
+    this.eventSystem.on('beast:satiety_updated', () => {
       this.beastBarRenderer.render();
+      this.uiManager.updateUI();
     });
 
     // 处理好感度更新事件
-    this.eventSystem.on('beast:likability_updated', (_data: { beastId: string, likability: number }) => {
-      // 更新UI
+    this.eventSystem.on('beast:likability_updated', () => {
       this.beastBarRenderer.render();
+      this.uiManager.updateUI();
     });
 
     // 处理治疗系统事件
-    this.eventSystem.on(GameEvents.HEALING_SKILL_USED, (data: { skillId: number, targetTileIndex: number, manaCost: number }) => {
-      console.log(`治疗技能使用: 技能${data.skillId}, 目标地块${data.targetTileIndex}, 消耗魔法${data.manaCost}%`);
-
-      // 更新治疗技能槽位显示
+    this.eventSystem.on(GameEvents.HEALING_SKILL_USED, () => {
       this.healingSkillSlotsRenderer.updateSkillSlots(this.healingSystem.getSkillSlots());
     });
 
-    this.eventSystem.on(GameEvents.MANA_UPDATED, (_data: { mana: number, maxMana: number }) => {
-    //   console.log(`魔法值更新: ${data.mana}/${data.maxMana}`);
-
-      // 更新治疗技能槽位显示
+    this.eventSystem.on(GameEvents.MANA_UPDATED, () => {
       this.healingSkillSlotsRenderer.updateSkillSlots(this.healingSystem.getSkillSlots());
     });
 
-    this.eventSystem.on(GameEvents.SKILL_COOLDOWN_UPDATED, (_data: { skills: any[] }) => {
-      // 更新治疗技能槽位显示
+    this.eventSystem.on(GameEvents.SKILL_COOLDOWN_UPDATED, () => {
       this.healingSkillSlotsRenderer.updateSkillSlots(this.healingSystem.getSkillSlots());
     });
 
-    this.eventSystem.on(GameEvents.TARGET_SELECTION_MODE, (data: { slotIndex: number, targetType: string }) => {
-      console.log(`进入目标选择模式: 槽位${data.slotIndex}, 目标类型${data.targetType}`);
-      // 可以在这里添加视觉提示，比如高亮可选择的目标
-    });
+    this.eventSystem.on(GameEvents.TARGET_SELECTION_MODE, () => {});
 
-    this.eventSystem.on(GameEvents.HEALING_EFFECT_APPLIED, (data: { skillId: number, targetTileIndex: number, effect: string }) => {
-      console.log(`治疗效果应用: 技能${data.skillId}, 目标地块${data.targetTileIndex}, 效果${data.effect}`);
-
-      // 显示治疗效果
-      if (data.targetTileIndex >= 0) {
-        // 针对特定地块的技能效果
-        const plotElements = document.querySelectorAll('.plot');
-        if (plotElements && plotElements.length > data.targetTileIndex) {
-          const plotElement = plotElements[data.targetTileIndex] as HTMLElement;
-          this.effectsRenderer.showEffect(plotElement, '治疗', '#4CAF50', 'healing-effect');
-        }
-      } else {
-        // 针对无需目标的技能（如自然之力），显示全局提示
-        const farmContainer = document.querySelector('.farm-container') as HTMLElement;
-        if (farmContainer) {
-          this.effectsRenderer.showEffect(farmContainer, '自然之力生效', '#4CAF50', 'global-healing-effect');
-        }
-      }
-
-      // 更新UI
+    // 灵愈技能特效已由 HealingSystem -> EffectsRenderer 专属 2.5D 舞台精确呈现，此处仅同步 UI 状态
+    this.eventSystem.on(GameEvents.HEALING_EFFECT_APPLIED, () => {
       this.uiManager.updateUI();
     });
 
     // 处理页面切换事件，更新治疗面板显示
     this.eventSystem.on(GameEvents.GAME_MODE_CHANGED, (data: { mode: string }) => {
       if (data.mode === 'rescue') {
-        // 切换到治疗页面时，更新治疗面板数据
         this.healingPanelRenderer.update(
           this.healingSystem.getSkillSlots(),
           this.healingSystem.getState().skills
@@ -519,22 +454,20 @@ export class Game {
 
     // 处理宠物获得事件
     this.eventSystem.on('pet:obtained', (data: { pet: any, source: string, beastType?: string }) => {
-      console.log('Game: 宠物获得事件触发:', data);
-
-      // 显示宠物获得消息
       let message = '';
       if (data.source === 'tamed' && data.beastType) {
-        message = `成功将${this.getBeastName(data.beastType)}转化为宠物：${data.pet.name}！`;
-      } else {
-        message = `获得了新宠物：${data.pet.name}！`;
+        message = `「${getBeastVisualProfile(data.beastType).name}」已化为牧灵伙伴加入陈列馆！`;
+      } else if (data?.pet) {
+        message = `结识了新牧灵伙伴！`;
       }
 
-      this.eventSystem.emit('message:show', {
-        type: 'success',
-        content: message
-      });
+      if (message) {
+        this.eventSystem.emit('message:show', {
+          type: 'success',
+          content: message
+        });
+      }
 
-      // 更新宠物UI
       this.petRenderer.render();
     });
 
@@ -554,76 +487,6 @@ export class Game {
    */
   getEventSystem(): EventSystem {
     return this.eventSystem;
-  }
-
-  /**
-   * 获取野兽中文名称
-   * @param type 野兽类型
-   * @returns 野兽名称
-   */
-  private getBeastName(type: string): string {
-    switch (type) {
-      case 'rat':
-        return '田鼠';
-      case 'boar':
-        return '野猪';
-      case 'fox':
-        return '狐狸';
-      case 'rabbit':
-        return '野兔';
-      case 'chicken':
-        return '山鸡';
-      case 'wildcat':
-      case 'wild_cat':
-        return '草原猫';
-      case 'waterbird':
-      case 'water_bird':
-        return '水鸟';
-      case 'scorpion':
-        return '蝎子';
-      case 'goat':
-        return '山羊';
-      case 'spider':
-        return '蜘蛛';
-      case 'bat':
-        return '蝙蝠';
-      case 'bearking':
-      case 'bear_king':
-        return '熊王';
-      case 'ghostowl':
-      case 'ghost_owl':
-        return '幽灵猫头鹰';
-      case 'squirrelpack':
-      case 'squirrel_pack':
-        return '松鼠群';
-      case 'ancientturtle':
-      case 'ancient_turtle':
-        return '远古乌龟';
-      case 'peacock':
-        return '孔雀';
-      case 'wolf':
-        return '狼';
-      case 'bear':
-        return '熊';
-      case 'snake':
-        return '蛇';
-      case 'ancientbull':
-      case 'ancient_bull':
-        return '远古公牛';
-      case 'moondeer':
-      case 'moon_deer':
-        return '月光鹿';
-      case 'firebird':
-      case 'fire_bird':
-        return '火鸟王';
-      case 'dragon':
-        return '古龙';
-      case 'treespirit':
-      case 'tree_spirit':
-        return '魔树精';
-      default:
-        return '未知野兽';
-    }
   }
 
   /**

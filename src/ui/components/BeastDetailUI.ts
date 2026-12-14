@@ -74,8 +74,18 @@ export class BeastDetailUI extends UIComponent {
         </div>
 
         <div class="beast-section-card">
-          <h3>偏爱仙果组合（投喂提升好感以收服）</h3>
+          <h3>偏爱仙果款待（投喂提升好感以收服为伙伴）</h3>
           <div class="combo-content"></div>
+          <div class="beast-feed-actions">
+            <button class="beast-feed-btn feed-snack" id="beast-feed-snack-btn" type="button">
+              <span class="feed-btn-main">投喂当季仙果 · 25 金币</span>
+              <span class="feed-btn-sub">饱腹 +25% · 好感 +28%</span>
+            </button>
+            <button class="beast-feed-btn feed-basket" id="beast-feed-basket-btn" type="button">
+              <span class="feed-btn-main">丰盛果篮结缘 · 75 金币</span>
+              <span class="feed-btn-sub">好感拉满并立即收服</span>
+            </button>
+          </div>
         </div>
 
         <div class="beast-section-card">
@@ -112,6 +122,7 @@ export class BeastDetailUI extends UIComponent {
     });
 
     this.setupViewRangeButton();
+    this.setupFeedButtons();
     this.hide();
   }
 
@@ -375,6 +386,69 @@ export class BeastDetailUI extends UIComponent {
         padding: 2px 7px;
         border-radius: 6px;
       }
+
+      .beast-feed-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 11px;
+        padding-top: 10px;
+        border-top: 1.5px dashed rgba(180, 142, 95, 0.45);
+      }
+
+      .beast-feed-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        padding: 8px 8px;
+        border-radius: 11px;
+        cursor: pointer;
+        transition: transform 0.16s ease, filter 0.16s ease;
+        text-align: center;
+      }
+
+      .beast-feed-btn:hover {
+        transform: translateY(-1.5px);
+        filter: brightness(1.06);
+      }
+
+      .beast-feed-btn:active {
+        transform: translateY(1px);
+      }
+
+      .beast-feed-btn.feed-snack {
+        background: linear-gradient(180deg, #98CE52 0%, #5F9E28 100%);
+        border: 2px solid #335C12;
+        border-bottom-width: 3.5px;
+        color: #FFFDF7;
+        box-shadow: inset 0 1.5px 0 rgba(232, 255, 186, 0.55);
+      }
+
+      .beast-feed-btn.feed-basket {
+        background: linear-gradient(180deg, #FFE48A 0%, #D99528 100%);
+        border: 2px solid #5C360C;
+        border-bottom-width: 3.5px;
+        color: #3B2009;
+        box-shadow: inset 0 1.5px 0 rgba(255, 252, 230, 0.8);
+      }
+
+      .feed-btn-main {
+        font-size: 12px;
+        font-weight: 900;
+        line-height: 1.2;
+      }
+
+      .beast-feed-btn.feed-snack .feed-btn-main {
+        text-shadow: 0 1px 2px rgba(20, 44, 8, 0.85);
+      }
+
+      .feed-btn-sub {
+        font-size: 10px;
+        font-weight: 700;
+        opacity: 0.92;
+      }
     `;
     document.head.appendChild(style);
   }
@@ -388,6 +462,38 @@ export class BeastDetailUI extends UIComponent {
           beastType: this.currentBeast.type
         });
       }
+    });
+  }
+
+  private setupFeedButtons(): void {
+    const snackBtn = this.element.querySelector('#beast-feed-snack-btn');
+    const basketBtn = this.element.querySelector('#beast-feed-basket-btn');
+
+    snackBtn?.addEventListener('click', () => {
+      if (!this.currentBeast) return;
+      this.eventSystem.emit('beast:feed', {
+        beastId: this.currentBeast.id,
+        cost: 25,
+        satietyGain: 25,
+        likabilityGain: 28,
+        instantTame: false
+      });
+      this.update();
+      if (this.currentBeast.satiety >= 100) {
+        this.hide();
+      }
+    });
+
+    basketBtn?.addEventListener('click', () => {
+      if (!this.currentBeast) return;
+      this.eventSystem.emit('beast:feed', {
+        beastId: this.currentBeast.id,
+        cost: 75,
+        satietyGain: 100,
+        likabilityGain: 100,
+        instantTame: true
+      });
+      this.hide();
     });
   }
 

@@ -155,25 +155,32 @@ export class BeastSystem {
    * 创建随机野兽用于调试
    */
   private createRandomBeast(): Beast {
-    const beastTypes = ['wolf', 'bear', 'tiger'] as BeastType[];
+    const beastTypes: BeastType[] = [
+      BeastType.FOX,
+      BeastType.RABBIT,
+      BeastType.BOAR,
+      BeastType.RAT,
+      BeastType.GHOST_OWL,
+      BeastType.BEAR_KING,
+      BeastType.MOON_DEER
+    ];
     const randomType = beastTypes[Math.floor(Math.random() * beastTypes.length)];
-    
+
     return new Beast(
       randomType,
-      1, // level
-      { x: -1, y: -1 } // position will be set when placed
+      1 + Math.floor(Math.random() * 2),
+      { x: -1, y: -1 }
     );
   }
 
   /**
-   * 将野兽放置到农场中，使用随机位置
+   * 将野兽放置到农场中（优先落入玩家拖拽/预览选定的泥垄位置）
    * @param beast 要放置的野兽
    * @returns 是否成功放置
    */
   public placeBeastOnFarm(beast: Beast): boolean {
     console.log(`BeastSystem: 开始放置野兽，类型=${beast.type}，ID=${beast.id}`);
 
-    // 检查野兽是否已经在场内
     const insideBeasts = this.gameState.insideBeasts || [];
     const isAlreadyInside = insideBeasts.some(b => b.id === beast.id);
 
@@ -182,7 +189,6 @@ export class BeastSystem {
       return false;
     }
 
-    // 检查是否有地块已经引用了这个野兽
     const hasTileReference = this.gameState.tiles.some(tile =>
       tile.beast && tile.beast.id === beast.id
     );
@@ -192,36 +198,35 @@ export class BeastSystem {
       return false;
     }
 
-    // 找出所有没有野兽的地块（不再限制只能是空白地块）
-    const availableTiles = this.gameState.tiles.filter(tile =>
-      !tile.beast
-    );
+    const availableTiles = this.gameState.tiles.filter(tile => !tile.beast);
 
     if (availableTiles.length === 0) {
       console.error('BeastSystem: 没有可用的地块来放置野兽');
       return false;
     }
 
-    // 获取农场尺寸
     const { cols } = this.gameState.farmSize;
 
-    // 查找所有有效的出场位置（攻击范围不越界）
-    const validPositions = this.findValidPositionsForBeast(beast.type, availableTiles);
+    // 优先采用玩家通过拖拽或范围预览指定的目标泥垄
+    let selectedTile: Tile | undefined;
+    const preselectedIdx = this.selectedSpawnPositions.get(beast.type);
+    if (typeof preselectedIdx === 'number' && preselectedIdx >= 0 && preselectedIdx < this.gameState.tiles.length) {
+      const candidate = this.gameState.tiles[preselectedIdx];
+      if (candidate && !candidate.beast) {
+        selectedTile = candidate;
+      }
+      this.selectedSpawnPositions.delete(beast.type);
+    }
 
-    // 选择目标位置
-    let selectedTile;
-
-    if (validPositions.length > 0) {
-      // 随机选择一个有效位置
-      const randomIndex = Math.floor(Math.random() * validPositions.length);
-      const targetTileIndex = validPositions[randomIndex];
-      selectedTile = this.gameState.tiles[targetTileIndex];
-      console.log(`BeastSystem: 随机选择位置 ${targetTileIndex} 放置野兽 ${beast.type}`);
-    } else {
-      // 如果没有有效位置，随机选择一个可用地块
-      const randomIndex = Math.floor(Math.random() * availableTiles.length);
-      selectedTile = availableTiles[randomIndex];
-      console.log(`BeastSystem: 没有有效位置，随机选择地块 ${selectedTile.index}`);
+    if (!selectedTile) {
+      const validPositions = this.findValidPositionsForBeast(beast.type, availableTiles);
+      if (validPositions.length > 0) {
+        const randomIndex = Math.floor(Math.random() * validPositions.length);
+        selectedTile = this.gameState.tiles[validPositions[randomIndex]];
+      } else {
+        const randomIndex = Math.floor(Math.random() * availableTiles.length);
+        selectedTile = availableTiles[randomIndex];
+      }
     }
 
     // 从场外移动到场内
