@@ -1,6 +1,5 @@
 import { GameState } from '../core/GameState';
 import { Beast } from '../entities/Beast';
-import { BeastType } from '../constants/GameConstants';
 import { GameEvents, BattleEvents } from '../constants/EventConstants';
 import { EventSystem } from '../systems/EventSystem';
 import { getBeastSocketSvg, getBeastVisualProfile } from '../ui/ArtAssets';
@@ -13,7 +12,7 @@ export class BeastBarRenderer {
   private gameState: GameState;
   private eventSystem: EventSystem;
   private beastBarElement: HTMLElement | null = null;
-  private selectedBeastElement: HTMLElement | null = null;
+  private pendingDeployBeastId: string | null = null;
   private draggedBeast: Beast | null = null;
   private dragPreviewElement: HTMLElement | null = null;
   private documentDragBound: boolean = false;
@@ -27,26 +26,38 @@ export class BeastBarRenderer {
 
     this.eventSystem.on(GameEvents.BEAST_ATTACKED, () => this.render());
     this.eventSystem.on(BattleEvents.BEAST_DEFEATED, () => this.render());
-    this.eventSystem.on(BattleEvents.BEAST_ENTERED, () => this.render());
+    this.eventSystem.on(BattleEvents.BEAST_ENTERED, () => {
+      this.pendingDeployBeastId = null;
+      this.render();
+    });
     this.eventSystem.on(BattleEvents.BEAST_EXITED, () => this.render());
     this.eventSystem.on(BattleEvents.BEAST_SPAWNED, () => this.render());
     this.eventSystem.on('beast:satiety_updated', () => this.render());
     this.eventSystem.on('beast:tamed', () => this.render());
 
+    this.eventSystem.on('beast:confirm_deploy', (data: { beast?: Beast }) => {
+      if (data?.beast) {
+        this.beastEnter(data.beast);
+      }
+    });
+
+    this.eventSystem.on('beast:clear_attack_range', () => {
+      if (this.pendingDeployBeastId !== null) {
+        this.pendingDeployBeastId = null;
+        this.syncSelectedDeployHighlight();
+      }
+    });
+
     this.eventSystem.on(GameEvents.GAME_MODE_CHANGED, (payload: { mode?: string } | string) => {
       const mode = typeof payload === 'string' ? payload : payload?.mode || 'farm';
+      if (mode !== 'farm') {
+        this.pendingDeployBeastId = null;
+      }
       this.updateVisibility(mode);
     });
 
     this.eventSystem.on(GameEvents.STATE_UPDATED, () => {
-      const prevSelected = this.selectedBeastElement;
       this.render();
-      if (prevSelected) {
-        const beastType = prevSelected.getAttribute('data-beast-type') as BeastType | null;
-        if (beastType) {
-          this.eventSystem.emit('beast:preview_attack_range', { beastType });
-        }
-      }
     });
   }
 
@@ -74,6 +85,15 @@ export class BeastBarRenderer {
     this.renderBeasts();
   }
 
+  private syncSelectedDeployHighlight(): void {
+    if (!this.beastBarElement) return;
+    const cards = this.beastBarElement.querySelectorAll('.beast-card');
+    cards.forEach(card => {
+      const id = card.getAttribute('data-beast-id');
+      card.classList.toggle('selected-deploy', !!this.pendingDeployBeastId && id === this.pendingDeployBeastId);
+    });
+  }
+
   private renderBeasts(): void {
     if (!this.beastBarElement) return;
 
@@ -81,6 +101,10 @@ export class BeastBarRenderer {
 
     const outsideBeasts = this.gameState.outsideBeasts || [];
     const insideBeasts = this.gameState.insideBeasts || [];
+
+    if (this.pendingDeployBeastId && !outsideBeasts.some(b => b.id === this.pendingDeployBeastId)) {
+      this.pendingDeployBeastId = null;
+    }
 
     // 顶部黄铜图钉固定的卷轴铭牌
     const plaque = document.createElement('div');
@@ -96,7 +120,7 @@ export class BeastBarRenderer {
     if (outsideBeasts.length === 0) {
       const sockets = document.createElement('div');
       sockets.className = 'beast-empty-sockets';
-      sockets.title = '异兽每隔片刻将从森林边缘现身，点击或拖拽木币即可引入沙盘';
+      sockets.title = '异兽每隔片刻将从森林边缘现身，点击预览落点或直接拖拽引入沙盘';
       sockets.innerHTML = `
         <div class="beast-socket-ring">${getBeastSocketSvg('paw')}</div>
         <div class="beast-socket-ring">${getBeastSocketSvg('acorn')}</div>
@@ -122,10 +146,12 @@ export class BeastBarRenderer {
 
   private createBeastElement(beast: Beast): HTMLElement {
     const profile = getBeastVisualProfile(beast.type);
+    const isSelected = this.pendingDeployBeastId === beast.id;
     const beastElement = document.createElement('div');
-    beastElement.className = `beast-card beast-card-outside tier-${profile.tierKey}`;
+    beastElement.className = `beast-card beast-card-outside tier-${profile.tierKey}${isSelected ? ' selected-deploy' : ''}`;
     beastElement.setAttribute('data-beast-type', beast.type);
-    beastElement.title = `${profile.name} (Lv.${beast.level}) · 点击或拖拽引入沙盘`;
+    beastElement.setAttribute('data-beast-id', beast.id);
+    beastElement.title = `${profile.name} (Lv.${beast.level}) · 点一次预览落点与范围，再点确认入场（也可直接拖入沙盘）`;
 
     const avatar = document.createElement('div');
     avatar.className = 'beast-avatar';
@@ -140,7 +166,16 @@ export class BeastBarRenderer {
 
     this.setupDragEvents(beastElement, avatar, beast);
     beastElement.addEventListener('click', () => {
-      this.beastEnter(beast);
+      if (this.pendingDeployBeastId === beast.id) {
+        this.beastEnter(beast);
+      } else {
+        this.pendingDeployBeastId = beast.id;
+        this.syncSelectedDeployHighlight();
+        this.eventSystem.emit('beast:preview_attack_range', {
+          beastType: beast.type,
+          deployBeast: beast
+        });
+      }
     });
 
     return beastElement;
@@ -151,8 +186,8 @@ export class BeastBarRenderer {
     const index = outsideBeasts.findIndex(b => b.id === beast.id);
 
     if (index !== -1) {
+      this.pendingDeployBeastId = null;
       this.eventSystem.emit('beast:clear_attack_range', {});
-      this.selectedBeastElement = null;
       this.eventSystem.emit('beast:request_enter', { beast });
       this.render();
     }

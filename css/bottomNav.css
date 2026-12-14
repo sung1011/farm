@@ -123,6 +123,59 @@
         0 0 4px rgba(110, 62, 10, 0.75);
 }
 
+/* 智能行动徽章（可点天赋/可升宠物/缺种子或可晋升） */
+.nav-btn .nav-badge {
+    position: absolute;
+    top: 3px;
+    right: 6px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 999px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 900;
+    line-height: 1;
+    color: #FFFDF7;
+    text-shadow: 0 1px 1px rgba(24, 12, 4, 0.72);
+    border: 1.5px solid #3D200B;
+    box-shadow: 0 2px 5px rgba(18, 9, 3, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    pointer-events: none;
+    z-index: 4;
+}
+
+.nav-btn .nav-badge.visible {
+    display: inline-flex;
+    animation: navBadgePop 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.nav-btn .nav-badge.badge-gold {
+    background: linear-gradient(180deg, #FFE17D 0%, #D98B1E 100%);
+    color: #3A1D06;
+    text-shadow: 0 1px 0 rgba(255, 248, 210, 0.65);
+}
+
+.nav-btn .nav-badge.badge-emerald {
+    background: linear-gradient(180deg, #74C062 0%, #3E8235 100%);
+}
+
+.nav-btn .nav-badge.badge-urgent {
+    background: linear-gradient(180deg, #EE6B4D 0%, #BC371C 100%);
+    animation: navBadgeUrgent 1.3s ease-in-out infinite alternate;
+}
+
+@keyframes navBadgePop {
+    from { transform: scale(0.5); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes navBadgeUrgent {
+    from { transform: scale(1); box-shadow: 0 2px 5px rgba(188, 55, 28, 0.55); }
+    to { transform: scale(1.14); box-shadow: 0 0 10px rgba(255, 118, 84, 0.92); }
+}
+
 /* 提示框与粒子（兼容 bottomNavEnhancer） */
 .nav-tooltip {
     position: absolute;

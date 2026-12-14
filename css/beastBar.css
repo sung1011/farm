@@ -139,6 +139,32 @@
     transform: scale(0.92);
 }
 
+.beast-card.selected-deploy {
+    transform: translateY(-4px) scale(1.1);
+    box-shadow:
+        0 0 0 2.5px #FFF2A6,
+        0 0 14px rgba(255, 206, 72, 0.92),
+        0 5px 10px rgba(26, 14, 4, 0.45);
+    filter: brightness(1.08);
+    z-index: 5;
+    animation: selectedCoinPulse 1.3s ease-in-out infinite alternate;
+}
+
+@keyframes selectedCoinPulse {
+    from {
+        box-shadow:
+            0 0 0 2px #FFF2A6,
+            0 0 10px rgba(255, 198, 66, 0.78),
+            0 4px 8px rgba(26, 14, 4, 0.42);
+    }
+    to {
+        box-shadow:
+            0 0 0 3px #FFF8CC,
+            0 0 18px rgba(255, 214, 92, 0.98),
+            0 6px 12px rgba(26, 14, 4, 0.48);
+    }
+}
+
 .beast-avatar {
     width: 44px;
     height: 44px;

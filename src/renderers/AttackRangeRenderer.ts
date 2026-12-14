@@ -1,5 +1,6 @@
 import { EventSystem } from '../systems/EventSystem';
 import { GameState } from '../core/GameState';
+import { Beast } from '../entities/Beast';
 import { BeastType, TileType } from '../constants/GameConstants';
 import { BeastAttackRangeHelper } from '../utils/BeastAttackRangeHelper';
 import { BattleEvents, GameEvents } from '../constants/EventConstants';
@@ -8,7 +9,7 @@ import { getBeastVisualProfile } from '../ui/ArtAssets';
 /**
  * 方案 A：2.5D 微缩沙盘异兽觅食与落点预览渲染器
  * 独立挂载于 .farm-board-frame 顶层舞台（不受 #farm-grid innerHTML 重绘销毁影响），
- * 以半透明黏土异兽手办虚影标示落点、暖赤陶兽爪边框标示觅食波及泥垄，并支持拖拽移位与顶部木牌收起。
+ * 以半透明黏土异兽手办虚影标示落点、暖赤陶兽爪边框标示觅食波及泥垄，并支持拖拽移位、确认入场与顶部木牌收起。
  */
 export class AttackRangeRenderer {
   private gameState: GameState;
@@ -18,6 +19,7 @@ export class AttackRangeRenderer {
   private previewBannerElement: HTMLElement | null = null;
   private rangeOverlayElements: HTMLElement[] = [];
   private currentBeastType: BeastType | null = null;
+  private pendingDeployBeast: Beast | null = null;
   private beastSpawnPositionIndex: number | null = null;
   private isDragging: boolean = false;
   private dragStartX: number = 0;
@@ -126,6 +128,23 @@ export class AttackRangeRenderer {
         max-width: calc(100% - 16px);
       }
 
+      .range-preview-confirm-btn {
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: linear-gradient(180deg, #6EA85C 0%, #3E7835 100%);
+        border: 1.4px solid #264B1F;
+        color: #FFFDF6;
+        font-size: 10.5px;
+        font-weight: 900;
+        cursor: pointer;
+        line-height: 1.3;
+        box-shadow: 0 2px 5px rgba(24, 52, 18, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+      }
+
+      .range-preview-confirm-btn:hover {
+        filter: brightness(1.08);
+      }
+
       .range-preview-close-btn {
         padding: 1.5px 8px;
         border-radius: 999px;
@@ -147,9 +166,12 @@ export class AttackRangeRenderer {
   }
 
   private setupEventListeners(): void {
-    this.eventSystem.on('beast:preview_attack_range', (data: { beastType: BeastType; positionIndex?: number }) => {
-      this.showAttackRangePreview(data.beastType, data.positionIndex);
-    });
+    this.eventSystem.on(
+      'beast:preview_attack_range',
+      (data: { beastType: BeastType; positionIndex?: number; deployBeast?: Beast }) => {
+        this.showAttackRangePreview(data.beastType, data.positionIndex, data.deployBeast);
+      }
+    );
 
     this.eventSystem.on('beast:clear_attack_range', (data: { clearSpawnPosition?: boolean } = {}) => {
       this.clearAttackRangePreview(data.clearSpawnPosition);
@@ -211,6 +233,33 @@ export class AttackRangeRenderer {
     }
 
     const profile = getBeastVisualProfile(beastType);
+    const deployBeast = this.pendingDeployBeast;
+
+    if (deployBeast) {
+      this.previewBannerElement.innerHTML = `
+        <span style="overflow:hidden;text-overflow:ellipsis;">召唤<strong style="color:#A63B1C;">「${profile.name} Lv.${deployBeast.level}」</strong>· 拖拽手办选位</span>
+        <button type="button" class="range-preview-confirm-btn">确认入场</button>
+        <button type="button" class="range-preview-close-btn">取消</button>
+      `;
+      this.previewBannerElement.style.display = 'inline-flex';
+
+      const confirmBtn = this.previewBannerElement.querySelector('.range-preview-confirm-btn');
+      confirmBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const beastToDeploy = this.pendingDeployBeast;
+        if (beastToDeploy) {
+          this.eventSystem.emit('beast:confirm_deploy', { beast: beastToDeploy });
+        }
+      });
+
+      const closeBtn = this.previewBannerElement.querySelector('.range-preview-close-btn');
+      closeBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.eventSystem.emit('beast:clear_attack_range', { clearSpawnPosition: true });
+      });
+      return;
+    }
+
     this.previewBannerElement.innerHTML = `
       <span style="overflow:hidden;text-overflow:ellipsis;">预览<strong style="color:#A63B1C;">「${profile.name}」</strong>觅食范围 · 可拖拽手办移位</span>
       <button type="button" class="range-preview-close-btn">收起</button>
@@ -230,7 +279,11 @@ export class AttackRangeRenderer {
     }
   }
 
-  public showAttackRangePreview(beastType: BeastType, preferredPositionIndex?: number): void {
+  public showAttackRangePreview(
+    beastType: BeastType,
+    preferredPositionIndex?: number,
+    deployBeast?: Beast
+  ): void {
     const preservedPos =
       typeof preferredPositionIndex === 'number'
         ? preferredPositionIndex
@@ -240,6 +293,7 @@ export class AttackRangeRenderer {
 
     this.clearAttackRangePreview(false, true);
     this.currentBeastType = beastType;
+    this.pendingDeployBeast = deployBeast ?? null;
 
     if (!this.farmGridElement) {
       this.farmGridElement = document.getElementById('farm-grid');
@@ -252,13 +306,30 @@ export class AttackRangeRenderer {
     if (preservedPos !== null && preservedPos >= 0 && preservedPos < rows * cols) {
       spawnPositionIndex = preservedPos;
     } else {
-      // 若该异兽已在田间，默认以其当前所在泥垄为预览中心
-      const activeTile = this.gameState.tiles.find(t => t.beast && t.beast.type === beastType);
+      // 若非召唤模式且该异兽已在田间，默认以其当前所在泥垄为预览中心
+      const activeTile = !deployBeast
+        ? this.gameState.tiles.find(t => t.beast && t.beast.type === beastType)
+        : undefined;
       if (activeTile) {
         spawnPositionIndex = activeTile.index;
       } else {
-        const emptyTiles = this.gameState.tiles.filter(tile => tile.type === TileType.EMPTY && !tile.beast);
-        const validPositions = emptyTiles
+        // 优先空地 → 杂草 → 成长中作物 → 其他空位，确保初始落点虚影同样避开已种作物
+        const availableTiles = this.gameState.tiles.filter(tile => !tile.beast);
+        const emptyTiles = availableTiles.filter(tile => tile.type === TileType.EMPTY);
+        const weedTiles = availableTiles.filter(tile => tile.type === TileType.WEED);
+        const growingCropTiles = availableTiles.filter(
+          tile => tile.type === TileType.CROP && !tile.crop?.isFruit()
+        );
+        const preferredTier =
+          emptyTiles.length > 0
+            ? emptyTiles
+            : weedTiles.length > 0
+            ? weedTiles
+            : growingCropTiles.length > 0
+            ? growingCropTiles
+            : availableTiles;
+
+        const validPositions = preferredTier
           .map(t => t.index)
           .filter(idx => {
             const range = BeastAttackRangeHelper.getAttackRange(beastType, idx, cols, rows);
@@ -267,6 +338,8 @@ export class AttackRangeRenderer {
 
         if (validPositions.length > 0) {
           spawnPositionIndex = validPositions[Math.floor(Math.random() * validPositions.length)];
+        } else if (preferredTier.length > 0) {
+          spawnPositionIndex = preferredTier[Math.floor(Math.random() * preferredTier.length)].index;
         } else {
           spawnPositionIndex = Math.floor(rows / 2) * cols + Math.floor(cols / 2);
         }
@@ -392,7 +465,7 @@ export class AttackRangeRenderer {
       }
     });
 
-    this.showAttackRangePreview(this.currentBeastType, closestIdx);
+    this.showAttackRangePreview(this.currentBeastType, closestIdx, this.pendingDeployBeast ?? undefined);
   };
 
   private updatePreviewPosition(x: number, y: number): void {
@@ -416,7 +489,7 @@ export class AttackRangeRenderer {
     });
 
     if (closestIdx < 0 || closestIdx === this.beastSpawnPositionIndex) return;
-    this.showAttackRangePreview(this.currentBeastType, closestIdx);
+    this.showAttackRangePreview(this.currentBeastType, closestIdx, this.pendingDeployBeast ?? undefined);
   }
 
   public clearAttackRangePreview(clearSpawnPosition: boolean = false, keepBeastType: boolean = false): void {
@@ -435,6 +508,7 @@ export class AttackRangeRenderer {
 
     if (!keepBeastType) {
       this.currentBeastType = null;
+      this.pendingDeployBeast = null;
     }
 
     if (clearSpawnPosition) {

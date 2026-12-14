@@ -160,6 +160,14 @@ export class HealingSystem {
     this.eventSystem.on('healing:cancel_target_selection', () => {
       this.exitTargetSelectionMode();
     });
+
+    this.eventSystem.on('healing:refill_mana', () => {
+      this.healingState.mana = this.healingState.maxMana;
+      this.eventSystem.emit(GameEvents.MANA_UPDATED, {
+        mana: this.healingState.mana,
+        maxMana: this.healingState.maxMana
+      });
+    });
   }
 
   private getEffectiveManaCost(skill: IHealingSkill): number {
@@ -459,8 +467,11 @@ export class HealingSystem {
     const tile = this.gameState.tiles[tileIndex];
     if (!tile || !tile.crop || rawAmount <= 0) return 0;
 
+    const healMult = 1 + (this.gameState.getFarmBuffSummary().healPowerPct || 0) / 100;
+    const boostedAmount = Math.max(1, Math.round(rawAmount * healMult));
+
     const oldHealth = tile.crop.stats.health;
-    tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + rawAmount);
+    tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + boostedAmount);
     const rawDiff = tile.crop.stats.health - oldHealth;
     const actualHeal = rawDiff > 0 ? Math.max(1, Math.round(rawDiff)) : 0;
 
@@ -953,19 +964,23 @@ export class HealingSystem {
     const tile = this.gameState.tiles[tileIndex];
     if (!tile || !tile.beast) return;
 
+    const buffs = this.gameState.getFarmBuffSummary();
+    const effectiveDuration = Math.round(duration * (1 + buffs.pacifyDurationPct / 100));
+    const likabilityGain = Math.round(10 * (1 + buffs.beastAffinityPct / 100));
+
     const originalAttack = tile.beast.stats.attack || 10;
     const debuffAmount = Math.max(1, Math.floor(originalAttack * (debuffPercent / 100)));
     tile.beast.stats.attack = Math.max(1, originalAttack - debuffAmount);
     tile.beast.rage = Math.max(0, (tile.beast.rage || 0) - 15);
-    tile.beast.likability = Math.min(100, (tile.beast.likability || 0) + 10);
+    tile.beast.likability = Math.min(100, (tile.beast.likability || 0) + likabilityGain);
 
-    this.effectsRenderer.playBeastControlVfx(tileIndex, 'pacify', `🛡️ 安抚 攻-${debuffPercent}%`, duration);
+    this.effectsRenderer.playBeastControlVfx(tileIndex, 'pacify', `🛡️ 安抚 攻-${debuffPercent}%`, effectiveDuration);
 
     setTimeout(() => {
       if (tile.beast) {
         tile.beast.stats.attack = originalAttack;
       }
-    }, duration * 1000);
+    }, effectiveDuration * 1000);
 
     this.gameState.updateTile(tileIndex, tile);
     this.eventSystem.emit(GameEvents.TILE_UPDATED, { index: tileIndex, type: tile.type });
@@ -1549,7 +1564,8 @@ export class HealingSystem {
 
   private regenerateMana(deltaTime: number): void {
     if (this.healingState.mana < this.healingState.maxMana) {
-      const regenRate = 5;
+      const buffs = this.gameState.getFarmBuffSummary();
+      const regenRate = 5 * (1 + buffs.manaRegenPct / 100);
       const oldMana = this.healingState.mana;
       this.healingState.mana = Math.min(
         this.healingState.maxMana,

@@ -463,7 +463,8 @@ export class BeastCombatSystem {
         return;
       }
 
-      const actualDamage = targetTile.crop.takeDamage(attackResult.damage, beast.targetIndex);
+      const dmgMult = 1 - (this.gameState.getFarmBuffSummary().cropDamageReductionPct || 0) / 100;
+      const actualDamage = targetTile.crop.takeDamage(Math.max(1, Math.round(attackResult.damage * dmgMult)), beast.targetIndex);
 
       // 增加野兽饱腹感（只有实际造成伤害时才增加，护盾阻挡的不算）
       if (actualDamage > 0) {
@@ -550,7 +551,8 @@ export class BeastCombatSystem {
         return;
       }
 
-      const actualDamage = targetTile.crop.takeDamage(skillDamage, targetTile.index);
+      const dmgMult = 1 - (this.gameState.getFarmBuffSummary().cropDamageReductionPct || 0) / 100;
+      const actualDamage = targetTile.crop.takeDamage(Math.max(1, Math.round(skillDamage * dmgMult)), targetTile.index);
 
       // 增加野兽饱腹感（只有实际造成伤害时才增加）
       if (actualDamage > 0) {
@@ -642,7 +644,8 @@ export class BeastCombatSystem {
         return;
       }
 
-      const actualDamage = targetTile.crop.takeDamage(skillDamage, targetTile.index);
+      const dmgMult = 1 - (this.gameState.getFarmBuffSummary().cropDamageReductionPct || 0) / 100;
+      const actualDamage = targetTile.crop.takeDamage(Math.max(1, Math.round(skillDamage * dmgMult)), targetTile.index);
 
       // 增加野兽饱腹感（只有实际造成伤害时才增加）
       if (actualDamage > 0) {

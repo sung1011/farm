@@ -307,13 +307,45 @@ export class SeedRenderer {
       `;
     }).join('');
 
+    const upg = state.canAdvanceFarmUpgrade();
+    const nextDetail = levelDetails[Math.min(levelDetails.length - 1, farmLevel)] || currentDetail;
+    const isMaxLevel = farmLevel >= levelDetails.length;
+    const upgBtnLabel = isMaxLevel
+      ? '已臻最高品阶'
+      : state.isUpgrading
+      ? '果园扩建晋升中…'
+      : upg.readyToLevelUp
+      ? `✦ 立即晋升 Lv.${upg.nextLevel}`
+      : `交付商队订单 · ${upg.orderCost} 金币`;
+    const upgBtnDisabled = isMaxLevel || state.isUpgrading || (!upg.readyToLevelUp && !upg.canSubmitOrder);
+
     this.container.innerHTML = `
       <div class="ghibli-hero-banner">
         <img class="ghibli-hero-portrait" src="${ILLUSTRATION_ASSETS.seedConservatoryPortrait}" alt="阳光温室立绘" />
         <div class="ghibli-hero-body">
           <span class="ghibli-hero-tag">🌱 阳光育种温室 · 库存 ${state.seeds} 枚种子</span>
           <h3 class="ghibli-hero-heading">当季主产：${currentDetail.fruit}（${currentDetail.quality}）</h3>
-          <p class="ghibli-hero-desc">清理农田杂草会随机掉落天然种子，也可在温室直接补充良种。提升农场等级可解锁更高品质的奇幻仙果，吸引稀有森灵异兽驻足。</p>
+          <p class="ghibli-hero-desc">清理农田杂草会随机掉落天然种子，也可在温室直接补充良种。交付商队订单晋升农场品阶，可解锁更高阶的奇幻仙果。</p>
+        </div>
+      </div>
+
+      <div class="seed-upgrade-banner" style="flex-shrink:0;background:linear-gradient(135deg,#FFFDF2 0%,#F4DFB0 100%);border:2px solid #C68B28;border-bottom-width:3.5px;border-radius:15px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:190px;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;flex-wrap:wrap;">
+            <strong style="font-family:var(--serif-font);font-size:14.5px;color:#3E2410;">果园品阶晋升 · Lv.${farmLevel}${isMaxLevel ? '' : ` → Lv.${upg.nextLevel}`}</strong>
+            <span style="font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;background:rgba(198,139,40,0.2);color:#7D4B0C;">订单 ${upg.ordersDone}/${upg.ordersRequired || 1}</span>
+          </div>
+          <div style="font-size:11.5px;color:#6E4E2E;font-weight:700;">
+            ${isMaxLevel ? '已解锁全套十阶仙果谱系！' : `晋升后解锁「${nextDetail.fruit}（${nextDetail.quality}）」，并获赠 +1 古树天赋点`}
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button class="seed-upgrade-action-btn" id="seed-inline-upgrade-btn" type="button" ${upgBtnDisabled ? 'disabled' : ''} style="padding:8px 13px;border-radius:10px;border:2px solid #5C360C;border-bottom-width:3px;background:${upg.readyToLevelUp ? 'linear-gradient(180deg,#98CE52 0%,#5F9E28 100%)' : 'linear-gradient(180deg,#FFE48A 0%,#DA9627 100%)'};color:${upg.readyToLevelUp ? '#FFFDF7' : '#3B2009'};font-size:12px;font-weight:900;cursor:${upgBtnDisabled ? 'not-allowed' : 'pointer'};opacity:${upgBtnDisabled ? '0.55' : '1'};">
+            ${upgBtnLabel}
+          </button>
+          <button class="seed-upgrade-detail-btn" id="seed-open-level-modal-btn" type="button" style="padding:7px 10px;border-radius:10px;border:1.5px solid #9E774D;background:#FFF9EC;color:#4A2E14;font-size:11.5px;font-weight:800;cursor:pointer;">
+            品阶详情
+          </button>
         </div>
       </div>
 
@@ -348,6 +380,29 @@ export class SeedRenderer {
         </div>
       </div>
     `;
+
+    const inlineUpgradeBtn = this.container.querySelector('#seed-inline-upgrade-btn');
+    inlineUpgradeBtn?.addEventListener('click', () => {
+      if (upg.readyToLevelUp && !state.isUpgrading) {
+        state.startUpgrade();
+        this.eventSystem.emit('message:show', {
+          type: 'success',
+          content: `果园已开始扩建晋升至 Lv.${upg.nextLevel}！`
+        });
+      } else if (upg.canSubmitOrder) {
+        state.addUpgradeOrder();
+        this.eventSystem.emit('message:show', {
+          type: 'success',
+          content: `商队订单交付成功（${state.farmUpgradeOrders}/${upg.ordersRequired}）`
+        });
+      }
+      this.render();
+    });
+
+    const openLevelModalBtn = this.container.querySelector('#seed-open-level-modal-btn');
+    openLevelModalBtn?.addEventListener('click', () => {
+      this.eventSystem.emit('ui:open_farm_level', {});
+    });
 
     const buyButtons = this.container.querySelectorAll('.seed-buy-btn');
     buyButtons.forEach((btn) => {

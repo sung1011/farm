@@ -52,6 +52,7 @@ export class SidePanelRenderer {
         <strong style="font-size:13px;color:#3E230E;">田间生长卷宗</strong>
         <span id="crop-popover-season" style="font-size:11px;font-weight:800;color:#4D8427;">当季：萝卜</span>
       </div>
+      <div class="crop-buff-summary-box" style="margin-bottom:8px;"></div>
       <div class="crop-harvest-all-slot"></div>
       <div class="crop-progress" style="display:flex;flex-direction:column;gap:6px;"></div>
     `;
@@ -75,6 +76,8 @@ export class SidePanelRenderer {
     this.eventSystem.on(GameEvents.TILE_UPDATED, () => this.update());
     this.eventSystem.on(GameEvents.CROP_ACTION, () => this.update());
     this.eventSystem.on(GameEvents.STATE_UPDATED, () => this.update());
+    this.eventSystem.on('talent:updated', () => this.update());
+    this.eventSystem.on('ui:toggle_crop_log', () => this.togglePanel());
     this.eventSystem.on(GameEvents.GAME_MODE_CHANGED, (data: { mode?: string } | string) => {
       const mode = typeof data === 'string' ? data : data?.mode;
       if (mode && mode !== 'farm') {
@@ -117,6 +120,38 @@ export class SidePanelRenderer {
     }
 
     if (!this.cropPanelElement) return;
+
+    // 渲染当前农庄已激活的天赋与羁绊守护增益摘要
+    const buffBox = this.cropPanelElement.querySelector('.crop-buff-summary-box') as HTMLElement | null;
+    if (buffBox && typeof state.getFarmBuffSummary === 'function') {
+      const buffs = state.getFarmBuffSummary();
+      const tags: string[] = [];
+      if (buffs.growthSpeedPct > 0) tags.push(`生长 +${buffs.growthSpeedPct}%`);
+      if (buffs.harvestBonusPct > 0) tags.push(`收益 +${buffs.harvestBonusPct}%`);
+      if (buffs.seedDropPct > 0) tags.push(`掉种 +${buffs.seedDropPct}%`);
+      if (buffs.healPowerPct > 0) tags.push(`灵愈 +${buffs.healPowerPct}%`);
+      if (buffs.manaRegenPct > 0) tags.push(`回灵 +${buffs.manaRegenPct}%`);
+      if (buffs.cropDamageReductionPct > 0) tags.push(`减伤 -${buffs.cropDamageReductionPct}%`);
+      if (buffs.beastAffinityPct > 0) tags.push(`亲和 +${buffs.beastAffinityPct}%`);
+
+      if (tags.length > 0) {
+        buffBox.innerHTML = `
+          <div style="padding:6px 8px;border-radius:9px;background:rgba(94,158,52,0.12);border:1px solid rgba(78,138,36,0.35);">
+            <div style="font-size:10.5px;font-weight:800;color:#356418;margin-bottom:4px;">✦ 农庄守护增益（天赋 ${buffs.activeTalentCount} · 羁绊 ${buffs.activeBondCount}）</div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;">
+              ${tags.map(t => `<span style="font-size:10px;font-weight:800;color:#2E5914;background:#F3FCE6;border:1px solid #96C96A;border-radius:999px;padding:1px 6px;">${t}</span>`).join('')}
+            </div>
+          </div>
+        `;
+      } else {
+        buffBox.innerHTML = `
+          <div style="padding:5px 8px;border-radius:8px;background:rgba(180,142,95,0.16);font-size:10.5px;color:#6E5136;font-weight:700;">
+            ✦ 前往「天赋」点亮古树符印或激活「羁绊」获取全局加成
+          </div>
+        `;
+      }
+    }
+
     const harvestSlot = this.cropPanelElement.querySelector('.crop-harvest-all-slot') as HTMLElement | null;
     const cropProgressElement = this.cropPanelElement.querySelector('.crop-progress');
     if (!cropProgressElement) return;

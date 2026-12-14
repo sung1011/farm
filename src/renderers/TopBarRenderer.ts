@@ -127,32 +127,33 @@ export class TopBarRenderer {
     const idleFarmers = state.farmers ? state.farmers.filter(f => f.status === 'idle').length : 0;
 
     this.topBarElement.innerHTML = `
-      <div class="player-info" title="点击查看农场等级与当季仙果图鉴">
+      <div class="player-info" title="点击查看农场品阶与商队订单升级">
         ${this.buildRopeBezelSvg()}
         <div class="player-avatar">
           <img class="player-avatar-img" src="${ILLUSTRATION_ASSETS.farmerPortrait}" alt="农场主黏土立绘" />
         </div>
+        <span class="player-upgrade-indicator" id="topbar-upgrade-dot" title="可交付商队订单或立即晋升">▲</span>
         <span class="player-level-pill" id="topbar-farm-level">Lv.${state.farmLevel || 1}</span>
       </div>
       <div class="resources" id="${DOMElementId.RESOURCES_PANEL}">
-        <div class="resource farmers" title="空闲农夫 / 总农夫">
+        <div class="resource farmers" title="空闲农夫 / 总农夫 · 点击查看田间卷宗与农庄增益">
           <div class="resource-icon">${getTopBarIconSvg('worker')}</div>
           <span>${idleFarmers}/${totalFarmers}</span>
         </div>
-        <div class="resource seeds" title="持有种子数量">
+        <div class="resource seeds" title="持有种子数量 · 点击前往育种木工坊补给">
           <div class="resource-icon">${getTopBarIconSvg('seed')}</div>
           <span>${(state.seeds || 0).toLocaleString()}</span>
         </div>
-        <div class="resource coins" title="持有金币">
+        <div class="resource coins" title="持有金币 · 点击交付果园升级订单">
           <div class="resource-icon">${getTopBarIconSvg('coin')}</div>
           <span>${(state.coins || 0).toLocaleString()}</span>
         </div>
       </div>
       <div class="debug-button-container">
-        <button class="wood-square-btn debug-button" id="debug-btn" type="button" title="田园调试工坊" aria-label="调试工坊">
+        <button class="wood-square-btn debug-button" id="debug-btn" type="button" title="设置与调试工坊" aria-label="设置与调试工坊">
           ${getTopBarIconSvg('gear')}
         </button>
-        <button class="wood-square-btn crop-log-btn" id="crop-log-btn" type="button" title="田间作物生长日志" aria-label="田间生长日志">
+        <button class="wood-square-btn crop-log-btn" id="crop-log-btn" type="button" title="田间生长卷宗与农庄增益" aria-label="田间生长日志">
           ${getTopBarIconSvg('log')}
           <span class="crop-log-dot" id="crop-log-dot">0</span>
         </button>
@@ -166,6 +167,25 @@ export class TopBarRenderer {
       this.playerInfoElement.addEventListener('click', this.showFarmLevelInfo.bind(this));
     }
 
+    // 顶栏三枚资源胶囊快捷直达路由
+    const farmersPill = this.topBarElement.querySelector('.resource.farmers');
+    farmersPill?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.eventSystem.emit('ui:toggle_crop_log', {});
+    });
+
+    const seedsPill = this.topBarElement.querySelector('.resource.seeds');
+    seedsPill?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.eventSystem.emit('ui:navigate_page', { page: 'seed' });
+    });
+
+    const coinsPill = this.topBarElement.querySelector('.resource.coins');
+    coinsPill?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.showFarmLevelInfo(e as MouseEvent);
+    });
+
     const debugButton = this.topBarElement.querySelector('#debug-btn');
     if (debugButton) {
       debugButton.addEventListener('click', (event) => this.showDebugModal(event as MouseEvent));
@@ -174,8 +194,8 @@ export class TopBarRenderer {
     this.initializeTopBarEnhancer();
   }
 
-  private showFarmLevelInfo(event: MouseEvent): void {
-    event.stopPropagation();
+  private showFarmLevelInfo(event?: MouseEvent): void {
+    event?.stopPropagation();
     if (this.farmLevelUI) {
       this.farmLevelUI.showFarmLevelDetails();
     }
@@ -223,17 +243,49 @@ export class TopBarRenderer {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     `;
 
     const title = document.createElement('h3');
     title.style.cssText = `
       margin: 0;
       color: #FFF6E4;
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 800;
       text-shadow: 0 1.5px 2px rgba(28, 14, 4, 0.85);
+      flex: 1;
     `;
-    title.textContent = '⚙ 箱庭调试木工坊';
+    title.textContent = '⚙ 设置与箱庭调试工坊';
+
+    const headerControls = document.createElement('div');
+    headerControls.style.cssText = 'display:flex;align-items:center;gap:6px;';
+
+    const soundBtn = document.createElement('button');
+    soundBtn.type = 'button';
+    const isSoundOn = () => localStorage.getItem('topBarSounds') === 'true';
+    const syncSoundLabel = () => {
+      soundBtn.textContent = isSoundOn() ? '🔊 音效开' : '🔇 音效关';
+    };
+    syncSoundLabel();
+    soundBtn.style.cssText = `
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: #4E2E17;
+      border: 1.4px solid #C99660;
+      color: #FFF6E4;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    `;
+    soundBtn.addEventListener('click', () => {
+      const enhancer = (window as any).topBarEnhancer;
+      if (enhancer && typeof enhancer.toggleSound === 'function') {
+        enhancer.toggleSound();
+      } else {
+        localStorage.setItem('topBarSounds', (!isSoundOn()).toString());
+      }
+      syncSoundLabel();
+    });
 
     const closeBtn = document.createElement('button');
     closeBtn.innerHTML = '×';
@@ -252,8 +304,10 @@ export class TopBarRenderer {
     `;
     closeBtn.addEventListener('click', () => this.hideDebugPanel());
 
+    headerControls.appendChild(soundBtn);
+    headerControls.appendChild(closeBtn);
     header.appendChild(title);
-    header.appendChild(closeBtn);
+    header.appendChild(headerControls);
 
     const content = document.createElement('div');
     content.style.cssText = `
@@ -606,6 +660,7 @@ export class TopBarRenderer {
     this.eventSystem.on(GameEvents.SEED_OBTAINED, () => this.update());
     this.eventSystem.on(GameEvents.RESOURCE_UPDATED, () => this.update());
     this.eventSystem.on('farm:levelup', () => this.update());
+    this.eventSystem.on('ui:open_farm_level', () => this.showFarmLevelInfo());
   }
 
   public update(): void {
@@ -626,6 +681,17 @@ export class TopBarRenderer {
     const farmLevel = state.farmLevel || 1;
     if (levelBadge) {
       levelBadge.textContent = `Lv.${farmLevel}`;
+    }
+
+    const upgradeDot = document.getElementById('topbar-upgrade-dot');
+    if (upgradeDot && typeof state.canAdvanceFarmUpgrade === 'function') {
+      const upg = state.canAdvanceFarmUpgrade();
+      const showDot = upg.readyToLevelUp || upg.canSubmitOrder;
+      upgradeDot.classList.toggle('visible', showDot);
+      upgradeDot.classList.toggle('ready', upg.readyToLevelUp);
+      upgradeDot.title = upg.readyToLevelUp
+        ? `订单已满！点击立即晋升 Lv.${upg.nextLevel}`
+        : `金币充足，点击交付商队订单 (${upg.ordersDone}/${upg.ordersRequired})`;
     }
 
     const stageFarmTitle = document.getElementById('stage-farm-title');

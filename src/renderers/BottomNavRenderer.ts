@@ -49,6 +49,7 @@ export class BottomNavRenderer {
         if (iconSlot) {
           iconSlot.innerHTML = getBottomNavIconSvg(page);
         }
+        this.ensureBadgeElement(newBtn);
         if (btn.parentNode) {
           btn.parentNode.replaceChild(newBtn, btn);
         }
@@ -67,6 +68,18 @@ export class BottomNavRenderer {
     });
 
     this.updateActiveButton('farm');
+    this.updateNavBadges();
+  }
+
+  private ensureBadgeElement(btn: HTMLElement): HTMLElement {
+    let badge = btn.querySelector('.nav-badge') as HTMLElement | null;
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'nav-badge';
+      badge.setAttribute('aria-hidden', 'true');
+      btn.appendChild(badge);
+    }
+    return badge;
   }
 
   private createBottomNavContent(): void {
@@ -91,6 +104,7 @@ export class BottomNavRenderer {
       navBtn.innerHTML = `
         <div class="nav-icon">${getBottomNavIconSvg(item.page)}</div>
         <span>${item.text}</span>
+        <span class="nav-badge" aria-hidden="true"></span>
       `;
 
       navBtn.addEventListener('click', () => {
@@ -109,6 +123,22 @@ export class BottomNavRenderer {
         this.updateActiveButton(mode);
       }
     });
+
+    this.eventSystem.on('ui:navigate_page', (data: { page?: string }) => {
+      if (data?.page) {
+        this.changePage(data.page);
+      }
+    });
+
+    const refreshBadges = () => this.updateNavBadges();
+    this.eventSystem.on(GameEvents.STATE_UPDATED, refreshBadges);
+    this.eventSystem.on(GameEvents.RESOURCE_UPDATED, refreshBadges);
+    this.eventSystem.on(GameEvents.SEED_OBTAINED, refreshBadges);
+    this.eventSystem.on(GameEvents.GAME_INITIALIZED, refreshBadges);
+    this.eventSystem.on('talent:updated', refreshBadges);
+    this.eventSystem.on('pet:obtained', refreshBadges);
+    this.eventSystem.on('pet:upgraded', refreshBadges);
+    this.eventSystem.on('farm:levelup', refreshBadges);
   }
 
   public changePage(page: string): void {
@@ -120,6 +150,7 @@ export class BottomNavRenderer {
     this.handlePanelSwitch(page);
     this.eventSystem.emit(GameEvents.GAME_MODE_CHANGED, { mode: page });
     this.updateActiveButton(page);
+    this.updateNavBadges();
   }
 
   private handlePanelSwitch(page: string): void {
@@ -154,9 +185,45 @@ export class BottomNavRenderer {
     });
   }
 
+  public updateNavBadges(): void {
+    if (this.navButtons.length === 0) return;
+    const state = this.store.getState();
+    if (!state) return;
+
+    const talentPoints = state.availableTalentPoints || 0;
+    const upgradeablePets = state.player?.pets ? state.player.pets.filter(p => p.canUpgrade()).length : 0;
+    const activatableBonds = state.player ? state.player.getAllActivatableBonds().length : 0;
+    const petActions = upgradeablePets + activatableBonds;
+    const upgradeStatus = state.canAdvanceFarmUpgrade();
+
+    this.navButtons.forEach(btn => {
+      const page = btn.getAttribute('data-page');
+      const badge = this.ensureBadgeElement(btn);
+      badge.className = 'nav-badge';
+      badge.textContent = '';
+
+      if (page === 'talent' && talentPoints > 0) {
+        badge.textContent = talentPoints > 9 ? '9+' : String(talentPoints);
+        badge.classList.add('visible', 'badge-gold');
+      } else if (page === 'pet' && petActions > 0) {
+        badge.textContent = petActions > 9 ? '9+' : String(petActions);
+        badge.classList.add('visible', 'badge-emerald');
+      } else if (page === 'seed') {
+        if (state.seeds <= 0) {
+          badge.textContent = '!';
+          badge.classList.add('visible', 'badge-urgent');
+        } else if (upgradeStatus.readyToLevelUp) {
+          badge.textContent = '▲';
+          badge.classList.add('visible', 'badge-gold');
+        }
+      }
+    });
+  }
+
   public forceRender(): void {
     const state = this.store.getState();
     const activePage = state ? state.activePage || 'farm' : 'farm';
     this.updateActiveButton(activePage);
+    this.updateNavBadges();
   }
 }

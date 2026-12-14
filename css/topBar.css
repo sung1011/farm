@@ -120,11 +120,48 @@
     white-space: nowrap;
 }
 
+/* 头像右上角可升级/可交单提示箭头徽章 */
+.player-upgrade-indicator {
+    position: absolute;
+    top: 0;
+    right: -2px;
+    z-index: 6;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #98F064 0%, #489E22 100%);
+    border: 1.6px solid #FFFBE0;
+    box-shadow: 0 2px 5px rgba(18, 42, 6, 0.55);
+    color: #FFFFFF;
+    font-size: 8.5px;
+    font-weight: 900;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    animation: upgradeArrowBob 1.3s ease-in-out infinite alternate;
+}
+
+.player-upgrade-indicator.visible {
+    display: inline-flex;
+}
+
+.player-upgrade-indicator.ready {
+    background: linear-gradient(180deg, #FFE47A 0%, #D98618 100%);
+    color: #3A1D06;
+    box-shadow: 0 0 8px rgba(255, 214, 72, 0.9);
+}
+
+@keyframes upgradeArrowBob {
+    0% { transform: translateY(0) scale(0.96); }
+    100% { transform: translateY(-2.5px) scale(1.06); }
+}
+
 .farm-level-indicator {
     display: none;
 }
 
-/* 三枚内凹深木资源槽（农夫 / 种子袋 / 金币） */
+/* 三枚内凹深木资源槽（农夫 / 种子袋 / 金币 · 支持快捷点击跳转） */
 .resources {
     display: flex;
     gap: 10px;
@@ -150,11 +187,16 @@
     transition: transform 0.2s ease, filter 0.2s ease;
     position: relative;
     overflow: visible;
+    cursor: pointer;
 }
 
 .resource:hover {
     filter: brightness(1.08);
     transform: translateY(-1px);
+}
+
+.resource:active {
+    transform: scale(0.96);
 }
 
 .resource-icon {

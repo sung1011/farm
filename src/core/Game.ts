@@ -356,7 +356,20 @@ export class Game {
       }
     });
 
-    // 处理玩家主动投喂异兽事件（来自 BeastDetailUI）
+    // 处理点击生长中作物的轻量状态探查气泡（消除地块点击静默感）
+    this.eventSystem.on(
+      'farm:crop_inspected',
+      (data: { tileIndex: number; health: number; maxHealth: number; quality: number; hasShield: boolean }) => {
+        const pct = Math.max(0, Math.min(99, Math.round((data.health / Math.max(1, data.maxHealth)) * 100)));
+        const stage = pct < 25 ? '萌芽' : pct < 58 ? '幼苗' : pct < 85 ? '抽枝' : '结蕾';
+        const fruit =
+          this.gameConfig?.farmLevelDetails?.[Math.max(0, (this.gameState.farmLevel || 1) - 1)]?.fruit || '作物';
+        const shieldPrefix = data.hasShield ? '🛡️ ' : '🌱 ';
+        this.effectsRenderer.spawnFloatingBadge(data.tileIndex, `${shieldPrefix}${fruit}${stage} · ${pct}%`, 'nature');
+      }
+    );
+
+    // 处理玩家主动投喂异兽事件（来自 BeastDetailUI，叠加万兽亲和天赋）
     this.eventSystem.on(
       'beast:feed',
       (data: { beastId: string; cost: number; satietyGain: number; likabilityGain: number; instantTame?: boolean }) => {
@@ -373,11 +386,16 @@ export class Game {
           return;
         }
 
+        const buffs = this.gameState.getFarmBuffSummary();
+        const actualLikeGain = data.instantTame
+          ? 100
+          : Math.round(data.likabilityGain * (1 + buffs.beastAffinityPct / 100));
+
         this.gameState.updateCoins(-data.cost);
         beast.satiety = Math.min(100, Math.round((beast.satiety || 0) + data.satietyGain));
         beast.likability = data.instantTame
           ? 100
-          : Math.min(100, Math.round((beast.likability || 0) + data.likabilityGain));
+          : Math.min(100, Math.round((beast.likability || 0) + actualLikeGain));
         beast.rage = Math.max(0, Math.round((beast.rage || 0) - 25));
 
         const beastTile = this.gameState.tiles.find(t => t.beast && t.beast.id === beast.id);
@@ -385,7 +403,7 @@ export class Game {
           this.effectsRenderer.playBeastControlVfx(
             beastTile.index,
             'tame_ally',
-            `🍯 饱腹+${data.satietyGain}% · 好感+${data.likabilityGain}%`
+            `🍯 饱腹+${data.satietyGain}% · 好感+${actualLikeGain}%`
           );
         }
 

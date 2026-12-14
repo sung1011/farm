@@ -105,15 +105,14 @@ export class FarmSystem {
     // 标记是否有任何作物的健康值发生变化
     let anyHealthChanged = false;
 
-    // 更新每个作物的健康值
+    // 更新每个作物的健康值（叠加古树天赋与宠物羁绊生长速度加成）
+    const buffs = this.gameState.getFarmBuffSummary();
+    const effectiveRegenRate = this.gameConfig.cropHealthRegenRate * (1 + buffs.growthSpeedPct / 100);
     cropTiles.forEach(tile => {
       if (tile.crop) {
-        // 使用配置的恢复速率更新作物健康值
-        const actualRegenAmount = tile.crop.regenerateHealth(this.gameConfig.cropHealthRegenRate);
+        const actualRegenAmount = tile.crop.regenerateHealth(effectiveRegenRate);
         if (actualRegenAmount > 0) {
           anyHealthChanged = true;
-          
-          // 自然恢复不显示漂字，只更新地块
           this.gameState.updateTile(tile.index, tile);
         }
       }
@@ -142,6 +141,14 @@ export class FarmSystem {
       case TileType.CROP:
         if (tile.crop?.isFruit()) {
           this.handleMatureCropClick(tileIndex);
+        } else if (tile.crop) {
+          this.eventSystem.emit('farm:crop_inspected', {
+            tileIndex,
+            health: tile.crop.stats.health,
+            maxHealth: tile.crop.stats.maxHealth,
+            quality: tile.crop.quality,
+            hasShield: tile.crop.hasShield
+          });
         }
         break;
     }
@@ -210,7 +217,7 @@ export class FarmSystem {
   private handleEmptyTileClick(tileIndex: number): void {
     // 检查种子数量
     if (this.gameState.seeds <= 0) {
-      this.emitMessage("没有种子");
+      this.emitMessage("没有种子了，可点击顶部种子槽或前往「种子」补给");
       return;
     }
 
@@ -264,9 +271,11 @@ export class FarmSystem {
       return;
     }
 
-    // 计算收获结果，使用配置的每点品质给予的金币
+    // 计算收获结果（叠加农场品阶与古树/羁绊丰收收益加成）
     const quality = tile.crop.quality;
-    const coins = quality * this.gameConfig.cropHarvestCoinBase;
+    const buffs = this.gameState.getFarmBuffSummary();
+    const baseCoins = quality * this.gameConfig.cropHarvestCoinBase;
+    const coins = Math.max(1, Math.round(baseCoins * (1 + buffs.harvestBonusPct / 100)));
 
     // 更新状态
     this.gameState.updateCoins(coins);
@@ -390,8 +399,10 @@ export class FarmSystem {
    * @param tileIndex 地块索引
    */
   private handleWeedClearingDrops(tileIndex: number): void {
-    // 随机掉落种子，基础概率加农场等级加成
-    const seedDropChance = this.gameConfig.seedDropBaseChance + (this.gameState.farmLevel - 1) * 0.01;
+    // 随机掉落种子，基础概率加农场等级与沃土生机天赋加成
+    const buffs = this.gameState.getFarmBuffSummary();
+    const seedDropChance =
+      this.gameConfig.seedDropBaseChance + (this.gameState.farmLevel - 1) * 0.01 + buffs.seedDropPct / 100;
     if (Math.random() < seedDropChance) {
       this.gameState.updateSeeds(1);
       this.eventSystem.emit<IEventData>(FarmEvents.ITEM_COLLECTED, {

@@ -16,6 +16,19 @@ export interface Farmer {
   workDuration: number | null;
 }
 
+export interface FarmBuffSummary {
+  growthSpeedPct: number;
+  harvestBonusPct: number;
+  seedDropPct: number;
+  healPowerPct: number;
+  manaRegenPct: number;
+  cropDamageReductionPct: number;
+  beastAffinityPct: number;
+  pacifyDurationPct: number;
+  activeTalentCount: number;
+  activeBondCount: number;
+}
+
 /**
  * 游戏状态类
  * 负责管理游戏状态，并直接处理相关事件
@@ -44,6 +57,10 @@ export class GameState {
 
   // 玩家状态
   private _player: Player | null = null;
+
+  // 古树天赋状态（单一数据源，供 TalentRenderer / BottomNav / 核心玩法共享）
+  private _unlockedTalents: Set<string> = new Set();
+  private _availableTalentPoints: number = 3;
 
   // UI状态
   private _activePage: string = 'farm';
@@ -725,6 +742,110 @@ export class GameState {
 
     // 触发状态更新事件
     this.notifyStateChanged();
+  }
+
+  // 古树天赋与农庄全局守护增益聚合
+  get unlockedTalents(): Set<string> {
+    return this._unlockedTalents;
+  }
+
+  get availableTalentPoints(): number {
+    return this._availableTalentPoints;
+  }
+
+  set availableTalentPoints(points: number) {
+    this._availableTalentPoints = Math.max(0, Math.floor(points));
+  }
+
+  public unlockTalent(nodeId: string): boolean {
+    if (this._unlockedTalents.has(nodeId) || this._availableTalentPoints <= 0) {
+      return false;
+    }
+    this._availableTalentPoints -= 1;
+    this._unlockedTalents.add(nodeId);
+    return true;
+  }
+
+  public addTalentPoints(amount: number = 1): void {
+    this._availableTalentPoints = Math.max(0, this._availableTalentPoints + amount);
+  }
+
+  public getFarmBuffSummary(): FarmBuffSummary {
+    const t = this._unlockedTalents;
+    let growthSpeedPct = t.has('harvest_2') ? 35 : 0;
+    let harvestBonusPct = (t.has('harvest_3') ? 25 : 0) + (t.has('beast_3') ? 15 : 0);
+    const seedDropPct = t.has('harvest_1') ? 8 : 0;
+    const healPowerPct = t.has('healing_2') ? 20 : 0;
+    let manaRegenPct = t.has('healing_1') ? 25 : 0;
+    const cropDamageReductionPct = t.has('healing_3') ? 25 : 0;
+    const beastAffinityPct = t.has('beast_1') ? 25 : 0;
+    const pacifyDurationPct = t.has('beast_2') ? 30 : 0;
+
+    let activeBondCount = 0;
+    if (this._player && typeof this._player.getActivatedBonds === 'function') {
+      const bonds = this._player.getActivatedBonds();
+      activeBondCount = bonds.length;
+      bonds.forEach(bond => {
+        const mag = bond.effect?.magnitude || 0;
+        switch (bond.effect?.type) {
+          case 'growthSpeed':
+            growthSpeedPct += mag;
+            break;
+          case 'harvestBonus':
+            harvestBonusPct += mag;
+            break;
+          case 'waterEfficiency':
+            manaRegenPct += mag;
+            break;
+          case 'farmEfficiency':
+            growthSpeedPct += Math.round(mag * 0.5);
+            harvestBonusPct += Math.round(mag * 0.5);
+            break;
+        }
+      });
+    }
+
+    return {
+      growthSpeedPct,
+      harvestBonusPct,
+      seedDropPct,
+      healPowerPct,
+      manaRegenPct,
+      cropDamageReductionPct,
+      beastAffinityPct,
+      pacifyDurationPct,
+      activeTalentCount: t.size,
+      activeBondCount
+    };
+  }
+
+  /**
+   * 判断当前农场是否可交付一笔商队订单或已集齐订单可立即晋升
+   */
+  public canAdvanceFarmUpgrade(): { readyToLevelUp: boolean; canSubmitOrder: boolean; nextLevel: number; orderCost: number; ordersDone: number; ordersRequired: number } {
+    const details = this.gameConfig?.farmLevelDetails || [];
+    const curDetail = details[this._farmLevel - 1];
+    if (!curDetail || this._farmLevel >= details.length || this._isUpgrading) {
+      return {
+        readyToLevelUp: false,
+        canSubmitOrder: false,
+        nextLevel: this._farmLevel,
+        orderCost: 0,
+        ordersDone: this._farmUpgradeOrders,
+        ordersRequired: curDetail?.orders || 0
+      };
+    }
+
+    const readyToLevelUp = this._farmUpgradeOrders >= curDetail.orders;
+    const canSubmitOrder = !readyToLevelUp && this._coins >= curDetail.coins;
+    return {
+      readyToLevelUp,
+      canSubmitOrder,
+      nextLevel: Math.min(details.length, this._farmLevel + 1),
+      orderCost: curDetail.coins,
+      ordersDone: this._farmUpgradeOrders,
+      ordersRequired: curDetail.orders
+    };
   }
 
   // 状态查询方法

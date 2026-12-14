@@ -219,13 +219,28 @@ export class BeastSystem {
     }
 
     if (!selectedTile) {
-      const validPositions = this.findValidPositionsForBeast(beast.type, availableTiles);
+      // 安全落点分层：优先空地 → 杂草 → 成长中作物 → 仅在全田成熟时才回退到全部空位，避免无故覆盖玩家作物
+      const emptyTiles = availableTiles.filter(tile => tile.type === TileType.EMPTY);
+      const weedTiles = availableTiles.filter(tile => tile.type === TileType.WEED);
+      const growingCropTiles = availableTiles.filter(
+        tile => tile.type === TileType.CROP && !tile.crop?.isFruit()
+      );
+      const preferredTier =
+        emptyTiles.length > 0
+          ? emptyTiles
+          : weedTiles.length > 0
+          ? weedTiles
+          : growingCropTiles.length > 0
+          ? growingCropTiles
+          : availableTiles;
+
+      const validPositions = this.findValidPositionsForBeast(beast.type, preferredTier);
       if (validPositions.length > 0) {
         const randomIndex = Math.floor(Math.random() * validPositions.length);
         selectedTile = this.gameState.tiles[validPositions[randomIndex]];
       } else {
-        const randomIndex = Math.floor(Math.random() * availableTiles.length);
-        selectedTile = availableTiles[randomIndex];
+        const randomIndex = Math.floor(Math.random() * preferredTier.length);
+        selectedTile = preferredTier[randomIndex];
       }
     }
 

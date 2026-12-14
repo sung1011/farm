@@ -20,16 +20,16 @@ const TALENT_NODES: TalentNodeDef[] = [
     branch: 'harvest',
     tier: 1,
     name: '沃土生机',
-    summary: '改良果园腐殖土壤，立即获赠 5 枚晨露种子并提升耕作底蕴。',
-    bonusText: '激活赠礼：+5 良种'
+    summary: '改良果园腐殖土壤，立即获赠 5 枚晨露种子，且除草拾获良种概率永久 +8%。',
+    bonusText: '+5 良种 · 掉种 +8%'
   },
   {
     id: 'harvest_2',
     branch: 'harvest',
     tier: 2,
     name: '晨露滋养',
-    summary: '引山谷清泉入垄，作物在田间受自然露水滋润，生机愈发旺盛。',
-    bonusText: '高阶祝福：自然生机强化',
+    summary: '引山谷清泉入垄，田间所有作物的自然生长恢复速度永久 +35%。',
+    bonusText: '自然生长速度 +35%',
     prereq: 'harvest_1'
   },
   {
@@ -37,8 +37,8 @@ const TALENT_NODES: TalentNodeDef[] = [
     branch: 'harvest',
     tier: 3,
     name: '金穗神恩',
-    summary: '农神古树降下丰收金辉，立即赐予 300 金币丰收礼赞。',
-    bonusText: '激活赠礼：+300 金币',
+    summary: '农神古树降下丰收金辉，立即赐予 300 金币，且成熟仙果采摘收益永久 +25%。',
+    bonusText: '+300 金币 · 采摘 +25%',
     prereq: 'harvest_2'
   },
 
@@ -48,16 +48,16 @@ const TALENT_NODES: TalentNodeDef[] = [
     branch: 'healing',
     tier: 1,
     name: '清泉冥想',
-    summary: '与森林脉搏同频呼吸，立即盈满当前灵力泉流。',
-    bonusText: '激活赠礼：灵力立即回满'
+    summary: '与森林脉搏同频呼吸，立即盈满灵力泉流，且灵力自然回复速度永久 +25%。',
+    bonusText: '回满灵力 · 回灵 +25%'
   },
   {
     id: 'healing_2',
     branch: 'healing',
     tier: 2,
     name: '草本精通',
-    summary: '研习古树草药秘典，四象治疗符文凝练度显著提升。',
-    bonusText: '高阶祝福：灵愈亲和提升',
+    summary: '研习古树草药秘典，四象法术台全部灵术治疗量永久 +20%。',
+    bonusText: '灵术治疗量 +20%',
     prereq: 'healing_1'
   },
   {
@@ -65,8 +65,8 @@ const TALENT_NODES: TalentNodeDef[] = [
     branch: 'healing',
     tier: 3,
     name: '万叶庇护',
-    summary: '千年树冠洒下翡翠光幕，守护田垄免遭狂风与利爪侵袭。',
-    bonusText: '终极祝福：古树翡翠庇佑',
+    summary: '千年树冠洒下翡翠光幕，作物承受异兽啃食与猛击伤害永久降低 25%。',
+    bonusText: '作物承伤 -25%',
     prereq: 'healing_2'
   },
 
@@ -76,16 +76,16 @@ const TALENT_NODES: TalentNodeDef[] = [
     branch: 'beast',
     tier: 1,
     name: '甜果诱香',
-    summary: '果园散发甘甜芬芳，更容易令来访异兽心生欢喜、放下戒备。',
-    bonusText: '初阶祝福：果香亲和'
+    summary: '果园散发甘甜芬芳，投喂与安抚森境异兽获得的好感度永久 +25%。',
+    bonusText: '异兽好感收益 +25%'
   },
   {
     id: 'beast_2',
     branch: 'beast',
     tier: 2,
     name: '温言抚慰',
-    summary: '掌握牧灵安抚旋律，平息暴躁异兽的怒火，化敌意为羁绊。',
-    bonusText: '高阶祝福：异兽安抚共鸣',
+    summary: '掌握牧灵安抚旋律，安抚技能持续时长永久 +30%，更容易平息异兽怒意。',
+    bonusText: '安抚时长 +30%',
     prereq: 'beast_1'
   },
   {
@@ -93,8 +93,8 @@ const TALENT_NODES: TalentNodeDef[] = [
     branch: 'beast',
     tier: 3,
     name: '森灵契约',
-    summary: '缔结远古牧灵盟约，获赠 200 金币与 8 枚灵种作为契约贺礼。',
-    bonusText: '激活赠礼：+200 金币 · +8 良种',
+    summary: '缔结远古牧灵盟约，获赠 200 金币与 8 枚灵种，且仙果采摘收益额外 +15%。',
+    bonusText: '+200 金 · +8 种 · 收益 +15%',
     prereq: 'beast_2'
   }
 ];
@@ -106,8 +106,6 @@ const TALENT_NODES: TalentNodeDef[] = [
 export class TalentRenderer {
   private store: GameStore;
   private eventSystem: EventSystem;
-  private availablePoints: number = 3;
-  private unlockedIds: Set<string> = new Set();
   private selectedNodeId: string = 'harvest_1';
 
   constructor(store: GameStore, eventSystem: EventSystem) {
@@ -121,7 +119,9 @@ export class TalentRenderer {
     }
 
     this.eventSystem.on('farm:levelup', () => {
-      this.availablePoints += 1;
+      const state = this.store.getState();
+      state?.addTalentPoints(1);
+      this.eventSystem.emit('talent:updated', {});
       this.render();
     });
 
@@ -131,6 +131,14 @@ export class TalentRenderer {
         this.render();
       }
     });
+  }
+
+  private get availablePoints(): number {
+    return this.store.getState()?.availableTalentPoints ?? 0;
+  }
+
+  private get unlockedIds(): Set<string> {
+    return this.store.getState()?.unlockedTalents ?? new Set<string>();
   }
 
   private initialize(): void {
@@ -371,29 +379,28 @@ export class TalentRenderer {
   private activateTalent(node: TalentNodeDef): void {
     if (!this.canUnlock(node)) return;
 
-    this.availablePoints -= 1;
-    this.unlockedIds.add(node.id);
+    const state = this.store.getState();
+    if (!state || !state.unlockTalent(node.id)) return;
     this.selectedNodeId = node.id;
 
-    const state = this.store.getState();
-    if (state) {
-      if (node.id === 'harvest_1') {
-        state.updateSeeds(5);
-      } else if (node.id === 'harvest_3') {
-        state.updateCoins(300);
-      } else if (node.id === 'healing_1') {
-        state.updateMana(state.maxMana);
-        state.healingMana = state.maxHealingMana;
-      } else if (node.id === 'beast_3') {
-        state.updateCoins(200);
-        state.updateSeeds(8);
-      }
-      state.notifyStateChanged();
+    if (node.id === 'harvest_1') {
+      state.updateSeeds(5);
+    } else if (node.id === 'harvest_3') {
+      state.updateCoins(300);
+    } else if (node.id === 'healing_1') {
+      state.updateMana(state.maxMana);
+      state.healingMana = state.maxHealingMana;
+      this.eventSystem.emit('healing:refill_mana', {});
+    } else if (node.id === 'beast_3') {
+      state.updateCoins(200);
+      state.updateSeeds(8);
     }
+    state.notifyStateChanged();
+    this.eventSystem.emit('talent:updated', { nodeId: node.id });
 
     this.eventSystem.emit('message:show', {
       type: 'success',
-      content: `古树祝福已点亮：「${node.name}」`
+      content: `古树祝福已点亮：「${node.name}」（${node.bonusText}）`
     });
 
     this.render();
