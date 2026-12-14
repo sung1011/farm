@@ -2,213 +2,263 @@ import { IStats } from '../types/index.d';
 import { v4 as uuidv4 } from 'uuid';
 /**
  * 作物类
- * 表示可以种植在地块上的农作物，具有生长、收获等功能
- * 作物需要浇水才能生长，生长到成熟阶段后可以收获
+ * 表示可以种植在地块上的农作物，具有独立的生命值（HP）与生长进度（Growth）
+ * 生命值用于抗住野兽攻击，生长进度达到100%后成熟为可收获果实
  */
 export class Crop {
-  id: string;                   // 作物唯一标识符
-  public quality: number;       // 作物品质，影响收获价值和属性
-  public isWatered: boolean;    // 作物是否已浇水
-  public stats: IStats;          // 作物属性（生命值、防御等，生命值即为生长度）
-  private lastHealthRegenTime: number; // 上次血量恢复的时间戳
+  id: string;                     // 作物唯一标识符
+  public quality: number;         // 作物品质，影响收获价值和属性
+  public isWatered: boolean;      // 作物是否已浇水
+  public stats: IStats;           // 作物战斗属性（生命值、最大生命值、防御等）
+  public growth: number;          // 当前生长进度（0-maxGrowth）
+  public maxGrowth: number;       // 成熟所需生长进度
+  public lastHealedAt: number;    // 最近一次受到治疗的时间戳（毫秒）
+  private lastGrowthTime: number; // 上次生长计算的时间戳
   
   // 护盾相关属性
-  public hasShield: boolean;    // 是否拥有护盾
+  public hasShield: boolean;      // 是否拥有护盾
   public shieldExpirationTime: number; // 护盾过期时间戳
 
   /**
    * 创建一个新的作物实例
    * @param quality 作物品质，影响成熟后的价值和收获量
-   * @param slotLevel 地块等级，影响生长速率，等级越高生长越快
-   * @param initialHealth 初始生命值/生长度，默认为1
+   * @param initialHealth 初始生命值，默认为100（种下即满血）
+   * @param initialGrowth 初始生长进度，默认为0
    */
-  constructor(quality: number, initialHealth: number = 1) {
+  constructor(quality: number, initialHealth: number = 100, initialGrowth: number = 0) {
     this.id = uuidv4();
     this.quality = quality;
     this.isWatered = false;
 
-    // 作物的基本属性，根据品质提升
-    const maxHealth = 100; // 最大生长度为100
+    const maxHealth = 100;
+    const clampedHealth = Math.min(maxHealth, Math.max(1, initialHealth));
     this.stats = {
-      health: initialHealth, // 初始生长度设置为1或指定值
+      health: clampedHealth,
       maxHealth: maxHealth,
       defense: quality * 2
     };
 
-    this.lastHealthRegenTime = Date.now();
+    this.maxGrowth = 100;
+    this.growth = Math.min(this.maxGrowth, Math.max(0, initialGrowth));
+    this.lastHealedAt = 0;
+    this.lastGrowthTime = Date.now();
     
-    // 初始化护盾状态
     this.hasShield = false;
     this.shieldExpirationTime = 0;
   }
 
   /**
-   * 更新作物状态，恢复生命值（生长度）
-   * @param deltaTime 时间间隔（秒）
-   * @param healthRegenRate 生命值恢复速率（每秒）
+   * 获取当前血量百分比（0-100）
    */
-  update(deltaTime: number, healthRegenRate: number = 0): void {
-    // 更新护盾状态
+  getHealthPercentage(): number {
+    if (this.stats.maxHealth <= 0) return 0;
+    return Math.max(0, Math.min(100, (this.stats.health / this.stats.maxHealth) * 100));
+  }
+
+  /**
+   * 根据当前血量比例获取生长速度倍率（血量与生长软联动）
+   * - HP >= 80%: 健康加速 1.2x
+   * - 30% <= HP < 80%: 正常速度 1.0x
+   * - HP < 30%: 重伤萎靡 0.25x
+   */
+  getHealthGrowthMultiplier(): number {
+    const hpPercent = this.getHealthPercentage();
+    if (hpPercent >= 80) return 1.2;
+    if (hpPercent >= 30) return 1.0;
+    return 0.25;
+  }
+
+  /**
+   * 更新作物状态
+   */
+  update(deltaTime: number, baseGrowthRate: number = 0): void {
     this.updateShieldStatus();
-    
-    // 处理生长度恢复
-    if (this.isWatered && healthRegenRate > 0 && this.stats.health < this.stats.maxHealth) {
-      // 计算恢复量
-      const healthIncrease = deltaTime * healthRegenRate;
-      const oldHealth = this.stats.health;
-      this.stats.health = Math.min(this.stats.maxHealth, this.stats.health + healthIncrease);
-
-      // 更新生长阶段 (0-4)
-      const previousStage = this.getGrowthStage(oldHealth);
-      const newStage = this.getGrowthStage(this.stats.health);
-
-      // 如果阶段变化，更新属性
-      if (previousStage !== newStage) {
-        this.updateStats();
-      }
+    if (baseGrowthRate > 0 && !this.isFruit()) {
+      this.advanceGrowth(baseGrowthRate, deltaTime);
     }
   }
 
   /**
-   * 恢复作物生命值（生长度）
-   * @param healthRegenRate 生命值恢复速率（每秒）
-   * @returns 实际恢复的血量，如果没有恢复则返回0
+   * 推进作物生长进度（应用血量健康度软联动）
    */
-  regenerateHealth(healthRegenRate: number): number {
-    if (healthRegenRate <= 0 || this.stats.health >= this.stats.maxHealth) {
+  advanceGrowth(baseGrowthRate: number, deltaSeconds?: number): number {
+    this.updateShieldStatus();
+
+    const currentTime = Date.now();
+    const dt = deltaSeconds !== undefined
+      ? Math.max(0, deltaSeconds)
+      : Math.max(0, (currentTime - this.lastGrowthTime) / 1000);
+    this.lastGrowthTime = currentTime;
+
+    if (baseGrowthRate <= 0 || this.growth >= this.maxGrowth || this.stats.health <= 0) {
       return 0;
     }
 
-    const currentTime = Date.now();
-    const deltaTime = (currentTime - this.lastHealthRegenTime) / 1000; // 转换为秒
-    this.lastHealthRegenTime = currentTime;
+    const multiplier = this.getHealthGrowthMultiplier();
+    const growthIncrease = dt * baseGrowthRate * multiplier;
+    return this.addGrowth(growthIncrease);
+  }
 
-    // 计算恢复量
-    const healthBefore = this.stats.health;
-    const healthIncrease = deltaTime * healthRegenRate;
-    this.stats.health = Math.min(this.stats.maxHealth, this.stats.health + healthIncrease);
+  /**
+   * 直接增加作物生长进度（用于自动生长、加速技能或溢出治疗转化）
+   */
+  addGrowth(amount: number): number {
+    if (amount <= 0 || this.growth >= this.maxGrowth) {
+      return 0;
+    }
 
-    // 更新生长阶段
-    const previousStage = this.getGrowthStage(healthBefore);
-    const newStage = this.getGrowthStage(this.stats.health);
+    const growthBefore = this.growth;
+    const previousStage = this.getGrowthStage(growthBefore);
+    this.growth = Math.min(this.maxGrowth, this.growth + amount);
+    const newStage = this.getGrowthStage(this.growth);
 
-    // 如果阶段变化，更新属性
     if (previousStage !== newStage) {
       this.updateStats();
     }
 
-    // 返回实际恢复的血量
-    const actualRegenAmount = this.stats.health - healthBefore;
-    return actualRegenAmount > 0.01 ? Math.round(actualRegenAmount) : 0;
+    return this.growth - growthBefore;
   }
 
+  /**
+   * 治疗作物生命值，并将溢出治疗按比例转化为少量生长进度
+   */
+  heal(amount: number, overhealToGrowthRatio: number = 0.12): {
+    actualHeal: number;
+    overhealGrowth: number;
+    becameMature: boolean;
+  } {
+    if (amount <= 0) {
+      return { actualHeal: 0, overhealGrowth: 0, becameMature: false };
+    }
 
+    const wasFruit = this.isFruit();
+    const oldHealth = this.stats.health;
+    this.stats.health = Math.min(this.stats.maxHealth, this.stats.health + amount);
+    const actualHeal = this.stats.health - oldHealth;
+
+    const overflow = Math.max(0, amount - actualHeal);
+    const overhealGrowth = overflow > 0 && overhealToGrowthRatio > 0 && !this.isFruit()
+      ? this.addGrowth(overflow * overhealToGrowthRatio)
+      : 0;
+
+    if (actualHeal > 0 || overhealGrowth > 0) {
+      this.lastHealedAt = Date.now();
+    }
+
+    return {
+      actualHeal,
+      overhealGrowth,
+      becameMature: !wasFruit && this.isFruit()
+    };
+  }
+
+  /**
+   * 兼容旧方法名：改为推进生长进度
+   */
+  regenerateHealth(baseGrowthRate: number): number {
+    return this.advanceGrowth(baseGrowthRate);
+  }
 
   /**
    * 使作物受到伤害（如野兽攻击）
-   * 伤害会受到作物防御值的减免，护盾会完全阻挡下一次攻击
-   * @param damage 原始伤害量
-   * @param tileIndex 可选的地块索引，用于护盾破碎特效
-   * @returns 实际受到的伤害量
    */
   takeDamage(damage: number, tileIndex?: number): number {
-    // 检查护盾状态
     this.updateShieldStatus();
     
-    // 如果有护盾，完全阻挡这次攻击
     if (this.hasShield) {
       this.hasShield = false;
       this.shieldExpirationTime = 0;
-      
-      // 如果提供了地块索引，可以在这里触发护盾破碎特效
       if (tileIndex !== undefined) {
         console.log(`护盾被触发: 地块${tileIndex}的作物护盾阻挡了${damage}点伤害`);
       }
-      
-      return 0; // 护盾完全阻挡伤害
+      return 0;
     }
     
-    // 应用防御减伤
     const reducedDamage = Math.max(1, damage - (this.stats.defense || 0));
     this.stats.health = Math.max(0, this.stats.health - reducedDamage);
     return reducedDamage;
   }
 
   /**
-   * 获取作物当前的生长进度百分比
-   * 用于显示生长进度条和判断是否成熟
-   * @returns 生长进度百分比（0-100）
+   * 获取作物当前的生长进度百分比（0-100）
    */
   getGrowthProgress(): number {
-    return this.stats.health;
+    if (this.maxGrowth <= 0) return 100;
+    return Math.max(0, Math.min(100, (this.growth / this.maxGrowth) * 100));
   }
 
   /**
-   * 获取作物当前的生长阶段
-   * @param health 可选，指定的生命值，默认使用当前生命值
-   * @returns 生长阶段（0-4）
+   * 获取作物当前的生长阶段（0-3）
    */
-  getGrowthStage(health?: number): number {
-    const currentHealth = health !== undefined ? health : this.stats.health;
-    return Math.min(4, Math.floor(currentHealth / 25));
+  getGrowthStage(growth?: number): number {
+    const percent = growth !== undefined
+      ? Math.max(0, Math.min(100, (growth / this.maxGrowth) * 100))
+      : this.getGrowthProgress();
+    if (percent >= 100) return 3;
+    if (percent >= 60) return 2;
+    if (percent >= 25) return 1;
+    return 0;
   }
 
-  /**
-   * 获取作物得分，用于计算收获价值
-   * 得分由品质和生长阶段共同决定
-   * @returns 作物得分
-   */
   getScore(): number {
-      return this.quality * this.getGrowthStage();
+    return this.quality * (this.getGrowthStage() + 1);
   }
 
-  /**
-   * 根据当前生长阶段更新作物属性
-   * 随着生长，作物的防御值会提升
-   * 私有方法，在生长阶段变化时自动调用
-   */
   private updateStats(): void {
-    // 增加防御
     this.stats.defense = this.quality * 2 + this.getGrowthStage();
   }
 
   /**
-   * 是否果实状态
+   * 是否成熟为可收获果实状态（仅由生长进度决定）
    */
   isFruit(): boolean {
-    return this.stats.health >= this.stats.maxHealth;
+    return this.growth >= this.maxGrowth;
+  }
+
+  isInjured(): boolean {
+    return this.stats.health < this.stats.maxHealth;
+  }
+
+  isCritical(): boolean {
+    return this.getHealthPercentage() < 30;
   }
 
   /**
-   * 给作物添加护盾
-   * @param duration 护盾持续时间（秒）
+   * 判断当前是否应展示底部高对比血条（满血安全时隐藏）
    */
+  shouldShowHealthBar(
+    inDangerZone: boolean,
+    now: number = Date.now(),
+    healDisplayDurationMs: number = 1500
+  ): boolean {
+    if (this.stats.health < this.stats.maxHealth) {
+      return true;
+    }
+    if (inDangerZone) {
+      return true;
+    }
+    if (this.lastHealedAt > 0 && (now - this.lastHealedAt) < healDisplayDurationMs) {
+      return true;
+    }
+    return false;
+  }
+
   giveShield(duration: number): void {
     this.hasShield = true;
     this.shieldExpirationTime = Date.now() + (duration * 1000);
   }
 
-  /**
-   * 移除护盾
-   */
   removeShield(): void {
     this.hasShield = false;
     this.shieldExpirationTime = 0;
   }
 
-  /**
-   * 更新护盾状态，检查护盾是否过期
-   */
   updateShieldStatus(): void {
     if (this.hasShield && Date.now() > this.shieldExpirationTime) {
       this.removeShield();
     }
   }
 
-  /**
-   * 检查是否有护盾保护
-   * @returns 是否有有效护盾
-   */
   hasValidShield(): boolean {
     this.updateShieldStatus();
     return this.hasShield;

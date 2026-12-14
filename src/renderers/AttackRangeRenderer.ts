@@ -372,6 +372,9 @@ export class AttackRangeRenderer {
       idx => idx >= 0 && idx < plotElements.length
     );
 
+    // 通知 FarmRenderer 预览危险区地块，让被框住的满血作物同步弹出底部血条
+    this.eventSystem.emit('farm:preview_danger_tiles', { indices: rangeIndices });
+
     uniqueIndices.forEach(index => {
       const plotElement = plotElements[index] as HTMLElement;
       const rect = plotElement.getBoundingClientRect();
@@ -493,6 +496,7 @@ export class AttackRangeRenderer {
   }
 
   public clearAttackRangePreview(clearSpawnPosition: boolean = false, keepBeastType: boolean = false): void {
+    this.eventSystem.emit('farm:preview_danger_tiles', { indices: [] });
     this.rangeOverlayElements.forEach(overlay => overlay.remove());
     this.rangeOverlayElements = [];
 

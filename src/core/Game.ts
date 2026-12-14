@@ -356,16 +356,23 @@ export class Game {
       }
     });
 
-    // 处理点击生长中作物的轻量状态探查气泡（消除地块点击静默感）
+    // 处理点击生长中作物的轻量状态探查气泡（同时清晰展示生长进度与血量状态）
     this.eventSystem.on(
       'farm:crop_inspected',
-      (data: { tileIndex: number; health: number; maxHealth: number; quality: number; hasShield: boolean }) => {
-        const pct = Math.max(0, Math.min(99, Math.round((data.health / Math.max(1, data.maxHealth)) * 100)));
-        const stage = pct < 25 ? '萌芽' : pct < 58 ? '幼苗' : pct < 85 ? '抽枝' : '结蕾';
+      (data: { tileIndex: number; growth?: number; health: number; maxHealth: number; quality: number; hasShield: boolean }) => {
+        const growthPct = Math.max(0, Math.min(99, Math.round(data.growth ?? 0)));
+        const hpCur = Math.round(data.health);
+        const hpMax = Math.max(1, Math.round(data.maxHealth));
+        const stage = growthPct < 25 ? '萌芽' : growthPct < 60 ? '幼苗' : '成长';
         const fruit =
           this.gameConfig?.farmLevelDetails?.[Math.max(0, (this.gameState.farmLevel || 1) - 1)]?.fruit || '作物';
         const shieldPrefix = data.hasShield ? '🛡️ ' : '🌱 ';
-        this.effectsRenderer.spawnFloatingBadge(data.tileIndex, `${shieldPrefix}${fruit}${stage} · ${pct}%`, 'nature');
+        const hpSuffix = hpCur < hpMax ? ` · 血量 ${hpCur}/${hpMax}` : '';
+        this.effectsRenderer.spawnFloatingBadge(
+          data.tileIndex,
+          `${shieldPrefix}${fruit}${stage} ${growthPct}%${hpSuffix}`,
+          hpCur < hpMax * 0.3 ? 'control' : 'nature'
+        );
       }
     );
 

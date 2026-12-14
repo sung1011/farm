@@ -949,9 +949,7 @@ export class GameState {
     if (index >= 0 && index < this._tiles.length) {
       const tile = this._tiles[index];
       if (tile.crop) {
-        // 设置作物生命值作为生长度
-        tile.crop.stats.health = Math.max(0, Math.min(100, growth));
-        // 更新地块
+        tile.crop.growth = Math.max(0, Math.min(tile.crop.maxGrowth, growth));
         this.updateTile(index, tile);
       }
     }

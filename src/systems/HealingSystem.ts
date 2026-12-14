@@ -131,16 +131,17 @@ export class HealingSystem {
       this.handleTargetSelection(data.tileIndex);
     });
 
-    // 监听空地播种：若该地块曾施放「魔法肥料」，立即强化新作物上限与初始生机
+    // 监听空地播种：若该地块曾施放「魔法肥料」，立即强化新作物血量上限并赠送初始生长进度
     this.eventSystem.on(GameEvents.TILE_UPDATED, (data?: { index?: number }) => {
       if (typeof data?.index === 'number' && this.fertilizedTiles.has(data.index)) {
         const tile = this.gameState.tiles[data.index];
         if (tile && tile.type === TileType.CROP && tile.crop) {
           this.fertilizedTiles.delete(data.index);
           tile.crop.stats.maxHealth = Math.round(tile.crop.stats.maxHealth * 1.5);
-          tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + 45);
+          tile.crop.stats.health = tile.crop.stats.maxHealth;
+          tile.crop.addGrowth(35);
           tile.crop.quality = Math.min(10, (tile.crop.quality || 1) + 1);
-          this.effectsRenderer.playSingleHealBurst(data.index, 45, 'gamble_jackpot');
+          this.effectsRenderer.playSingleHealBurst(data.index, 35, 'gamble_jackpot');
         }
       }
     });
@@ -462,18 +463,19 @@ export class HealingSystem {
     });
   }
 
-  // ==================== 辅助治疗结算（统一触发量子纠缠与连锁反应） ====================
+  // ==================== 辅助治疗结算（统一触发溢出转化生长、量子纠缠、连锁反应与满血血条 1.5s 淡出） ====================
   private healCropOnTile(tileIndex: number, rawAmount: number, triggerPassives: boolean = true): number {
     const tile = this.gameState.tiles[tileIndex];
     if (!tile || !tile.crop || rawAmount <= 0) return 0;
 
     const healMult = 1 + (this.gameState.getFarmBuffSummary().healPowerPct || 0) / 100;
     const boostedAmount = Math.max(1, Math.round(rawAmount * healMult));
+    const config = this.gameState.getGameConfig();
+    const overhealRatio = config?.cropOverhealToGrowthRatio ?? 0.12;
+    const fadeDurationMs = config?.cropHealBarDisplayDuration ?? 1500;
 
-    const oldHealth = tile.crop.stats.health;
-    tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, tile.crop.stats.health + boostedAmount);
-    const rawDiff = tile.crop.stats.health - oldHealth;
-    const actualHeal = rawDiff > 0 ? Math.max(1, Math.round(rawDiff)) : 0;
+    const { actualHeal: rawHeal, overhealGrowth } = tile.crop.heal(boostedAmount, overhealRatio);
+    const actualHeal = rawHeal > 0 ? Math.max(1, Math.round(rawHeal)) : 0;
 
     this.gameState.updateTile(tileIndex, tile);
     this.eventSystem.emit(GameEvents.TILE_UPDATED, {
@@ -481,6 +483,21 @@ export class HealingSystem {
       type: tile.type,
       health: tile.crop.stats.health
     });
+
+    if (actualHeal === 0 && overhealGrowth >= 0.5) {
+      this.effectsRenderer.spawnFloatingBadge(
+        tileIndex,
+        `✨ +${Math.max(1, Math.round(overhealGrowth))}% 生长`,
+        'nature',
+        60
+      );
+    }
+
+    if (actualHeal > 0 || overhealGrowth > 0) {
+      setTimeout(() => {
+        this.eventSystem.emit('farm:tiles_visual_refresh', { indices: [tileIndex] });
+      }, fadeDurationMs + 80);
+    }
 
     if (actualHeal > 0 && triggerPassives) {
       this.handleChainReactionHealing(tileIndex, actualHeal);
@@ -582,8 +599,8 @@ export class HealingSystem {
     const centerTile = this.gameState.tiles[targetTileIndex];
     if (!centerTile || !centerTile.crop || !centerTile.crop.isFruit()) return [];
 
-    // 消耗成熟仙果回退至抽枝生机态（45%），释放果核甘霖
-    centerTile.crop.stats.health = Math.round(centerTile.crop.stats.maxHealth * 0.45);
+    // 消耗成熟仙果精华：生长进度回退至 45%，不扣血量
+    centerTile.crop.growth = Math.round(centerTile.crop.maxGrowth * 0.45);
     this.gameState.updateTile(targetTileIndex, centerTile);
     this.eventSystem.emit(GameEvents.TILE_UPDATED, {
       index: targetTileIndex,
@@ -703,10 +720,17 @@ export class HealingSystem {
     this.effectsRenderer.playCenterShowcaseBanner('life_share', `💚 生命共享 · 均衡至 ${averageHealth}`);
 
     const hubIndex = cropTiles[Math.floor(cropTiles.length / 2)].index;
+    const fadeDurationMs = this.gameState.getGameConfig()?.cropHealBarDisplayDuration ?? 1500;
     cropTiles.forEach(({ index, tile }, i) => {
       const oldHp = tile.crop.stats.health;
       tile.crop.stats.health = Math.min(tile.crop.stats.maxHealth, averageHealth);
       const diff = Math.round(tile.crop.stats.health - oldHp);
+      if (diff > 0) {
+        tile.crop.lastHealedAt = Date.now();
+        setTimeout(() => {
+          this.eventSystem.emit('farm:tiles_visual_refresh', { indices: [index] });
+        }, fadeDurationMs + 80);
+      }
       this.gameState.updateTile(index, tile);
       this.eventSystem.emit(GameEvents.TILE_UPDATED, { index, type: tile.type, health: tile.crop.stats.health });
 
@@ -893,6 +917,7 @@ export class HealingSystem {
         .slice(0, 2);
       crops.forEach(({ t, idx }) => {
         if (t.crop) {
+          t.crop.addGrowth(t.crop.maxGrowth);
           this.healCropOnTile(idx, t.crop.stats.maxHealth);
           this.effectsRenderer.playSingleHealBurst(idx, 100, 'gamble_jackpot');
         }
@@ -1236,14 +1261,22 @@ export class HealingSystem {
     let ticks = 0;
     const timer = setInterval(() => {
       ticks += 1;
+      const updated: number[] = [];
       this.gameState.tiles.forEach((tile, idx) => {
         if (tile?.crop && !tile.crop.isFruit()) {
-          const actual = this.healCropOnTile(idx, 10, false);
-          if (actual > 0 && ticks % 2 === 1) {
-            this.effectsRenderer.spawnFloatingBadge(idx, `⏩ +${actual}`, 'nature');
+          const gained = tile.crop.addGrowth(10);
+          if (gained > 0) {
+            this.gameState.updateTile(idx, tile);
+            updated.push(idx);
+            if (ticks % 2 === 1) {
+              this.effectsRenderer.spawnFloatingBadge(idx, `⏩ +${Math.round(gained)}%`, 'nature');
+            }
           }
         }
       });
+      if (updated.length > 0) {
+        this.eventSystem.emit('farm:tiles_visual_refresh', { indices: updated });
+      }
       if (ticks >= durationSec) {
         clearInterval(timer);
       }

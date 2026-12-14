@@ -187,12 +187,18 @@ export class SidePanelRenderer {
       const x = tileIndex % cols;
       const y = Math.floor(tileIndex / cols);
       const isRipe = Boolean(tile.crop?.isFruit());
-      const healthPercent = tile.crop ? Math.round((tile.crop.stats.health / tile.crop.stats.maxHealth) * 100) : 0;
+      const growthPercent = tile.crop ? Math.round(tile.crop.getGrowthProgress()) : 0;
+      const hpCur = tile.crop ? Math.round(tile.crop.stats.health) : 0;
+      const hpMax = tile.crop ? Math.round(tile.crop.stats.maxHealth) : 100;
+      const isInjured = hpCur < hpMax;
       const thumbHtml = isRipe
         ? getFruitSvg(currentFruit, tileIndex + (tile.crop?.quality || 1))
-        : getCropStageSvg(healthPercent);
+        : getCropStageSvg(growthPercent);
       const shieldTag = tile.crop?.hasShield
         ? '<span style="font-size:10px;padding:0 5px;border-radius:999px;background:#FFE896;border:1px solid #8C5C14;color:#4D2C08;margin-left:4px;">圣盾</span>'
+        : '';
+      const hpTag = isInjured
+        ? `<span style="font-size:10px;padding:0 5px;border-radius:999px;background:${hpCur < hpMax * 0.3 ? '#FFE4E6' : '#FFF3DC'};border:1px solid ${hpCur < hpMax * 0.3 ? '#DC2626' : '#D97706'};color:${hpCur < hpMax * 0.3 ? '#991B1B' : '#92400E'};margin-left:4px;">HP ${hpCur}/${hpMax}</span>`
         : '';
 
       const cropElement = document.createElement('div');
@@ -212,11 +218,11 @@ export class SidePanelRenderer {
         </div>
         <div style="flex:1;min-width:0;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;font-weight:800;color:#422713;">
-            <span>泥垄 (${x + 1}, ${y + 1})${shieldTag}</span>
-            <span style="color:${isRipe ? '#B86E0B' : '#4E8A2F'};">${this.getCropStageName(healthPercent)} · ${healthPercent}%</span>
+            <span>泥垄 (${x + 1}, ${y + 1})${shieldTag}${hpTag}</span>
+            <span style="color:${isRipe ? '#B86E0B' : '#4E8A2F'};">${this.getCropStageName(growthPercent)} · ${growthPercent}%</span>
           </div>
           <div style="height:5.5px;background:#DEC9A6;border-radius:999px;overflow:hidden;">
-            <div style="height:100%;width:${healthPercent}%;background:${isRipe ? 'linear-gradient(90deg,#F5B83D,#FFD970)' : 'linear-gradient(90deg,#5BA336,#8CD657)'};border-radius:999px;"></div>
+            <div style="height:100%;width:${growthPercent}%;background:${isRipe ? 'linear-gradient(90deg,#F5B83D,#FFD970)' : 'linear-gradient(90deg,#5BA336,#8CD657)'};border-radius:999px;"></div>
           </div>
         </div>
       `;

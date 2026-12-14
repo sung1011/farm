@@ -46,13 +46,20 @@ export class GameConfig {
   // 作物生长间隔（秒）
   cropGrowthInterval: number = 5;
 
-  // 作物初始血量
-  cropInitialHealth: number = 1;
+  // 作物初始血量（种下即满血，与生长进度解耦）
+  cropInitialHealth: number = 100;
 
-  // 作物血量自动恢复相关
-  cropHealthRegenEnabled: boolean = true; // 是否启用作物血量自动恢复
-  cropHealthRegenRate: number = 0.05;     // 每秒恢复的血量
-  cropHealthRegenInterval: number = 1000; // 恢复检查间隔（毫秒）
+  // 作物生长系统配置（独立于血量，受血量健康度软联动）
+  cropGrowthEnabled: boolean = true;      // 是否启用作物自动生长
+  cropBaseGrowthRate: number = 2.0;       // 基础每秒生长进度（%）
+  cropGrowthTickInterval: number = 1000;  // 生长检查间隔（毫秒）
+  cropOverhealToGrowthRatio: number = 0.12; // 满血溢出治疗转化为生长进度的比例
+  cropHealBarDisplayDuration: number = 1500; // 受治疗后满血血条停留时长（毫秒）
+
+  // 兼容旧配置字段（保留避免外部引用报错）
+  cropHealthRegenEnabled: boolean = true;
+  cropHealthRegenRate: number = 0.05;
+  cropHealthRegenInterval: number = 1000;
 
   // 最大宠物数量
   maxPets: number = 5;

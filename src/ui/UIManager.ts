@@ -252,7 +252,7 @@ export class UIManager {
       pet: null,
       effects: [],
       stats: {
-        health: 1, // 初始生长度为1
+        health: 100, // 初始满血
         maxHealth: 100
       }
     });
@@ -269,15 +269,14 @@ export class UIManager {
         return;
       }
 
-      // 增加生命值（生长度）
+      // 增加生长进度
       if (tile.crop) {
-        const oldHealth = tile.crop.stats.health;
-        tile.crop.stats.health = Math.min(oldHealth + 1, 100);
+        tile.crop.addGrowth(1);
         this.gameState.updateTile(index, tile);
       }
 
       // 如果生长完成，更新状态
-      if (tile.crop && tile.crop.stats.health >= 100) {
+      if (tile.crop && tile.crop.isFruit()) {
         clearInterval(growthInterval);
         this.updateUI();
       }

@@ -59,7 +59,7 @@ export class FarmSystem {
     this.eventSystem.on('debug:mature_all_crops', () => {
       this.gameState.tiles.forEach(tile => {
         if (tile.type === TileType.CROP && tile.crop) {
-          tile.crop.stats.health = tile.crop.stats.maxHealth;
+          tile.crop.growth = tile.crop.maxGrowth;
           this.gameState.updateTile(tile.index, tile);
         }
       });
@@ -75,52 +75,49 @@ export class FarmSystem {
   public update(): void {
     this.updateFarmers();
     this.tryGenerateWeed();
-    this.updateCropHealth();
+    this.updateCropGrowth();
   }
 
   /**
-   * 更新所有作物的健康值
-   * 根据配置的恢复速率自动恢复作物的健康值
+   * 更新所有作物的生长进度（叠加古树天赋/羁绊加成 + 血量健康度软联动）
    */
-  private updateCropHealth(): void {
-    // 检查是否启用了作物健康恢复功能
-    if (!this.gameConfig.cropHealthRegenEnabled) {
+  private updateCropGrowth(): void {
+    if (!this.gameConfig.cropGrowthEnabled) {
       return;
     }
 
     const currentTime = Date.now();
-    // 检查是否到达恢复间隔时间
-    if (currentTime - this.lastCropRegenTime < this.gameConfig.cropHealthRegenInterval) {
+    const tickInterval = this.gameConfig.cropGrowthTickInterval || 1000;
+    if (currentTime - this.lastCropRegenTime < tickInterval) {
       return;
     }
 
-    // 更新上次恢复时间
     this.lastCropRegenTime = currentTime;
 
-    // 找出所有作物地块
     const cropTiles = this.gameState.tiles.filter(tile =>
       tile.type === TileType.CROP && tile.crop
     );
 
-    // 标记是否有任何作物的健康值发生变化
-    let anyHealthChanged = false;
+    const updatedIndices: number[] = [];
 
-    // 更新每个作物的健康值（叠加古树天赋与宠物羁绊生长速度加成）
+    // 叠加古树天赋与宠物羁绊生长速度加成
     const buffs = this.gameState.getFarmBuffSummary();
-    const effectiveRegenRate = this.gameConfig.cropHealthRegenRate * (1 + buffs.growthSpeedPct / 100);
+    const effectiveGrowthRate = this.gameConfig.cropBaseGrowthRate * (1 + buffs.growthSpeedPct / 100);
     cropTiles.forEach(tile => {
       if (tile.crop) {
-        const actualRegenAmount = tile.crop.regenerateHealth(effectiveRegenRate);
-        if (actualRegenAmount > 0) {
-          anyHealthChanged = true;
+        const hadShield = tile.crop.hasShield;
+        const actualGrowth = tile.crop.advanceGrowth(effectiveGrowthRate);
+        const shieldExpired = hadShield && !tile.crop.hasShield;
+        if (actualGrowth > 0 || shieldExpired) {
           this.gameState.updateTile(tile.index, tile);
+          updatedIndices.push(tile.index);
         }
       }
     });
 
-    // 如果有任何作物的健康值发生变化，强制更新显示
-    if (anyHealthChanged) {
-      this.forceUpdateTiles();
+    if (updatedIndices.length > 0) {
+      this.eventSystem.emit('farm:tiles_visual_refresh', { indices: updatedIndices });
+      this.gameState.notifyStateChanged();
     }
   }
 
@@ -144,6 +141,7 @@ export class FarmSystem {
         } else if (tile.crop) {
           this.eventSystem.emit('farm:crop_inspected', {
             tileIndex,
+            growth: tile.crop.getGrowthProgress(),
             health: tile.crop.stats.health,
             maxHealth: tile.crop.stats.maxHealth,
             quality: tile.crop.quality,
@@ -230,8 +228,8 @@ export class FarmSystem {
       return;
     }
 
-    // 创建新作物，使用配置的初始健康值
-    const crop = new Crop(1, this.gameConfig.cropInitialHealth);
+    // 创建新作物：种下即满血（100 HP），生长进度从 0 开始
+    const crop = new Crop(1, this.gameConfig.cropInitialHealth, 0);
     tile.type = TileType.CROP;
     tile.crop = crop;
 

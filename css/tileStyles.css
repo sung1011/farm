@@ -340,6 +340,160 @@
     border-radius: 999px;
 }
 
+/* ==================== 方案 3：右上角金色生长圆环 + 底部按需高对比血条（满血隐藏） + 左上角护盾槽 ==================== */
+.plot.plot-in-danger {
+    box-shadow:
+        0 0 0 2px rgba(255, 82, 82, 0.85),
+        inset 0 0 12px rgba(235, 77, 75, 0.38),
+        0 3px 8px rgba(180, 30, 30, 0.35);
+}
+
+.plot.plot-critical .tile-art-wrap {
+    animation: crop-wilt-shake 1.15s ease-in-out infinite;
+    filter: saturate(0.78) brightness(0.95);
+}
+
+/* 右上角常驻：金色生长进度圆环 / 成熟闪光星标 */
+.crop-growth-badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 16px;
+    height: 16px;
+    z-index: 16;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 1px 2px rgba(38, 20, 8, 0.55));
+}
+
+.growth-ring-svg,
+.mature-star-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.growth-ring-progress {
+    transition: stroke-dashoffset 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.crop-growth-badge.is-mature {
+    width: 18px;
+    height: 18px;
+    animation: mature-star-pulse 1.5s ease-in-out infinite;
+    filter: drop-shadow(0 0 5px rgba(255, 224, 130, 0.95));
+}
+
+/* 左上角按需：护盾角标（避让右上角生长圆环） */
+.tile-buffs-tl {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    z-index: 16;
+    pointer-events: none;
+}
+
+.crop-shield-badge {
+    width: 16px;
+    height: 16px;
+    display: none;
+    opacity: 0;
+    transform: scale(0.65);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    filter: drop-shadow(0 1px 2px rgba(38, 20, 8, 0.55));
+}
+
+.crop-shield-badge.is-active {
+    display: block;
+    opacity: 1;
+    transform: scale(1);
+}
+
+.shield-badge-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* 底部按需高对比血条（满血且安全时隐藏，受伤 / 处于野兽危险区 / 刚受治疗 1.5s 内弹出） */
+.crop-hp-bar {
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    width: 82%;
+    height: 5.5px;
+    background-color: #4A2F1C;
+    border: 1.5px solid #351E0E;
+    border-radius: 999px;
+    overflow: hidden;
+    z-index: 16;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, 4px);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    box-shadow: 0 1px 3px rgba(26, 13, 4, 0.5);
+}
+
+.crop-hp-bar.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.crop-hp-bar.is-low-pulse {
+    animation: hp-low-pulse 0.9s ease-in-out infinite;
+}
+
+.crop-hp-fill {
+    height: 100%;
+    width: 100%;
+    border-radius: 999px;
+    transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.25s ease;
+    position: relative;
+}
+
+.crop-hp-fill::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 45%;
+    background: rgba(255, 255, 255, 0.34);
+    border-radius: 999px 999px 0 0;
+}
+
+.crop-hp-fill.hp-high {
+    background-color: #2ED573;
+}
+
+.crop-hp-fill.hp-mid {
+    background-color: #FA8C16;
+}
+
+.crop-hp-fill.hp-low {
+    background-color: #FF4D4F;
+}
+
+@keyframes mature-star-pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.16); }
+}
+
+@keyframes hp-low-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 77, 79, 0.55); }
+    50% { box-shadow: 0 0 6px 1.5px rgba(255, 77, 79, 0.9); }
+}
+
+@keyframes crop-wilt-shake {
+    0%, 100% { transform: rotate(-2deg) translateY(1px); }
+    50% { transform: rotate(2deg) translateY(1px); }
+}
+
 /* 农夫劳作状态角标 */
 .plot-working {
     box-shadow:
