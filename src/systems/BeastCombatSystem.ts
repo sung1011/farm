@@ -161,11 +161,12 @@ export class BeastCombatSystem {
     const multiMult = this.getMultiBeastMultiplier();
     const levelMult = 1 + (Math.max(1, beast.level) - 1) * 0.25;
     const skillMult = attackType === 'skill2' ? 1.5 : attackType === 'skill1' ? 1.25 : 1.0;
+    const weatherGoldMult = 1 + ((this.gameState.currentWeather?.goldBonusPct || 0) / 100);
     const shielded = actualDamage === 0;
     const baseGold = shielded
       ? Math.max(4, (beast.stats.attack || 6) * 0.55)
       : actualDamage * 0.65;
-    const coins = Math.max(3, Math.round(baseGold * levelMult * skillMult * multiMult * streakMult));
+    const coins = Math.max(3, Math.round(baseGold * levelMult * skillMult * multiMult * streakMult * weatherGoldMult));
 
     this.gameState.updateCoins(coins);
     this.eventSystem.emit('battle:crop_survived_reward', {
@@ -221,9 +222,10 @@ export class BeastCombatSystem {
     }
 
     const multiMult = this.getMultiBeastMultiplier();
+    const weatherBountyMult = this.gameState.currentWeather?.bountyMultiplier || 1.0;
     const tamed = beast.canBeTamed();
     const bountyBase = beast.bountyCoins || 45;
-    const payoutCoins = Math.max(15, Math.round(bountyBase * multiMult * (tamed ? 1.2 : 1.0)));
+    const payoutCoins = Math.max(15, Math.round(bountyBase * multiMult * weatherBountyMult * (tamed ? 1.2 : 1.0)));
     const payoutSeeds = Math.max(1, beast.bountySeeds || 1);
 
     const tile = this.gameState.tiles.find(t => t.beast && t.beast.id === beast.id);

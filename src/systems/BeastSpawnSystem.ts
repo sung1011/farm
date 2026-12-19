@@ -98,8 +98,12 @@ export class BeastSpawnSystem {
     // 清理超时的场外限时悬赏访客
     this.checkExpiredOutsideBeasts(currentTime);
 
+    // 兽潮夜袭等天象加快访客现身节奏
+    const speedMult = this.gameState.currentWeather?.spawnSpeedMultiplier || 1.0;
+    const effectiveInterval = Math.max(4000, Math.round(this.spawnInterval / speedMult));
+
     // 检查是否达到生成间隔
-    if (currentTime - this.lastSpawnTime >= this.spawnInterval) {
+    if (currentTime - this.lastSpawnTime >= effectiveInterval) {
       this.spawnBeast();
       this.lastSpawnTime = currentTime;
     }

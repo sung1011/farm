@@ -238,7 +238,7 @@
     50% { transform: scale(1.15); color: #FFE382; }
 }
 
-/* 右侧悬挂双木雕方块按钮（调试齿轮 + 田况信封，桌面靠右缘悬挂不触碰中央沙盘，移动端居右上草坪空隙） */
+/* 右侧悬挂双木雕方块按钮 + 实时天象铭牌（桌面靠右缘悬挂不触碰中央沙盘，移动端居右上草坪空隙） */
 .debug-button-container {
     position: absolute;
     top: calc(100% + 5px);
@@ -247,6 +247,70 @@
     align-items: center;
     gap: 6px;
     z-index: 980;
+}
+
+.weather-pill-btn {
+    height: 28px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: 1.6px solid #4A2A11;
+    border-bottom-width: 2.8px;
+    background: linear-gradient(180deg, #FBF0D9 0%, #E3C99C 100%);
+    color: #42250E;
+    font-family: var(--sans-font);
+    font-size: 10.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    box-shadow: 0 3px 6px rgba(18, 10, 3, 0.34), inset 0 1px 0 rgba(255, 253, 245, 0.85);
+    white-space: nowrap;
+    transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.weather-pill-btn:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.05);
+}
+
+.weather-pill-btn.weather-pill-dew_rain {
+    background: linear-gradient(180deg, #DDF6FF 0%, #98DCFA 100%);
+    border-color: #1D5C7A;
+    color: #103A52;
+}
+
+.weather-pill-btn.weather-pill-golden_breeze {
+    background: linear-gradient(180deg, #FFF5C2 0%, #F0C24D 100%);
+    border-color: #6B3E0A;
+    color: #3D1F05;
+}
+
+.weather-pill-btn.weather-pill-beast_moon {
+    background: linear-gradient(180deg, #52427A 0%, #31254F 100%);
+    border-color: #1B1330;
+    color: #FFF4D2;
+}
+
+/* 轻量 2.5D 箱庭天象氛围滤镜（不遮挡交互，营造昼夜与气候韵律） */
+body.weather-dew_rain .pastoral-backdrop {
+    filter: saturate(1.12) brightness(0.95) hue-rotate(8deg);
+    transition: filter 1.2s ease;
+}
+
+body.weather-golden_breeze .pastoral-backdrop {
+    filter: saturate(1.18) brightness(1.06) sepia(0.14);
+    transition: filter 1.2s ease;
+}
+
+body.weather-beast_moon .pastoral-backdrop {
+    filter: brightness(0.76) saturate(0.9) hue-rotate(-14deg);
+    transition: filter 1.2s ease;
+}
+
+body.weather-sunny .pastoral-backdrop {
+    filter: none;
+    transition: filter 1.2s ease;
 }
 
 .wood-square-btn {

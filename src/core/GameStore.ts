@@ -203,6 +203,50 @@ export class GameStore {
   }
 
   /**
+   * 导出跨设备 Base64 存档码（带 FARM2: 前缀校验）
+   */
+  exportSaveCode(): string {
+    const snapshot = this.state.createSnapshot();
+    const json = JSON.stringify(snapshot);
+    const bytes = new TextEncoder().encode(json);
+    let binary = '';
+    bytes.forEach(b => {
+      binary += String.fromCharCode(b);
+    });
+    return `FARM2:${btoa(binary)}`;
+  }
+
+  /**
+   * 从跨设备存档码导入并持久化至 localStorage
+   */
+  importSaveCode(rawCode: string): { ok: boolean; message: string } {
+    try {
+      const trimmed = (rawCode || '').trim();
+      if (!trimmed.startsWith('FARM2:')) {
+        return { ok: false, message: '存档码格式无效（需以 FARM2: 开头）' };
+      }
+      const b64 = trimmed.slice(6).replace(/\s+/g, '');
+      const binary = atob(b64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      const json = new TextDecoder().decode(bytes);
+      const parsed = JSON.parse(json);
+      if (!parsed || parsed.version !== 2 || !Array.isArray(parsed.tiles)) {
+        return { ok: false, message: '存档内容校验失败，请确认复制完整' };
+      }
+
+      this.setState(parsed);
+      this.saveToLocalStorage();
+      return { ok: true, message: `存档导入成功（Lv.${this.state.farmLevel} · ${this.state.coins} 金币）！` };
+    } catch (error) {
+      console.error('Failed to import save code:', error);
+      return { ok: false, message: '存档码解析失败，请检查是否缺少字符' };
+    }
+  }
+
+  /**
    * 清除本地存档数据
    */
   clearSavedState(): void {

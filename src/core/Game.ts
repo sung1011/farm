@@ -31,6 +31,7 @@ import { AttackRangeRenderer } from '../renderers/AttackRangeRenderer';
 import { GameConfig } from './GameConfig';
 import { BattleEvents } from '../constants/EventConstants';
 import { SoundEngine } from '../utils/SoundEngine';
+import { WeatherSystem } from '../systems/WeatherSystem';
 
 /**
  * 游戏核心类
@@ -50,6 +51,7 @@ export class Game {
   private beastSystem: BeastSystem;
   private beastCombatSystem: BeastCombatSystem;
   private healingSystem: HealingSystem;
+  private weatherSystem: WeatherSystem;
   private uiManager: UIManager;
 
   // 管理器
@@ -107,6 +109,7 @@ export class Game {
     this.beastCombatSystem = new BeastCombatSystem(this.gameState, this.eventSystem, 1); // 默认选择1个最近的目标
     this.beastSpawnSystem = new BeastSpawnSystem(this.gameState, 10, 5, this.beastSystem); // 每10秒生成一个野兽，最多5个场外野兽
     this.healingSystem = new HealingSystem(this.eventSystem, this.gameState, this.effectsRenderer);
+    this.weatherSystem = new WeatherSystem(this.eventSystem, this.gameState);
     this.uiManager = new UIManager(this.gameState, this.farmRenderer, this.eventSystem, this.topBarRenderer);
 
     // 初始化管理器
@@ -153,15 +156,25 @@ export class Game {
       }
     });
 
-    // 设置魔力恢复定时器
-    const manaRegenInterval = 1000 / (this.gameConfig.magicRegenRate / 60);
+    // 设置魔力恢复定时器（实时叠加天赋、宠物与森境天象的回灵加成）
+    const baseManaPerSec = this.gameConfig.magicRegenRate / 60;
+    let manaCarry = 0;
     setInterval(() => {
       if (this.gameState.mana < this.gameState.maxMana) {
-        this.gameState.updateMana(1);
-        this.gameState.notifyStateChanged();
-        this.uiManager.updateUI();
+        const buffs = this.gameState.getFarmBuffSummary();
+        const rate = baseManaPerSec * (1 + (buffs.manaRegenPct || 0) / 100);
+        manaCarry += rate * 0.5;
+        const whole = Math.floor(manaCarry);
+        if (whole >= 1) {
+          manaCarry -= whole;
+          this.gameState.updateMana(whole);
+          this.gameState.notifyStateChanged();
+          this.uiManager.updateUI();
+        }
+      } else {
+        manaCarry = 0;
       }
-    }, manaRegenInterval);
+    }, 500);
 
     // 预加载资源
     this.resourceManager.preloadGameResources(
@@ -179,6 +192,7 @@ export class Game {
       beast: this.beastSystem,
       beastCombat: this.beastCombatSystem,
       healing: this.healingSystem,
+      weather: this.weatherSystem,
       resources: this.resourceManager,
       entities: this.entityManager,
       messages: this.messageManager,
@@ -316,6 +330,9 @@ export class Game {
       // 更新治疗系统
       this.healingSystem.update(deltaTime / 1000); // 转换为秒
 
+      // 更新森境天象系统
+      this.weatherSystem.update();
+
       // 继续下一帧
       requestAnimationFrame(gameLoop);
     };
@@ -365,6 +382,7 @@ export class Game {
 
       if (action.type === 'harvest') {
         const coinsGained = action.details?.coinsGained ?? 20;
+        this.gameState.recordHarvestStat(1);
         this.effectsRenderer.playHarvestBurst(action.tileIndex, coinsGained);
         this.soundEngine.playHarvest();
       } else if (action.type === 'plant') {
@@ -480,6 +498,7 @@ export class Game {
 
     // 处理野兽入场事件（同步收录图鉴并发出新异兽发现提示）
     this.eventSystem.on(BattleEvents.BEAST_ENTERED, (data: any) => {
+      this.gameState.recordBeastHostedStat();
       this.beastBarRenderer.render();
       this.soundEngine.playBeastHit();
       if (data?.beast?.type && this.gameState.recordDiscoveredBeast(data.beast.type)) {
@@ -506,6 +525,9 @@ export class Game {
     this.eventSystem.on(
       'battle:crop_survived_reward',
       (data: { tileIndex: number; coins: number; multiMult?: number; shielded?: boolean; streak?: number }) => {
+        if (data?.streak && data.streak > 0) {
+          this.gameState.recordSurvivalStreakStat(data.streak);
+        }
         if (typeof data?.tileIndex === 'number' && data.tileIndex >= 0 && data.coins > 0) {
           const streakTag = data.streak && data.streak >= 3 ? `${data.streak}连` : '';
           const prefix = data.shielded ? '🛡️ 护盾格挡 ' : `💰 ${streakTag}奶住 `;
@@ -563,6 +585,7 @@ export class Game {
       }
     });
     this.eventSystem.on(GameEvents.HEALING_SKILL_USED, () => {
+      this.gameState.recordHealCastStat();
       this.soundEngine.playHeal();
     });
 
@@ -646,6 +669,7 @@ export class Game {
 
     // 处理野兽被收服事件（2.5D 黏土手办金章庆典）
     this.eventSystem.on('beast:tamed', (data: { beast: any }) => {
+      this.gameState.recordBeastTamedStat();
       this.convertBeastToPet(data.beast);
 
       this.eventSystem.emit('message:show', {
@@ -728,11 +752,47 @@ export class Game {
       });
     });
 
+    // 导入跨设备 Base64 存档码
+    this.eventSystem.on('game:import_save_code', (data: { code?: string }) => {
+      this.gameStore.disableAutoSave();
+      const result = this.gameStore.importSaveCode(data?.code || '');
+      this.gameStore.enableAutoSave();
+
+      if (result.ok) {
+        if (this.gameState.outsideBeasts.length === 0) {
+          this.beastSpawnSystem.spawnDefaultBeast();
+        }
+        this.soundEngine.playFanfare();
+        this.farmRenderer.forceRender();
+        this.topBarRenderer.forceRender();
+        this.bottomNavRenderer.forceRender();
+        this.sidePanelRenderer.forceRender();
+        this.petRenderer.forceRender();
+        this.seedRenderer.forceRender();
+        this.talentRenderer.forceRender();
+        this.healingSkillSlotsRenderer.forceRender();
+        this.beastBarRenderer.render();
+        this.farmHudAssistRenderer.forceRender();
+        this.uiManager.updateUI();
+
+        this.eventSystem.emit('message:show', {
+          type: 'success',
+          content: `📥 ${result.message}`
+        });
+      } else {
+        this.eventSystem.emit('message:show', {
+          type: 'error',
+          content: `导入失败：${result.message}`
+        });
+      }
+    });
+
     // 重置存档（清空本地存储并还原干净初始开局）
     this.eventSystem.on('game:reset_save', () => {
       this.gameStore.disableAutoSave();
       this.gameStore.clearSavedState();
       this.gameState.reset();
+      this.weatherSystem.resetToSunny();
       this.beastSpawnSystem.spawnDefaultBeast();
       this.gameStore.enableAutoSave();
       this.gameStore.saveToLocalStorage();

@@ -59,6 +59,27 @@ export const CODEX_MILESTONES: CodexMilestoneDef[] = [
   { id: 'pet_6', category: 'pet', target: 6, title: '结伴 6 种牧灵', rewardCoins: 400, rewardSeeds: 0, rewardTalentPoints: 1, rewardLabel: '+400金 +1天赋' }
 ];
 
+export interface FarmChronicleStats {
+  totalCoinsEarned: number;
+  totalCropsHarvested: number;
+  totalBeastsHosted: number;
+  totalBeastsTamed: number;
+  bestSurvivalStreak: number;
+  totalHealsCast: number;
+}
+
+export interface WeatherStateView {
+  id: string;
+  icon: string;
+  name: string;
+  shortDesc: string;
+  growthSpeedPct: number;
+  manaRegenPct: number;
+  goldBonusPct: number;
+  bountyMultiplier: number;
+  spawnSpeedMultiplier: number;
+}
+
 /**
  * 游戏状态类
  * 负责管理游戏状态，并直接处理相关事件
@@ -101,6 +122,27 @@ export class GameState {
   // 图鉴收集记录与已领取里程碑（持久化至本地存档）
   private _discoveredBeasts: Set<string> = new Set();
   private _claimedMilestones: Set<string> = new Set();
+
+  // 当前天象状态与农庄编年史战绩（战绩持久化至本地存档）
+  private _currentWeather: WeatherStateView = {
+    id: 'sunny',
+    icon: '☀️',
+    name: '晴风和煦',
+    shortDesc: '微风拂过沙盘，农田稳步生长',
+    growthSpeedPct: 0,
+    manaRegenPct: 0,
+    goldBonusPct: 0,
+    bountyMultiplier: 1.0,
+    spawnSpeedMultiplier: 1.0
+  };
+  private _stats: FarmChronicleStats = {
+    totalCoinsEarned: 0,
+    totalCropsHarvested: 0,
+    totalBeastsHosted: 0,
+    totalBeastsTamed: 0,
+    bestSurvivalStreak: 0,
+    totalHealsCast: 0
+  };
 
   // UI状态
   private _activePage: string = 'farm';
@@ -538,6 +580,9 @@ export class GameState {
 
   updateCoins(amount: number): void {
     this._coins = Math.max(0, this._coins + amount);
+    if (amount > 0) {
+      this._stats.totalCoinsEarned += Math.round(amount);
+    }
 
     // 如果提供了事件系统，触发资源更新事件
     if (this.eventSystem) {
@@ -903,13 +948,48 @@ export class GameState {
     return def;
   }
 
+  // 天象状态与农庄编年史战绩接口
+  get currentWeather(): WeatherStateView {
+    return this._currentWeather;
+  }
+
+  public setCurrentWeather(weather: WeatherStateView): void {
+    this._currentWeather = { ...weather };
+  }
+
+  get farmStats(): FarmChronicleStats {
+    return { ...this._stats };
+  }
+
+  public recordHarvestStat(count: number = 1): void {
+    this._stats.totalCropsHarvested += Math.max(0, Math.floor(count));
+  }
+
+  public recordBeastHostedStat(): void {
+    this._stats.totalBeastsHosted += 1;
+  }
+
+  public recordBeastTamedStat(): void {
+    this._stats.totalBeastsTamed += 1;
+  }
+
+  public recordSurvivalStreakStat(streak: number): void {
+    if (streak > this._stats.bestSurvivalStreak) {
+      this._stats.bestSurvivalStreak = Math.floor(streak);
+    }
+  }
+
+  public recordHealCastStat(): void {
+    this._stats.totalHealsCast += 1;
+  }
+
   public getFarmBuffSummary(): FarmBuffSummary {
     const t = this._unlockedTalents;
-    let growthSpeedPct = t.has('harvest_2') ? 35 : 0;
-    let harvestBonusPct = (t.has('harvest_3') ? 25 : 0) + (t.has('beast_3') ? 15 : 0);
+    let growthSpeedPct = (t.has('harvest_2') ? 35 : 0) + (this._currentWeather?.growthSpeedPct || 0);
+    let harvestBonusPct = (t.has('harvest_3') ? 25 : 0) + (t.has('beast_3') ? 15 : 0) + (this._currentWeather?.goldBonusPct || 0);
     let seedDropPct = t.has('harvest_1') ? 8 : 0;
     let healPowerPct = t.has('healing_2') ? 20 : 0;
-    let manaRegenPct = t.has('healing_1') ? 25 : 0;
+    let manaRegenPct = (t.has('healing_1') ? 25 : 0) + (this._currentWeather?.manaRegenPct || 0);
     let cropDamageReductionPct = t.has('healing_3') ? 25 : 0;
     const beastAffinityPct = t.has('beast_1') ? 25 : 0;
     const pacifyDurationPct = t.has('beast_2') ? 30 : 0;
@@ -1110,6 +1190,7 @@ export class GameState {
       onboardingDismissed: this._onboardingDismissed,
       discoveredBeasts: Array.from(this._discoveredBeasts),
       claimedMilestones: Array.from(this._claimedMilestones),
+      stats: { ...this._stats },
       activePage: this._activePage,
       activeSkill: this._activeSkill,
       skillDeck: [...this._skillDeck],
@@ -1160,6 +1241,16 @@ export class GameState {
     }
     if (Array.isArray(snapshot.claimedMilestones)) {
       this._claimedMilestones = new Set(snapshot.claimedMilestones.filter((id: any) => typeof id === 'string'));
+    }
+    if (snapshot.stats && typeof snapshot.stats === 'object') {
+      this._stats = {
+        totalCoinsEarned: Math.max(0, Number(snapshot.stats.totalCoinsEarned) || 0),
+        totalCropsHarvested: Math.max(0, Number(snapshot.stats.totalCropsHarvested) || 0),
+        totalBeastsHosted: Math.max(0, Number(snapshot.stats.totalBeastsHosted) || 0),
+        totalBeastsTamed: Math.max(0, Number(snapshot.stats.totalBeastsTamed) || 0),
+        bestSurvivalStreak: Math.max(0, Number(snapshot.stats.bestSurvivalStreak) || 0),
+        totalHealsCast: Math.max(0, Number(snapshot.stats.totalHealsCast) || 0)
+      };
     }
     if (typeof snapshot.activeSkill === 'string') this._activeSkill = snapshot.activeSkill;
     if (Array.isArray(snapshot.skillDeck) && snapshot.skillDeck.length > 0) {
@@ -1382,6 +1473,14 @@ export class GameState {
     this._onboardingDismissed = false;
     this._discoveredBeasts = new Set();
     this._claimedMilestones = new Set();
+    this._stats = {
+      totalCoinsEarned: 0,
+      totalCropsHarvested: 0,
+      totalBeastsHosted: 0,
+      totalBeastsTamed: 0,
+      bestSurvivalStreak: 0,
+      totalHealsCast: 0
+    };
     this._activePage = 'farm';
     this.initializeState();
     this.notifyStateChanged();

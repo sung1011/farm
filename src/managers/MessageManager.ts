@@ -47,7 +47,7 @@ export class MessageManager {
           transform: translateX(-50%);
           width: auto;
           max-width: min(380px, calc(100vw - 24px));
-          z-index: 2400;
+          z-index: 12000;
           display: flex;
           flex-direction: column;
           align-items: center;

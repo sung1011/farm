@@ -150,6 +150,10 @@ export class TopBarRenderer {
         </div>
       </div>
       <div class="debug-button-container">
+        <button class="weather-pill-btn weather-pill-sunny" id="weather-pill-btn" type="button" title="当前森境天象 · 点击查看增益详情">
+          <span class="weather-pill-icon">☀️</span>
+          <span class="weather-pill-name">晴风和煦</span>
+        </button>
         <button class="wood-square-btn debug-button" id="debug-btn" type="button" title="设置与调试工坊" aria-label="设置与调试工坊">
           ${getTopBarIconSvg('gear')}
         </button>
@@ -184,6 +188,18 @@ export class TopBarRenderer {
     coinsPill?.addEventListener('click', (e) => {
       e.stopPropagation();
       this.showFarmLevelInfo(e as MouseEvent);
+    });
+
+    const weatherBtn = this.topBarElement.querySelector('#weather-pill-btn');
+    weatherBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const w = this.gameState?.currentWeather;
+      if (w) {
+        this.eventSystem.emit('message:show', {
+          type: w.id === 'beast_moon' ? 'warning' : 'success',
+          content: `${w.icon} 当前天象「${w.name}」：${w.shortDesc}`
+        });
+      }
     });
 
     const debugButton = this.topBarElement.querySelector('#debug-btn');
@@ -331,6 +347,7 @@ export class TopBarRenderer {
 
     const tabs = [
       { id: 'farm', name: '🌾 沙盘', content: () => this.createFarmDebugContent() },
+      { id: 'stats', name: '📊 战绩', content: () => this.createStatsChronicleContent() },
       { id: 'beast', name: '🦌 异兽', content: () => this.createBeastDebugContent() },
       { id: 'healing', name: '💧 灵术', content: () => this.createHealingDebugContent() }
     ];
@@ -345,16 +362,17 @@ export class TopBarRenderer {
       const applyTabStyle = (isActive: boolean) => {
         tabBtn.style.cssText = `
           flex: 1;
-          padding: 7px 8px;
+          padding: 6px 4px;
           border: none;
           border-radius: 7px;
           background: ${isActive ? 'linear-gradient(180deg, #F8D57E 0%, #D49635 100%)' : 'transparent'};
           color: ${isActive ? '#3D220D' : '#EAD5B7'};
           cursor: pointer;
-          font-size: 13px;
+          font-size: 12px;
           font-weight: 800;
           box-shadow: ${isActive ? '0 2px 4px rgba(0, 0, 0, 0.25)' : 'none'};
           transition: all 0.18s ease;
+          white-space: nowrap;
         `;
       };
       applyTabStyle(tab.id === activeTabId);
@@ -426,6 +444,68 @@ export class TopBarRenderer {
     }
   }
 
+  private createStatsChronicleContent(): HTMLElement {
+    const container = document.createElement('div');
+    container.style.cssText = 'display: flex; flex-direction: column; gap: 10px;';
+
+    const stats = this.gameState?.farmStats || {
+      totalCoinsEarned: 0,
+      totalCropsHarvested: 0,
+      totalBeastsHosted: 0,
+      totalBeastsTamed: 0,
+      bestSurvivalStreak: 0,
+      totalHealsCast: 0
+    };
+    const weather = this.gameState?.currentWeather;
+    const discoveredCount = this.gameState?.discoveredBeasts?.size || 0;
+    const petCount = this.gameState?.player?.pets?.length || 0;
+
+    const weatherCard = document.createElement('div');
+    weatherCard.style.cssText = 'background: #FAF0DC; border: 1.5px solid #B59264; border-radius: 10px; padding: 9px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px;';
+    weatherCard.innerHTML = `
+      <div>
+        <div style="font-size:12px;font-weight:800;color:#432814;">${weather?.icon || '☀️'} 当前天象：${weather?.name || '晴风和煦'}</div>
+        <div style="font-size:10.5px;color:#6E4E2E;font-weight:700;margin-top:2px;">${weather?.shortDesc || '农田稳步生长'}</div>
+      </div>
+      <button type="button" id="btn-cycle-weather" style="padding:5px 9px;border-radius:8px;border:1.5px solid #8A6034;background:linear-gradient(180deg,#FFF3CE 0%,#E8BE6B 100%);color:#3D210B;font-size:11px;font-weight:800;cursor:pointer;flex-shrink:0;">切换天象</button>
+    `;
+    weatherCard.querySelector('#btn-cycle-weather')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.eventSystem.emit('debug:cycle_weather', {});
+      const updated = this.gameState?.currentWeather;
+      if (updated) {
+        const titleDiv = weatherCard.querySelector('div > div:first-child');
+        const descDiv = weatherCard.querySelector('div > div:last-child');
+        if (titleDiv) titleDiv.textContent = `${updated.icon} 当前天象：${updated.name}`;
+        if (descDiv) descDiv.textContent = updated.shortDesc;
+      }
+    });
+    container.appendChild(weatherCard);
+
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 7px;';
+    const items = [
+      { label: '累计赚取金币', val: `${stats.totalCoinsEarned.toLocaleString()} 金`, color: '#B36E10' },
+      { label: '累计采摘仙果', val: `${stats.totalCropsHarvested} 株`, color: '#46782C' },
+      { label: '接待森境异兽', val: `${stats.totalBeastsHosted} 次 (${discoveredCount}种)`, color: '#9C4B1A' },
+      { label: '成功收服伙伴', val: `${stats.totalBeastsTamed} 次 (${petCount}种)`, color: '#2F6F4E' },
+      { label: '最高连奶爆金', val: `${stats.bestSurvivalStreak} 连击`, color: '#B84A24' },
+      { label: '累计施放灵术', val: `${stats.totalHealsCast} 次`, color: '#1E6E96' }
+    ];
+    items.forEach(item => {
+      const card = document.createElement('div');
+      card.style.cssText = 'background:#FFF9EC;border:1.5px solid #C8A77A;border-radius:9px;padding:7px 9px;';
+      card.innerHTML = `
+        <div style="font-size:10px;color:#7A5A3A;font-weight:700;">${item.label}</div>
+        <div style="font-size:13px;font-weight:900;color:${item.color};margin-top:2px;">${item.val}</div>
+      `;
+      grid.appendChild(card);
+    });
+    container.appendChild(grid);
+
+    return container;
+  }
+
   private createFarmDebugContent(): HTMLElement {
     const container = document.createElement('div');
     container.style.cssText = 'display: flex; flex-direction: column; gap: 11px;';
@@ -461,17 +541,17 @@ export class TopBarRenderer {
 
     container.appendChild(resourceButtons);
 
-    // 存档管理区（自动保存提示 + 手动保存 + 二次确认重置存档）
+    // 存档管理区（自动保存提示 + 手动保存 + 导出/导入存档码 + 二次确认重置存档）
     const saveSection = document.createElement('div');
     saveSection.style.cssText = 'border-top: 1.5px dashed #B59264; padding-top: 10px; display: flex; flex-direction: column; gap: 7px;';
 
     const saveHint = document.createElement('div');
     saveHint.style.cssText = 'font-size: 11px; color: #6E4A28; font-weight: 700;';
-    saveHint.textContent = '💾 进度已开启本地自动存档与离线生长结算';
+    saveHint.textContent = '💾 本地自动存档与离线生长已开启，支持跨设备存档码迁移';
     saveSection.appendChild(saveHint);
 
     const saveButtons = document.createElement('div');
-    saveButtons.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 8px;';
+    saveButtons.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 7px;';
 
     const manualSaveBtn = this.createDebugActionButton('立即保存进度', () => {
       this.eventSystem.emit('game:manual_save', {});
@@ -520,9 +600,58 @@ export class TopBarRenderer {
       this.eventSystem.emit('game:reset_save', {});
     });
 
+    // 跨设备存档码导出 / 导入区（内嵌文本框，无需弹窗）
+    const transferBox = document.createElement('div');
+    transferBox.style.cssText = 'display: none; flex-direction: column; gap: 6px; background: #FFF8EA; border: 1.5px solid #C29C6B; border-radius: 9px; padding: 8px;';
+
+    const codeInput = document.createElement('textarea');
+    codeInput.id = 'save-code-textarea';
+    codeInput.rows = 3;
+    codeInput.placeholder = '粘贴以 FARM2: 开头的存档码后点击「确认导入」';
+    codeInput.style.cssText = 'width: 100%; box-sizing: border-box; font-size: 10.5px; font-family: monospace; padding: 6px; border: 1.2px solid #B59264; border-radius: 6px; background: #FFFDF8; color: #3D220D; resize: none;';
+
+    const transferActions = document.createElement('div');
+    transferActions.style.cssText = 'display: flex; gap: 6px;';
+    const confirmImportBtn = this.createDebugActionButton('确认导入存档码', () => {
+      const code = codeInput.value.trim();
+      if (!code) {
+        this.showSkillUsedToast('请先粘贴 FARM2: 存档码');
+        return;
+      }
+      this.eventSystem.emit('game:import_save_code', { code });
+      this.hideDebugPanel();
+    });
+    confirmImportBtn.style.flex = '1';
+    transferActions.appendChild(confirmImportBtn);
+    transferBox.appendChild(codeInput);
+    transferBox.appendChild(transferActions);
+
+    const exportBtn = this.createDebugActionButton('📤 导出存档码', () => {
+      const code = this.store.exportSaveCode();
+      transferBox.style.display = 'flex';
+      codeInput.value = code;
+      codeInput.select();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).catch(() => {});
+      }
+      this.showSkillUsedToast('存档码已生成并尝试复制到剪贴板');
+    });
+
+    const importToggleBtn = this.createDebugActionButton('📥 导入存档码', () => {
+      const isHidden = transferBox.style.display === 'none';
+      transferBox.style.display = isHidden ? 'flex' : 'none';
+      if (isHidden) {
+        codeInput.value = '';
+        codeInput.focus();
+      }
+    });
+
     saveButtons.appendChild(manualSaveBtn);
     saveButtons.appendChild(resetBtn);
+    saveButtons.appendChild(exportBtn);
+    saveButtons.appendChild(importToggleBtn);
     saveSection.appendChild(saveButtons);
+    saveSection.appendChild(transferBox);
     container.appendChild(saveSection);
 
     return container;
@@ -727,6 +856,29 @@ export class TopBarRenderer {
     this.eventSystem.on(GameEvents.RESOURCE_UPDATED, () => this.update());
     this.eventSystem.on('farm:levelup', () => this.update());
     this.eventSystem.on('ui:open_farm_level', () => this.showFarmLevelInfo());
+    this.eventSystem.on('weather:changed', (data?: { weather?: any; remainingSec?: number }) => {
+      this.syncWeatherPill(data?.weather, data?.remainingSec);
+    });
+    this.eventSystem.on('weather:tick', (data?: { weather?: any; remainingSec?: number }) => {
+      this.syncWeatherPill(data?.weather, data?.remainingSec);
+    });
+  }
+
+  private syncWeatherPill(weather?: any, remainingSec?: number): void {
+    const btn = document.getElementById('weather-pill-btn');
+    if (!btn) return;
+    const w = weather || this.gameState?.currentWeather;
+    if (!w) return;
+
+    btn.className = `weather-pill-btn${w.id && w.id !== 'sunny' ? ` weather-pill-${w.id}` : ''}`;
+    btn.title = `${w.name}：${w.shortDesc || ''}`;
+    const iconEl = btn.querySelector('.weather-pill-icon');
+    const nameEl = btn.querySelector('.weather-pill-name');
+    if (iconEl) iconEl.textContent = w.icon || '☀️';
+    if (nameEl) {
+      const rem = typeof remainingSec === 'number' && remainingSec > 0 ? ` ${remainingSec}s` : '';
+      nameEl.textContent = w.id === 'sunny' ? w.name : `${w.name}${rem}`;
+    }
   }
 
   public update(): void {
@@ -770,6 +922,8 @@ export class TopBarRenderer {
     if (stageFruitPill && levelDetail) {
       stageFruitPill.textContent = `当季：${levelDetail.fruit}`;
     }
+
+    this.syncWeatherPill();
   }
 
   public forceRender(): void {
