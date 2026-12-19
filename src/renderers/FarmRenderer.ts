@@ -581,9 +581,15 @@ export class FarmRenderer {
                 ? getFruitSvg(currentFruitName, index + (crop.quality || 1))
                 : getCropStageSvg(growthPercent);
 
+              const tierNames = ['凡品', '良品', '优品', '珍品', '灵品', '仙品', '圣品', '神品', '天品', '传说'];
+              const q = Math.max(1, crop.quality || 1);
+              const qName = tierNames[Math.min(tierNames.length - 1, q - 1)] || `${q}星`;
+              const rarityClass = q >= 3 ? 'crop-rarity-high' : q === 2 ? 'crop-rarity-mid' : '';
+
               const cropClasses = [
                 'plot',
                 isFruit ? 'plot-fruit' : 'plot-crop',
+                rarityClass,
                 hasActiveHealAura ? 'plot-healed-glow' : '',
                 isInDanger ? 'plot-in-danger' : '',
                 crop.isCritical() ? 'plot-critical' : ''
@@ -591,8 +597,8 @@ export class FarmRenderer {
 
               tileElement.className = cropClasses.join(' ');
               tileElement.title = isFruit
-                ? `成熟${currentFruitName} · 点击采摘`
-                : `生长 ${Math.round(growthPercent)}% · 血量 ${Math.round(crop.stats.health)}/${crop.stats.maxHealth}`;
+                ? `${qName}·成熟${currentFruitName} · 点击采摘`
+                : `${qName}${currentFruitName} · 生长 ${Math.round(growthPercent)}% · 血量 ${Math.round(crop.stats.health)}/${crop.stats.maxHealth}`;
               tileElement.innerHTML = `
                 ${this.buildShieldBadgeHtml(crop)}
                 ${this.buildGrowthBadgeHtml(crop)}

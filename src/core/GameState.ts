@@ -39,6 +39,26 @@ export interface OfflineProgressResult {
   leveledUp: boolean;
 }
 
+export interface CodexMilestoneDef {
+  id: string;
+  category: 'beast' | 'pet';
+  target: number;
+  title: string;
+  rewardCoins: number;
+  rewardSeeds: number;
+  rewardTalentPoints?: number;
+  rewardLabel: string;
+}
+
+export const CODEX_MILESTONES: CodexMilestoneDef[] = [
+  { id: 'beast_1', category: 'beast', target: 1, title: '接待 1 种异兽', rewardCoins: 40, rewardSeeds: 3, rewardLabel: '+40金 +3种' },
+  { id: 'beast_3', category: 'beast', target: 3, title: '接待 3 种异兽', rewardCoins: 100, rewardSeeds: 5, rewardLabel: '+100金 +5种' },
+  { id: 'beast_6', category: 'beast', target: 6, title: '接待 6 种异兽', rewardCoins: 240, rewardSeeds: 0, rewardTalentPoints: 1, rewardLabel: '+240金 +1天赋' },
+  { id: 'pet_1', category: 'pet', target: 1, title: '结伴 1 种牧灵', rewardCoins: 60, rewardSeeds: 4, rewardLabel: '+60金 +4种' },
+  { id: 'pet_3', category: 'pet', target: 3, title: '结伴 3 种牧灵', rewardCoins: 180, rewardSeeds: 0, rewardTalentPoints: 1, rewardLabel: '+180金 +1天赋' },
+  { id: 'pet_6', category: 'pet', target: 6, title: '结伴 6 种牧灵', rewardCoins: 400, rewardSeeds: 0, rewardTalentPoints: 1, rewardLabel: '+400金 +1天赋' }
+];
+
 /**
  * 游戏状态类
  * 负责管理游戏状态，并直接处理相关事件
@@ -77,6 +97,10 @@ export class GameState {
   private _onboardingStep: number = 0;
   private _onboardingProgress: number = 0;
   private _onboardingDismissed: boolean = false;
+
+  // 图鉴收集记录与已领取里程碑（持久化至本地存档）
+  private _discoveredBeasts: Set<string> = new Set();
+  private _claimedMilestones: Set<string> = new Set();
 
   // UI状态
   private _activePage: string = 'farm';
@@ -829,6 +853,56 @@ export class GameState {
     this.notifyStateChanged();
   }
 
+  // 图鉴收集记录与里程碑存取接口
+  get discoveredBeasts(): Set<string> {
+    return this._discoveredBeasts;
+  }
+
+  get claimedMilestones(): Set<string> {
+    return this._claimedMilestones;
+  }
+
+  public recordDiscoveredBeast(beastType: string): boolean {
+    if (!beastType || this._discoveredBeasts.has(beastType)) {
+      return false;
+    }
+    this._discoveredBeasts.add(beastType);
+    this.notifyStateChanged();
+    return true;
+  }
+
+  public getCodexMilestoneProgress(def: CodexMilestoneDef): number {
+    if (def.category === 'beast') {
+      return this._discoveredBeasts.size;
+    }
+    return this._player?.pets ? this._player.pets.length : 0;
+  }
+
+  public getClaimableCodexMilestoneCount(): number {
+    return CODEX_MILESTONES.filter(
+      def => !this._claimedMilestones.has(def.id) && this.getCodexMilestoneProgress(def) >= def.target
+    ).length;
+  }
+
+  public claimCodexMilestone(milestoneId: string): CodexMilestoneDef | null {
+    const def = CODEX_MILESTONES.find(m => m.id === milestoneId);
+    if (!def || this._claimedMilestones.has(def.id)) {
+      return null;
+    }
+    if (this.getCodexMilestoneProgress(def) < def.target) {
+      return null;
+    }
+
+    this._claimedMilestones.add(def.id);
+    if (def.rewardCoins > 0) this.updateCoins(def.rewardCoins);
+    if (def.rewardSeeds > 0) this.updateSeeds(def.rewardSeeds);
+    if (def.rewardTalentPoints && def.rewardTalentPoints > 0) {
+      this.addTalentPoints(def.rewardTalentPoints);
+    }
+    this.notifyStateChanged();
+    return def;
+  }
+
   public getFarmBuffSummary(): FarmBuffSummary {
     const t = this._unlockedTalents;
     let growthSpeedPct = t.has('harvest_2') ? 35 : 0;
@@ -1034,6 +1108,8 @@ export class GameState {
       onboardingStep: this._onboardingStep,
       onboardingProgress: this._onboardingProgress,
       onboardingDismissed: this._onboardingDismissed,
+      discoveredBeasts: Array.from(this._discoveredBeasts),
+      claimedMilestones: Array.from(this._claimedMilestones),
       activePage: this._activePage,
       activeSkill: this._activeSkill,
       skillDeck: [...this._skillDeck],
@@ -1078,6 +1154,12 @@ export class GameState {
     }
     if (typeof snapshot.onboardingDismissed === 'boolean') {
       this._onboardingDismissed = snapshot.onboardingDismissed;
+    }
+    if (Array.isArray(snapshot.discoveredBeasts)) {
+      this._discoveredBeasts = new Set(snapshot.discoveredBeasts.filter((id: any) => typeof id === 'string'));
+    }
+    if (Array.isArray(snapshot.claimedMilestones)) {
+      this._claimedMilestones = new Set(snapshot.claimedMilestones.filter((id: any) => typeof id === 'string'));
     }
     if (typeof snapshot.activeSkill === 'string') this._activeSkill = snapshot.activeSkill;
     if (Array.isArray(snapshot.skillDeck) && snapshot.skillDeck.length > 0) {
@@ -1298,6 +1380,8 @@ export class GameState {
     this._onboardingStep = 0;
     this._onboardingProgress = 0;
     this._onboardingDismissed = false;
+    this._discoveredBeasts = new Set();
+    this._claimedMilestones = new Set();
     this._activePage = 'farm';
     this.initializeState();
     this.notifyStateChanged();

@@ -138,6 +138,7 @@ export class BottomNavRenderer {
     this.eventSystem.on('talent:updated', refreshBadges);
     this.eventSystem.on('pet:obtained', refreshBadges);
     this.eventSystem.on('pet:upgraded', refreshBadges);
+    this.eventSystem.on('codex:updated', refreshBadges);
     this.eventSystem.on('farm:levelup', refreshBadges);
   }
 
@@ -193,7 +194,10 @@ export class BottomNavRenderer {
     const talentPoints = state.availableTalentPoints || 0;
     const upgradeablePets = state.player?.pets ? state.player.pets.filter(p => p.canUpgrade()).length : 0;
     const activatableBonds = state.player ? state.player.getAllActivatableBonds().length : 0;
-    const petActions = upgradeablePets + activatableBonds;
+    const claimableMilestones = typeof state.getClaimableCodexMilestoneCount === 'function'
+      ? state.getClaimableCodexMilestoneCount()
+      : 0;
+    const petActions = upgradeablePets + activatableBonds + claimableMilestones;
     const upgradeStatus = state.canAdvanceFarmUpgrade();
 
     this.navButtons.forEach(btn => {
@@ -207,7 +211,7 @@ export class BottomNavRenderer {
         badge.classList.add('visible', 'badge-gold');
       } else if (page === 'pet' && petActions > 0) {
         badge.textContent = petActions > 9 ? '9+' : String(petActions);
-        badge.classList.add('visible', 'badge-emerald');
+        badge.classList.add('visible', claimableMilestones > 0 ? 'badge-gold' : 'badge-emerald');
       } else if (page === 'seed') {
         if (state.seeds <= 0) {
           badge.textContent = '!';

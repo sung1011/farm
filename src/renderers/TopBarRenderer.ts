@@ -262,7 +262,7 @@ export class TopBarRenderer {
 
     const soundBtn = document.createElement('button');
     soundBtn.type = 'button';
-    const isSoundOn = () => localStorage.getItem('topBarSounds') === 'true';
+    const isSoundOn = () => localStorage.getItem('topBarSounds') !== 'false';
     const syncSoundLabel = () => {
       soundBtn.textContent = isSoundOn() ? '🔊 音效开' : '🔇 音效关';
     };
@@ -278,12 +278,13 @@ export class TopBarRenderer {
       cursor: pointer;
     `;
     soundBtn.addEventListener('click', () => {
+      const next = !isSoundOn();
+      localStorage.setItem('topBarSounds', next.toString());
       const enhancer = (window as any).topBarEnhancer;
-      if (enhancer && typeof enhancer.toggleSound === 'function') {
-        enhancer.toggleSound();
-      } else {
-        localStorage.setItem('topBarSounds', (!isSoundOn()).toString());
+      if (enhancer && typeof enhancer.setSoundEnabled === 'function') {
+        enhancer.setSoundEnabled(next);
       }
+      this.eventSystem.emit('audio:toggled', { enabled: next });
       syncSoundLabel();
     });
 

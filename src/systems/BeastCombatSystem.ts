@@ -20,6 +20,7 @@ export class BeastCombatSystem {
   private targetCount: number = 1; // 默认选择1个目标
   private satietyDecreaseInterval: number = 5000; // 饱腹感每5秒减少1
   private lastSatietyDecreaseTime: Map<string, number> = new Map(); // 记录每个野兽上次饱腹感减少的时间
+  private survivalStreak: number = 0; // 连续奶住作物不死连击数
 
   /**
    * 构造函数
@@ -55,6 +56,9 @@ export class BeastCombatSystem {
       // 清除该野兽的技能1使用次数记录
       if (data.beast) {
         this.skill1UseCount.delete(data.beast.id);
+      }
+      if ((this.gameState.insideBeasts?.length || 0) <= 1) {
+        this.survivalStreak = 0;
       }
     });
   }
@@ -138,7 +142,7 @@ export class BeastCombatSystem {
   }
 
   /**
-   * 奶住即爆金：当作物承受异兽攻击（或护盾格挡）后依然存活，即时掉落金币奖励
+   * 奶住即爆金：当作物承受异兽攻击（或护盾格挡）后依然存活，即时掉落金币奖励（支持连续奶住连击加成）
    */
   private rewardCropSurvival(
     beast: Beast,
@@ -147,8 +151,12 @@ export class BeastCombatSystem {
     attackType: 'normal' | 'skill1' | 'skill2'
   ): void {
     if (!targetTile.crop || targetTile.crop.stats.health <= 0) {
+      this.survivalStreak = 0;
       return;
     }
+
+    this.survivalStreak += 1;
+    const streakMult = this.survivalStreak >= 6 ? 1.35 : this.survivalStreak >= 3 ? 1.2 : 1.0;
 
     const multiMult = this.getMultiBeastMultiplier();
     const levelMult = 1 + (Math.max(1, beast.level) - 1) * 0.25;
@@ -157,7 +165,7 @@ export class BeastCombatSystem {
     const baseGold = shielded
       ? Math.max(4, (beast.stats.attack || 6) * 0.55)
       : actualDamage * 0.65;
-    const coins = Math.max(3, Math.round(baseGold * levelMult * skillMult * multiMult));
+    const coins = Math.max(3, Math.round(baseGold * levelMult * skillMult * multiMult * streakMult));
 
     this.gameState.updateCoins(coins);
     this.eventSystem.emit('battle:crop_survived_reward', {
@@ -165,6 +173,7 @@ export class BeastCombatSystem {
       coins,
       multiMult,
       shielded,
+      streak: this.survivalStreak,
       beast
     });
   }

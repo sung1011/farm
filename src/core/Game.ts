@@ -30,6 +30,7 @@ import { getBeastVisualProfile } from '../ui/ArtAssets';
 import { AttackRangeRenderer } from '../renderers/AttackRangeRenderer';
 import { GameConfig } from './GameConfig';
 import { BattleEvents } from '../constants/EventConstants';
+import { SoundEngine } from '../utils/SoundEngine';
 
 /**
  * 游戏核心类
@@ -41,6 +42,7 @@ export class Game {
   private gameStore: GameStore;
   private eventSystem: EventSystem;
   private gameConfig: GameConfig;
+  private soundEngine: SoundEngine;
 
   // 游戏系统
   private farmSystem: FarmSystem;
@@ -78,6 +80,7 @@ export class Game {
 
     // 初始化游戏配置
     this.gameConfig = new GameConfig();
+    this.soundEngine = new SoundEngine();
 
     // 初始化游戏状态，传入配置
     this.gameState = new GameState(this.eventSystem, this.gameConfig);
@@ -363,8 +366,10 @@ export class Game {
       if (action.type === 'harvest') {
         const coinsGained = action.details?.coinsGained ?? 20;
         this.effectsRenderer.playHarvestBurst(action.tileIndex, coinsGained);
+        this.soundEngine.playHarvest();
       } else if (action.type === 'plant') {
         this.effectsRenderer.playPlantSproutPop(action.tileIndex);
+        this.soundEngine.playPlant();
         const q = action.details?.cropQuality ?? 1;
         if (q >= 2) {
           const tierLabels = ['凡品', '良品', '优品', '珍品', '灵品', '仙品', '圣品', '神品', '天品', '传说'];
@@ -473,26 +478,37 @@ export class Game {
       this.beastBarRenderer.render();
     });
 
-    // 处理野兽入场事件
-    this.eventSystem.on(BattleEvents.BEAST_ENTERED, () => {
+    // 处理野兽入场事件（同步收录图鉴并发出新异兽发现提示）
+    this.eventSystem.on(BattleEvents.BEAST_ENTERED, (data: any) => {
       this.beastBarRenderer.render();
+      this.soundEngine.playBeastHit();
+      if (data?.beast?.type && this.gameState.recordDiscoveredBeast(data.beast.type)) {
+        const beastName = getBeastVisualProfile(data.beast.type).name;
+        this.eventSystem.emit('codex:updated', { beastType: data.beast.type });
+        this.eventSystem.emit('message:show', {
+          type: 'success',
+          content: `📖 图鉴新收录异兽：「${beastName}」（可前往「宠物」领取里程碑奖励）`
+        });
+      }
     });
 
     this.eventSystem.on(BattleEvents.BEAST_PLACEMENT_NEEDED, () => {});
 
-    // 处理野兽攻击事件（2.5D 爪痕冲击特效）
+    // 处理野兽攻击事件（2.5D 爪痕冲击特效 + 轻击音效）
     this.eventSystem.on('battle:beast_attack_executed', (data: { beast: any, targetIndex: number, damage: number, effect?: string, attackType: string }) => {
       if (typeof data?.targetIndex === 'number' && data.targetIndex >= 0) {
         this.effectsRenderer.playBeastAttackSlash(data.targetIndex, data.damage, data.attackType);
       }
+      this.soundEngine.playBeastHit();
     });
 
-    // 奶住即爆金：作物顶住异兽攻击存活后的即时金币飘字反馈
+    // 奶住即爆金：作物顶住异兽攻击存活后的即时金币飘字反馈（支持连击奶住加成显示）
     this.eventSystem.on(
       'battle:crop_survived_reward',
-      (data: { tileIndex: number; coins: number; multiMult?: number; shielded?: boolean }) => {
+      (data: { tileIndex: number; coins: number; multiMult?: number; shielded?: boolean; streak?: number }) => {
         if (typeof data?.tileIndex === 'number' && data.tileIndex >= 0 && data.coins > 0) {
-          const prefix = data.shielded ? '🛡️ 护盾格挡 ' : '💰 奶住 ';
+          const streakTag = data.streak && data.streak >= 3 ? `${data.streak}连` : '';
+          const prefix = data.shielded ? '🛡️ 护盾格挡 ' : `💰 ${streakTag}奶住 `;
           const multSuffix = data.multiMult && data.multiMult > 1 ? ` (×${data.multiMult})` : '';
           this.effectsRenderer.spawnFloatingBadge(
             data.tileIndex,
@@ -500,12 +516,13 @@ export class Game {
             'crit',
             180
           );
+          this.soundEngine.playCoinPop();
         }
         this.topBarRenderer.update();
       }
     );
 
-    // 满饱腹悬赏结算反馈（金币 + 良种）
+    // 满饱腹悬赏结算反馈（金币 + 良种 + 庆典音效）
     this.eventSystem.on(
       'beast:bounty_claimed',
       (data: { beast: any; tileIndex: number; coins: number; seeds: number; tamed: boolean; multiMult?: number }) => {
@@ -525,10 +542,29 @@ export class Game {
             ? `收服「${beastName}」悬赏加成${multTag}：+${data.coins} 金币，+${data.seeds} 枚良种！`
             : `「${beastName}」满腹而归，结算悬赏${multTag}：+${data.coins} 金币，+${data.seeds} 枚良种！`
         });
+        this.soundEngine.playFanfare();
         this.topBarRenderer.update();
         this.sidePanelRenderer.update();
       }
     );
+
+    // 监听音频开关、果园晋升、灵术施放与图鉴里程碑领奖音效
+    this.eventSystem.on('audio:toggled', (data: { enabled?: boolean }) => {
+      if (data?.enabled) {
+        this.soundEngine.playClick();
+      }
+    });
+    this.eventSystem.on('farm:levelup', () => {
+      this.soundEngine.playFanfare();
+    });
+    this.eventSystem.on('codex:updated', (data?: { milestoneId?: string }) => {
+      if (data?.milestoneId) {
+        this.soundEngine.playFanfare();
+      }
+    });
+    this.eventSystem.on(GameEvents.HEALING_SKILL_USED, () => {
+      this.soundEngine.playHeal();
+    });
 
     // 处理野兽目标选择事件
     this.eventSystem.on('battle:target_selected', (data: { targetIndex: number, beastType: string }) => {
@@ -539,7 +575,7 @@ export class Game {
       }
     });
 
-    // 处理点击生长中作物的轻量状态探查气泡（同时清晰展示生长进度与血量状态）
+    // 处理点击生长中作物的轻量状态探查气泡（同时清晰展示品质、生长进度与血量状态）
     this.eventSystem.on(
       'farm:crop_inspected',
       (data: { tileIndex: number; growth?: number; health: number; maxHealth: number; quality: number; hasShield: boolean }) => {
@@ -547,14 +583,18 @@ export class Game {
         const hpCur = Math.round(data.health);
         const hpMax = Math.max(1, Math.round(data.maxHealth));
         const stage = growthPct < 25 ? '萌芽' : growthPct < 60 ? '幼苗' : '成长';
+        const tierNames = ['凡品', '良品', '优品', '珍品', '灵品', '仙品', '圣品', '神品', '天品', '传说'];
+        const q = Math.max(1, data.quality || 1);
+        const qPrefix = q >= 2 ? `${tierNames[Math.min(tierNames.length - 1, q - 1)]}·` : '';
         const fruit =
           this.gameConfig?.farmLevelDetails?.[Math.max(0, (this.gameState.farmLevel || 1) - 1)]?.fruit || '作物';
         const shieldPrefix = data.hasShield ? '🛡️ ' : '🌱 ';
         const hpSuffix = hpCur < hpMax ? ` · 血量 ${hpCur}/${hpMax}` : '';
+        this.soundEngine.playClick();
         this.effectsRenderer.spawnFloatingBadge(
           data.tileIndex,
-          `${shieldPrefix}${fruit}${stage} ${growthPct}%${hpSuffix}`,
-          hpCur < hpMax * 0.3 ? 'control' : 'nature'
+          `${shieldPrefix}${qPrefix}${fruit}${stage} ${growthPct}%${hpSuffix}`,
+          hpCur < hpMax * 0.3 ? 'control' : q >= 3 ? 'crit' : 'nature'
         );
       }
     );

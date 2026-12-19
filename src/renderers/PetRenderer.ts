@@ -1,6 +1,6 @@
 import { GameStore } from '../core/GameStore';
 import { EventSystem } from '../systems/EventSystem';
-import { GameState } from '../core/GameState';
+import { GameState, CODEX_MILESTONES } from '../core/GameState';
 import { Pet } from '../entities/Pet';
 import { PetType } from '../constants/GameConstants';
 import { IPetBond } from '../types';
@@ -778,6 +778,71 @@ export class PetRenderer {
 
     const mainContainer = document.createElement('div');
     mainContainer.className = 'pets-main-container';
+
+    // 图鉴收集里程碑奖励条（接待异兽种类 + 结伴牧灵种类）
+    const discoveredCount = this.gameState.discoveredBeasts ? this.gameState.discoveredBeasts.size : 0;
+    const claimedSet = this.gameState.claimedMilestones || new Set<string>();
+    const milestoneSection = document.createElement('div');
+    milestoneSection.className = 'owned-pets-section codex-milestones-section';
+
+    const milestoneCardsHtml = CODEX_MILESTONES.map((def) => {
+      const cur = typeof this.gameState.getCodexMilestoneProgress === 'function'
+        ? this.gameState.getCodexMilestoneProgress(def)
+        : 0;
+      const isClaimed = claimedSet.has(def.id);
+      const isReady = !isClaimed && cur >= def.target;
+      const clampedCur = Math.min(def.target, cur);
+      const bg = isClaimed
+        ? '#EDE6D8'
+        : isReady
+        ? 'linear-gradient(180deg, #FFF7CE 0%, #F4D272 100%)'
+        : '#FFFBF2';
+      const border = isReady ? '#B87616' : '#D2C0A4';
+      const statusHtml = isClaimed
+        ? '<span style="font-size:10px;font-weight:800;color:#7D6C5E;">已领取 ✓</span>'
+        : isReady
+        ? `<button type="button" class="codex-claim-btn" data-milestone-id="${def.id}" style="padding:2px 8px;border-radius:999px;border:1.5px solid #2A5B14;background:linear-gradient(180deg,#9EE052 0%,#59A324 100%);color:#FFFDF8;font-size:10px;font-weight:900;cursor:pointer;">领取 ${def.rewardLabel}</button>`
+        : `<span style="font-size:10px;font-weight:800;color:#8A5A1E;">${clampedCur}/${def.target} · ${def.rewardLabel}</span>`;
+
+      return `
+        <div style="padding:7px 9px;border-radius:10px;background:${bg};border:1.5px solid ${border};display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <span style="font-size:11.5px;font-weight:800;color:#3E2410;">${def.category === 'beast' ? '🦌' : '🐾'} ${def.title}</span>
+          ${statusHtml}
+        </div>
+      `;
+    }).join('');
+
+    milestoneSection.innerHTML = `
+      <h3 class="pets-section-title">
+        <span>🏆 图鉴收集里程碑</span>
+        <span class="pets-section-count">异兽 ${discoveredCount} 种 · 伙伴 ${ownedPets.length} 种</span>
+      </h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:7px;">
+        ${milestoneCardsHtml}
+      </div>
+    `;
+
+    milestoneSection.querySelectorAll('.codex-claim-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-milestone-id');
+        if (!id) return;
+        const claimed = this.gameState.claimCodexMilestone(id);
+        if (claimed) {
+          if (claimed.rewardTalentPoints && claimed.rewardTalentPoints > 0) {
+            this.eventSystem.emit('talent:updated', {});
+          }
+          this.eventSystem.emit('codex:updated', { milestoneId: id });
+          this.eventSystem.emit('message:show', {
+            type: 'success',
+            content: `🏆 图鉴里程碑「${claimed.title}」达成，领取 ${claimed.rewardLabel}！`
+          });
+          this.render();
+        }
+      });
+    });
+
+    mainContainer.appendChild(milestoneSection);
 
     // 已结伴宠物（同时展示伙伴与羁绊带来的实时农庄被动加成）
     const buffs = this.gameState.getFarmBuffSummary ? this.gameState.getFarmBuffSummary() : null;

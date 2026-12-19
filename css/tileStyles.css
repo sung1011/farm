@@ -357,6 +357,15 @@
     border-radius: 999px;
 }
 
+/* 高品阶作物星辉微光（良品翡翠微光 / 优品及以上琥珀金光） */
+.plot.crop-rarity-mid {
+    box-shadow: inset 0 0 0 1.5px rgba(132, 232, 128, 0.72), 0 0 6px rgba(98, 212, 108, 0.35);
+}
+
+.plot.crop-rarity-high {
+    box-shadow: inset 0 0 0 1.8px rgba(255, 224, 112, 0.9), 0 0 9px rgba(248, 198, 66, 0.55);
+}
+
 /* ==================== 方案 3：右上角金色生长圆环 + 底部按需高对比血条（满血隐藏） + 左上角护盾槽 ==================== */
 .plot.plot-in-danger {
     box-shadow:
