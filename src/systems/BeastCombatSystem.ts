@@ -99,8 +99,10 @@ export class BeastCombatSystem {
     // 更新饱腹感
     this.updateSatiety(beast);
 
-    // 检查是否可以被收服
-    this.checkTaming(beast);
+    // 检查是否已满饱腹感并结算悬赏/收服（结算离场后立即终止本帧后续攻击）
+    if (this.checkTaming(beast)) {
+      return;
+    }
 
     // 根据当前行为模式执行不同的逻辑
     switch (beast.behaviorState.currentMode) {
@@ -122,6 +124,49 @@ export class BeastCombatSystem {
         beast.setBehaviorMode(BeastBehaviorMode.IDLE);
         break;
     }
+  }
+
+  /**
+   * 获取当前田内多异兽同场风险收益倍率
+   * 1 只 = 1.0x，2 只 = 1.5x，3 只及以上 = 2.0x
+   */
+  private getMultiBeastMultiplier(): number {
+    const count = this.gameState.insideBeasts?.length || 0;
+    if (count >= 3) return 2.0;
+    if (count === 2) return 1.5;
+    return 1.0;
+  }
+
+  /**
+   * 奶住即爆金：当作物承受异兽攻击（或护盾格挡）后依然存活，即时掉落金币奖励
+   */
+  private rewardCropSurvival(
+    beast: Beast,
+    targetTile: Tile,
+    actualDamage: number,
+    attackType: 'normal' | 'skill1' | 'skill2'
+  ): void {
+    if (!targetTile.crop || targetTile.crop.stats.health <= 0) {
+      return;
+    }
+
+    const multiMult = this.getMultiBeastMultiplier();
+    const levelMult = 1 + (Math.max(1, beast.level) - 1) * 0.25;
+    const skillMult = attackType === 'skill2' ? 1.5 : attackType === 'skill1' ? 1.25 : 1.0;
+    const shielded = actualDamage === 0;
+    const baseGold = shielded
+      ? Math.max(4, (beast.stats.attack || 6) * 0.55)
+      : actualDamage * 0.65;
+    const coins = Math.max(3, Math.round(baseGold * levelMult * skillMult * multiMult));
+
+    this.gameState.updateCoins(coins);
+    this.eventSystem.emit('battle:crop_survived_reward', {
+      tileIndex: targetTile.index,
+      coins,
+      multiMult,
+      shielded,
+      beast
+    });
   }
 
   /**
@@ -156,45 +201,63 @@ export class BeastCombatSystem {
   }
 
   /**
-   * 检查野兽是否可以被收服
-   * 当饱腹感为100%时，根据好感度的概率决定是否被收服
-   * 不论是否被收服，饱腹感满的野兽都会从农场消失
+   * 检查野兽是否满饱腹感，并结算满额悬赏金币与种子奖励
+   * 当饱腹感为100%时，不论是否成功收服，都会发放满饱腹悬赏并离场（收服额外+20%庆典奖励并获得伙伴）
    * @param beast 野兽实例
+   * @returns 是否已离场
    */
-  private checkTaming(beast: Beast): void {
-    // 如果饱腹感已满
-    if (beast.isSatietyFull()) {
-      // 根据好感度判断是否可以被收服
-      if (beast.canBeTamed()) {
-        // 触发野兽被收服事件
-        this.eventSystem.emit('beast:tamed', {
-          beast: beast
-        });
+  private checkTaming(beast: Beast): boolean {
+    if (!beast.isSatietyFull()) {
+      return false;
+    }
 
-        console.log(`BeastCombatSystem: 野兽${beast.id}被收服`);
-      } else {
-        // 野兽未被收服，触发野兽逃跑事件
-        this.eventSystem.emit(BattleEvents.BEAST_EXITED, {
-          beast: beast
-        });
+    const multiMult = this.getMultiBeastMultiplier();
+    const tamed = beast.canBeTamed();
+    const bountyBase = beast.bountyCoins || 45;
+    const payoutCoins = Math.max(15, Math.round(bountyBase * multiMult * (tamed ? 1.2 : 1.0)));
+    const payoutSeeds = Math.max(1, beast.bountySeeds || 1);
 
-        console.log(`BeastCombatSystem: 野兽${beast.id}饱腹感已满但未被收服，逃跑了`);
-      }
+    const tile = this.gameState.tiles.find(t => t.beast && t.beast.id === beast.id);
+    const tileIndex = tile ? tile.index : -1;
 
-      // 不论是否被收服，都从场内野兽列表中移除
-      const index = this.gameState.insideBeasts.findIndex(b => b.id === beast.id);
-      if (index !== -1) {
-        this.gameState.insideBeasts.splice(index, 1);
+    // 发放满饱腹悬赏金币与良种
+    this.gameState.updateCoins(payoutCoins);
+    this.gameState.updateSeeds(payoutSeeds);
 
-        // 从地块上移除野兽引用
-        const tile = this.gameState.tiles.find(t => t.beast && t.beast.id === beast.id);
-        if (tile) {
-          tile.beast = null;
-          this.gameState.updateTile(tile.index, tile);
-          console.log(`BeastCombatSystem: 已从地块 ${tile.index} 中移除野兽 ${beast.id}`);
-        }
+    this.eventSystem.emit('beast:bounty_claimed', {
+      beast,
+      tileIndex,
+      coins: payoutCoins,
+      seeds: payoutSeeds,
+      tamed,
+      multiMult
+    });
+
+    if (tamed) {
+      this.eventSystem.emit('beast:tamed', {
+        beast: beast
+      });
+      console.log(`BeastCombatSystem: 野兽${beast.id}满饱腹收服，悬赏 +${payoutCoins} 金币 +${payoutSeeds} 种子`);
+    } else {
+      this.eventSystem.emit(BattleEvents.BEAST_EXITED, {
+        beast: beast
+      });
+      console.log(`BeastCombatSystem: 野兽${beast.id}饱腹感已满离场，结算悬赏 +${payoutCoins} 金币 +${payoutSeeds} 种子`);
+    }
+
+    // 不论是否被收服，都从场内野兽列表中移除
+    const index = this.gameState.insideBeasts.findIndex(b => b.id === beast.id);
+    if (index !== -1) {
+      this.gameState.insideBeasts.splice(index, 1);
+
+      if (tile) {
+        tile.beast = null;
+        this.gameState.updateTile(tile.index, tile);
+        console.log(`BeastCombatSystem: 已从地块 ${tile.index} 中移除野兽 ${beast.id}`);
       }
     }
+
+    return true;
   }
 
   /**
@@ -497,11 +560,13 @@ export class BeastCombatSystem {
         attackType: 'normal'
       });
 
-      // 检查作物是否死亡
+      // 检查作物是否死亡；存活则立即触发「奶住即爆金」金币奖励
       if (targetTile.crop.stats.health <= 0) {
         targetTile.crop = null;
         targetTile.type = TileType.EMPTY;
         this.gameState.updateTile(targetTile.index, targetTile);
+      } else {
+        this.rewardCropSurvival(beast, targetTile, actualDamage, 'normal');
       }
       // 重新选择目标
       beast.setBehaviorMode(BeastBehaviorMode.IDLE);
@@ -589,11 +654,13 @@ export class BeastCombatSystem {
         attackType: 'skill1'
       });
 
-      // 检查作物是否死亡
+      // 检查作物是否死亡；存活则立即触发「奶住即爆金」金币奖励
       if (targetTile.crop.stats.health <= 0) {
         targetTile.crop = null;
         targetTile.type = TileType.EMPTY;
         this.gameState.updateTile(targetTile.index, targetTile);
+      } else {
+        this.rewardCropSurvival(beast, targetTile, actualDamage, 'skill1');
       }
 
       // 重新选择目标
@@ -681,11 +748,13 @@ export class BeastCombatSystem {
         attackType: 'skill2'
       });
 
-      // 检查作物是否死亡
+      // 检查作物是否死亡；存活则立即触发「奶住即爆金」金币奖励
       if (targetTile.crop.stats.health <= 0) {
         targetTile.crop = null;
         targetTile.type = TileType.EMPTY;
         this.gameState.updateTile(targetTile.index, targetTile);
+      } else {
+        this.rewardCropSurvival(beast, targetTile, actualDamage, 'skill2');
       }
 
       // 重新选择目标

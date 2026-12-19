@@ -255,6 +255,9 @@ export class BeastSystem {
         y: Math.floor(selectedTile.index / cols)
       };
 
+      // 入场后清除候场过期倒计时
+      beast.expiresAt = 0;
+
       // 将野兽从场外移动到场内
       outsideBeasts.splice(index, 1);
       insideBeasts.push(beast);
@@ -390,17 +393,26 @@ export class BeastSystem {
   }
 
   /**
+   * 通知场外候场异兽超时离开
+   */
+  public notifyVisitorExpired(beast: Beast): void {
+    this.eventSystem.emit('beast:visitor_expired', { beast });
+  }
+
+  /**
    * 生成新的野兽
    * @param type 野兽类型
    * @param level 野兽等级
+   * @param waitDurationSeconds 可选场外候场限时（秒）
    * @returns 生成的野兽
    */
-  public spawnBeast(type: BeastType, level: number): Beast {
+  public spawnBeast(type: BeastType, level: number, waitDurationSeconds?: number): Beast {
     // 创建新的野兽实例
     const beast = new Beast(
       type,
       level,
-      { x: -1, y: -1 } // 初始位置在场外
+      { x: -1, y: -1 }, // 初始位置在场外
+      waitDurationSeconds
     );
 
     // 触发野兽生成事件

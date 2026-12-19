@@ -228,8 +228,10 @@ export class FarmSystem {
       return;
     }
 
+    // 根据当前农场等级的品质权重随机抽取作物品质
+    const rolledQuality = this.rollCropQuality();
     // 创建新作物：种下即满血（100 HP），生长进度从 0 开始
-    const crop = new Crop(1, this.gameConfig.cropInitialHealth, 0);
+    const crop = new Crop(rolledQuality, this.gameConfig.cropInitialHealth, 0);
     tile.type = TileType.CROP;
     tile.crop = crop;
 
@@ -254,7 +256,36 @@ export class FarmSystem {
     this.forceUpdateTiles();
   }
 
+  /**
+   * 根据当前农场等级的 weights 配置抽取新作物品质（1 起步）
+   */
+  private rollCropQuality(): number {
+    const levelDetails = this.gameConfig.farmLevelDetails || [];
+    const currentLevel = Math.max(1, Math.min(levelDetails.length, this.gameState.farmLevel || 1));
+    const detail = levelDetails[currentLevel - 1];
+    if (!detail || !detail.weights) {
+      return 1;
+    }
 
+    const weights = detail.weights
+      .split(',')
+      .map(part => Math.max(0, parseFloat(part.trim()) || 0));
+    const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+    if (totalWeight <= 0) {
+      return 1;
+    }
+
+    let roll = Math.random() * totalWeight;
+    for (let i = 0; i < weights.length; i++) {
+      if (weights[i] <= 0) continue;
+      roll -= weights[i];
+      if (roll <= 0) {
+        return i + 1;
+      }
+    }
+
+    return Math.max(1, weights.length);
+  }
 
   /**
    * 处理成熟作物点击
@@ -269,10 +300,11 @@ export class FarmSystem {
       return;
     }
 
-    // 计算收获结果（叠加农场品阶与古树/羁绊丰收收益加成）
+    // 计算收获结果（品质 × 农场品阶倍率 × 古树/羁绊丰收收益加成）
     const quality = tile.crop.quality;
     const buffs = this.gameState.getFarmBuffSummary();
-    const baseCoins = quality * this.gameConfig.cropHarvestCoinBase;
+    const levelMultiplier = 1 + (Math.max(1, this.gameState.farmLevel || 1) - 1) * 0.35;
+    const baseCoins = quality * this.gameConfig.cropHarvestCoinBase * levelMultiplier;
     const coins = Math.max(1, Math.round(baseCoins * (1 + buffs.harvestBonusPct / 100)));
 
     // 更新状态

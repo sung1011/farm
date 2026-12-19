@@ -53,6 +53,13 @@ export class BeastSpawnSystem {
   }
 
   /**
+   * 初始化时默认生成一只野兽（供新开局或重置存档调用）
+   */
+  public spawnDefaultBeast(): void {
+    this.initializeDefaultBeast();
+  }
+
+  /**
    * 初始化时默认生成一只野兽
    * @private
    */
@@ -71,29 +78,57 @@ export class BeastSpawnSystem {
       return;
     }
 
-    // 生成默认野兽（选择一个基础类型的野兽，如田鼠）
+    // 生成默认野兽（选择一个基础类型的野兽，如田鼠，首只访客给足45秒候场时间）
     const beastType = BeastType.RAT;
-
-    // 默认等级为1
     const level = 1;
-
-    // 使用野兽系统生成野兽
-    this.beastSystem.spawnBeast(beastType, level);
+    const beast = this.beastSystem.spawnBeast(beastType, level, 45);
+    if (beast) {
+      this.lastSpawnTime = Date.now();
+    }
   }
 
   /**
    * 更新系统状态
-   * @param deltaTime 时间间隔（毫秒）
    */
   public update(): void {
     if (!this.isActive) return;
 
     const currentTime = Date.now();
 
+    // 清理超时的场外限时悬赏访客
+    this.checkExpiredOutsideBeasts(currentTime);
+
     // 检查是否达到生成间隔
     if (currentTime - this.lastSpawnTime >= this.spawnInterval) {
       this.spawnBeast();
       this.lastSpawnTime = currentTime;
+    }
+  }
+
+  /**
+   * 检查并移除已超时的场外访客
+   */
+  private checkExpiredOutsideBeasts(currentTime: number): void {
+    const outsideBeasts = this.gameState.outsideBeasts || [];
+    if (outsideBeasts.length === 0) return;
+
+    const expired: typeof outsideBeasts = [];
+    const remaining: typeof outsideBeasts = [];
+
+    for (const beast of outsideBeasts) {
+      if (typeof beast.isVisitorExpired === 'function' && beast.isVisitorExpired(currentTime)) {
+        expired.push(beast);
+      } else {
+        remaining.push(beast);
+      }
+    }
+
+    if (expired.length > 0) {
+      this.gameState.outsideBeasts = remaining;
+      this.gameState.notifyStateChanged();
+      if (this.beastSystem) {
+        expired.forEach(beast => this.beastSystem!.notifyVisitorExpired(beast));
+      }
     }
   }
 
@@ -240,13 +275,14 @@ export class BeastSpawnSystem {
   }
 
   /**
-   * 根据游戏进度确定野兽等级
+   * 根据游戏进度确定野兽等级（随农场等级平滑成长）
    * @returns 野兽等级
    */
   private determineLevel(): number {
-    // 这里可以根据游戏进度、当前关卡等因素决定野兽等级
-    // 简单起见，返回1-3的随机整数
-    return Math.floor(Math.random() * 3) + 1;
+    const farmLevel = Math.max(1, this.gameState.farmLevel || 1);
+    const minLevel = Math.max(1, Math.min(4, Math.floor((farmLevel + 1) / 2)));
+    const maxLevel = Math.min(6, minLevel + 1);
+    return minLevel + Math.floor(Math.random() * (maxLevel - minLevel + 1));
   }
 
   /**

@@ -16,6 +16,7 @@ export class BeastBarRenderer {
   private draggedBeast: Beast | null = null;
   private dragPreviewElement: HTMLElement | null = null;
   private documentDragBound: boolean = false;
+  private countdownTimerId: number | null = null;
 
   constructor(gameState: GameState, eventSystem: EventSystem) {
     this.gameState = gameState;
@@ -23,6 +24,7 @@ export class BeastBarRenderer {
 
     this.initializeView();
     this.bindDocumentDropListenersOnce();
+    this.startCountdownTicker();
 
     this.eventSystem.on(GameEvents.BEAST_ATTACKED, () => this.render());
     this.eventSystem.on(BattleEvents.BEAST_DEFEATED, () => this.render());
@@ -32,6 +34,7 @@ export class BeastBarRenderer {
     });
     this.eventSystem.on(BattleEvents.BEAST_EXITED, () => this.render());
     this.eventSystem.on(BattleEvents.BEAST_SPAWNED, () => this.render());
+    this.eventSystem.on('beast:visitor_expired', () => this.render());
     this.eventSystem.on('beast:satiety_updated', () => this.render());
     this.eventSystem.on('beast:tamed', () => this.render());
 
@@ -58,6 +61,36 @@ export class BeastBarRenderer {
 
     this.eventSystem.on(GameEvents.STATE_UPDATED, () => {
       this.render();
+    });
+  }
+
+  private startCountdownTicker(): void {
+    if (this.countdownTimerId !== null) return;
+    this.countdownTimerId = window.setInterval(() => {
+      this.syncCountdownBadges();
+    }, 500);
+  }
+
+  /**
+   * 仅原地刷新候场异兽的倒计时进度与紧急闪烁样式，不重绘 DOM，避免打断点击或拖拽
+   */
+  private syncCountdownBadges(): void {
+    if (!this.beastBarElement || this.beastBarElement.style.display === 'none') return;
+    const outsideBeasts = this.gameState.outsideBeasts || [];
+    if (outsideBeasts.length === 0) return;
+
+    const now = Date.now();
+    outsideBeasts.forEach((beast) => {
+      const card = this.beastBarElement?.querySelector(`.beast-card[data-beast-id="${beast.id}"]`) as HTMLElement | null;
+      if (!card) return;
+      const remainSec = typeof beast.getRemainingWaitSeconds === 'function' ? beast.getRemainingWaitSeconds(now) : 0;
+      const progress = typeof beast.getWaitProgress === 'function' ? beast.getWaitProgress(now) : 0;
+
+      const fill = card.querySelector('.beast-coin-timer-fill') as HTMLElement | null;
+      if (fill) {
+        fill.style.width = `${Math.round(progress * 100)}%`;
+      }
+      card.classList.toggle('expiring-soon', remainSec > 0 && remainSec <= 10);
     });
   }
 
@@ -106,21 +139,32 @@ export class BeastBarRenderer {
       this.pendingDeployBeastId = null;
     }
 
-    // 顶部黄铜图钉固定的卷轴铭牌
+    const multiLabel = insideBeasts.length >= 3 ? '×2.0' : insideBeasts.length === 2 ? '×1.5' : '';
+
+    // 顶部黄铜图钉固定的卷轴铭牌（实时反映限时悬赏与多兽爆金倍率）
     const plaque = document.createElement('div');
-    plaque.className = 'beast-scroll-plaque';
-    plaque.textContent =
-      outsideBeasts.length > 0
-        ? `森境来客 · 候场 ${outsideBeasts.length}`
-        : insideBeasts.length > 0
-        ? `森境来客 · 田内 ${insideBeasts.length} 只觅食中`
-        : '森境来客 · 即将造访';
+    plaque.className = `beast-scroll-plaque${multiLabel ? ' plaque-boosted' : ''}`;
+    if (multiLabel) {
+      plaque.textContent =
+        outsideBeasts.length > 0
+          ? `田内 ${insideBeasts.length} 只 · 爆金 ${multiLabel} · 候场 ${outsideBeasts.length}`
+          : `田内 ${insideBeasts.length} 只觅食 · 奶住爆金 ${multiLabel}`;
+    } else if (outsideBeasts.length > 0) {
+      plaque.textContent =
+        insideBeasts.length > 0
+          ? `森境悬赏 · 候场 ${outsideBeasts.length} · 奶住爆金`
+          : `森境悬赏 · 候场 ${outsideBeasts.length} · 引入爆金`;
+    } else if (insideBeasts.length > 0) {
+      plaque.textContent = `田内 ${insideBeasts.length} 只觅食 · 奶住作物即爆金`;
+    } else {
+      plaque.textContent = '森境悬赏 · 访客即将造访';
+    }
     this.beastBarElement.appendChild(plaque);
 
     if (outsideBeasts.length === 0) {
       const sockets = document.createElement('div');
       sockets.className = 'beast-empty-sockets';
-      sockets.title = '异兽每隔片刻将从森林边缘现身，点击预览落点或直接拖拽引入沙盘';
+      sockets.title = '异兽每隔片刻将携悬赏金现身，引入田间并奶住作物即可持续爆金与领取悬赏';
       sockets.innerHTML = `
         <div class="beast-socket-ring">${getBeastSocketSvg('paw')}</div>
         <div class="beast-socket-ring">${getBeastSocketSvg('acorn')}</div>
@@ -147,22 +191,39 @@ export class BeastBarRenderer {
   private createBeastElement(beast: Beast): HTMLElement {
     const profile = getBeastVisualProfile(beast.type);
     const isSelected = this.pendingDeployBeastId === beast.id;
+    const now = Date.now();
+    const remainSec = typeof beast.getRemainingWaitSeconds === 'function' ? beast.getRemainingWaitSeconds(now) : 0;
+    const waitProgress = typeof beast.getWaitProgress === 'function' ? beast.getWaitProgress(now) : 1;
+    const bountyCoins = beast.bountyCoins || 45;
+    const bountySeeds = beast.bountySeeds || 1;
+    const isUrgent = remainSec > 0 && remainSec <= 10;
+
     const beastElement = document.createElement('div');
-    beastElement.className = `beast-card beast-card-outside tier-${profile.tierKey}${isSelected ? ' selected-deploy' : ''}`;
+    beastElement.className = `beast-card beast-card-outside tier-${profile.tierKey}${isSelected ? ' selected-deploy' : ''}${isUrgent ? ' expiring-soon' : ''}`;
     beastElement.setAttribute('data-beast-type', beast.type);
     beastElement.setAttribute('data-beast-id', beast.id);
-    beastElement.title = `${profile.name} (Lv.${beast.level}) · 点一次预览落点与范围，再点确认入场（也可直接拖入沙盘）`;
+    beastElement.title = `${profile.name} (Lv.${beast.level}) · 满饱腹悬赏 ${bountyCoins}金币+${bountySeeds}种子 · 剩余${remainSec}s · 点一次预览，再点入场`;
 
     const avatar = document.createElement('div');
     avatar.className = 'beast-avatar';
     avatar.innerHTML = profile.crestSvg;
 
+    const bountyTag = document.createElement('span');
+    bountyTag.className = 'beast-coin-bounty';
+    bountyTag.textContent = `${bountyCoins}金`;
+
     const lvlTag = document.createElement('span');
     lvlTag.className = 'beast-coin-lvl';
     lvlTag.textContent = `L${beast.level}`;
 
+    const timerBar = document.createElement('div');
+    timerBar.className = 'beast-coin-timer-bar';
+    timerBar.innerHTML = `<div class="beast-coin-timer-fill" style="width:${Math.round(waitProgress * 100)}%"></div>`;
+
     beastElement.appendChild(avatar);
+    beastElement.appendChild(bountyTag);
     beastElement.appendChild(lvlTag);
+    beastElement.appendChild(timerBar);
 
     this.setupDragEvents(beastElement, avatar, beast);
     beastElement.addEventListener('click', () => {

@@ -151,7 +151,7 @@ export class Player {
    * @param recruitCost 招募宠物所需的金币数量
    * @returns 招募结果，包含是否成功、获得的宠物（如果成功）和消息
    */
-  recruitRandomPet(gameState: any, recruitCost: number = 2000): { success: boolean; pet?: Pet; message: string } {
+  recruitRandomPet(gameState: any, recruitCost: number = 300): { success: boolean; pet?: Pet; message: string } {
     // 检查金币是否足够
     if (gameState.coins < recruitCost) {
       return {
@@ -328,29 +328,29 @@ export class Player {
         // 普通宠物
         selectedPetType = commonPets[Math.floor(Math.random() * commonPets.length)];
         rarity = '普通';
-        basePrice = 1500;
+        basePrice = 260;
       } else if (rarityRoll < 85 && rarePets.length > 0) {
         // 稀有宠物
         selectedPetType = rarePets[Math.floor(Math.random() * rarePets.length)];
         rarity = '稀有';
-        basePrice = 3000;
+        basePrice = 580;
       } else if (rarityRoll < 97 && epicPets.length > 0) {
         // 史诗宠物
         selectedPetType = epicPets[Math.floor(Math.random() * epicPets.length)];
         rarity = '史诗';
-        basePrice = 6000;
+        basePrice = 1200;
       } else if (legendaryPets.length > 0) {
         // 传说宠物
         selectedPetType = legendaryPets[Math.floor(Math.random() * legendaryPets.length)];
         rarity = '传说';
-        basePrice = 12000;
+        basePrice = 2600;
       } else {
         // 如果某个类别没有宠物，回退到普通宠物
         selectedPetType = commonPets.length > 0 ?
           commonPets[Math.floor(Math.random() * commonPets.length)] :
           PetType.DILIGENT_DOG;
         rarity = '普通';
-        basePrice = 1500;
+        basePrice = 260;
       }
 
       // 添加价格浮动（±20%）
@@ -416,12 +416,12 @@ export class Player {
    * @returns 是否更新成功
    */
   updateVisibleBonds(forceRefresh: boolean = false, gameState: any): boolean {
-    // 如果强制刷新，需要消耗100金币
+    // 如果强制刷新，需要消耗30金币
     if (forceRefresh) {
-      if (gameState.coins < 100) {
+      if (gameState.coins < 30) {
         return false; // 金币不足
       }
-      gameState.updateCoins(-100);
+      gameState.updateCoins(-30);
     }
     const allUnactivatedBonds = this.petBonds.filter(bond =>
         !this.activatedBonds.includes(bond.id)

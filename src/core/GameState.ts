@@ -1,5 +1,7 @@
 import { TileType, PetType } from '../constants/GameConstants';
 import { Tile } from '../entities/Tile';
+import { Crop } from '../entities/Crop';
+import { Pet } from '../entities/Pet';
 import { v4 as uuidv4 } from 'uuid';
 import { Beast } from '../entities/Beast';
 import { EventSystem } from '../systems/EventSystem';
@@ -29,6 +31,13 @@ export interface FarmBuffSummary {
   activeBondCount: number;
 }
 
+export interface OfflineProgressResult {
+  elapsedSeconds: number;
+  grewCount: number;
+  maturedCount: number;
+  leveledUp: boolean;
+}
+
 /**
  * 游戏状态类
  * 负责管理游戏状态，并直接处理相关事件
@@ -54,13 +63,14 @@ export class GameState {
   private _farmUpgradeStartTime: number | null = null; // 升级开始时间
   private _farmUpgradeEndTime: number | null = null; // 升级结束时间
   private _isUpgrading: boolean = false; // 是否正在升级中
+  private _upgradeTimeoutId: number | null = null; // 当前升级倒计时定时器
 
   // 玩家状态
   private _player: Player | null = null;
 
   // 古树天赋状态（单一数据源，供 TalentRenderer / BottomNav / 核心玩法共享）
   private _unlockedTalents: Set<string> = new Set();
-  private _availableTalentPoints: number = 3;
+  private _availableTalentPoints: number = 1;
 
   // UI状态
   private _activePage: string = 'farm';
@@ -351,18 +361,8 @@ export class GameState {
     this._skillDeck = Array(this.gameConfig.skillSlots).fill('');
     this._skillDeck[0] = '生命之雨'; // 默认第一个技能
 
-    // 初始化玩家
+    // 初始化玩家（干净开局：0 只初始宠物，通过收服异兽或工坊招募获得）
     this._player = new Player();
-
-    // 添加测试宠物（仅用于测试羁绊功能）
-    this._player.addPet(PetType.DILIGENT_DOG);
-    this._player.addPet(PetType.GARDENER_RABBIT);
-    this._player.addPet(PetType.WEATHER_DUCK);
-    this._player.addPet(PetType.FERTILIZER_CAT);
-    this._player.addPet(PetType.SHIELD_HEDGEHOG);
-    this._player.addPet(PetType.BATTLE_ROOSTER);
-    this._player.addPet(PetType.ARCHER_FOX);
-    this._player.addPet(PetType.ALARM_DOG);
 
     // 确保更新未激活羁绊列表（初始化，不消耗金币）
     console.log('GameState: 初始化未激活羁绊列表');
@@ -639,20 +639,23 @@ export class GameState {
     const timeStr = levelDetails.time;
     let durationMs = 0;
 
-    if (timeStr.includes('min')) {
-      const minutes = parseInt(timeStr.replace('min', ''));
+    if (timeStr.includes('秒')) {
+      const seconds = parseInt(timeStr.replace('秒', ''), 10);
+      durationMs = seconds * 1000;
+    } else if (timeStr.includes('min')) {
+      const minutes = parseInt(timeStr.replace('min', ''), 10);
       durationMs = minutes * 60 * 1000;
     } else if (timeStr.includes('分钟')) {
-      const minutes = parseInt(timeStr.replace('分钟', ''));
+      const minutes = parseInt(timeStr.replace('分钟', ''), 10);
       durationMs = minutes * 60 * 1000;
     } else if (timeStr.includes('小时')) {
-      const hours = parseInt(timeStr.replace('小时', ''));
+      const hours = parseInt(timeStr.replace('小时', ''), 10);
       durationMs = hours * 60 * 60 * 1000;
     } else if (timeStr.includes('天')) {
-      const days = parseInt(timeStr.replace('天', ''));
+      const days = parseInt(timeStr.replace('天', ''), 10);
       durationMs = days * 24 * 60 * 60 * 1000;
     } else if (timeStr.includes('周')) {
-      const weeks = parseInt(timeStr.replace('周', ''));
+      const weeks = parseInt(timeStr.replace('周', ''), 10);
       durationMs = weeks * 7 * 24 * 60 * 60 * 1000;
     }
 
@@ -668,9 +671,28 @@ export class GameState {
     this.notifyStateChanged();
 
     // 设置定时器，在升级完成后自动升级
-    setTimeout(() => {
+    this.scheduleUpgradeTimer(durationMs);
+  }
+
+  /**
+   * 调度农场升级完成定时器（自动清理旧定时器，防止重复触发）
+   */
+  private scheduleUpgradeTimer(delayMs: number): void {
+    this.clearUpgradeTimer();
+    this._upgradeTimeoutId = window.setTimeout(() => {
+      this._upgradeTimeoutId = null;
       this.completeUpgrade();
-    }, durationMs);
+    }, Math.max(100, delayMs));
+  }
+
+  /**
+   * 清理农场升级定时器
+   */
+  private clearUpgradeTimer(): void {
+    if (this._upgradeTimeoutId !== null) {
+      window.clearTimeout(this._upgradeTimeoutId);
+      this._upgradeTimeoutId = null;
+    }
   }
 
   /**
@@ -688,6 +710,8 @@ export class GameState {
       // 还未到达升级结束时间
       return;
     }
+
+    this.clearUpgradeTimer();
 
     // 升级农场等级
     this._farmLevel++;
@@ -857,43 +881,293 @@ export class GameState {
     return index >= 0 && index < this._tiles.length ? this._tiles[index] : null;
   }
 
-  // 状态快照
-  createSnapshot(): Partial<GameState> {
+  // 状态快照（v2 完整序列化：包含作物独立成长/血量/护盾、宠物/羁绊/商店、天赋与升级计时）
+  createSnapshot(): any {
+    const serializedTiles = this._tiles.map(tile => ({
+      index: tile.index,
+      type: tile.type,
+      isLocked: tile.isLocked,
+      stats: { ...tile.stats },
+      crop: tile.crop
+        ? {
+            id: tile.crop.id,
+            quality: tile.crop.quality,
+            growth: tile.crop.growth,
+            maxGrowth: tile.crop.maxGrowth,
+            isWatered: tile.crop.isWatered,
+            stats: { ...tile.crop.stats },
+            hasShield: tile.crop.hasShield,
+            shieldExpirationTime: tile.crop.shieldExpirationTime
+          }
+        : null
+    }));
+
+    const serializedPlayer = this._player
+      ? {
+          id: this._player.id,
+          name: this._player.name,
+          score: this._player.score,
+          level: this._player.level,
+          experience: this._player.experience,
+          experienceToNextLevel: this._player.experienceToNextLevel,
+          pets: this._player.pets.map(pet => ({
+            id: pet.id,
+            type: pet.type,
+            level: pet.level,
+            count: pet.count,
+            isActive: pet.isActive
+          })),
+          activatedBonds: [...this._player.activatedBonds],
+          visibleBonds: [...this._player.visibleBonds],
+          petRecruitShop: {
+            pets: (this._player.petRecruitShop?.pets || []).map(sp => ({ ...sp })),
+            lastRefreshTime: this._player.petRecruitShop?.lastRefreshTime || 0
+          }
+        }
+      : null;
+
     return {
+      version: 2,
+      savedAt: Date.now(),
       mana: this._mana,
       maxMana: this._maxMana,
+      healingMana: this._healingMana,
       coins: this._coins,
       seeds: this._seeds,
-      tiles: this._tiles.map(tile => {
-        const newTile = new Tile(tile.index);
-        return Object.assign(newTile, tile);
-      }),
-      farmers: this._farmers.map(farmer => ({ ...farmer })),
       farmLevel: this._farmLevel,
+      farmUpgradeOrders: this._farmUpgradeOrders,
+      isUpgrading: this._isUpgrading,
+      farmUpgradeStartTime: this._farmUpgradeStartTime,
+      farmUpgradeEndTime: this._farmUpgradeEndTime,
+      unlockedTalents: Array.from(this._unlockedTalents),
+      availableTalentPoints: this._availableTalentPoints,
       activePage: this._activePage,
       activeSkill: this._activeSkill,
       skillDeck: [...this._skillDeck],
-      beasts: this._beasts
+      tiles: serializedTiles,
+      player: serializedPlayer
     };
   }
 
-  // 从快照恢复
-  restoreFromSnapshot(snapshot: Partial<GameState>): void {
-    if (snapshot.mana !== undefined) this._mana = snapshot.mana;
-    if (snapshot.maxMana !== undefined) this._maxMana = snapshot.maxMana;
-    if (snapshot.coins !== undefined) this._coins = snapshot.coins;
-    if (snapshot.seeds !== undefined) this._seeds = snapshot.seeds;
-    if (snapshot.farmers !== undefined) this._farmers = snapshot.farmers;
-    if (snapshot.tiles !== undefined) this._tiles = snapshot.tiles;
-    if (snapshot.farmLevel !== undefined) this._farmLevel = snapshot.farmLevel;
-    if (snapshot.activePage !== undefined) this._activePage = snapshot.activePage;
-    if (snapshot.activeSkill !== undefined) this._activeSkill = snapshot.activeSkill;
-    if (snapshot.skillDeck !== undefined) this._skillDeck = snapshot.skillDeck;
-    if (snapshot.beasts !== undefined) this._beasts = snapshot.beasts;
+  // 从快照恢复（完整还原 Tile / Crop / Player / Pet 类实例，避免原型方法丢失）
+  restoreFromSnapshot(snapshot: any): void {
+    if (!snapshot || typeof snapshot !== 'object') return;
+
+    this.clearUpgradeTimer();
+
+    if (typeof snapshot.mana === 'number') this._mana = snapshot.mana;
+    if (typeof snapshot.maxMana === 'number') this._maxMana = snapshot.maxMana;
+    if (typeof snapshot.healingMana === 'number') this._healingMana = snapshot.healingMana;
+    if (typeof snapshot.coins === 'number') this._coins = Math.max(0, Math.floor(snapshot.coins));
+    if (typeof snapshot.seeds === 'number') this._seeds = Math.max(0, Math.floor(snapshot.seeds));
+    if (typeof snapshot.farmLevel === 'number') {
+      const maxLv = this.gameConfig?.farmLevelDetails?.length || 10;
+      this._farmLevel = Math.max(1, Math.min(maxLv, Math.floor(snapshot.farmLevel)));
+    }
+    if (typeof snapshot.farmUpgradeOrders === 'number') {
+      this._farmUpgradeOrders = Math.max(0, Math.floor(snapshot.farmUpgradeOrders));
+    }
+    if (typeof snapshot.isUpgrading === 'boolean') this._isUpgrading = snapshot.isUpgrading;
+    if (snapshot.farmUpgradeStartTime !== undefined) this._farmUpgradeStartTime = snapshot.farmUpgradeStartTime;
+    if (snapshot.farmUpgradeEndTime !== undefined) this._farmUpgradeEndTime = snapshot.farmUpgradeEndTime;
+
+    if (Array.isArray(snapshot.unlockedTalents)) {
+      this._unlockedTalents = new Set(snapshot.unlockedTalents.filter((id: any) => typeof id === 'string'));
+    }
+    if (typeof snapshot.availableTalentPoints === 'number') {
+      this._availableTalentPoints = Math.max(0, Math.floor(snapshot.availableTalentPoints));
+    }
+    if (typeof snapshot.activeSkill === 'string') this._activeSkill = snapshot.activeSkill;
+    if (Array.isArray(snapshot.skillDeck) && snapshot.skillDeck.length > 0) {
+      this._skillDeck = [...snapshot.skillDeck];
+    }
+
+    // 每次重新进入默认落在农田主页面，避免卡在弹窗或子页
+    this._activePage = 'farm';
+
+    // 还原地块与作物实例（不恢复临时在场异兽，防止旧战斗态残留）
+    if (Array.isArray(snapshot.tiles) && snapshot.tiles.length > 0) {
+      this._tiles = snapshot.tiles.map((rawTile: any, idx: number) => {
+        const tileIndex = typeof rawTile?.index === 'number' ? rawTile.index : idx;
+        const tile = new Tile(tileIndex);
+        tile.type = rawTile?.type || TileType.EMPTY;
+        tile.isLocked = Boolean(rawTile?.isLocked);
+        if (rawTile?.stats) {
+          tile.stats = {
+            ...tile.stats,
+            health: typeof rawTile.stats.health === 'number' ? rawTile.stats.health : tile.stats.health,
+            maxHealth: typeof rawTile.stats.maxHealth === 'number' ? rawTile.stats.maxHealth : tile.stats.maxHealth,
+            attack: typeof rawTile.stats.attack === 'number' ? rawTile.stats.attack : tile.stats.attack,
+            defense: typeof rawTile.stats.defense === 'number' ? rawTile.stats.defense : tile.stats.defense
+          };
+        }
+
+        if (tile.type === TileType.CROP && rawTile?.crop) {
+          const rawCrop = rawTile.crop;
+          const crop = new Crop(
+            typeof rawCrop.quality === 'number' ? rawCrop.quality : 1,
+            typeof rawCrop.stats?.health === 'number' ? rawCrop.stats.health : 100,
+            typeof rawCrop.growth === 'number' ? rawCrop.growth : 0
+          );
+          if (typeof rawCrop.id === 'string') crop.id = rawCrop.id;
+          if (typeof rawCrop.maxGrowth === 'number') crop.maxGrowth = rawCrop.maxGrowth;
+          crop.isWatered = Boolean(rawCrop.isWatered);
+          if (rawCrop.stats) {
+            crop.stats = {
+              ...crop.stats,
+              health: typeof rawCrop.stats.health === 'number' ? rawCrop.stats.health : crop.stats.health,
+              maxHealth: typeof rawCrop.stats.maxHealth === 'number' ? rawCrop.stats.maxHealth : crop.stats.maxHealth,
+              defense: typeof rawCrop.stats.defense === 'number' ? rawCrop.stats.defense : crop.stats.defense
+            };
+          }
+          crop.hasShield = Boolean(rawCrop.hasShield);
+          crop.shieldExpirationTime = typeof rawCrop.shieldExpirationTime === 'number' ? rawCrop.shieldExpirationTime : 0;
+          crop.updateShieldStatus();
+          tile.crop = crop;
+        } else if (tile.type === TileType.CROP) {
+          tile.type = TileType.EMPTY;
+          tile.crop = null;
+        }
+
+        tile.beast = null;
+        return tile;
+      });
+    }
+
+    // 还原玩家、牧灵伙伴、羁绊与招募商店
+    if (snapshot.player && typeof snapshot.player === 'object') {
+      const rawPlayer = snapshot.player;
+      const player = new Player(typeof rawPlayer.name === 'string' ? rawPlayer.name : '农场主');
+      if (typeof rawPlayer.id === 'string') player.id = rawPlayer.id;
+      if (typeof rawPlayer.score === 'number') player.score = rawPlayer.score;
+      if (typeof rawPlayer.level === 'number') player.level = rawPlayer.level;
+      if (typeof rawPlayer.experience === 'number') player.experience = rawPlayer.experience;
+      if (typeof rawPlayer.experienceToNextLevel === 'number') {
+        player.experienceToNextLevel = rawPlayer.experienceToNextLevel;
+      }
+
+      player.pets = [];
+      if (Array.isArray(rawPlayer.pets)) {
+        for (const rawPet of rawPlayer.pets) {
+          if (rawPet && rawPet.type) {
+            const pet = new Pet(
+              rawPet.type as PetType,
+              typeof rawPet.level === 'number' ? rawPet.level : 1,
+              typeof rawPet.count === 'number' ? rawPet.count : 1
+            );
+            if (typeof rawPet.id === 'string') pet.id = rawPet.id;
+            if (typeof rawPet.isActive === 'boolean') pet.isActive = rawPet.isActive;
+            player.pets.push(pet);
+          }
+        }
+      }
+
+      if (Array.isArray(rawPlayer.activatedBonds)) {
+        player.activatedBonds = [...rawPlayer.activatedBonds];
+        player.petBonds.forEach(bond => {
+          bond.isActivated = player.activatedBonds.includes(bond.id);
+        });
+      }
+      if (Array.isArray(rawPlayer.visibleBonds) && rawPlayer.visibleBonds.length > 0) {
+        player.visibleBonds = rawPlayer.visibleBonds.filter(
+          (id: string) => !player.activatedBonds.includes(id)
+        );
+      }
+      if (player.visibleBonds.length < 3) {
+        const extra = player.petBonds
+          .filter(b => !player.activatedBonds.includes(b.id) && !player.visibleBonds.includes(b.id))
+          .slice(0, 3 - player.visibleBonds.length);
+        extra.forEach(b => player.visibleBonds.push(b.id));
+      }
+
+      if (rawPlayer.petRecruitShop && Array.isArray(rawPlayer.petRecruitShop.pets) && rawPlayer.petRecruitShop.pets.length > 0) {
+        player.petRecruitShop = {
+          pets: rawPlayer.petRecruitShop.pets.map((sp: any) => ({
+            type: sp.type as PetType,
+            price: typeof sp.price === 'number' ? sp.price : 260,
+            rarity: typeof sp.rarity === 'string' ? sp.rarity : '普通'
+          })),
+          lastRefreshTime: typeof rawPlayer.petRecruitShop.lastRefreshTime === 'number'
+            ? rawPlayer.petRecruitShop.lastRefreshTime
+            : Date.now()
+        };
+      }
+
+      this._player = player;
+    }
+
+    // 重置农夫工作态与临时在场异兽列表
+    this._farmers.forEach(f => {
+      f.status = 'idle';
+      f.targetTileIndex = null;
+      f.workStartTime = null;
+      f.workDuration = null;
+    });
+    this._insideBeasts = [];
+    this._outsideBeasts = [];
+    this._beasts = [];
+
+    // 若农场仍在扩建升级倒计时中，重新挂载剩余定时器
+    if (this._isUpgrading && this._farmUpgradeEndTime) {
+      const remainingMs = this._farmUpgradeEndTime - Date.now();
+      if (remainingMs > 0) {
+        this.scheduleUpgradeTimer(remainingMs);
+      }
+    }
   }
 
-  // 重置状态
+  /**
+   * 结算离线期间的作物生长与果园扩建完成（最长结算 4 小时）
+   */
+  public applyOfflineProgress(savedAt: number): OfflineProgressResult {
+    const now = Date.now();
+    const rawElapsedSeconds = Math.max(0, Math.floor((now - savedAt) / 1000));
+    const cappedSeconds = Math.min(rawElapsedSeconds, 4 * 3600);
+
+    let grewCount = 0;
+    let maturedCount = 0;
+    let leveledUp = false;
+
+    // 1. 结算已到期的果园升级
+    if (this._isUpgrading && this._farmUpgradeEndTime && now >= this._farmUpgradeEndTime) {
+      this.completeUpgrade();
+      leveledUp = true;
+    }
+
+    // 2. 结算离线作物生长
+    if (cappedSeconds >= 3 && this.gameConfig?.cropGrowthEnabled) {
+      const buffs = this.getFarmBuffSummary();
+      const effectiveGrowthRate = this.gameConfig.cropBaseGrowthRate * (1 + buffs.growthSpeedPct / 100);
+
+      for (const tile of this._tiles) {
+        if (tile.type === TileType.CROP && tile.crop && !tile.crop.isFruit() && tile.crop.stats.health > 0) {
+          const added = tile.crop.advanceGrowth(effectiveGrowthRate, cappedSeconds);
+          if (added > 0) {
+            grewCount++;
+            if (tile.crop.isFruit()) {
+              maturedCount++;
+            }
+          }
+        }
+      }
+    }
+
+    if (grewCount > 0 || maturedCount > 0 || leveledUp) {
+      this.notifyStateChanged();
+    }
+
+    return {
+      elapsedSeconds: rawElapsedSeconds,
+      grewCount,
+      maturedCount,
+      leveledUp
+    };
+  }
+
+  // 重置状态（完整清空升级计时、天赋、在场/候场异兽并恢复干净开局）
   reset(): void {
+    this.clearUpgradeTimer();
+
     if (this.gameConfig) {
       this._mana = this.gameConfig.initialMagic;
       this._maxMana = this.gameConfig.maxMagic;
@@ -906,12 +1180,22 @@ export class GameState {
       this._seeds = 0;
     }
 
+    this._healingMana = this._maxHealingMana;
     this._farmers = [];
     this._tiles = [];
     this._beasts = [];
+    this._insideBeasts = [];
+    this._outsideBeasts = [];
     this._farmLevel = 1;
+    this._farmUpgradeOrders = 0;
+    this._farmUpgradeStartTime = null;
+    this._farmUpgradeEndTime = null;
+    this._isUpgrading = false;
+    this._unlockedTalents = new Set();
+    this._availableTalentPoints = 1;
     this._activePage = 'farm';
     this.initializeState();
+    this.notifyStateChanged();
   }
 
   /**

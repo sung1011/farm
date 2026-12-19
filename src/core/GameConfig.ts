@@ -23,7 +23,7 @@ export class GameConfig {
   gridCols: number = 6;
 
   // 初始金币数量
-  initialGold: number = 10000;
+  initialGold: number = 120;
 
   // 初始生命值
   initialHealth: number = 100;
@@ -34,8 +34,8 @@ export class GameConfig {
   // 杂草清理时间系数（每点血量多少毫秒）
   weedClearTimePerHealth: number = 100; // 每点血量需要100毫秒
 
-  // 作物收获金币基础值（每点品质给予的金币）
-  cropHarvestCoinBase: number = 5; // 每点品质给予5个金币
+  // 作物收获金币基础值（每点品质给予的基础金币，随农场等级额外加成）
+  cropHarvestCoinBase: number = 12;
 
   // 物品掉落相关概率参数
   seedDropBaseChance: number = 0.5;      // 种子掉落基础概率
@@ -83,23 +83,23 @@ export class GameConfig {
   initialWater: number = 100;
 
   // 初始种子数量
-  initialSeeds: number = 20;
+  initialSeeds: number = 15;
 
   // 初始农民数量
   initialFarmers: number = 10;
 
-  // 农场等级详情配置
+  // 农场等级详情配置（平滑休闲成长曲线：前几阶秒级反馈，高阶分钟级沉淀）
   farmLevelDetails: FarmLevelDetail[] = [
-    { level: 1, quality: '低级果实', color: '灰色', fruit: '萝卜', orders: 1, coins: 100, time: '1分钟', weights: '79,15,5,1', colorHex: '#a0a0a0' },
-    { level: 2, quality: '优质果实', color: '绿色', fruit: '西瓜', orders: 2, coins: 500, time: '5分钟', weights: '30,40,19,10,1', colorHex: '#209020' },
-    { level: 3, quality: '高级果实', color: '蓝色', fruit: '蓝莓', orders: 3, coins: 1000, time: '30分钟', weights: '10,20,30,19,10,1', colorHex: '#2020d0' },
-    { level: 4, quality: '精品果实', color: '紫色', fruit: '葡萄', orders: 4, coins: 5000, time: '1小时', weights: '0,10,20,25,20,10,5', colorHex: '#d020d0' },
-    { level: 5, quality: '稀有果实', color: '橙色', fruit: '橙子', orders: 5, coins: 10000, time: '2小时', weights: '0,0,5,10,20,25,10,5', colorHex: '#e0a000' },
-    { level: 6, quality: '珍稀果实', color: '金色', fruit: '柠檬', orders: 5, coins: 50000, time: '12小时', weights: '0,0,0,5,10,20,25,10,5', colorHex: '#ffd700' },
-    { level: 7, quality: '超级果实', color: '红色', fruit: '苹果', orders: 5, coins: 100000, time: '1天', weights: '0,0,0,0,5,10,20,25,10,5', colorHex: '#ff0000' },
-    { level: 8, quality: '魔法果实', color: '粉色', fruit: '桃子', orders: 5, coins: 500000, time: '3天', weights: '0,0,0,0,0,5,10,20,25,10', colorHex: '#ffc0cb' },
-    { level: 9, quality: '神奇果实', color: '蓝绿色', fruit: '奇异果', orders: 5, coins: 1000000, time: '1周', weights: '0,0,0,0,0,0,5,10,20,25,10', colorHex: '#20b2aa' },
-    { level: 10, quality: '传说果实', color: '亮金色', fruit: '菠萝', orders: 5, coins: 10000000, time: '2周', weights: '0,0,0,0,0,0,0,5,10,20,25,10', colorHex: '#ffd700' }
+    { level: 1, quality: '低级果实', color: '灰色', fruit: '萝卜', orders: 1, coins: 80, time: '10秒', weights: '79,15,5,1', colorHex: '#a0a0a0' },
+    { level: 2, quality: '优质果实', color: '绿色', fruit: '西瓜', orders: 2, coins: 150, time: '25秒', weights: '30,40,19,10,1', colorHex: '#209020' },
+    { level: 3, quality: '高级果实', color: '蓝色', fruit: '蓝莓', orders: 2, coins: 320, time: '45秒', weights: '10,20,30,19,10,1', colorHex: '#2020d0' },
+    { level: 4, quality: '精品果实', color: '紫色', fruit: '葡萄', orders: 3, coins: 600, time: '1分钟', weights: '0,10,20,25,20,10,5', colorHex: '#d020d0' },
+    { level: 5, quality: '稀有果实', color: '橙色', fruit: '橙子', orders: 3, coins: 1200, time: '2分钟', weights: '0,0,5,10,20,25,10,5', colorHex: '#e0a000' },
+    { level: 6, quality: '珍稀果实', color: '金色', fruit: '柠檬', orders: 4, coins: 2200, time: '3分钟', weights: '0,0,0,5,10,20,25,10,5', colorHex: '#ffd700' },
+    { level: 7, quality: '超级果实', color: '红色', fruit: '苹果', orders: 4, coins: 4000, time: '5分钟', weights: '0,0,0,0,5,10,20,25,10,5', colorHex: '#ff0000' },
+    { level: 8, quality: '魔法果实', color: '粉色', fruit: '桃子', orders: 4, coins: 7500, time: '7分钟', weights: '0,0,0,0,0,5,10,20,25,10', colorHex: '#ffc0cb' },
+    { level: 9, quality: '神奇果实', color: '蓝绿色', fruit: '奇异果', orders: 5, coins: 12000, time: '10分钟', weights: '0,0,0,0,0,0,5,10,20,25,10', colorHex: '#20b2aa' },
+    { level: 10, quality: '传说果实', color: '亮金色', fruit: '菠萝', orders: 5, coins: 25000, time: '15分钟', weights: '0,0,0,0,0,0,0,5,10,20,25,10', colorHex: '#ffd700' }
   ];
 
   /**

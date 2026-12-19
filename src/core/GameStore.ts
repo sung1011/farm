@@ -13,10 +13,14 @@ type Observer<T = any> = (data: T) => void;
  * 通过监听GameState的状态变化来更新自身
  */
 export class GameStore {
+  private static readonly STORAGE_KEY = 'farm_save_v2';
+  private static readonly LEGACY_STORAGE_KEY = 'gameState';
+
   private state: GameState;
   private observers: Map<EventType, Observer[]>;
-  // private previousState: Partial<GameState>; // 暂时注释未使用的属性
   private eventSystem: EventSystem | null = null;
+  private autoSaveTimer: number | null = null;
+  private autoSaveEnabled: boolean = false;
   
   /**
    * 构造函数
@@ -32,7 +36,6 @@ export class GameStore {
     }
     
     this.observers = new Map();
-    // this.previousState = this.state.createSnapshot(); // 暂时注释未使用的属性
     
     // 设置事件系统和事件监听
     if (eventSystem) {
@@ -49,10 +52,41 @@ export class GameStore {
     
     // 监听GameState发出的状态修改事件
     this.eventSystem.on('state:modified', (state: GameState) => {
-      // this.previousState = this.state.createSnapshot(); // 暂时注释未使用的属性
       this.state = state;
       this.notifyObservers('state:updated', this.state);
+      if (this.autoSaveEnabled) {
+        this.scheduleAutoSave();
+      }
     });
+  }
+
+  /**
+   * 启用/暂停自动存档（启动加载或重置时暂避覆盖）
+   */
+  enableAutoSave(): void {
+    this.autoSaveEnabled = true;
+  }
+
+  disableAutoSave(): void {
+    this.autoSaveEnabled = false;
+    if (this.autoSaveTimer !== null) {
+      window.clearTimeout(this.autoSaveTimer);
+      this.autoSaveTimer = null;
+    }
+  }
+
+  /**
+   * 节流调度自动存档
+   */
+  scheduleAutoSave(delayMs: number = 1200): void {
+    if (!this.autoSaveEnabled) return;
+    if (this.autoSaveTimer !== null) {
+      return;
+    }
+    this.autoSaveTimer = window.setTimeout(() => {
+      this.autoSaveTimer = null;
+      this.saveToLocalStorage();
+    }, delayMs);
   }
   
   /**
@@ -67,10 +101,7 @@ export class GameStore {
    * 更新游戏状态
    * @param update 状态更新对象
    */
-  setState(update: Partial<GameState>): void {
-    // 保存更新前的状态
-    // this.previousState = this.state.createSnapshot(); // 暂时注释未使用的属性
-    
+  setState(update: any): void {
     // 更新状态
     this.state.restoreFromSnapshot(update);
     
@@ -128,39 +159,58 @@ export class GameStore {
   /**
    * 保存游戏状态到本地存储
    */
-  saveToLocalStorage(): void {
+  saveToLocalStorage(): boolean {
     try {
-      const serializedState = JSON.stringify(this.state.createSnapshot());
-      localStorage.setItem('gameState', serializedState);
+      const snapshot = this.state.createSnapshot();
+      const serializedState = JSON.stringify(snapshot);
+      localStorage.setItem(GameStore.STORAGE_KEY, serializedState);
       
-      this.notifyObservers('state:saved', null);
+      this.notifyObservers('state:saved', snapshot);
+      return true;
     } catch (error) {
       console.error('Failed to save state to localStorage:', error);
       this.notifyObservers('state:save:error', error);
+      return false;
     }
   }
   
   /**
    * 从本地存储加载游戏状态
-   * @returns 是否成功加载
+   * @returns 加载结果与上次保存时间戳
    */
-  loadFromLocalStorage(): boolean {
+  loadFromLocalStorage(): { loaded: boolean; savedAt: number | null } {
     try {
-      const serializedState = localStorage.getItem('gameState');
+      const serializedState = localStorage.getItem(GameStore.STORAGE_KEY);
       
       if (serializedState) {
         const loadedState = JSON.parse(serializedState);
-        this.setState(loadedState);
-        
-        this.notifyObservers('state:loaded', this.state);
-        return true;
+        if (loadedState && loadedState.version === 2) {
+          this.setState(loadedState);
+          this.notifyObservers('state:loaded', this.state);
+          return {
+            loaded: true,
+            savedAt: typeof loadedState.savedAt === 'number' ? loadedState.savedAt : null
+          };
+        }
       }
       
-      return false;
+      return { loaded: false, savedAt: null };
     } catch (error) {
       console.error('Failed to load state from localStorage:', error);
       this.notifyObservers('state:load:error', error);
-      return false;
+      return { loaded: false, savedAt: null };
+    }
+  }
+
+  /**
+   * 清除本地存档数据
+   */
+  clearSavedState(): void {
+    try {
+      localStorage.removeItem(GameStore.STORAGE_KEY);
+      localStorage.removeItem(GameStore.LEGACY_STORAGE_KEY);
+    } catch (error) {
+      console.error('Failed to clear localStorage save:', error);
     }
   }
   
@@ -168,10 +218,8 @@ export class GameStore {
    * 重置游戏状态
    */
   resetState(): void {
-    // this.previousState = this.state.createSnapshot(); // 暂时注释未使用的属性
-    this.state = new GameState();
-    // this.previousState = this.state.createSnapshot(); // 暂时注释未使用的属性
-    
+    this.clearSavedState();
+    this.state.reset();
     this.notifyObservers('state:reset', this.state);
   }
-} 
+}

@@ -120,6 +120,33 @@ export class Game {
   start(): void {
     console.log('启动游戏...');
 
+    // 启动前先尝试从本地加载 v2 存档并结算离线生长/扩建进度
+    const loadResult = this.gameStore.loadFromLocalStorage();
+    let offlineSummary: { elapsedSeconds: number; grewCount: number; maturedCount: number; leveledUp: boolean } | null = null;
+    if (loadResult.loaded) {
+      if (loadResult.savedAt) {
+        offlineSummary = this.gameState.applyOfflineProgress(loadResult.savedAt);
+      }
+      // 读档后确保场外有初始限时访客，避免空等
+      if (this.gameState.outsideBeasts.length === 0) {
+        this.beastSpawnSystem.spawnDefaultBeast();
+      }
+    }
+
+    // 开启事件节流自动存档，并附加 10 秒定期存档与离开页面保底存档
+    this.gameStore.enableAutoSave();
+    window.setInterval(() => {
+      this.gameStore.saveToLocalStorage();
+    }, 10000);
+    window.addEventListener('beforeunload', () => {
+      this.gameStore.saveToLocalStorage();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        this.gameStore.saveToLocalStorage();
+      }
+    });
+
     // 设置魔力恢复定时器
     const manaRegenInterval = 1000 / (this.gameConfig.magicRegenRate / 60);
     setInterval(() => {
@@ -180,6 +207,25 @@ export class Game {
 
     // 发送游戏初始化完成事件
     this.eventSystem.emit(GameEvents.GAME_INITIALIZED, null);
+
+    // 若存在离线收益，欢迎回归并汇总结算结果
+    if (offlineSummary && (offlineSummary.maturedCount > 0 || offlineSummary.grewCount > 0 || offlineSummary.leveledUp)) {
+      const parts: string[] = [];
+      if (offlineSummary.maturedCount > 0) {
+        parts.push(`${offlineSummary.maturedCount} 株仙果已成熟`);
+      } else if (offlineSummary.grewCount > 0) {
+        parts.push(`${offlineSummary.grewCount} 株作物茁壮成长`);
+      }
+      if (offlineSummary.leveledUp) {
+        parts.push(`果园已晋升至 Lv.${this.gameState.farmLevel}`);
+      }
+      const mins = Math.floor(offlineSummary.elapsedSeconds / 60);
+      const timeLabel = mins >= 1 ? `离开 ${mins} 分钟` : `离开 ${offlineSummary.elapsedSeconds} 秒`;
+      this.eventSystem.emit('message:show', {
+        type: 'success',
+        content: `欢迎回到农场（${timeLabel}）：${parts.join('，')}！`
+      });
+    }
 
     console.log('游戏启动完成');
   }
@@ -260,6 +306,12 @@ export class Game {
         this.effectsRenderer.playHarvestBurst(action.tileIndex, coinsGained);
       } else if (action.type === 'plant') {
         this.effectsRenderer.playPlantSproutPop(action.tileIndex);
+        const q = action.details?.cropQuality ?? 1;
+        if (q >= 2) {
+          const tierLabels = ['凡品', '良品', '优品', '珍品', '灵品', '仙品', '圣品', '神品', '天品', '传说'];
+          const label = tierLabels[Math.min(tierLabels.length - 1, q - 1)] || `${q}星`;
+          this.effectsRenderer.spawnFloatingBadge(action.tileIndex, `✨ ${label}幼苗`, q >= 3 ? 'crit' : 'nature', 120);
+        }
       }
 
       this.topBarRenderer.update();
@@ -346,6 +398,49 @@ export class Game {
         this.effectsRenderer.playBeastAttackSlash(data.targetIndex, data.damage, data.attackType);
       }
     });
+
+    // 奶住即爆金：作物顶住异兽攻击存活后的即时金币飘字反馈
+    this.eventSystem.on(
+      'battle:crop_survived_reward',
+      (data: { tileIndex: number; coins: number; multiMult?: number; shielded?: boolean }) => {
+        if (typeof data?.tileIndex === 'number' && data.tileIndex >= 0 && data.coins > 0) {
+          const prefix = data.shielded ? '🛡️ 护盾格挡 ' : '💰 奶住 ';
+          const multSuffix = data.multiMult && data.multiMult > 1 ? ` (×${data.multiMult})` : '';
+          this.effectsRenderer.spawnFloatingBadge(
+            data.tileIndex,
+            `${prefix}+${data.coins}金${multSuffix}`,
+            'crit',
+            180
+          );
+        }
+        this.topBarRenderer.update();
+      }
+    );
+
+    // 满饱腹悬赏结算反馈（金币 + 良种）
+    this.eventSystem.on(
+      'beast:bounty_claimed',
+      (data: { beast: any; tileIndex: number; coins: number; seeds: number; tamed: boolean; multiMult?: number }) => {
+        const beastName = data?.beast ? getBeastVisualProfile(data.beast.type).name : '森林异兽';
+        if (typeof data?.tileIndex === 'number' && data.tileIndex >= 0) {
+          this.effectsRenderer.spawnFloatingBadge(
+            data.tileIndex,
+            `🏆 悬赏 +${data.coins}金 · +${data.seeds}种`,
+            'crit',
+            60
+          );
+        }
+        const multTag = data?.multiMult && data.multiMult > 1 ? `（多兽×${data.multiMult}）` : '';
+        this.eventSystem.emit('message:show', {
+          type: 'success',
+          content: data.tamed
+            ? `收服「${beastName}」悬赏加成${multTag}：+${data.coins} 金币，+${data.seeds} 枚良种！`
+            : `「${beastName}」满腹而归，结算悬赏${multTag}：+${data.coins} 金币，+${data.seeds} 枚良种！`
+        });
+        this.topBarRenderer.update();
+        this.sidePanelRenderer.update();
+      }
+    );
 
     // 处理野兽目标选择事件
     this.eventSystem.on('battle:target_selected', (data: { targetIndex: number, beastType: string }) => {
@@ -494,6 +589,42 @@ export class Game {
       }
 
       this.petRenderer.render();
+    });
+
+    // 手动保存进度
+    this.eventSystem.on('game:manual_save', () => {
+      const ok = this.gameStore.saveToLocalStorage();
+      this.eventSystem.emit('message:show', {
+        type: ok ? 'success' : 'error',
+        content: ok ? '💾 当前田园进度已保存至本地' : '保存进度失败，请检查浏览器存储权限'
+      });
+    });
+
+    // 重置存档（清空本地存储并还原干净初始开局）
+    this.eventSystem.on('game:reset_save', () => {
+      this.gameStore.disableAutoSave();
+      this.gameStore.clearSavedState();
+      this.gameState.reset();
+      this.beastSpawnSystem.spawnDefaultBeast();
+      this.gameStore.enableAutoSave();
+      this.gameStore.saveToLocalStorage();
+
+      // 全量刷新所有渲染器与 UI 状态
+      this.farmRenderer.forceRender();
+      this.topBarRenderer.forceRender();
+      this.bottomNavRenderer.forceRender();
+      this.sidePanelRenderer.forceRender();
+      this.petRenderer.forceRender();
+      this.seedRenderer.forceRender();
+      this.talentRenderer.forceRender();
+      this.healingSkillSlotsRenderer.forceRender();
+      this.beastBarRenderer.render();
+      this.uiManager.updateUI();
+
+      this.eventSystem.emit('message:show', {
+        type: 'success',
+        content: '🗑️ 存档已重置，开启全新田园旅程！'
+      });
     });
 
     console.log('事件处理器设置完成');

@@ -910,7 +910,7 @@ export class PetRenderer {
     recruitContainer.innerHTML = `
       <div class="recruit-shop-bar">
         <p>每次刷新工坊将到访 <strong>3 位</strong> 不同品阶的牧灵伙伴，可直接结缘招募。</p>
-        <button class="refresh-btn" type="button">刷新访客 (1000 金币)</button>
+        <button class="refresh-btn" type="button">刷新访客 (120 金币)</button>
       </div>
       <div class="recruit-items" id="shop-pets"></div>
     `;
@@ -964,11 +964,11 @@ export class PetRenderer {
 
     const refreshBtn = container.querySelector('.refresh-btn');
     refreshBtn?.addEventListener('click', () => {
-      if (this.gameState.coins < 1000) {
-        ToastUtil.error('金币不足，刷新工坊需要 1000 金币。');
+      if (this.gameState.coins < 120) {
+        ToastUtil.error('金币不足，刷新工坊需要 120 金币。');
         return;
       }
-      this.gameState.updateCoins(-1000);
+      this.gameState.updateCoins(-120);
       player.refreshRecruitShop();
       this.renderShopPets(container);
       ToastUtil.success('招募工坊迎来了新的牧灵访客！');
@@ -1086,7 +1086,7 @@ export class PetRenderer {
     bondCountInfo.className = 'bond-count-info';
     bondCountInfo.innerHTML = `
       <span>已激活羁绊: ${player.activatedBonds.length} / ${player.petBonds.length}</span>
-      <button class="refresh-bonds-btn" type="button">换一批羁绊 · 100 金币</button>
+      <button class="refresh-bonds-btn" type="button">换一批羁绊 · 30 金币</button>
     `;
     availableBondsContainer.appendChild(bondCountInfo);
 
@@ -1096,7 +1096,7 @@ export class PetRenderer {
         this.renderAvailableBonds();
         ToastUtil.success('已刷新待激活羁绊列表！');
       } else {
-        ToastUtil.error('金币不足，刷新羁绊列表需要 100 金币。');
+        ToastUtil.error('金币不足，刷新羁绊列表需要 30 金币。');
       }
     });
 

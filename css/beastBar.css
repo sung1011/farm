@@ -3,9 +3,9 @@
 .beast-bar {
     position: relative;
     width: min(86%, 352px);
-    height: 58px;
+    height: 68px;
     margin: 9px auto 0;
-    padding: 10px 18px 5px;
+    padding: 12px 18px 4px;
     background: linear-gradient(180deg, #F5E6CB 0%, #E7CE9F 55%, #D3B481 100%);
     border-top: 2px solid #78522E;
     border-bottom: 3.5px solid #5D3C1D;
@@ -96,7 +96,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 9px;
+    gap: 11px;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
@@ -107,26 +107,27 @@
     display: none;
 }
 
-/* 立体圆木币异兽徽章槽（44×44px） */
+/* 立体圆木币异兽徽章槽（含顶部悬赏角标与底缘倒计时条，确保容器内完整展示不裁切） */
 .beast-card {
     position: relative;
     flex-shrink: 0;
-    width: 44px;
-    height: 44px;
+    width: 46px;
+    height: 46px;
     padding: 0;
-    border-radius: 50%;
+    border-radius: 10px;
     background: transparent;
     border: none;
     cursor: pointer;
     transition: transform 0.18s cubic-bezier(0.32, 0.72, 0, 1), filter 0.18s ease;
     user-select: none;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
 }
 
 .beast-card:hover {
-    transform: translateY(-3px) scale(1.07);
+    transform: translateY(-2px) scale(1.05);
     filter: brightness(1.06);
 }
 
@@ -139,15 +140,18 @@
     transform: scale(0.92);
 }
 
-.beast-card.selected-deploy {
-    transform: translateY(-4px) scale(1.1);
+.beast-card.selected-deploy .beast-avatar {
     box-shadow:
         0 0 0 2.5px #FFF2A6,
         0 0 14px rgba(255, 206, 72, 0.92),
-        0 5px 10px rgba(26, 14, 4, 0.45);
+        0 4px 8px rgba(26, 14, 4, 0.45);
     filter: brightness(1.08);
-    z-index: 5;
     animation: selectedCoinPulse 1.3s ease-in-out infinite alternate;
+}
+
+.beast-card.selected-deploy {
+    transform: translateY(-2px) scale(1.06);
+    z-index: 5;
 }
 
 @keyframes selectedCoinPulse {
@@ -160,14 +164,14 @@
     to {
         box-shadow:
             0 0 0 3px #FFF8CC,
-            0 0 18px rgba(255, 214, 92, 0.98),
-            0 6px 12px rgba(26, 14, 4, 0.48);
+            0 0 16px rgba(255, 214, 92, 0.98),
+            0 5px 10px rgba(26, 14, 4, 0.48);
     }
 }
 
 .beast-avatar {
-    width: 44px;
-    height: 44px;
+    width: 39px;
+    height: 39px;
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -183,18 +187,80 @@
 
 .beast-coin-lvl {
     position: absolute;
-    bottom: -2px;
-    right: -2px;
-    padding: 0 4px;
+    bottom: 6px;
+    right: 0;
+    padding: 0 3.5px;
     border-radius: 999px;
     background: linear-gradient(180deg, #FAE094 0%, #C98B2B 100%);
     border: 1.2px solid #43250F;
     color: #3B1F0A;
-    font-size: 8.5px;
+    font-size: 8px;
     font-weight: 800;
-    line-height: 1.25;
+    line-height: 1.2;
     pointer-events: none;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    z-index: 3;
+}
+
+/* 限时悬赏金角标（左上角紧凑金铭牌，完全位于容器内不被裁切） */
+.beast-coin-bounty {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #FFF3AE 0%, #E5A022 100%);
+    border: 1.2px solid #4A270B;
+    color: #3B1E06;
+    font-size: 8px;
+    font-weight: 900;
+    line-height: 1.25;
+    pointer-events: none;
+    box-shadow: 0 1.5px 3px rgba(24, 12, 3, 0.42);
+    z-index: 3;
+    white-space: nowrap;
+}
+
+/* 候场限时倒计时细条（紧贴木币下方，流式占位不被裁切） */
+.beast-coin-timer-bar {
+    position: relative;
+    width: 36px;
+    height: 4px;
+    margin-top: 2px;
+    border-radius: 999px;
+    background: rgba(48, 28, 12, 0.78);
+    border: 0.7px solid rgba(255, 240, 200, 0.65);
+    overflow: hidden;
+    pointer-events: none;
+    flex-shrink: 0;
+    z-index: 2;
+}
+
+.beast-coin-timer-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #74D850 0%, #F7CE54 100%);
+    transition: width 0.45s linear;
+}
+
+.beast-card.expiring-soon .beast-coin-timer-fill {
+    background: linear-gradient(90deg, #FF7058 0%, #D92B2B 100%);
+}
+
+.beast-card.expiring-soon {
+    animation: beastExpiringPulse 0.85s ease-in-out infinite alternate;
+}
+
+@keyframes beastExpiringPulse {
+    from { filter: brightness(1); }
+    to { filter: brightness(1.14) drop-shadow(0 0 6px rgba(255, 92, 68, 0.75)); }
+}
+
+.beast-scroll-plaque.plaque-boosted {
+    background: linear-gradient(180deg, #FFF1B3 0%, #E5A938 100%);
+    border-color: #5C310A;
+    color: #3D1C04;
+    box-shadow: 0 2px 8px rgba(229, 169, 56, 0.5);
 }
 
 /* 无候场异兽时展示三枚内凹木币空位装饰，保持卷轴道具感 */
@@ -233,15 +299,28 @@
 @media (max-width: 480px) {
     .beast-bar {
         width: min(88%, 332px);
-        height: 52px;
+        height: 64px;
         margin-top: 8px;
-        padding: 8px 16px 4px;
+        padding: 11px 16px 3px;
     }
 
-    .beast-card,
+    .beast-card {
+        width: 44px;
+        height: 44px;
+    }
+
     .beast-avatar {
-        width: 40px;
-        height: 40px;
+        width: 37px;
+        height: 37px;
+    }
+
+    .beast-coin-bounty {
+        font-size: 7.5px;
+        padding: 0 3.5px;
+    }
+
+    .beast-coin-timer-bar {
+        width: 34px;
     }
 
     .beast-socket-ring {

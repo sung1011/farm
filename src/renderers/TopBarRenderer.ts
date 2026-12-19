@@ -459,6 +459,71 @@ export class TopBarRenderer {
     });
 
     container.appendChild(resourceButtons);
+
+    // 存档管理区（自动保存提示 + 手动保存 + 二次确认重置存档）
+    const saveSection = document.createElement('div');
+    saveSection.style.cssText = 'border-top: 1.5px dashed #B59264; padding-top: 10px; display: flex; flex-direction: column; gap: 7px;';
+
+    const saveHint = document.createElement('div');
+    saveHint.style.cssText = 'font-size: 11px; color: #6E4A28; font-weight: 700;';
+    saveHint.textContent = '💾 进度已开启本地自动存档与离线生长结算';
+    saveSection.appendChild(saveHint);
+
+    const saveButtons = document.createElement('div');
+    saveButtons.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 8px;';
+
+    const manualSaveBtn = this.createDebugActionButton('立即保存进度', () => {
+      this.eventSystem.emit('game:manual_save', {});
+    });
+
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.id = 'btn-reset-save';
+    resetBtn.textContent = '🗑️ 重置存档';
+    resetBtn.style.cssText = `
+      padding: 8px 10px;
+      border: 1.5px solid #963324;
+      border-bottom-width: 2.5px;
+      border-radius: 9px;
+      background: linear-gradient(180deg, #F5A391 0%, #D45642 100%);
+      color: #FFFDF8;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 800;
+      text-shadow: 0 1px 1px rgba(60, 12, 6, 0.55);
+      transition: all 0.16s ease;
+    `;
+
+    let armed = false;
+    let armTimeout: number | null = null;
+    resetBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!armed) {
+        armed = true;
+        resetBtn.textContent = '⚠️ 再次点击确认重置';
+        resetBtn.style.background = 'linear-gradient(180deg, #E84B35 0%, #A81F12 100%)';
+        armTimeout = window.setTimeout(() => {
+          armed = false;
+          resetBtn.textContent = '🗑️ 重置存档';
+          resetBtn.style.background = 'linear-gradient(180deg, #F5A391 0%, #D45642 100%)';
+        }, 4000);
+        return;
+      }
+
+      if (armTimeout !== null) {
+        window.clearTimeout(armTimeout);
+        armTimeout = null;
+      }
+      armed = false;
+      this.hideDebugPanel();
+      this.eventSystem.emit('game:reset_save', {});
+    });
+
+    saveButtons.appendChild(manualSaveBtn);
+    saveButtons.appendChild(resetBtn);
+    saveSection.appendChild(saveButtons);
+    container.appendChild(saveSection);
+
     return container;
   }
 

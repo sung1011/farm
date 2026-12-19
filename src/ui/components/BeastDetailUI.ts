@@ -505,7 +505,9 @@ export class BeastDetailUI extends UIComponent {
     this.portraitBgElement.style.backgroundPosition = profile.portraitFocus;
     this.crestHolderElement.innerHTML = profile.crestSvg;
     this.nameElement.textContent = profile.name;
-    this.titleSubElement.textContent = profile.title;
+    const bountyCoins = beast.bountyCoins || 45;
+    const bountySeeds = beast.bountySeeds || 1;
+    this.titleSubElement.textContent = `${profile.title} · 满饱腹悬赏 ${bountyCoins}金 + ${bountySeeds}种`;
     this.levelElement.textContent = `Lv.${beast.level}`;
     this.typeElement.textContent = profile.tierLabel;
 

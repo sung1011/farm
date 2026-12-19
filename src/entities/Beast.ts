@@ -38,16 +38,24 @@ export class Beast {
   public rage: number;              // 怒气值 (0-100)
   public favoriteCombo: string[];   // 偏爱果实组
 
+  // 悬赏与候场倒计时属性（P0 核心正向收益循环）
+  public bountyCoins: number;       // 满饱腹感结算悬赏金币
+  public bountySeeds: number;       // 满饱腹感结算赠送良种
+  public waitDurationMs: number;    // 场外候场限时（毫秒）
+  public expiresAt: number;         // 场外过期时间戳（入场后清零为0）
+
   /**
    * 创建一个新的野兽实例
    * @param type 野兽类型，决定基础属性和特殊能力
    * @param level 野兽等级，影响属性和能力强度
    * @param position 初始位置坐标
+   * @param waitDurationSeconds 可选的候场限时（秒），默认 36~45 秒随机
    */
   constructor(
     type: BeastType,
     level: number,
-    position: IPosition
+    position: IPosition,
+    waitDurationSeconds?: number
   ) {
     this.id = uuidv4();
     this.type = type;
@@ -63,6 +71,16 @@ export class Beast {
     this.rage = 0;           // 初始怒气值为0%
     this.favoriteCombo = this.initializeFavoriteCombo(); // 初始化偏爱果实组
 
+    // 初始化悬赏金额与候场限时
+    const bounty = this.computeBounty();
+    this.bountyCoins = bounty.coins;
+    this.bountySeeds = bounty.seeds;
+    const waitSec = waitDurationSeconds !== undefined
+      ? Math.max(15, waitDurationSeconds)
+      : 36 + Math.floor(Math.random() * 10); // 36~45 秒
+    this.waitDurationMs = waitSec * 1000;
+    this.expiresAt = Date.now() + this.waitDurationMs;
+
     // 根据类型和等级初始化属性
     this.stats = this.initializeStats();
 
@@ -76,6 +94,88 @@ export class Beast {
       attackCooldown: 0,
       specialCooldown: 0
     };
+  }
+
+  /**
+   * 按异兽稀有阶位与等级计算满饱腹悬赏
+   */
+  private computeBounty(): { coins: number; seeds: number } {
+    let baseCoins = 42;
+    let baseSeeds = 1;
+
+    switch (this.type) {
+      case BeastType.RAT:
+      case BeastType.RABBIT:
+        baseCoins = 38;
+        baseSeeds = 1;
+        break;
+      case BeastType.CHICKEN:
+      case BeastType.FOX:
+      case BeastType.WILD_CAT:
+        baseCoins = 50;
+        baseSeeds = 1;
+        break;
+      case BeastType.BOAR:
+        baseCoins = 64;
+        baseSeeds = 2;
+        break;
+      case BeastType.WATER_BIRD:
+      case BeastType.SCORPION:
+      case BeastType.GOAT:
+      case BeastType.SPIDER:
+      case BeastType.BAT:
+        baseCoins = 85;
+        baseSeeds = 2;
+        break;
+      case BeastType.BEAR_KING:
+      case BeastType.GHOST_OWL:
+      case BeastType.SQUIRREL_PACK:
+      case BeastType.ANCIENT_TURTLE:
+      case BeastType.PEACOCK:
+        baseCoins = 150;
+        baseSeeds = 3;
+        break;
+      case BeastType.ANCIENT_BULL:
+      case BeastType.MOON_DEER:
+      case BeastType.FIRE_BIRD:
+      case BeastType.DRAGON:
+      case BeastType.TREE_SPIRIT:
+        baseCoins = 280;
+        baseSeeds = 5;
+        break;
+      default:
+        baseCoins = 45;
+        baseSeeds = 1;
+    }
+
+    const levelScale = 1 + (Math.max(1, this.level) - 1) * 0.35;
+    return {
+      coins: Math.round(baseCoins * levelScale),
+      seeds: baseSeeds
+    };
+  }
+
+  /**
+   * 获取场外候场剩余秒数
+   */
+  public getRemainingWaitSeconds(now: number = Date.now()): number {
+    if (!this.expiresAt || this.expiresAt <= 0) return 0;
+    return Math.max(0, Math.ceil((this.expiresAt - now) / 1000));
+  }
+
+  /**
+   * 获取场外候场剩余进度比例 (0-1)
+   */
+  public getWaitProgress(now: number = Date.now()): number {
+    if (!this.expiresAt || this.expiresAt <= 0 || this.waitDurationMs <= 0) return 0;
+    return Math.max(0, Math.min(1, (this.expiresAt - now) / this.waitDurationMs));
+  }
+
+  /**
+   * 判断场外候场是否已超时离开
+   */
+  public isVisitorExpired(now: number = Date.now()): boolean {
+    return this.expiresAt > 0 && now >= this.expiresAt;
   }
 
   /**

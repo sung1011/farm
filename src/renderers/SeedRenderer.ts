@@ -355,17 +355,17 @@ export class SeedRenderer {
             <h4>晨露良种福袋</h4>
             <p>立即补充 <strong>+5 枚</strong> 当季良种</p>
           </div>
-          <button class="seed-buy-btn" data-seed-pack="5" data-seed-cost="50" ${state.coins < 50 ? 'disabled' : ''} type="button">
-            50 金币采购
+          <button class="seed-buy-btn" data-seed-pack="5" data-seed-cost="30" ${state.coins < 30 ? 'disabled' : ''} type="button">
+            30 金币采购
           </button>
         </div>
         <div class="seed-supply-card">
           <div class="seed-supply-meta">
             <h4>丰收园艺木箱</h4>
-            <p>批量补充 <strong>+20 枚</strong> 当季良种（九折优惠）</p>
+            <p>批量补充 <strong>+20 枚</strong> 当季良种（超值优惠）</p>
           </div>
-          <button class="seed-buy-btn" data-seed-pack="20" data-seed-cost="180" ${state.coins < 180 ? 'disabled' : ''} type="button">
-            180 金币采购
+          <button class="seed-buy-btn" data-seed-pack="20" data-seed-cost="100" ${state.coins < 100 ? 'disabled' : ''} type="button">
+            100 金币采购
           </button>
         </div>
       </div>
