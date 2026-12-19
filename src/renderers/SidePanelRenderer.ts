@@ -137,7 +137,7 @@ export class SidePanelRenderer {
       if (tags.length > 0) {
         buffBox.innerHTML = `
           <div style="padding:6px 8px;border-radius:9px;background:rgba(94,158,52,0.12);border:1px solid rgba(78,138,36,0.35);">
-            <div style="font-size:10.5px;font-weight:800;color:#356418;margin-bottom:4px;">✦ 农庄守护增益（天赋 ${buffs.activeTalentCount} · 羁绊 ${buffs.activeBondCount}）</div>
+            <div style="font-size:10.5px;font-weight:800;color:#356418;margin-bottom:4px;">✦ 农庄守护增益（伙伴 ${buffs.activePetCount} · 天赋 ${buffs.activeTalentCount} · 羁绊 ${buffs.activeBondCount}）</div>
             <div style="display:flex;flex-wrap:wrap;gap:4px;">
               ${tags.map(t => `<span style="font-size:10px;font-weight:800;color:#2E5914;background:#F3FCE6;border:1px solid #96C96A;border-radius:999px;padding:1px 6px;">${t}</span>`).join('')}
             </div>
@@ -146,7 +146,7 @@ export class SidePanelRenderer {
       } else {
         buffBox.innerHTML = `
           <div style="padding:5px 8px;border-radius:8px;background:rgba(180,142,95,0.16);font-size:10.5px;color:#6E5136;font-weight:700;">
-            ✦ 前往「天赋」点亮古树符印或激活「羁绊」获取全局加成
+            ✦ 收服牧灵伙伴、点亮「天赋」或激活「羁绊」即可获得全局农庄加成
           </div>
         `;
       }

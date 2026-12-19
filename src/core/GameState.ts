@@ -29,6 +29,7 @@ export interface FarmBuffSummary {
   pacifyDurationPct: number;
   activeTalentCount: number;
   activeBondCount: number;
+  activePetCount: number;
 }
 
 export interface OfflineProgressResult {
@@ -71,6 +72,11 @@ export class GameState {
   // 古树天赋状态（单一数据源，供 TalentRenderer / BottomNav / 核心玩法共享）
   private _unlockedTalents: Set<string> = new Set();
   private _availableTalentPoints: number = 1;
+
+  // 新手前 60 秒轻量引导进度（持久化至本地存档）
+  private _onboardingStep: number = 0;
+  private _onboardingProgress: number = 0;
+  private _onboardingDismissed: boolean = false;
 
   // UI状态
   private _activePage: string = 'farm';
@@ -794,17 +800,97 @@ export class GameState {
     this._availableTalentPoints = Math.max(0, this._availableTalentPoints + amount);
   }
 
+  // 新手前 60 秒引导进度存取接口
+  get onboardingStep(): number {
+    return this._onboardingStep;
+  }
+
+  get onboardingProgress(): number {
+    return this._onboardingProgress;
+  }
+
+  get onboardingDismissed(): boolean {
+    return this._onboardingDismissed;
+  }
+
+  public setOnboardingProgress(progress: number): void {
+    this._onboardingProgress = Math.max(0, Math.floor(progress));
+    this.notifyStateChanged();
+  }
+
+  public advanceOnboardingStep(nextStep: number): void {
+    this._onboardingStep = Math.max(0, Math.floor(nextStep));
+    this._onboardingProgress = 0;
+    this.notifyStateChanged();
+  }
+
+  public dismissOnboarding(): void {
+    this._onboardingDismissed = true;
+    this.notifyStateChanged();
+  }
+
   public getFarmBuffSummary(): FarmBuffSummary {
     const t = this._unlockedTalents;
     let growthSpeedPct = t.has('harvest_2') ? 35 : 0;
     let harvestBonusPct = (t.has('harvest_3') ? 25 : 0) + (t.has('beast_3') ? 15 : 0);
-    const seedDropPct = t.has('harvest_1') ? 8 : 0;
-    const healPowerPct = t.has('healing_2') ? 20 : 0;
+    let seedDropPct = t.has('harvest_1') ? 8 : 0;
+    let healPowerPct = t.has('healing_2') ? 20 : 0;
     let manaRegenPct = t.has('healing_1') ? 25 : 0;
-    const cropDamageReductionPct = t.has('healing_3') ? 25 : 0;
+    let cropDamageReductionPct = t.has('healing_3') ? 25 : 0;
     const beastAffinityPct = t.has('beast_1') ? 25 : 0;
     const pacifyDurationPct = t.has('beast_2') ? 30 : 0;
 
+    // 1. 聚合已拥有牧灵伙伴的直接被动加成（按类别与宠物等级缩放）
+    let activePetCount = 0;
+    if (this._player && Array.isArray(this._player.pets)) {
+      const activePets = this._player.pets.filter(p => p && p.isActive !== false);
+      activePetCount = activePets.length;
+      activePets.forEach(pet => {
+        const lv = Math.max(1, pet.level || 1);
+        const typeStr = String(pet.type || '');
+        if (
+          typeStr.startsWith('farmGod') ||
+          typeStr.startsWith('waterGod') ||
+          typeStr.startsWith('earthGod') ||
+          typeStr.startsWith('warGod') ||
+          typeStr.startsWith('wisdomGod')
+        ) {
+          // 传说牧灵：全维度强力守护
+          growthSpeedPct += 10 * lv;
+          harvestBonusPct += 12 * lv;
+          cropDamageReductionPct += 6 * lv;
+          healPowerPct += 8 * lv;
+        } else if (
+          typeStr.startsWith('shield') ||
+          typeStr.startsWith('battle') ||
+          typeStr.startsWith('archer') ||
+          typeStr.startsWith('alarm') ||
+          typeStr.startsWith('healing') ||
+          typeStr.startsWith('tactical') ||
+          typeStr.startsWith('protection') ||
+          typeStr.startsWith('taunt')
+        ) {
+          // 守卫战斗系：减伤 + 灵愈增幅
+          cropDamageReductionPct += 4 * lv;
+          healPowerPct += 5 * lv;
+        } else if (
+          typeStr.startsWith('explorer') ||
+          typeStr.startsWith('decor') ||
+          typeStr.startsWith('farming') ||
+          typeStr.startsWith('harvest')
+        ) {
+          // 史诗秘境系：丰收收益 + 回灵
+          harvestBonusPct += 8 * lv;
+          manaRegenPct += 6 * lv;
+        } else {
+          // 农庄助手系：生长提速 + 掉种概率
+          growthSpeedPct += 6 * lv;
+          seedDropPct += 2 * lv;
+        }
+      });
+    }
+
+    // 2. 聚合已激活宠物羁绊共鸣加成
     let activeBondCount = 0;
     if (this._player && typeof this._player.getActivatedBonds === 'function') {
       const bonds = this._player.getActivatedBonds();
@@ -829,6 +915,9 @@ export class GameState {
       });
     }
 
+    // 减伤设置合理上限（70%），保持战斗张力
+    cropDamageReductionPct = Math.min(70, cropDamageReductionPct);
+
     return {
       growthSpeedPct,
       harvestBonusPct,
@@ -839,7 +928,8 @@ export class GameState {
       beastAffinityPct,
       pacifyDurationPct,
       activeTalentCount: t.size,
-      activeBondCount
+      activeBondCount,
+      activePetCount
     };
   }
 
@@ -941,6 +1031,9 @@ export class GameState {
       farmUpgradeEndTime: this._farmUpgradeEndTime,
       unlockedTalents: Array.from(this._unlockedTalents),
       availableTalentPoints: this._availableTalentPoints,
+      onboardingStep: this._onboardingStep,
+      onboardingProgress: this._onboardingProgress,
+      onboardingDismissed: this._onboardingDismissed,
       activePage: this._activePage,
       activeSkill: this._activeSkill,
       skillDeck: [...this._skillDeck],
@@ -976,6 +1069,15 @@ export class GameState {
     }
     if (typeof snapshot.availableTalentPoints === 'number') {
       this._availableTalentPoints = Math.max(0, Math.floor(snapshot.availableTalentPoints));
+    }
+    if (typeof snapshot.onboardingStep === 'number') {
+      this._onboardingStep = Math.max(0, Math.floor(snapshot.onboardingStep));
+    }
+    if (typeof snapshot.onboardingProgress === 'number') {
+      this._onboardingProgress = Math.max(0, Math.floor(snapshot.onboardingProgress));
+    }
+    if (typeof snapshot.onboardingDismissed === 'boolean') {
+      this._onboardingDismissed = snapshot.onboardingDismissed;
     }
     if (typeof snapshot.activeSkill === 'string') this._activeSkill = snapshot.activeSkill;
     if (Array.isArray(snapshot.skillDeck) && snapshot.skillDeck.length > 0) {
@@ -1193,6 +1295,9 @@ export class GameState {
     this._isUpgrading = false;
     this._unlockedTalents = new Set();
     this._availableTalentPoints = 1;
+    this._onboardingStep = 0;
+    this._onboardingProgress = 0;
+    this._onboardingDismissed = false;
     this._activePage = 'farm';
     this.initializeState();
     this.notifyStateChanged();

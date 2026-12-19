@@ -22,6 +22,7 @@ import { HealingPanelRenderer } from '../renderers/HealingPanelRenderer';
 
 import { EffectsRenderer } from '../renderers/EffectsRenderer';
 import { BeastBarRenderer } from '../renderers/BeastBarRenderer';
+import { FarmHudAssistRenderer } from '../renderers/FarmHudAssistRenderer';
 import { PetRenderer } from '../renderers/PetRenderer';
 import { SeedRenderer } from '../renderers/SeedRenderer';
 import { TalentRenderer } from '../renderers/TalentRenderer';
@@ -61,6 +62,7 @@ export class Game {
   private sidePanelRenderer: SidePanelRenderer;
   private effectsRenderer: EffectsRenderer;
   private beastBarRenderer: BeastBarRenderer;
+  private farmHudAssistRenderer: FarmHudAssistRenderer;
   private petRenderer: PetRenderer;
   private seedRenderer: SeedRenderer;
   private talentRenderer: TalentRenderer;
@@ -88,6 +90,7 @@ export class Game {
     this.sidePanelRenderer = new SidePanelRenderer(this.gameStore, this.eventSystem);
     this.effectsRenderer = new EffectsRenderer();
     this.beastBarRenderer = new BeastBarRenderer(this.gameState, this.eventSystem);
+    this.farmHudAssistRenderer = new FarmHudAssistRenderer(this.gameStore, this.eventSystem);
     this.petRenderer = new PetRenderer(this.gameStore, this.eventSystem);
     this.seedRenderer = new SeedRenderer(this.gameStore, this.eventSystem);
     this.talentRenderer = new TalentRenderer(this.gameStore, this.eventSystem);
@@ -182,6 +185,7 @@ export class Game {
         bottomNav: this.bottomNavRenderer,
         sidePanel: this.sidePanelRenderer,
         beastBar: this.beastBarRenderer,
+        hudAssist: this.farmHudAssistRenderer,
         pet: this.petRenderer,
         seed: this.seedRenderer,
         talent: this.talentRenderer,
@@ -194,6 +198,11 @@ export class Game {
     // 启动游戏主循环
     this.startGameLoop();
 
+    // 牧灵伙伴定时田间协助循环（每 12 秒：优先疗愈受伤作物，其次滋养加速生长）
+    window.setInterval(() => {
+      this.runCompanionPetAid();
+    }, 12000);
+
     // 确保所有UI渲染器立即渲染
     this.farmRenderer.forceRender();
     this.topBarRenderer.forceRender();
@@ -204,6 +213,7 @@ export class Game {
     this.talentRenderer.forceRender();
     this.healingSkillSlotsRenderer.forceRender();
     this.beastBarRenderer.render();
+    this.farmHudAssistRenderer.forceRender();
 
     // 发送游戏初始化完成事件
     this.eventSystem.emit(GameEvents.GAME_INITIALIZED, null);
@@ -228,6 +238,55 @@ export class Game {
     }
 
     console.log('游戏启动完成');
+  }
+
+  /**
+   * 已拥有牧灵伙伴的定时主动田间照料：
+   * - 场内有受伤作物时自动触发一次伙伴疗愈
+   * - 否则为成长中作物注入一缕生长滋养
+   */
+  private runCompanionPetAid(): void {
+    const pets = this.gameState.player?.pets?.filter(p => p && p.isActive !== false) || [];
+    if (pets.length === 0) return;
+
+    const totalPetLevels = pets.reduce((sum, p) => sum + Math.max(1, p.level || 1), 0);
+
+    // 1. 优先疗愈受伤作物
+    const injuredTile = this.gameState.tiles.find(
+      t => t.type === 'crop' && t.crop && t.crop.stats.health > 0 && t.crop.stats.health < t.crop.stats.maxHealth
+    );
+    if (injuredTile && injuredTile.crop) {
+      const healAmount = Math.min(45, 6 + totalPetLevels * 3);
+      const res = injuredTile.crop.heal(healAmount, this.gameConfig.cropOverhealToGrowthRatio);
+      if (res.actualHeal > 0) {
+        this.gameState.updateTile(injuredTile.index, injuredTile);
+        this.eventSystem.emit('farm:tiles_visual_refresh', { indices: [injuredTile.index] });
+        this.effectsRenderer.spawnFloatingBadge(
+          injuredTile.index,
+          `🐾 伙伴疗愈 +${Math.round(res.actualHeal)}`,
+          'heal'
+        );
+      }
+      return;
+    }
+
+    // 2. 无受伤作物时，滋养一株正在成长的作物
+    const growingTile = this.gameState.tiles.find(
+      t => t.type === 'crop' && t.crop && !t.crop.isFruit() && t.crop.stats.health > 0
+    );
+    if (growingTile && growingTile.crop) {
+      const growthBoost = Math.min(18, 3 + totalPetLevels * 1.5);
+      const added = growingTile.crop.addGrowth(growthBoost);
+      if (added > 0) {
+        this.gameState.updateTile(growingTile.index, growingTile);
+        this.eventSystem.emit('farm:tiles_visual_refresh', { indices: [growingTile.index] });
+        this.effectsRenderer.spawnFloatingBadge(
+          growingTile.index,
+          `🐾 伙伴照料 +${Math.round(added)}%`,
+          'nature'
+        );
+      }
+    }
   }
 
   /**
@@ -318,9 +377,10 @@ export class Game {
       this.sidePanelRenderer.update();
     });
 
-    // 处理一键采摘全部成熟仙果事件（来自田间生长卷宗）
+    // 处理一键采摘全部成熟仙果事件（来自快捷栏或田间生长卷宗）
     this.eventSystem.on('farm:harvest_all_ripe', () => {
       let harvestedCount = 0;
+      const coinsBefore = this.gameState.coins;
       this.gameState.tiles.forEach((tile, idx) => {
         if (tile.type === 'crop' && tile.crop?.isFruit() && !tile.beast) {
           this.farmSystem.handleTileClick(idx);
@@ -328,11 +388,39 @@ export class Game {
         }
       });
       if (harvestedCount > 0) {
+        const gained = Math.max(0, this.gameState.coins - coinsBefore);
         this.eventSystem.emit('message:show', {
           type: 'success',
-          content: `丰收满篓：已一键采摘 ${harvestedCount} 株成熟仙果！`
+          content: `✨ 丰收满篓：一键采摘 ${harvestedCount} 株成熟仙果，入账 +${gained} 金币！`
         });
       }
+    });
+
+    // 处理一键除草事件（自动派遣空闲农夫清理杂草）
+    this.eventSystem.on('farm:clear_all_weeds_workers', () => {
+      const assigned = this.farmSystem.clearAllWeedsWithFarmers();
+      if (assigned > 0) {
+        this.eventSystem.emit('message:show', {
+          type: 'success',
+          content: `🌿 已一键派遣 ${assigned} 名农夫前往除草！`
+        });
+      }
+      this.topBarRenderer.update();
+      this.farmHudAssistRenderer.forceRender();
+    });
+
+    // 处理一键补种事件（为空地播撒当季良种）
+    this.eventSystem.on('farm:plant_all_empty', () => {
+      const planted = this.farmSystem.plantAllEmptyTiles();
+      if (planted > 0) {
+        this.eventSystem.emit('message:show', {
+          type: 'success',
+          content: `🌱 已一键播下 ${planted} 株当季良种！`
+        });
+      }
+      this.topBarRenderer.update();
+      this.sidePanelRenderer.update();
+      this.farmHudAssistRenderer.forceRender();
     });
 
     // 处理物品掉落事件
@@ -619,6 +707,7 @@ export class Game {
       this.talentRenderer.forceRender();
       this.healingSkillSlotsRenderer.forceRender();
       this.beastBarRenderer.render();
+      this.farmHudAssistRenderer.forceRender();
       this.uiManager.updateUI();
 
       this.eventSystem.emit('message:show', {

@@ -134,12 +134,23 @@ export class FarmRenderer {
       this.forceRender();
     });
 
-    this.eventSystem.on('battle:beast_attack_executed', (data?: { targetIndex?: number }) => {
+    this.eventSystem.on('battle:beast_attack_executed', (data?: { beast?: any; targetIndex?: number }) => {
+      if (data?.beast?.id) {
+        this.refreshInsideBeastHud(data.beast.id);
+      }
       if (data && typeof data.targetIndex === 'number') {
         this.refreshSpecificCropVisuals([data.targetIndex]);
       } else {
         this.forceRender();
       }
+    });
+
+    this.eventSystem.on('beast:satiety_updated', (data?: { beastId?: string }) => {
+      this.refreshInsideBeastHud(data?.beastId);
+    });
+
+    this.eventSystem.on('beast:likability_updated', (data?: { beastId?: string }) => {
+      this.refreshInsideBeastHud(data?.beastId);
     });
 
     // 灵愈技能命中地块时点亮参考图同款「翡翠水滴旋转光涡」（支持单目标、多跳链式与范围技能）
@@ -959,17 +970,17 @@ export class FarmRenderer {
     const container = document.createElement('div');
     container.className = 'beast-container';
 
-    const curHp = Math.max(0, Math.round(beast.stats?.health ?? 100));
-    const maxHp = Math.max(1, Math.round(beast.stats?.maxHealth ?? 100));
-    const hpPercent = Math.max(6, Math.min(100, (curHp / maxHp) * 100));
+    const satietyPct = Math.max(0, Math.min(100, Math.round(beast.satiety ?? 0)));
+    const bountyCoins = beast.bountyCoins || 45;
+    const isNearPayout = satietyPct >= 75;
 
-    // 头顶悬浮 HP 数值与红宝石血条（1:1 对应参考图 HP 120/120）
-    const hpHeader = document.createElement('div');
-    hpHeader.className = 'beast-floating-hp';
-    hpHeader.innerHTML = `
-      <span class="beast-hp-label">HP ${curHp}/${maxHp}</span>
+    // 头顶悬浮「饱腹悬赏条」：直观表达饱腹满 100% 即结算悬赏金币的核心机制
+    const satietyHeader = document.createElement('div');
+    satietyHeader.className = `beast-floating-hp beast-satiety-header${isNearPayout ? ' is-near-payout' : ''}`;
+    satietyHeader.innerHTML = `
+      <span class="beast-hp-label">饱${satietyPct}%·${bountyCoins}金</span>
       <div class="beast-hp-track">
-        <div class="beast-hp-fill" style="width: ${hpPercent}%;"></div>
+        <div class="beast-hp-fill beast-satiety-fill" style="width: ${Math.max(4, satietyPct)}%;"></div>
       </div>
     `;
 
@@ -977,19 +988,61 @@ export class FarmRenderer {
     figurineHolder.style.cssText = 'width:100%;height:100%;display:flex;align-items:center;justify-content:center;';
     figurineHolder.innerHTML = figurineHtml;
 
-    container.appendChild(hpHeader);
+    container.appendChild(satietyHeader);
     container.appendChild(figurineHolder);
 
-    // 若已投喂产生好感/饱腹，在底部显示极细的驯服共鸣线
-    const tameScore = Math.max(beast.likability || 0, beast.satiety || 0);
-    if (tameScore > 0) {
+    // 底部极细粉色条表达好感度（投喂/安抚提升收服概率）
+    const likabilityPct = Math.max(0, Math.min(100, Math.round(beast.likability ?? 0)));
+    if (likabilityPct > 0) {
       const tameBar = document.createElement('div');
       tameBar.className = 'beast-tame-dots';
-      tameBar.innerHTML = `<div class="beast-tame-fill" style="width: ${Math.min(100, tameScore)}%;"></div>`;
+      tameBar.innerHTML = `<div class="beast-tame-fill" style="width: ${likabilityPct}%;"></div>`;
       container.appendChild(tameBar);
     }
 
     return container;
+  }
+
+  /**
+   * 原地刷新场内指定异兽的饱腹悬赏条与好感度底条，避免全盘重建 DOM
+   */
+  private refreshInsideBeastHud(beastId?: string): void {
+    const state = this.store.getState();
+    if (!state || !state.tiles) return;
+
+    state.tiles.forEach((tile, index) => {
+      if (!tile.beast) return;
+      if (beastId && tile.beast.id !== beastId) return;
+      const tileEl = this.tileElements[index];
+      if (!tileEl) return;
+
+      const satietyPct = Math.max(0, Math.min(100, Math.round(tile.beast.satiety ?? 0)));
+      const bountyCoins = tile.beast.bountyCoins || 45;
+      const header = tileEl.querySelector('.beast-satiety-header') as HTMLElement | null;
+      const label = tileEl.querySelector('.beast-hp-label') as HTMLElement | null;
+      const fill = tileEl.querySelector('.beast-satiety-fill') as HTMLElement | null;
+
+      if (header) header.classList.toggle('is-near-payout', satietyPct >= 75);
+      if (label) label.textContent = `饱${satietyPct}%·${bountyCoins}金`;
+      if (fill) fill.style.width = `${Math.max(4, satietyPct)}%`;
+
+      const likabilityPct = Math.max(0, Math.min(100, Math.round(tile.beast.likability ?? 0)));
+      let tameBar = tileEl.querySelector('.beast-tame-dots') as HTMLElement | null;
+      if (likabilityPct > 0) {
+        if (!tameBar) {
+          const container = tileEl.querySelector('.beast-container');
+          if (container) {
+            tameBar = document.createElement('div');
+            tameBar.className = 'beast-tame-dots';
+            tameBar.innerHTML = `<div class="beast-tame-fill" style="width: ${likabilityPct}%;"></div>`;
+            container.appendChild(tameBar);
+          }
+        } else {
+          const tameFill = tameBar.querySelector('.beast-tame-fill') as HTMLElement | null;
+          if (tameFill) tameFill.style.width = `${likabilityPct}%`;
+        }
+      }
+    });
   }
 
   private addTileOverlay(tileIndex: number, overlayType: string): void {

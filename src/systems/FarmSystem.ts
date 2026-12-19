@@ -153,6 +153,52 @@ export class FarmSystem {
   }
 
   /**
+   * 一键派遣全部空闲农夫清理场内杂草（遵守真实农夫数量与无野兽规则）
+   */
+  public clearAllWeedsWithFarmers(): number {
+    const busySet = new Set(
+      this.gameState.farmers
+        .filter(f => f.status === 'working' && f.targetTileIndex !== null)
+        .map(f => f.targetTileIndex as number)
+    );
+    const weedTiles = this.gameState.tiles.filter(
+      tile => tile.type === TileType.WEED && !tile.beast && !busySet.has(tile.index)
+    );
+    if (weedTiles.length === 0) return 0;
+
+    let assigned = 0;
+    for (const tile of weedTiles) {
+      if (this.gameState.getAvailableFarmers() <= 0) break;
+      this.handleWeedClick(tile.index);
+      assigned++;
+    }
+    return assigned;
+  }
+
+  /**
+   * 一键在所有无野兽的空地块上播种（受当前持有种子数限制，逐株按品阶权重抽取品质）
+   */
+  public plantAllEmptyTiles(): number {
+    if (this.gameState.seeds <= 0) {
+      this.emitMessage('没有种子了，可点击顶部种子槽或前往「种子」补给');
+      return 0;
+    }
+
+    const emptyTiles = this.gameState.tiles.filter(
+      tile => tile.type === TileType.EMPTY && !tile.beast
+    );
+    if (emptyTiles.length === 0) return 0;
+
+    let planted = 0;
+    for (const tile of emptyTiles) {
+      if (this.gameState.seeds <= 0) break;
+      this.handleEmptyTileClick(tile.index);
+      planted++;
+    }
+    return planted;
+  }
+
+  /**
    * 处理杂草地块点击
    */
   private handleWeedClick(tileIndex: number): void {

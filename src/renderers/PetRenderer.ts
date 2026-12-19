@@ -779,7 +779,25 @@ export class PetRenderer {
     const mainContainer = document.createElement('div');
     mainContainer.className = 'pets-main-container';
 
-    // 已结伴宠物
+    // 已结伴宠物（同时展示伙伴与羁绊带来的实时农庄被动加成）
+    const buffs = this.gameState.getFarmBuffSummary ? this.gameState.getFarmBuffSummary() : null;
+    const buffTags: string[] = [];
+    if (buffs) {
+      if (buffs.growthSpeedPct > 0) buffTags.push(`生长 +${buffs.growthSpeedPct}%`);
+      if (buffs.harvestBonusPct > 0) buffTags.push(`收益 +${buffs.harvestBonusPct}%`);
+      if (buffs.cropDamageReductionPct > 0) buffTags.push(`减伤 -${buffs.cropDamageReductionPct}%`);
+      if (buffs.healPowerPct > 0) buffTags.push(`灵愈 +${buffs.healPowerPct}%`);
+      if (buffs.seedDropPct > 0) buffTags.push(`掉种 +${buffs.seedDropPct}%`);
+      if (buffs.manaRegenPct > 0) buffTags.push(`回灵 +${buffs.manaRegenPct}%`);
+    }
+    const buffBannerHtml =
+      ownedPets.length > 0 && buffTags.length > 0
+        ? `<div style="margin-bottom:10px;padding:7px 10px;border-radius:10px;background:rgba(94,158,52,0.12);border:1px solid rgba(78,138,36,0.32);font-size:11px;color:#2E5914;font-weight:700;display:flex;flex-wrap:wrap;align-items:center;gap:5px;">
+             <span>🐾 伙伴每12秒自动照料田间 · 当前总增益：</span>
+             ${buffTags.map(t => `<span style="background:#F3FCE6;border:1px solid #96C96A;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:800;">${t}</span>`).join('')}
+           </div>`
+        : '';
+
     const ownedSection = document.createElement('div');
     ownedSection.className = 'owned-pets-section';
     ownedSection.innerHTML = `
@@ -787,12 +805,13 @@ export class PetRenderer {
         <span>我的牧灵伙伴</span>
         <span class="pets-section-count">已拥有 ${ownedPets.length} 只</span>
       </h3>
+      ${buffBannerHtml}
       <div class="pets-container owned-pets"></div>
     `;
     const ownedContainer = ownedSection.querySelector('.owned-pets') as HTMLElement;
 
     if (ownedPets.length === 0) {
-      ownedContainer.innerHTML = '<div class="no-pets">尚未结识伙伴，前往农田收服异兽或在招募工坊寻访吧！</div>';
+      ownedContainer.innerHTML = '<div class="no-pets">尚未结识伙伴，前往农田收服异兽或在招募工坊寻访吧！拥有伙伴后将提供全局农庄被动加成与每 12 秒自动田间照料。</div>';
     } else {
       ownedPets.forEach((pet: Pet) => {
         ownedContainer.appendChild(this.createPetElement(pet, true));
