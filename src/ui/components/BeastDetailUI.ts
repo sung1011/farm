@@ -78,11 +78,11 @@ export class BeastDetailUI extends UIComponent {
           <div class="combo-content"></div>
           <div class="beast-feed-actions">
             <button class="beast-feed-btn feed-snack" id="beast-feed-snack-btn" type="button">
-              <span class="feed-btn-main">投喂当季仙果 · 25 金币</span>
+              <span class="feed-btn-main">投喂仙果 · 25金</span>
               <span class="feed-btn-sub">饱腹 +25% · 好感 +28%</span>
             </button>
             <button class="beast-feed-btn feed-basket" id="beast-feed-basket-btn" type="button">
-              <span class="feed-btn-main">丰盛果篮结缘 · 75 金币</span>
+              <span class="feed-btn-main">丰盛果篮 · 75金</span>
               <span class="feed-btn-sub">好感拉满并立即收服</span>
             </button>
           </div>
@@ -571,7 +571,7 @@ export class BeastDetailUI extends UIComponent {
             <div class="ability-name">${ability.name}</div>
             <div class="ability-meta-badges">
               <span class="ability-cd-tag">调息 ${Number(Number(ability.cooldown).toFixed(1))}s</span>
-              <span class="ability-dmg-tag">威力 ${Number(Number(ability.damage).toFixed(1))}</span>
+              <span class="ability-dmg-tag">威力 ${Math.round(Number(ability.damage))}</span>
             </div>
           </div>
         `

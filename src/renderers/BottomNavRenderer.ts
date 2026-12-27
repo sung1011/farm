@@ -155,6 +155,7 @@ export class BottomNavRenderer {
   }
 
   private handlePanelSwitch(page: string): void {
+    document.body.classList.toggle('subpage-active', page !== 'farm');
     const allPanels = document.querySelectorAll('.side-panel');
     allPanels.forEach(panel => {
       panel.classList.remove('show');

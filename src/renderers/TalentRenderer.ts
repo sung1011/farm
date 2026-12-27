@@ -502,6 +502,10 @@ export class TalentRenderer {
         }
         this.selectedNodeId = id;
         this.render();
+        requestAnimationFrame(() => {
+          const inspector = document.querySelector('#talentPanel .talent-detail-inspector') as HTMLElement | null;
+          inspector?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
       });
     });
 

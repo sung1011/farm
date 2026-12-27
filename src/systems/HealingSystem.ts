@@ -169,6 +169,20 @@ export class HealingSystem {
         maxMana: this.healingState.maxMana
       });
     });
+
+    // 与异兽召唤选位互斥：进入异兽召唤预览或切换子页面时自动退出灵术选目标模式
+    this.eventSystem.on('beast:preview_attack_range', () => {
+      if (this.healingState.targetSelectionMode) {
+        this.exitTargetSelectionMode();
+      }
+    });
+
+    this.eventSystem.on(GameEvents.GAME_MODE_CHANGED, (data: { mode?: string } | string) => {
+      const mode = typeof data === 'string' ? data : data?.mode;
+      if (mode && mode !== 'farm' && this.healingState.targetSelectionMode) {
+        this.exitTargetSelectionMode();
+      }
+    });
   }
 
   private getEffectiveManaCost(skill: IHealingSkill): number {
@@ -192,11 +206,38 @@ export class HealingSystem {
     return boosted;
   }
 
+  private getMissingTargetHint(skill: IHealingSkill): string {
+    switch (skill.targetType) {
+      case 'specified_empty':
+        return `「${skill.name}」需要空白泥垄，请先点击「除草」或采摘成熟仙果腾出空地！`;
+      case 'specified_beast':
+        return `田间暂无异兽，先点击下方卷轴引入异兽后再施放「${skill.name}」！`;
+      case 'specified_crop':
+        return `田间暂无作物，先点击「补种」播撒良种后再施放「${skill.name}」！`;
+      case 'specified_fruit':
+        return `田间暂无成熟仙果，待作物结果后再施放「${skill.name}」！`;
+      case 'specified_weed':
+        return `田间当前没有杂草，无需施放「${skill.name}」！`;
+      default:
+        return `当前没有可对「${skill.name}」生效的目标地块`;
+    }
+  }
+
+  private hasAnyValidTarget(skill: IHealingSkill): boolean {
+    if (this.isDirectCastTargetType(skill.targetType) || skill.targetType === 'any_tile') {
+      return true;
+    }
+    return this.gameState.tiles.some((_, idx) => this.isValidTarget(skill, idx));
+  }
+
   private activateSkillSlot(slotIndex: number): void {
     const slot = this.healingState.skillSlots.find(s => s.index === slotIndex);
     if (!slot || !slot.skill) return;
 
     if (!this.canUseSkill(slot.skill)) return;
+
+    // 激活灵术时清除可能残留的异兽召唤选位横幅，避免两个模式重叠遮挡
+    this.eventSystem.emit('beast:clear_attack_range', { clearSpawnPosition: true });
 
     if (this.healingState.targetSelectionMode && this.healingState.activeSlot === slotIndex) {
       this.exitTargetSelectionMode();
@@ -206,6 +247,14 @@ export class HealingSystem {
     if (this.isDirectCastTargetType(slot.skill.targetType)) {
       this.effectsRenderer.playSlotCastPulse(slotIndex);
       this.useSkill(slot.skill, -1);
+      return;
+    }
+
+    if (!this.hasAnyValidTarget(slot.skill)) {
+      this.eventSystem.emit('message:show', {
+        type: 'warning',
+        content: this.getMissingTargetHint(slot.skill)
+      });
       return;
     }
 

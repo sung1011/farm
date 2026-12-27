@@ -48,15 +48,24 @@ export class SidePanelRenderer {
     this.cropPanelElement.className = 'crop-drawer-popover';
     this.cropPanelElement.id = DOMElementId.CROP_PANEL;
     this.cropPanelElement.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-bottom:6px;border-bottom:1.5px dashed #B59264;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;padding-bottom:6px;border-bottom:1.5px dashed #B59264;">
         <strong style="font-size:13px;color:#3E230E;">田间生长卷宗</strong>
-        <span id="crop-popover-season" style="font-size:11px;font-weight:800;color:#4D8427;">当季：萝卜</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span id="crop-popover-season" style="font-size:11px;font-weight:800;color:#4D8427;">当季：萝卜</span>
+          <button type="button" id="crop-drawer-close-btn" aria-label="关闭田间卷宗" style="width:22px;height:22px;border-radius:50%;border:1.4px solid #8C633A;background:#F3E2C2;color:#4A2A11;font-size:14px;font-weight:900;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;">×</button>
+        </div>
       </div>
       <div class="crop-buff-summary-box" style="margin-bottom:8px;"></div>
       <div class="crop-harvest-all-slot"></div>
       <div class="crop-progress" style="display:flex;flex-direction:column;gap:6px;"></div>
     `;
     document.body.appendChild(this.cropPanelElement);
+
+    const closeBtn = this.cropPanelElement.querySelector('#crop-drawer-close-btn');
+    closeBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.cropPanelElement?.classList.remove('visible');
+    });
 
     document.addEventListener('click', (e) => {
       const target = e.target as Node;
@@ -137,7 +146,7 @@ export class SidePanelRenderer {
       if (tags.length > 0) {
         buffBox.innerHTML = `
           <div style="padding:6px 8px;border-radius:9px;background:rgba(94,158,52,0.12);border:1px solid rgba(78,138,36,0.35);">
-            <div style="font-size:10.5px;font-weight:800;color:#356418;margin-bottom:4px;">✦ 农庄守护增益（伙伴 ${buffs.activePetCount} · 天赋 ${buffs.activeTalentCount} · 羁绊 ${buffs.activeBondCount}）</div>
+            <div style="font-size:10.5px;font-weight:800;color:#356418;margin-bottom:4px;white-space:nowrap;">✦ 守护增益 · 伙伴${buffs.activePetCount} 天赋${buffs.activeTalentCount} 羁绊${buffs.activeBondCount}</div>
             <div style="display:flex;flex-wrap:wrap;gap:4px;">
               ${tags.map(t => `<span style="font-size:10px;font-weight:800;color:#2E5914;background:#F3FCE6;border:1px solid #96C96A;border-radius:999px;padding:1px 6px;">${t}</span>`).join('')}
             </div>

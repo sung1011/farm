@@ -708,7 +708,7 @@ export class PetRenderer {
     heroBanner.innerHTML = `
       <img class="ghibli-hero-portrait" src="${ILLUSTRATION_ASSETS.ranchKeeperPortrait}" alt="牧灵向导立绘" />
       <div class="ghibli-hero-body">
-        <span class="ghibli-hero-tag">🐾 牧灵向导 · 亚伦 ｜ 已结伴 ${ownedCount}/${totalSpecies} · 羁绊 ${activeBondCount}/${totalBonds}</span>
+        <span class="ghibli-hero-tag">🐾 牧灵向导 · 亚伦 ｜ 伙伴 ${ownedCount}/${totalSpecies} · 羁绊 ${activeBondCount}/${totalBonds}</span>
         <h3 class="ghibli-hero-heading">驯化森灵伙伴，共筑田园守护羁绊</h3>
         <p class="ghibli-hero-desc">在农田投喂偏爱仙果收服异兽，或在招募工坊结识新伙伴。集齐指定伙伴组合即可激活永久田园羁绊！</p>
       </div>
@@ -755,6 +755,14 @@ export class PetRenderer {
     if (!contentContainer) return;
 
     contentContainer.innerHTML = '';
+    contentContainer.scrollTop = 0;
+    if (this.petPanelElement) {
+      this.petPanelElement.scrollTop = 0;
+    }
+    const parentSidePanel = this.petPanelElement?.closest('.side-panel') as HTMLElement | null;
+    if (parentSidePanel) {
+      parentSidePanel.scrollTop = 0;
+    }
 
     switch (tabId) {
       case 'pets':
