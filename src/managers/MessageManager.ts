@@ -42,34 +42,34 @@ export class MessageManager {
       style.textContent = `
         .messages-container {
           position: fixed;
-          top: calc(var(--topbar-height, 58px) + 8px);
+          top: 6px;
           left: 50%;
           transform: translateX(-50%);
           width: auto;
-          max-width: min(380px, calc(100vw - 24px));
+          max-width: min(336px, calc(100vw - 24px));
           z-index: 12000;
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 6px;
+          gap: 5px;
           pointer-events: none;
         }
 
         .ghibli-toast-item {
           display: inline-flex;
           align-items: center;
-          gap: 8px;
-          padding: 6px 14px;
-          border-radius: 9px;
+          gap: 7px;
+          padding: 4px 12px;
+          border-radius: 999px;
           background: linear-gradient(180deg, #FBF0D9 0%, #E5CB9E 100%);
-          border: 2px solid #5D381B;
-          border-bottom-width: 3.5px;
-          box-shadow: 0 6px 16px rgba(20, 12, 4, 0.42);
-          font-size: 12px;
+          border: 1.8px solid #5D381B;
+          border-bottom-width: 3px;
+          box-shadow: 0 5px 14px rgba(20, 12, 4, 0.42);
+          font-size: 11.5px;
           font-weight: 800;
           color: #3E230E;
-          animation: ghibliToastIn 0.24s cubic-bezier(0.32, 0.72, 0, 1);
-          transition: opacity 0.25s ease, transform 0.25s ease;
+          animation: ghibliToastIn 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+          transition: opacity 0.24s ease, transform 0.24s ease;
         }
 
         .ghibli-toast-item.toast-success {

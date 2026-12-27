@@ -881,6 +881,16 @@ export class TopBarRenderer {
     }
   }
 
+  private lastDisplayedSeeds: number | null = null;
+  private lastDisplayedCoins: number | null = null;
+
+  private pulseResourceSpan(el: Element | undefined): void {
+    if (!el) return;
+    el.classList.remove('updated');
+    void (el as HTMLElement).offsetWidth;
+    el.classList.add('updated');
+  }
+
   public update(): void {
     if (!this.resourcesElement) return;
 
@@ -890,10 +900,24 @@ export class TopBarRenderer {
     const resources = this.resourcesElement.querySelectorAll('.resource span');
     const totalFarmers = state.farmers ? state.farmers.length : 0;
     const idleFarmers = state.farmers ? state.farmers.filter(f => f.status === 'idle').length : 0;
+    const seedsNow = state.seeds ?? 0;
+    const coinsNow = state.coins ?? 0;
 
     if (resources[0]) resources[0].textContent = `${idleFarmers}/${totalFarmers}`;
-    if (resources[1]) resources[1].textContent = (state.seeds ?? 0).toLocaleString();
-    if (resources[2]) resources[2].textContent = (state.coins ?? 0).toLocaleString();
+    if (resources[1]) {
+      resources[1].textContent = seedsNow.toLocaleString();
+      if (this.lastDisplayedSeeds !== null && seedsNow > this.lastDisplayedSeeds) {
+        this.pulseResourceSpan(resources[1]);
+      }
+      this.lastDisplayedSeeds = seedsNow;
+    }
+    if (resources[2]) {
+      resources[2].textContent = coinsNow.toLocaleString();
+      if (this.lastDisplayedCoins !== null && coinsNow > this.lastDisplayedCoins) {
+        this.pulseResourceSpan(resources[2]);
+      }
+      this.lastDisplayedCoins = coinsNow;
+    }
 
     const levelBadge = document.getElementById('topbar-farm-level');
     const farmLevel = state.farmLevel || 1;

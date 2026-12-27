@@ -159,11 +159,46 @@ export class WeatherSystem {
     });
   }
 
+  private ensureAmbientLayer(): void {
+    if (typeof document === 'undefined' || !document.body) return;
+    if (document.getElementById('weather-ambient-layer')) return;
+
+    const layer = document.createElement('div');
+    layer.id = 'weather-ambient-layer';
+    layer.className = 'weather-ambient-layer';
+    layer.setAttribute('aria-hidden', 'true');
+
+    const veil = document.createElement('div');
+    veil.className = 'weather-veil';
+    layer.appendChild(veil);
+
+    // 16 枚确定性轻量 GPU 粒子（仅变换 transform/opacity，不阻挡任何点击）
+    const count = 16;
+    for (let i = 0; i < count; i++) {
+      const mote = document.createElement('span');
+      mote.className = 'weather-mote';
+      const x = ((i * 37 + 7) % 94) + 3;
+      const y = ((i * 29 + 11) % 82) + 6;
+      const delay = -((i * 0.43) % 4.5);
+      const dur = 2.6 + (i % 5) * 0.65;
+      const scale = 0.72 + (i % 4) * 0.22;
+      mote.style.setProperty('--mx', `${x}%`);
+      mote.style.setProperty('--my', `${y}%`);
+      mote.style.setProperty('--md', `${delay.toFixed(2)}s`);
+      mote.style.setProperty('--mt', `${dur.toFixed(2)}s`);
+      mote.style.setProperty('--ms', `${scale.toFixed(2)}`);
+      layer.appendChild(mote);
+    }
+
+    document.body.appendChild(layer);
+  }
+
   private syncToStateAndBody(): void {
     const def = WEATHER_DEFS[this.currentId];
     this.gameState.setCurrentWeather(def);
 
     if (typeof document !== 'undefined' && document.body) {
+      this.ensureAmbientLayer();
       WEATHER_ORDER.forEach(id => document.body.classList.remove(`weather-${id}`));
       document.body.classList.add(`weather-${this.currentId}`);
     }

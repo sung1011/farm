@@ -37,7 +37,8 @@
 }
 
 .plot:active {
-    transform: translateY(1px) scale(0.97);
+    transform: translateY(1.5px) scale(0.94);
+    filter: brightness(0.97);
 }
 
 /* 成熟作物泥土块带有柔和丰收暖光晕，依然保持真实棕色立体土块材质 */
@@ -45,8 +46,18 @@
     background: radial-gradient(circle at 38% 30%, #B7885F 0%, #9B6E48 58%, #815737 100%);
     box-shadow:
         0 3px 5px rgba(12, 6, 2, 0.58),
-        inset 0 0 8px rgba(255, 224, 130, 0.25),
-        inset 0 1.5px 1px rgba(246, 212, 174, 0.5);
+        inset 0 0 9px rgba(255, 224, 130, 0.3),
+        inset 0 1.5px 1px rgba(246, 212, 174, 0.55);
+}
+
+.plot-fruit .clay-prop-img {
+    animation: ripeFruitBob 2.4s ease-in-out infinite;
+    transform-origin: 50% 82%;
+}
+
+@keyframes ripeFruitBob {
+    0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 2px 3px rgba(32, 16, 5, 0.42)); }
+    50% { transform: translateY(-2.5px) scale(1.04); filter: drop-shadow(0 4px 6px rgba(248, 198, 72, 0.52)); }
 }
 
 /* 传说异兽脚下带有柔和金色神圣法阵光环，依然站立在棕色泥土块上 */
