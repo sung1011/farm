@@ -544,6 +544,28 @@ export class Game {
       }
     );
 
+    // 战术克制触发反馈（四象灵术命中异兽弱点特质时的金色破防飘字 + 音效）
+    this.eventSystem.on(
+      'battle:tactical_counter',
+      (data: { tileIndex: number; badgeText: string; coins?: number }) => {
+        if (typeof data?.tileIndex === 'number' && data.tileIndex >= 0 && data.badgeText) {
+          this.effectsRenderer.spawnFloatingBadge(data.tileIndex, data.badgeText, 'crit', 80);
+        }
+        this.soundEngine.playCoinPop();
+        this.topBarRenderer.update();
+      }
+    );
+
+    // 异兽特质战斗效果反馈（如蚀露减生长、群袭溅射提示）
+    this.eventSystem.on(
+      'battle:beast_trait_effect',
+      (data: { tileIndex: number; text: string }) => {
+        if (typeof data?.tileIndex === 'number' && data.tileIndex >= 0 && data.text) {
+          this.effectsRenderer.spawnFloatingBadge(data.tileIndex, data.text, 'control', 220);
+        }
+      }
+    );
+
     // 满饱腹悬赏结算反馈（金币 + 良种 + 庆典音效）
     this.eventSystem.on(
       'beast:bounty_claimed',

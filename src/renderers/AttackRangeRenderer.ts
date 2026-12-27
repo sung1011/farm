@@ -5,6 +5,7 @@ import { BeastType, TileType } from '../constants/GameConstants';
 import { BeastAttackRangeHelper } from '../utils/BeastAttackRangeHelper';
 import { BattleEvents, GameEvents } from '../constants/EventConstants';
 import { getBeastVisualProfile } from '../ui/ArtAssets';
+import { getBeastTraitProfile } from '../data/beastTraitsData';
 
 /**
  * 方案 A：2.5D 微缩沙盘异兽觅食与落点预览渲染器
@@ -233,11 +234,12 @@ export class AttackRangeRenderer {
     }
 
     const profile = getBeastVisualProfile(beastType);
+    const trait = getBeastTraitProfile(beastType);
     const deployBeast = this.pendingDeployBeast;
 
     if (deployBeast) {
       this.previewBannerElement.innerHTML = `
-        <span style="overflow:hidden;text-overflow:ellipsis;">召唤<strong style="color:#A63B1C;">「${profile.name} Lv.${deployBeast.level}」</strong>· 拖拽手办选位</span>
+        <span style="overflow:hidden;text-overflow:ellipsis;">召唤<strong style="color:#A63B1C;">「${profile.name} Lv.${deployBeast.level}」</strong><span style="display:inline-block;padding:0 5px;border-radius:999px;background:${trait.accentColor};color:#FFFDF8;font-size:10px;font-weight:800;margin:0 3px;">${trait.shortTag}</span><span style="font-size:10px;color:#6A4524;">${trait.counterLabel}</span></span>
         <button type="button" class="range-preview-confirm-btn">确认入场</button>
         <button type="button" class="range-preview-close-btn">取消</button>
       `;
@@ -261,7 +263,7 @@ export class AttackRangeRenderer {
     }
 
     this.previewBannerElement.innerHTML = `
-      <span style="overflow:hidden;text-overflow:ellipsis;">预览<strong style="color:#A63B1C;">「${profile.name}」</strong>觅食范围 · 可拖拽手办移位</span>
+      <span style="overflow:hidden;text-overflow:ellipsis;">预览<strong style="color:#A63B1C;">「${profile.name}」</strong><span style="display:inline-block;padding:0 5px;border-radius:999px;background:${trait.accentColor};color:#FFFDF8;font-size:10px;font-weight:800;margin:0 3px;">${trait.shortTag}</span>${trait.counterLabel}</span>
       <button type="button" class="range-preview-close-btn">收起</button>
     `;
     this.previewBannerElement.style.display = 'inline-flex';
@@ -336,10 +338,27 @@ export class AttackRangeRenderer {
             return range.every((rIdx: number) => rIdx >= 0 && rIdx < rows * cols);
           });
 
-        if (validPositions.length > 0) {
-          spawnPositionIndex = validPositions[Math.floor(Math.random() * validPositions.length)];
-        } else if (preferredTier.length > 0) {
-          spawnPositionIndex = preferredTier[Math.floor(Math.random() * preferredTier.length)].index;
+        const candidates = validPositions.length > 0 ? validPositions : preferredTier.map(t => t.index);
+        if (candidates.length > 0) {
+          let bestScore = -1;
+          let bestList: number[] = [];
+          for (const idx of candidates) {
+            const range = BeastAttackRangeHelper.getAttackRange(beastType, idx, cols, rows);
+            let score = 0;
+            for (const rIdx of range) {
+              const t = this.gameState.tiles[rIdx];
+              if (t && t.type === TileType.CROP && t.crop && t.crop.stats.health > 0) {
+                score++;
+              }
+            }
+            if (score > bestScore) {
+              bestScore = score;
+              bestList = [idx];
+            } else if (score === bestScore) {
+              bestList.push(idx);
+            }
+          }
+          spawnPositionIndex = bestList[Math.floor(Math.random() * bestList.length)];
         } else {
           spawnPositionIndex = Math.floor(rows / 2) * cols + Math.floor(cols / 2);
         }

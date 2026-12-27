@@ -235,13 +235,35 @@ export class BeastSystem {
           : availableTiles;
 
       const validPositions = this.findValidPositionsForBeast(beast.type, preferredTier);
-      if (validPositions.length > 0) {
-        const randomIndex = Math.floor(Math.random() * validPositions.length);
-        selectedTile = this.gameState.tiles[validPositions[randomIndex]];
-      } else {
-        const randomIndex = Math.floor(Math.random() * preferredTier.length);
-        selectedTile = preferredTier[randomIndex];
+      const { rows } = this.gameState.farmSize;
+      const scoreTile = (tileIdx: number): number => {
+        const range = BeastAttackRangeHelper.getAttackRange(beast.type, tileIdx, cols, rows);
+        let cropCount = 0;
+        for (const rIdx of range) {
+          const t = this.gameState.tiles[rIdx];
+          if (t && t.type === TileType.CROP && t.crop && t.crop.stats.health > 0) {
+            cropCount++;
+          }
+        }
+        return cropCount;
+      };
+
+      const candidateIndices = validPositions.length > 0
+        ? validPositions
+        : preferredTier.map(t => t.index);
+      let bestScore = -1;
+      let bestIndices: number[] = [];
+      for (const idx of candidateIndices) {
+        const s = scoreTile(idx);
+        if (s > bestScore) {
+          bestScore = s;
+          bestIndices = [idx];
+        } else if (s === bestScore) {
+          bestIndices.push(idx);
+        }
       }
+      const chosenIdx = bestIndices[Math.floor(Math.random() * bestIndices.length)];
+      selectedTile = this.gameState.tiles[chosenIdx];
     }
 
     // 从场外移动到场内

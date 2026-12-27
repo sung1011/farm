@@ -6,6 +6,7 @@ import { TileType, BeastType } from '../constants/GameConstants';
 import { BattleEvents } from '../constants/EventConstants';
 import { IPosition } from '../types';
 import { BeastAttackRangeHelper } from '../utils/BeastAttackRangeHelper';
+import { getBeastTraitProfile } from '../data/beastTraitsData';
 
 /**
  * 野兽战斗系统
@@ -161,12 +162,23 @@ export class BeastCombatSystem {
     const multiMult = this.getMultiBeastMultiplier();
     const levelMult = 1 + (Math.max(1, beast.level) - 1) * 0.25;
     const skillMult = attackType === 'skill2' ? 1.5 : attackType === 'skill1' ? 1.25 : 1.0;
+    const weatherId = this.gameState.currentWeather?.id || 'sunny';
     const weatherGoldMult = 1 + ((this.gameState.currentWeather?.goldBonusPct || 0) / 100);
+    const trait = getBeastTraitProfile(beast.type);
+    const traitSynergyMult =
+      trait.id === 'glutton' && (weatherId === 'golden_breeze' || weatherId === 'dew_rain')
+        ? 1.3
+        : trait.id === 'mystic' && weatherId === 'beast_moon'
+        ? 1.2
+        : 1.0;
     const shielded = actualDamage === 0;
     const baseGold = shielded
       ? Math.max(4, (beast.stats.attack || 6) * 0.55)
       : actualDamage * 0.65;
-    const coins = Math.max(3, Math.round(baseGold * levelMult * skillMult * multiMult * streakMult * weatherGoldMult));
+    const coins = Math.max(
+      3,
+      Math.round(baseGold * levelMult * skillMult * multiMult * streakMult * weatherGoldMult * traitSynergyMult)
+    );
 
     this.gameState.updateCoins(coins);
     this.eventSystem.emit('battle:crop_survived_reward', {
@@ -223,9 +235,14 @@ export class BeastCombatSystem {
 
     const multiMult = this.getMultiBeastMultiplier();
     const weatherBountyMult = this.gameState.currentWeather?.bountyMultiplier || 1.0;
+    const trait = getBeastTraitProfile(beast.type);
+    const traitBountyMult = trait.id === 'glutton' ? 1.25 : 1.0;
     const tamed = beast.canBeTamed();
     const bountyBase = beast.bountyCoins || 45;
-    const payoutCoins = Math.max(15, Math.round(bountyBase * multiMult * weatherBountyMult * (tamed ? 1.2 : 1.0)));
+    const payoutCoins = Math.max(
+      15,
+      Math.round(bountyBase * multiMult * weatherBountyMult * traitBountyMult * (tamed ? 1.2 : 1.0))
+    );
     const payoutSeeds = Math.max(1, beast.bountySeeds || 1);
 
     const tile = this.gameState.tiles.find(t => t.beast && t.beast.id === beast.id);
@@ -537,15 +554,29 @@ export class BeastCombatSystem {
         return;
       }
 
+      const trait = getBeastTraitProfile(beast.type);
       const dmgMult = 1 - (this.gameState.getFarmBuffSummary().cropDamageReductionPct || 0) / 100;
-      const actualDamage = targetTile.crop.takeDamage(Math.max(1, Math.round(attackResult.damage * dmgMult)), beast.targetIndex);
+      const traitDmgMult = trait.id === 'glutton' ? 0.85 : 1.0;
+      const computedDmg = Math.max(1, Math.round(attackResult.damage * dmgMult * traitDmgMult));
+      const actualDamage = targetTile.crop.takeDamage(computedDmg, beast.targetIndex);
 
-      // 增加野兽饱腹感（只有实际造成伤害时才增加，护盾阻挡的不算）
+      // 增加野兽饱腹感（只有实际造成伤害时才增加，护盾阻挡的不算；贪食型饱腹涨幅 +35%）
       if (actualDamage > 0) {
-        beast.increaseSatiety(actualDamage);
+        const satietyGain = trait.id === 'glutton' ? Math.round(actualDamage * 1.35) : actualDamage;
+        beast.increaseSatiety(satietyGain);
+
+        // 蚀露型特质：无护盾命中时吸走 8% 作物生长进度
+        if (trait.id === 'venom' && !targetTile.crop.isFruit() && targetTile.crop.growth > 0) {
+          targetTile.crop.growth = Math.max(0, targetTile.crop.growth - 8);
+          this.eventSystem.emit('battle:beast_trait_effect', {
+            tileIndex: targetTile.index,
+            traitId: 'venom',
+            text: '☠️ 蚀露 -8%生长'
+          });
+        }
       }
 
-      // 增加野兽好感度（每次增加饱腹感，同时增加1%好感度）
+      // 增加野兽好感度
       beast.increaseLikability(10);
 
       // 触发好感度更新事件
@@ -554,19 +585,19 @@ export class BeastCombatSystem {
         likability: beast.likability
       });
 
-      // 增加野兽怒气值
-      beast.increaseRage(5); // 每次普攻增加5点怒气
+      // 增加野兽怒气值（狂暴突袭型双倍积怒 +12）
+      beast.increaseRage(trait.id === 'frenzy' ? 12 : 5);
 
       // 更新地块状态
       this.gameState.updateTile(targetTile.index, targetTile);
 
-      console.log(`BeastCombatSystem: 野兽${beast.id}对地块${targetTile.index}进行普通攻击，造成${attackResult.damage}点伤害`);
+      console.log(`BeastCombatSystem: 野兽${beast.id}对地块${targetTile.index}进行普通攻击，造成${computedDmg}点伤害`);
 
       // 触发攻击事件
       this.eventSystem.emit('battle:beast_attack_executed', {
         beast: beast,
         targetIndex: targetTile.index,
-        damage: attackResult.damage,
+        damage: computedDmg,
         effect: attackResult.effect,
         attackType: 'normal'
       });
@@ -579,6 +610,37 @@ export class BeastCombatSystem {
       } else {
         this.rewardCropSurvival(beast, targetTile, actualDamage, 'normal');
       }
+
+      // 群袭连掠型特质：45% 概率顺带溅射攻击范围内另一株作物（双倍奶住爆金机会）
+      if (trait.id === 'swarm' && Math.random() < 0.45) {
+        const splashCandidates = attackRange
+          .filter(idx => idx !== targetTile.index)
+          .map(idx => this.gameState.tiles[idx])
+          .filter(t => t && t.type === TileType.CROP && t.crop && t.crop.stats.health > 0);
+        if (splashCandidates.length > 0) {
+          const splashTile = splashCandidates[Math.floor(Math.random() * splashCandidates.length)];
+          if (splashTile.crop) {
+            const splashDmg = Math.max(1, Math.round(computedDmg * 0.5));
+            const splashActual = splashTile.crop.takeDamage(splashDmg, splashTile.index);
+            this.gameState.updateTile(splashTile.index, splashTile);
+            this.eventSystem.emit('battle:beast_attack_executed', {
+              beast,
+              targetIndex: splashTile.index,
+              damage: splashDmg,
+              effect: 'swarm_splash',
+              attackType: 'normal'
+            });
+            if (splashTile.crop.stats.health <= 0) {
+              splashTile.crop = null;
+              splashTile.type = TileType.EMPTY;
+              this.gameState.updateTile(splashTile.index, splashTile);
+            } else {
+              this.rewardCropSurvival(beast, splashTile, splashActual, 'normal');
+            }
+          }
+        }
+      }
+
       // 重新选择目标
       beast.setBehaviorMode(BeastBehaviorMode.IDLE);
       this.selectTarget(beast);
@@ -586,7 +648,7 @@ export class BeastCombatSystem {
   }
 
   /**
-   * 执行技能1（2倍普攻）
+   * 执行技能1（2倍普攻；狂暴突袭型满怒额外 +25%）
    * @param beast 野兽实例
    * @param targetTile 目标地块
    */
@@ -616,8 +678,9 @@ export class BeastCombatSystem {
 
     console.log(`BeastCombatSystem: 野兽${beast.id}的攻击范围包含${attackRange.length}个地块`);
 
-    // 技能1：2倍普攻伤害（根据文档要求，简化为2倍普攻）
-    const skillDamage = attackResult.damage * 2;
+    const trait = getBeastTraitProfile(beast.type);
+    const frenzyBonus = trait.id === 'frenzy' ? 1.25 : trait.id === 'glutton' ? 0.85 : 1.0;
+    const skillDamage = Math.round(attackResult.damage * 2 * frenzyBonus);
 
     // 对作物造成伤害
     if (targetTile.crop) {
@@ -632,7 +695,7 @@ export class BeastCombatSystem {
 
       // 增加野兽饱腹感（只有实际造成伤害时才增加）
       if (actualDamage > 0) {
-        beast.increaseSatiety(actualDamage);
+        beast.increaseSatiety(trait.id === 'glutton' ? Math.round(actualDamage * 1.35) : actualDamage);
       }
 
       // 增加野兽好感度（每次增加饱腹感时，增加0.1%好感度）
@@ -681,7 +744,7 @@ export class BeastCombatSystem {
   }
 
   /**
-   * 执行技能2（3倍普攻）
+   * 执行技能2（3倍普攻；狂暴突袭型满怒额外 +25%）
    * @param beast 野兽实例
    * @param targetTile 目标地块
    */
@@ -711,8 +774,9 @@ export class BeastCombatSystem {
 
     console.log(`BeastCombatSystem: 野兽${beast.id}的攻击范围包含${attackRange.length}个地块`);
 
-    // 技能2：3倍普攻伤害（根据文档要求，简化为3倍普攻）
-    const skillDamage = attackResult.damage * 3;
+    const trait = getBeastTraitProfile(beast.type);
+    const frenzyBonus = trait.id === 'frenzy' ? 1.25 : trait.id === 'glutton' ? 0.85 : 1.0;
+    const skillDamage = Math.round(attackResult.damage * 3 * frenzyBonus);
 
     // 对作物造成伤害
     if (targetTile.crop) {

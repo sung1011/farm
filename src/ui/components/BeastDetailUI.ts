@@ -5,10 +5,11 @@ import { BeastType } from '../../constants/GameConstants';
 import { EventSystem } from '../../systems/EventSystem';
 import { BeastAttackRangeHelper } from '../../utils/BeastAttackRangeHelper';
 import { getBeastVisualProfile, getFruitSvg } from '../ArtAssets';
+import { getBeastTraitProfile } from '../../data/beastTraitsData';
 
 /**
  * 异兽图鉴立绘详情弹窗组件
- * 展示手绘场景立绘横幅、纹章徽记、清晰三项状态条、5×5 攻击范围棋盘与偏爱仙果谱
+ * 展示手绘场景立绘横幅、纹章徽记、清晰三项状态条、战术特质与克制策略、5×5 攻击范围棋盘与偏爱仙果谱
  */
 export class BeastDetailUI extends UIComponent {
   private satietyBar: HealthBar;
@@ -20,6 +21,7 @@ export class BeastDetailUI extends UIComponent {
   private titleSubElement: HTMLElement;
   private levelElement: HTMLElement;
   private typeElement: HTMLElement;
+  private traitBoxElement: HTMLElement;
   private abilitiesElement: HTMLElement;
   private favoriteComboElement: HTMLElement;
   private currentBeast: Beast | null = null;
@@ -65,6 +67,8 @@ export class BeastDetailUI extends UIComponent {
           </div>
         </div>
 
+        <div class="beast-section-card beast-trait-card" id="beast-trait-box"></div>
+
         <div class="beast-section-card">
           <div class="beast-section-header">
             <h3>觅食与攻击范围</h3>
@@ -101,6 +105,7 @@ export class BeastDetailUI extends UIComponent {
     this.titleSubElement = this.element.querySelector('.beast-modal-epithet') as HTMLElement;
     this.levelElement = this.element.querySelector('.beast-lvl-pill') as HTMLElement;
     this.typeElement = this.element.querySelector('.beast-tier-pill') as HTMLElement;
+    this.traitBoxElement = this.element.querySelector('#beast-trait-box') as HTMLElement;
     this.abilitiesElement = this.element.querySelector('.abilities-list') as HTMLElement;
     this.favoriteComboElement = this.element.querySelector('.combo-content') as HTMLElement;
 
@@ -514,6 +519,20 @@ export class BeastDetailUI extends UIComponent {
     this.satietyBar.update(beast.satiety, 100);
     this.likabilityBar.update(beast.likability, 100);
     this.rageBar.update(beast.rage, 100);
+
+    const trait = getBeastTraitProfile(beast.type);
+    if (this.traitBoxElement) {
+      this.traitBoxElement.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+          <h3 style="margin:0;">⚔️ 异兽战术特质</h3>
+          <span style="padding:2px 8px;border-radius:999px;background:${trait.accentColor};color:#FFFDF8;font-size:11px;font-weight:800;">${trait.shortTag} · ${trait.name}</span>
+        </div>
+        <div style="font-size:11.5px;color:#5D3F26;line-height:1.45;margin-bottom:6px;">${trait.behaviorDesc}</div>
+        <div style="padding:6px 8px;border-radius:9px;background:rgba(94,158,52,0.12);border:1px solid rgba(78,138,36,0.35);font-size:11px;color:#2E5914;line-height:1.45;">
+          <strong>🎯 克制策略（${trait.counterLabel}）：</strong>${trait.counterBonusDesc}
+        </div>
+      `;
+    }
 
     this.updateFavoriteCombo(beast.favoriteCombo);
     this.updateAbilities(beast);

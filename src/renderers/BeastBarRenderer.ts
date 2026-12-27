@@ -3,6 +3,7 @@ import { Beast } from '../entities/Beast';
 import { GameEvents, BattleEvents } from '../constants/EventConstants';
 import { EventSystem } from '../systems/EventSystem';
 import { getBeastSocketSvg, getBeastVisualProfile } from '../ui/ArtAssets';
+import { getBeastTraitProfile } from '../data/beastTraitsData';
 
 /**
  * 方案 A：场外异兽立体羊皮卷轴渲染器
@@ -190,6 +191,7 @@ export class BeastBarRenderer {
 
   private createBeastElement(beast: Beast): HTMLElement {
     const profile = getBeastVisualProfile(beast.type);
+    const trait = getBeastTraitProfile(beast.type);
     const isSelected = this.pendingDeployBeastId === beast.id;
     const now = Date.now();
     const remainSec = typeof beast.getRemainingWaitSeconds === 'function' ? beast.getRemainingWaitSeconds(now) : 0;
@@ -202,7 +204,7 @@ export class BeastBarRenderer {
     beastElement.className = `beast-card beast-card-outside tier-${profile.tierKey}${isSelected ? ' selected-deploy' : ''}${isUrgent ? ' expiring-soon' : ''}`;
     beastElement.setAttribute('data-beast-type', beast.type);
     beastElement.setAttribute('data-beast-id', beast.id);
-    beastElement.title = `${profile.name} (Lv.${beast.level}) · 满饱腹悬赏 ${bountyCoins}金币+${bountySeeds}种子 · 剩余${remainSec}s · 点一次预览，再点入场`;
+    beastElement.title = `${profile.name} (Lv.${beast.level}) [${trait.shortTag}·${trait.counterLabel}] · 悬赏 ${bountyCoins}金+${bountySeeds}种 · 剩余${remainSec}s`;
 
     const avatar = document.createElement('div');
     avatar.className = 'beast-avatar';

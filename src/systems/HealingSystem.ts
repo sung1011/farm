@@ -6,6 +6,8 @@ import { TileType } from '../constants/GameConstants';
 import { healingSkillsData } from '../data/healingSkillsData';
 import { EffectsRenderer } from '../renderers/EffectsRenderer';
 import { Crop } from '../entities/Crop';
+import { BeastAttackRangeHelper } from '../utils/BeastAttackRangeHelper';
+import { getBeastTraitProfile, doesSkillCounterBeast } from '../data/beastTraitsData';
 
 /**
  * 方案 A 升级版：草本四象灵愈法术系统 (HealingSystem)
@@ -332,6 +334,7 @@ export class HealingSystem {
     skill.currentCooldown = skill.cooldown;
 
     this.applySkillEffect(skill, targetTileIndex);
+    this.evaluateTacticalCounterplay(skill, targetTileIndex, actualManaCost);
 
     this.eventSystem.emit(GameEvents.HEALING_SKILL_USED, {
       skillId: skill.id,
@@ -345,6 +348,122 @@ export class HealingSystem {
       mana: this.healingState.mana,
       maxMana: this.healingState.maxMana
     });
+  }
+
+  /**
+   * 评估四象灵术是否命中场内异兽的战术克制特质，触发差异化战略奖励
+   */
+  public evaluateTacticalCounterplay(skill: IHealingSkill, targetTileIndex: number, actualManaCost: number): boolean {
+    const insideBeasts = this.gameState.insideBeasts || [];
+    if (insideBeasts.length === 0) return false;
+
+    const { rows, cols } = this.gameState.farmSize;
+    let matchedBeast = null as (typeof insideBeasts)[number] | null;
+    let matchedBeastTileIdx = -1;
+
+    // 优先匹配目标格上的异兽，其次匹配攻击范围覆盖目标格的异兽，最后匹配任意符合克制条件的场内异兽
+    for (const beast of insideBeasts) {
+      if (!doesSkillCounterBeast(skill.slotIndex, beast.type)) continue;
+      const bTile = this.gameState.tiles.find(t => t.beast && t.beast.id === beast.id);
+      const bIdx = bTile ? bTile.index : -1;
+
+      if (bIdx === targetTileIndex) {
+        matchedBeast = beast;
+        matchedBeastTileIdx = bIdx;
+        break;
+      }
+
+      if (targetTileIndex >= 0 && bIdx >= 0) {
+        const range = BeastAttackRangeHelper.getAttackRange(beast.type, bIdx, cols, rows);
+        if (range.includes(targetTileIndex)) {
+          matchedBeast = beast;
+          matchedBeastTileIdx = bIdx;
+          break;
+        }
+      }
+
+      if (!matchedBeast) {
+        matchedBeast = beast;
+        matchedBeastTileIdx = bIdx;
+      }
+    }
+
+    if (!matchedBeast) return false;
+
+    const trait = getBeastTraitProfile(matchedBeast.type);
+    const lv = Math.max(1, matchedBeast.level || 1);
+    const badgeTileIdx = targetTileIndex >= 0 ? targetTileIndex : matchedBeastTileIdx;
+    let coinsAwarded = 0;
+    let manaRefunded = 0;
+    let badgeText = '';
+
+    switch (trait.id) {
+      case 'frenzy': {
+        matchedBeast.rage = 0;
+        matchedBeast.increaseLikability(20);
+        coinsAwarded = 18 + lv * 10;
+        this.gameState.updateCoins(coinsAwarded);
+        this.eventSystem.emit('beast:likability_updated', {
+          beastId: matchedBeast.id,
+          likability: matchedBeast.likability
+        });
+        badgeText = `⚡ ${trait.counterTitle} +${coinsAwarded}金 · 怒气清零`;
+        break;
+      }
+      case 'swarm': {
+        coinsAwarded = 16 + lv * 8;
+        manaRefunded = 10;
+        this.gameState.updateCoins(coinsAwarded);
+        this.healingState.mana = Math.min(this.healingState.maxMana, this.healingState.mana + manaRefunded);
+        badgeText = `⚡ ${trait.counterTitle} +${coinsAwarded}金 · +${manaRefunded}灵力`;
+        break;
+      }
+      case 'venom': {
+        coinsAwarded = 14 + lv * 8;
+        this.gameState.updateCoins(coinsAwarded);
+        const targetTile = targetTileIndex >= 0 ? this.gameState.tiles[targetTileIndex] : null;
+        if (targetTile?.crop && !targetTile.crop.isFruit()) {
+          targetTile.crop.addGrowth(14);
+          this.gameState.updateTile(targetTileIndex, targetTile);
+        }
+        badgeText = `⚡ ${trait.counterTitle} +14%生长 +${coinsAwarded}金`;
+        break;
+      }
+      case 'glutton': {
+        matchedBeast.increaseLikability(25);
+        coinsAwarded = 20 + lv * 10;
+        this.gameState.updateCoins(coinsAwarded);
+        this.eventSystem.emit('beast:likability_updated', {
+          beastId: matchedBeast.id,
+          likability: matchedBeast.likability
+        });
+        badgeText = `⚡ ${trait.counterTitle} +${coinsAwarded}金 · 好感+25%`;
+        break;
+      }
+      case 'mystic': {
+        manaRefunded = Math.max(8, Math.round(actualManaCost * 0.3));
+        matchedBeast.increaseLikability(15);
+        this.healingState.mana = Math.min(this.healingState.maxMana, this.healingState.mana + manaRefunded);
+        this.eventSystem.emit('beast:likability_updated', {
+          beastId: matchedBeast.id,
+          likability: matchedBeast.likability
+        });
+        badgeText = `⚡ ${trait.counterTitle} +${manaRefunded}灵力 · 好感+15%`;
+        break;
+      }
+    }
+
+    this.eventSystem.emit('battle:tactical_counter', {
+      traitId: trait.id,
+      traitTitle: trait.counterTitle,
+      beastId: matchedBeast.id,
+      tileIndex: badgeTileIdx,
+      coins: coinsAwarded,
+      manaRefunded,
+      badgeText
+    });
+
+    return true;
   }
 
   private canUseSkill(skill: IHealingSkill): boolean {
