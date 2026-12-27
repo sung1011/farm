@@ -58,18 +58,23 @@ export class MessageManager {
         .ghibli-toast-item {
           display: inline-flex;
           align-items: center;
-          gap: 7px;
+          gap: 6px;
+          max-width: 100%;
           padding: 4px 12px;
           border-radius: 999px;
           background: linear-gradient(180deg, #FBF0D9 0%, #E5CB9E 100%);
           border: 1.8px solid #5D381B;
-          border-bottom-width: 3px;
-          box-shadow: 0 5px 14px rgba(20, 12, 4, 0.42);
-          font-size: 11.5px;
+          border-bottom-width: 2.8px;
+          box-shadow: 0 4px 12px rgba(20, 12, 4, 0.38);
+          font-size: 11px;
+          line-height: 1.25;
           font-weight: 800;
           color: #3E230E;
-          animation: ghibliToastIn 0.22s cubic-bezier(0.32, 0.72, 0, 1);
-          transition: opacity 0.24s ease, transform 0.24s ease;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          animation: ghibliToastIn 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+          transition: opacity 0.22s ease, transform 0.22s ease;
         }
 
         .ghibli-toast-item.toast-success {
@@ -136,13 +141,13 @@ export class MessageManager {
     const toast = document.createElement('div');
     toast.className = `ghibli-toast-item toast-${type}`;
     toast.id = `message-${id}`;
-    toast.innerHTML = `<span class="ghibli-toast-dot"></span><span>${content}</span>`;
+    toast.innerHTML = `<span class="ghibli-toast-dot"></span><span style="overflow:hidden;text-overflow:ellipsis;">${content}</span>`;
 
     this.messagesContainer.appendChild(toast);
     this.messages.push({ id, type, content, timestamp: Date.now() });
 
-    // 最多同时展示 2 条浮动笺条，保持画面清爽
-    while (this.messagesContainer.children.length > 2) {
+    // 同时仅保留最新 1 条单行精简浮条，绝不下延遮挡天象胶囊或新手目标栏
+    while (this.messagesContainer.children.length > 1) {
       this.messagesContainer.firstElementChild?.remove();
     }
 

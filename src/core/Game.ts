@@ -506,7 +506,7 @@ export class Game {
         this.eventSystem.emit('codex:updated', { beastType: data.beast.type });
         this.eventSystem.emit('message:show', {
           type: 'success',
-          content: `📖 图鉴新收录异兽：「${beastName}」（可前往「宠物」领取里程碑奖励）`
+          content: `📖 新收录「${beastName}」· 宠物页可领奖`
         });
       }
     });

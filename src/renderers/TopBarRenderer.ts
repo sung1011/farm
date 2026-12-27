@@ -517,10 +517,10 @@ export class TopBarRenderer {
     statusSection.style.cssText = 'background: #FAF0DC; border: 1.5px solid #B59264; border-radius: 10px; padding: 10px 12px;';
     statusSection.innerHTML = `
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; color: #432814;">
-        <div>农场等级: <strong style="color: #46782C;">Lv.${this.gameState?.farmLevel || 1}</strong></div>
-        <div>持有金币: <strong style="color: #B36E10;">${(this.gameState?.coins || 0).toLocaleString()}</strong></div>
-        <div>持有种子: <strong style="color: #46782C;">${this.gameState?.seeds || 0}</strong></div>
-        <div>空闲农夫: <strong style="color: #46782C;">${idleFarmers}/${totalFarmers}</strong></div>
+        <div>农场等级: <strong id="debug-live-level" style="color: #46782C;">Lv.${this.gameState?.farmLevel || 1}</strong></div>
+        <div>持有金币: <strong id="debug-live-coins" style="color: #B36E10;">${(this.gameState?.coins || 0).toLocaleString()}</strong></div>
+        <div>持有种子: <strong id="debug-live-seeds" style="color: #46782C;">${this.gameState?.seeds || 0}</strong></div>
+        <div>空闲农夫: <strong id="debug-live-farmers" style="color: #46782C;">${idleFarmers}/${totalFarmers}</strong></div>
       </div>
     `;
     container.appendChild(statusSection);
@@ -948,6 +948,15 @@ export class TopBarRenderer {
     }
 
     this.syncWeatherPill();
+
+    const liveLv = document.getElementById('debug-live-level');
+    if (liveLv) liveLv.textContent = `Lv.${farmLevel}`;
+    const liveCoins = document.getElementById('debug-live-coins');
+    if (liveCoins) liveCoins.textContent = coinsNow.toLocaleString();
+    const liveSeeds = document.getElementById('debug-live-seeds');
+    if (liveSeeds) liveSeeds.textContent = String(seedsNow);
+    const liveFarmers = document.getElementById('debug-live-farmers');
+    if (liveFarmers) liveFarmers.textContent = `${idleFarmers}/${totalFarmers}`;
   }
 
   public forceRender(): void {

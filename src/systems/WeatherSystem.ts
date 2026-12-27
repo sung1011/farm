@@ -144,7 +144,7 @@ export class WeatherSystem {
     if (def.id !== 'sunny' || manual) {
       this.eventSystem.emit('message:show', {
         type: def.id === 'beast_moon' ? 'warning' : 'success',
-        content: `${def.icon} 天象变化·「${def.name}」：${def.shortDesc}（持续 ${def.durationSec} 秒）`
+        content: `${def.icon} ${def.name}：${def.shortDesc}`
       });
     }
   }
